@@ -3,7 +3,7 @@
 // ui.js — DOM HUD, title, countdown, banners, enemy tags, results sequence
 // ============================================================================
 const UI = {
-  tags: [], nitroCells: [], markers: [], feedCount: 0,
+  tags: [], humanTags: [], nitroCells: [], markers: [], feedCount: 0,
   resultTimers: [], resultRAF: 0, bannerTimer: 0, comboBumpTimer: 0, cdTimer: 0,
   lastDistrict: -1, resultsReady: false, bestShown: false,
 };
@@ -70,7 +70,9 @@ function uiRebuildRacers() {
   }
   // enemy tags
   const wu = $id('world-ui');
-  wu.innerHTML = '';
+  for (const t of UI.tags) t.root.remove();
+  for (const t of UI.humanTags || []) t.root.remove();
+  for (const el of wu.querySelectorAll('.pop')) el.remove();
   UI.tags = [];
   for (const ai of G.ais) {
     const el = document.createElement('div');
@@ -78,6 +80,16 @@ function uiRebuildRacers() {
     el.innerHTML = `<div class="et-alert"><b>!</b><em></em></div><div class="et-row"><span class="et-tier" style="--tc:${ai.tierColor}">${ai.tierLabel}</span><span class="et-name">${ai.name}</span></div><div class="et-bar"><i></i></div>`;
     wu.appendChild(el);
     UI.tags.push({ root: el, bar: el.querySelector('.et-bar i'), em: el.querySelector('.et-alert em'), alert: el.querySelector('.et-alert') });
+  }
+  // other human riders' name tags
+  UI.humanTags = [];
+  for (let s = 0; s < SEAT_COLORS.length; s++) {
+    const el = document.createElement('div');
+    el.className = 'htag';
+    el.style.setProperty('--hc', seatColor(s).css);
+    el.innerHTML = '<div class="ht-row"><i class="ht-gem"></i><span class="ht-name"></span></div>';
+    wu.appendChild(el);
+    UI.humanTags.push({ root: el, name: el.querySelector('.ht-name') });
   }
 }
 
@@ -210,7 +222,8 @@ function uiEnterFinish(placement, time) {
   const fc = $id('finish-cine');
   clearTimeout(UI.bannerTimer);
   const bn = $id('banner'); if (bn) bn.classList.remove('show');
-  const wu = $id('world-ui'); if (wu) wu.innerHTML = '';
+  const wu = $id('world-ui'); if (wu) for (const el of wu.querySelectorAll('.pop')) el.remove();
+  hideAllTags(); uiHideThreats();
   fc.classList.remove('hidden');
   $id('fc-rank').textContent = '#' + placement;
   $id('fc-label').textContent = placement === 1 ? '冠军冲线' : (placement <= 3 ? '登台冲线' : '冲线');
@@ -294,6 +307,28 @@ function uiPulseNearGain(pulseNitro = true, pulseOd = true) {
 
 function hideAllTags() {
   for (const t of UI.tags) { t.root.classList.remove('on', 'windup', 'heavy'); }
+  for (const t of UI.humanTags) { t.root.classList.remove('on', 'drop'); }
+}
+function uiUpdateHumanTags() {
+  if (!UI.humanTags || !UI.humanTags.length) return;
+  const show = typeof MP !== 'undefined' && MP.active && (G.state === 'countdown' || G.state === 'race');
+  for (const t of UI.humanTags) t.root.classList.remove('on');
+  const vp = G.camVP;
+  if (!show || !vp) return;
+  const W = R.cssW, Hh = R.cssH;
+  for (const h of G.humans || []) {
+    if (!h || h === G.player || h.finished) continue;
+    const t = UI.humanTags[h.seat];
+    if (!t) continue;
+    const wx = centerX(h.z) - h.lat, wy = roadY(h.z, h.lat) + 2.95, wz = h.z;
+    const sc = projectToScreen(vp, wx, wy, wz, W, Hh);
+    if (!sc.visible || sc.x < -40 || sc.x > W + 40 || sc.y < 12 || sc.y > Hh - 8) continue;
+    const txt = (h.name || '宾客') + (h.dropped ? ' · 掉线' : '');
+    if (t.name.textContent !== txt) t.name.textContent = txt;
+    t.root.classList.toggle('drop', !!h.dropped);
+    t.root.classList.add('on');
+    t.root.style.transform = `translate3d(${sc.x.toFixed(1)}px, ${sc.y.toFixed(1)}px, 0)`;
+  }
 }
 function uiHideThreats() {
   $id('threat-left').classList.remove('on');
@@ -396,6 +431,7 @@ function uiUpdateHUD() {
 
   // enemy tags & threats
   if (state === 'race') uiUpdateTags(); else { hideAllTags(); uiHideThreats(); }
+  uiUpdateHumanTags();
 }
 
 function uiUpdateTags() {
@@ -466,6 +502,7 @@ function uiEnterResults(v) {
     `<div class="cat-item" style="--cc:${c.color};--w:${clamp(c.value, 5, 100)}%;--i:${i}"><div class="cat-letter">${c.letter}</div><div class="cat-meta"><div class="cat-name">${c.name}<small>${c.en}</small></div><div class="cat-bar"><i></i></div></div><div class="cat-val">${c.value}</div></div>`).join('');
   // badges
   $id('res-badges').innerHTML = v.badges.map((b, i) => `<span class="badge ${b.cls}" style="--i:${i}">${b.text}</span>`).join('');
+  uiRenderStandings();
   const s = v.stats;
   const kmh = speedToKmh(s.topSpeed);
   $id('res-strip').innerHTML = `<span>座驾<b>${v.spec.name} · ${v.spec.cls}</b></span><span>冲线<b>第 ${s.placement} 名 / ${G.ais.length + G.humans.length}</b></span><span>用时<b>${v.timeStr}</b></span><span>极速<b>${kmh} km/h</b></span><span>击飞<b>${s.takedowns} 人</b></span><span>最高连击<b>×${s.maxCombo}</b></span>`;
@@ -491,6 +528,41 @@ function uiEnterResults(v) {
     res.classList.add('ready');
     UI.resultsReady = true;
   }, 1950));
+}
+
+function uiRenderStandings() {
+  const box = $id('mp-standings'), list = $id('mp-standings-list');
+  if (!box || !list) return;
+  box.classList.toggle('hidden', !MP.active);
+  if (!MP.active) return;
+  const rows = [];
+  for (const h of G.humans) rows.push({
+    human: true, seat: h.seat, name: h.name || '车手', sub: (BIKE_SPECS[h.bikeIdx] || BIKE_SPECS[0]).name,
+    finished: !!h.finished, time: h.finishTime || 0, order: h.finishOrder || 0, z: h.z || 0,
+    dropped: !!h.dropped, me: h === G.player,
+  });
+  for (const a of G.ais) rows.push({
+    human: false, name: a.name || '对手', sub: a.title || '对手',
+    finished: !!a.finished, time: a.finishTime || 0, order: a.finishOrder || 0, z: a.z || 0,
+  });
+  rows.sort((a, b) => {
+    if (a.finished !== b.finished) return a.finished ? -1 : 1;
+    if (a.finished) return (a.order || 0) - (b.order || 0) || (a.time || 0) - (b.time || 0);
+    return (b.z || 0) - (a.z || 0);
+  });
+  list.innerHTML = '';
+  rows.forEach((r, i) => {
+    const row = document.createElement('div');
+    row.className = 'st-row' + (r.me ? ' me' : '');
+    const rank = document.createElement('span'); rank.className = 'st-rank'; rank.textContent = String(i + 1).padStart(2, '0');
+    const chip = document.createElement('i'); chip.className = 'st-chip' + (r.human ? '' : ' ai');
+    if (r.human) chip.style.setProperty('--sc', seatColor(r.seat).css);
+    const name = document.createElement('span'); name.className = 'st-name'; name.textContent = r.name + (r.dropped ? '（掉线）' : '');
+    const sub = document.createElement('span'); sub.className = 'st-sub'; sub.textContent = r.sub;
+    const time = document.createElement('span'); time.className = 'st-time'; time.textContent = r.finished ? fmtTime(r.time, 2) : '未完赛';
+    row.append(rank, chip, name, sub, time);
+    list.appendChild(row);
+  });
 }
 
 function uiCountScore(target) {

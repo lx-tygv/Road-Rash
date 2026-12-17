@@ -46,6 +46,22 @@ const BIKE_CARD_GRAD = [
   'linear-gradient(135deg, #253018 0%, #141c0d 55%, #090d06 100%)',
 ];
 
+const SEAT_COLORS = [
+  { name: '青', css: '#24f0ff', rgb: [0.10, 0.88, 1.0] },
+  { name: '橙', css: '#ff8a2a', rgb: [1.0, 0.50, 0.14] },
+  { name: '品红', css: '#ff3fb4', rgb: [1.0, 0.22, 0.68] },
+  { name: '黄绿', css: '#b6ff3b', rgb: [0.68, 1.0, 0.20] },
+];
+function seatColor(seat) { return SEAT_COLORS[((parseInt(seat, 10) || 0) % 4 + 4) % 4]; }
+function makeSeatPalette(seat, spec) {
+  const c = seatColor(seat).rgb, o = spec.palette;
+  return {
+    primary: mulc(c, 0.42), secondary: mulc(c, 0.16), accent: c.slice(),
+    visor: mixc(c, [1, 1, 1], 0.55), suit: mulc(c, 0.09), scarf2: mixc(c, [1, 1, 1], 0.28),
+    weapon: o.weapon || null, spikes: !!o.spikes, boss: false,
+  };
+}
+
 function makePalette(o) {
   return {
     primary: o.primary, secondary: o.secondary || mulc(o.primary, 0.45), accent: o.accent,
@@ -708,5 +724,4 @@ function initEntityAssets(gl) {
   buildObstacles(gl);
   initScarves(gl, 20);
 }
-
 

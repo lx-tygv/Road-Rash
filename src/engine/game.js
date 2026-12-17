@@ -213,6 +213,7 @@ function initGame(gl) {
     const pal = makePalette(spec.palette);
     return { parts: buildRacerMeshes(gl, pal), palette: pal };
   });
+  G.seatBikes = {};
   rebuildAIs(gl);
   selectBike(0, true);
   setupTitleScene();
@@ -247,9 +248,18 @@ function disposeAIMeshes(gl) {
   }
 }
 
+function humanBike(seat, idx) {
+  const key = (seat || 0) + ':' + idx;
+  if (!G.seatBikes[key]) {
+    const pal = makeSeatPalette(seat || 0, BIKE_SPECS[idx]);
+    G.seatBikes[key] = { parts: buildRacerMeshes(R.gl, pal), palette: pal };
+  }
+  return G.seatBikes[key];
+}
 function selectHumanBike(p, idx, silent) {
   idx = ((idx % BIKE_SPECS.length) + BIKE_SPECS.length) % BIKE_SPECS.length;
-  const spec = BIKE_SPECS[idx], built = G.playerBikes[idx];
+  const spec = BIKE_SPECS[idx];
+  const built = (typeof MP !== 'undefined' && MP.active && p && p.isHuman) ? humanBike(p.seat || 0, idx) : G.playerBikes[idx];
   if (p === G.player) G.bikeIdx = idx;
   p.spec = spec; p.parts = built.parts; p.palette = built.palette; p.bikeIdx = idx;
   p.maxHealth = spec.health; p.health = spec.health; p.nitroMax = spec.nitroMax; p.nitro = spec.nitroMax * 0.7;
@@ -319,7 +329,7 @@ function resetFX() {
 function setupTitleScene() {
   G.state = 'title'; G.titleT = 0; G.raceTime = 0; G.finishT = 0; G.resultsT = 0;
   G.verdict = null; G.best = loadBestRecord();
-  if (MP && !MP.active) { G.humans = [G.player]; G.player.isPlayer = true; G.player.seat = 0; G.player.scarfSlot = 0; G.player.name = '房主'; }
+  if (MP && !MP.active) { G.humans = [G.player]; G.player.isPlayer = true; G.player.seat = 0; G.player.scarfSlot = 0; G.player.name = '房主'; selectHumanBike(G.player, G.player.bikeIdx || 0, true); }
   resetRacersForStart();
   setupTraffic();
   resetFX();

@@ -10,7 +10,7 @@ const CAM = {
 };
 const _camUpRoll = [0, 1, 0];
 let _lastNow = 0;
-let _perfAcc = 0, _perfFrames = 0, _perfTimer = 0;
+let _perfAcc = 0, _perfFrames = 0, _perfTimer = 0, _perfSlow = 0, _perfBad = 0, _perfWarm = 0;
 let _simulating = false;
 
 function boot() {
@@ -636,16 +636,22 @@ function _frame(nowMs) {
 
 function _updatePerf(dt) {
   _perfAcc += dt; _perfFrames++; _perfTimer += dt;
-  if (_perfTimer < 2.8) return;
+  _perfWarm += dt;
+  if (dt > 0.024) _perfSlow++;
+  if (_perfTimer < 1.5) return;
   const avg = _perfAcc / Math.max(1, _perfFrames);
+  const slowRatio = _perfSlow / Math.max(1, _perfFrames);
+  const slow = _perfSlow;
   G._fps = Math.round(1 / Math.max(0.001, avg));
   G._ft = +(avg * 1000).toFixed(1);
-  _perfAcc = 0; _perfFrames = 0; _perfTimer = 0;
-  if (_simulating) return;
+  _perfAcc = 0; _perfFrames = 0; _perfTimer = 0; _perfSlow = 0;
+  if (_simulating || _perfWarm < 3.0) return;
   // avoid reacting to tab-switch spikes
-  if (avg > 0.026 && R.renderScale > 0.66) {
+  _perfBad = (avg > 0.0185 || slowRatio > 0.05) ? _perfBad + 1 : 0;
+  if (_perfBad >= 2 && R.renderScale > 0.56) {
     setRenderScale(R.renderScale - 0.1);
-  } else if (avg < 0.0145 && R.renderScale < 1.0) {
+    _perfBad = 0;
+  } else if (avg < 0.0145 && slow === 0 && R.renderScale < 1.0) {
     setRenderScale(R.renderScale + 0.05);
   }
 }
@@ -757,7 +763,7 @@ function exposeDebug() {
 const MP = {
   active: false, role: null, joined: false, uiOpen: false,
   conn: null, connDc: null, peers: [], invites: [],
-  seat: -1, pin: '', guestName: '', guestBike: 0, hostName: '房主',
+  seat: -1, guestName: '', guestBike: 0, hostName: '房主',
   snapPrev: null, snapCur: null, tPrev: 0, tCur: 0, metaSnap: null,
   inputAcc: 0, snapAcc: 0, waiting: false, hostHidden: false, leaveOpen: false,
   evq: [], soloPlayer: null, roster: [], ownFinishedSeen: false, nextMapId: null,
@@ -904,6 +910,13 @@ function mpUiHideLan() {
     if (el) el.classList.add('hidden');
   }
 }
+const MP_PROFILE_KEY = 'baoli_moto_mp_profile_v1';
+function mpLoadProfile() {
+  try { return JSON.parse(localStorage.getItem(MP_PROFILE_KEY) || '{}') || {}; } catch (e) { return {}; }
+}
+function mpSaveProfileField(key, value) {
+  try { const p = mpLoadProfile(); p[key] = String(value == null ? '' : value); localStorage.setItem(MP_PROFILE_KEY, JSON.stringify(p)); } catch (e) { /* ignore */ }
+}
 function mpUiInit() {
   const sel = $id('lan-bike');
   if (sel) {
@@ -917,9 +930,22 @@ function mpUiInit() {
   }
   const nameEl = $id('lan-name');
   if (nameEl) nameEl.setAttribute('placeholder', '宾客2 / 宾客3 / 宾客4');
-  for (const id of ['lan-pin-host', 'lan-pin']) {
+  const profile = mpLoadProfile();
+  for (const [id, key] of [['lan-host-name', 'hostName'], ['lan-name', 'guestName'], ['lan-host-ip', 'hostIp'], ['lan-guest-ip', 'guestIp']]) {
     const el = $id(id);
-    if (el) el.addEventListener('input', () => { el.value = el.value.replace(/\D/g, '').slice(0, 6); });
+    if (!el) continue;
+    if (typeof profile[key] === 'string') el.value = profile[key];
+    el.addEventListener('input', () => {
+      mpSaveProfileField(key, el.value);
+      if (key === 'hostName') {
+        MP.hostName = mpCleanName(el.value, '房主');
+        if (MP.active && MP.role === 'host' && G.state === 'title') {
+          G.player.name = MP.hostName;
+          mpRenderHostUI();
+          mpHostBroadcastRoster();
+        }
+      }
+    });
   }
   $id('btn-lan-host').addEventListener('click', mpHostOpenRoom);
   $id('btn-lan-guest').addEventListener('click', mpShowGuestView);
@@ -1015,6 +1041,7 @@ function mpResetToSolo() {
     G.bikeIdx = G.player.bikeIdx || 0;
     bindStats(G.player);
   }
+  if (G.player) selectHumanBike(G.player, G.player.bikeIdx || 0, true);
   MP.soloPlayer = null;
   for (const pc of oldConns) mpClosePc(pc);
   for (const id of ['mp-wait', 'mp-leave']) { const el = $id(id); if (el) el.classList.add('hidden'); }
@@ -1031,18 +1058,25 @@ function mpRoster() {
     connected: !!h.connected && !h.dropped, dropped: !!h.dropped,
   }));
 }
+function mpLanRow(row) {
+  const d = document.createElement('div');
+  const off = !!row.dropped || row.connected === false;
+  d.className = 'lan-row' + (row.host ? ' host' : '') + (off ? ' off' : '');
+  const chip = document.createElement('i');
+  chip.className = 'seat-chip';
+  chip.style.setProperty('--sc', seatColor(row.seat).css);
+  d.appendChild(chip);
+  const spec = BIKE_SPECS[clamp(parseInt(row.bike, 10) || 0, 0, BIKE_SPECS.length - 1)];
+  const txt = document.createElement('span');
+  txt.textContent = (row.host ? '房主 · ' : '') + (row.name || '宾客') + ' · ' + spec.name + (off ? '（掉线）' : '');
+  d.appendChild(txt);
+  return d;
+}
 function mpRenderRoster(elId, roster) {
   const el = $id(elId);
   if (!el) return;
   el.innerHTML = '';
-  for (const row of roster || []) {
-    const d = document.createElement('div');
-    const off = !!row.dropped || row.connected === false;
-    d.className = 'lan-row' + (row.host ? ' host' : '') + (off ? ' off' : '');
-    const spec = BIKE_SPECS[clamp(parseInt(row.bike, 10) || 0, 0, BIKE_SPECS.length - 1)];
-    d.textContent = (row.host ? '房主 · ' : '') + (row.name || '宾客') + ' · ' + spec.name + (off ? '（掉线）' : '');
-    el.appendChild(d);
-  }
+  for (const row of roster || []) el.appendChild(mpLanRow(row));
 }
 function mpGuestRenderRoster() { mpRenderRoster('lan-guest-roster', MP.roster || []); }
 function mpRenderHostUI() {
@@ -1059,27 +1093,16 @@ function mpHostBroadcast(obj) {
   }
 }
 function mpHostBroadcastRoster() { mpHostBroadcast({ t: 'roster', roster: mpRoster() }); }
-function mpHostPin() {
-  const el = $id('lan-pin-host');
-  if (!el) return MP.pin;
-  el.value = el.value.replace(/\D/g, '').slice(0, 6);
-  MP.pin = el.value;
-  return el.value;
-}
 function mpHostOpenRoom() {
   if (MP.active || G.state !== 'title') return;
   MP.uiOpen = true; MP.active = true; MP.role = 'host'; MP.joined = true; MP.seat = 0;
-  MP.hostName = G.player.name || '房主';
-  let pin = mpHostPin();
-  if (!/^\d{4,6}$/.test(pin)) {
-    pin = String(1000 + Math.floor(Math.random() * 9000));
-    const el = $id('lan-pin-host');
-    if (el) el.value = pin;
-    MP.pin = pin;
-  }
+  MP.hostName = mpCleanName($id('lan-host-name') ? $id('lan-host-name').value : '', '房主');
+  mpSaveProfileField('hostName', $id('lan-host-name') ? $id('lan-host-name').value : '');
+  mpSaveProfileField('hostIp', $id('lan-host-ip') ? $id('lan-host-ip').value.trim() : '');
   G.humans = [G.player];
-  G.player.isPlayer = true; G.player.seat = 0; G.player.scarfSlot = 0; G.player.name = '房主';
+  G.player.isPlayer = true; G.player.seat = 0; G.player.scarfSlot = 0; G.player.name = MP.hostName;
   G.player.connected = true; G.player.dropped = false;
+  selectHumanBike(G.player, G.bikeIdx || 0, true);
   MP.invites = [0, 1, 2].map(id => ({ id, pc: null, dc: null, code: '', state: 'working', status: '', human: null, peer: null }));
   MP.peers = []; MP.evq = []; MP.snapAcc = 0; MP.hostHidden = false;
   $id('lan-host-msg').textContent = '';
@@ -1092,12 +1115,6 @@ function mpHostOpenRoom() {
 async function mpCreateInvite(slot) {
   if (!MP.active || MP.role !== 'host' || !slot || !MP.invites.includes(slot)) return;
   if (slot.state === 'connected') return;
-  const pin = mpHostPin();
-  if (!/^\d{4,6}$/.test(pin)) {
-    slot.state = 'empty'; slot.status = '请先设置 4-6 位数字房间口令'; slot.code = '';
-    mpRenderHostInvites();
-    return;
-  }
   let ip = '';
   try { ip = mpReadIp('lan-host-ip'); } catch (e) {
     slot.state = 'empty'; slot.status = e.message; slot.code = '';
@@ -1163,10 +1180,7 @@ function mpRenderHostInvites() {
     st.textContent = slot.status || defStatus[slot.state] || '';
     box.appendChild(st);
     if (slot.state === 'connected' && slot.human) {
-      const n = document.createElement('div');
-      n.className = 'lan-row';
-      n.textContent = slot.human.name + ' · ' + BIKE_SPECS[clamp(slot.human.bikeIdx || 0, 0, BIKE_SPECS.length - 1)].name;
-      box.appendChild(n);
+      box.appendChild(mpLanRow({ seat: slot.human.seat, name: slot.human.name, bike: slot.human.bikeIdx, connected: true, dropped: false, host: false }));
     } else if (slot.state === 'offer' || slot.state === 'answer') {
       const codeRow = document.createElement('div');
       codeRow.className = 'lan-code-row';
@@ -1238,9 +1252,6 @@ function mpRejectSlot(slot, reason) {
 function mpHostAcceptHello(slot, msg) {
   if (!MP.active || MP.role !== 'host' || slot.peer) return;
   if (G.state !== 'title') { mpRejectSlot(slot, '对局进行中，无法加入'); return; }
-  const pin = mpHostPin();
-  if (!/^\d{4,6}$/.test(pin)) { mpRejectSlot(slot, '房主未设置有效口令'); return; }
-  if (String(msg.pin == null ? '' : msg.pin) !== pin) { mpRejectSlot(slot, '房间口令不正确'); return; }
   if (G.humans.length >= 4 || MP.peers.length >= 3) { mpRejectSlot(slot, '房间已满（最多 4 名真人）'); return; }
   const seat = mpNextSeat();
   const bike = clamp(parseInt(msg.bike, 10) || 0, 0, BIKE_SPECS.length - 1);
@@ -1283,7 +1294,6 @@ function mpHostGuestLeave(peer, reason) {
     human.connected = false; human.input = null;
     if (G.state === 'title') {
       G.humans = G.humans.filter(h => h !== human);
-      G.humans.forEach((h, i) => { h.seat = i; h.scarfSlot = i; });
       mpHostBroadcastRoster();
       mpRenderHostUI();
     } else {
@@ -1308,14 +1318,16 @@ function mpHostPrepareStart() {
   }
   MP.peers = keepPeers;
   if (!keepPeers.length) { mpResetToSolo(); return; }
-  const humans = [G.player].concat(keepPeers.map(p => p.human));
+  const humans = [G.player].concat(keepPeers.map(p => p.human)).sort((a, b) => a.seat - b.seat);
   G.humans = humans;
-  humans.forEach((h, i) => {
-    h.seat = i; h.scarfSlot = i; h.connected = true; h.dropped = false;
+  humans.forEach(h => {
+    h.scarfSlot = h.seat; h.connected = true; h.dropped = false;
     h.isPlayer = (h === G.player);
     if (h !== G.player) h.input = {};
+    selectHumanBike(h, h.bikeIdx || 0, true);
   });
-  G.player.isPlayer = true; G.player.seat = 0; G.player.scarfSlot = 0; G.player.name = '房主';
+  MP.hostName = mpCleanName($id('lan-host-name') ? $id('lan-host-name').value : MP.hostName, '房主');
+  G.player.isPlayer = true; G.player.seat = 0; G.player.scarfSlot = 0; G.player.name = MP.hostName;
   MP.evq = []; MP.snapAcc = 0; MP.hostHidden = false; MP.uiOpen = false;
   const roster = mpRoster();
   for (const p of keepPeers) {
@@ -1327,8 +1339,6 @@ function mpHostPrepareStart() {
 }
 function mpHostStartFromLobby() {
   if (!MP.active || MP.role !== 'host' || G.state !== 'title') return;
-  const pin = mpHostPin();
-  if (!/^\d{4,6}$/.test(pin)) { $id('lan-host-msg').textContent = '请先设置 4-6 位数字房间口令'; return; }
   const count = MP.peers.filter(p => p.human && p.dc && p.dc.readyState === 'open').length;
   if (!count) { $id('lan-host-msg').textContent = '至少等待一位宾客加入'; return; }
   SFX.init(); SFX.click();
@@ -1425,8 +1435,8 @@ function mpGuestAttachChannel(pc, dc) {
   MP.connDc = dc;
   dc.onopen = () => {
     if (MP.conn !== pc || MP.role !== 'guest') return;
-    try { dc.send(JSON.stringify({ t: 'hello', v: 1, pin: MP.pin, name: MP.guestName, bike: MP.guestBike })); } catch (e) { /* ignore */ }
-    const m = $id('lan-msg'); if (m) m.textContent = '已连接，等待房主校验口令…';
+    try { dc.send(JSON.stringify({ t: 'hello', v: 1, name: MP.guestName, bike: MP.guestBike })); } catch (e) { /* ignore */ }
+    const m = $id('lan-msg'); if (m) m.textContent = '已连接，等待房主确认…';
   };
   dc.onmessage = (ev) => mpGuestOnMessage(ev.data);
   dc.onclose = () => {
@@ -1438,17 +1448,16 @@ function mpGuestAttachChannel(pc, dc) {
 async function mpGuestJoinFromInvite() {
   if (MP.active || MP.joined) return;
   const inviteEl = $id('lan-invite'), msgEl = $id('lan-msg');
-  const pinEl = $id('lan-pin'), nameEl = $id('lan-name'), bikeEl = $id('lan-bike');
-  const pin = (pinEl ? pinEl.value : '').replace(/\D/g, '').slice(0, 6);
-  if (pinEl) pinEl.value = pin;
-  if (!/^\d{4,6}$/.test(pin)) { msgEl.textContent = '请输入 4-6 位数字房间口令'; return; }
+  const nameEl = $id('lan-name'), bikeEl = $id('lan-bike');
   const inviteText = inviteEl ? inviteEl.value.trim() : '';
   if (!inviteText) { msgEl.textContent = '请先粘贴房主发来的邀请码'; return; }
   let ip = '';
   try { ip = mpReadIp('lan-guest-ip'); } catch (e) { msgEl.textContent = e.message; return; }
   if (typeof RTCPeerConnection !== 'function') { msgEl.textContent = '当前浏览器不支持 WebRTC，请使用新版 Chrome / Edge'; return; }
   MP.uiOpen = true; MP.active = true; MP.role = 'guest'; MP.joined = false; MP.seat = -1;
-  MP.pin = pin; MP.guestName = mpCleanName(nameEl ? nameEl.value : '', '');
+  MP.guestName = mpCleanName(nameEl ? nameEl.value : '', '');
+  mpSaveProfileField('guestName', nameEl ? nameEl.value : '');
+  mpSaveProfileField('guestIp', $id('lan-guest-ip') ? $id('lan-guest-ip').value.trim() : '');
   MP.guestBike = clamp(parseInt(bikeEl ? bikeEl.value : '0', 10) || 0, 0, BIKE_SPECS.length - 1);
   MP.roster = []; MP.soloPlayer = G.player;
   MP.snapPrev = null; MP.snapCur = null; MP.metaSnap = null; MP.tPrev = 0; MP.tCur = 0; MP.evq = [];
@@ -1516,7 +1525,7 @@ function mpGuestOnMessage(raw) {
   try { msg = JSON.parse(raw); } catch (e) { return; }
   if (!msg || typeof msg.t !== 'string') return;
   if (msg.t === 'welcome') { mpGuestOnWelcome(msg); return; }
-  if (msg.t === 'reject') { if (!MP.joined) mpGuestFail('加入被拒绝：' + (msg.reason || '口令或房间不可用')); return; }
+  if (msg.t === 'reject') { if (!MP.joined) mpGuestFail('加入被拒绝：' + (msg.reason || '房间不可用')); return; }
   if (!MP.active || MP.role !== 'guest' || !MP.joined) return;
   if (msg.t === 'roster') { MP.roster = Array.isArray(msg.roster) ? msg.roster : []; mpGuestRenderRoster(); return; }
   if (msg.t === 'start') { mpGuestOnStart(msg); return; }

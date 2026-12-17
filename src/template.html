@@ -190,7 +190,7 @@
         <div id="lan-host" class="hidden">
           <h2>房主房间</h2>
           <div class="lan-sub">最多 4 名真人（房主 + 3 位宾客）。每台电脑先打开同一个 Road Rash.html；把每个邀请码发给一位宾客，宾客粘贴后生成答复码回传，房主接受答复即加入。</div>
-          <div class="lan-field"><label>房间口令</label><input id="lan-pin-host" type="text" inputmode="numeric" maxlength="6" placeholder="4-6 位数字"></div>
+          <div class="lan-field"><label>名字</label><input id="lan-host-name" maxlength="12" placeholder="房主"></div>
           <div class="lan-field"><label>本机 IP（可选）</label><input id="lan-host-ip" type="text" inputmode="decimal" maxlength="15" placeholder="连不上时填，如 192.168.1.8"></div>
           <div class="lan-slots" id="lan-invites"></div>
           <div class="lan-roster" id="lan-host-roster"></div>
@@ -203,11 +203,10 @@
         </div>
         <div id="lan-guest" class="hidden">
           <h2>加入房间</h2>
-          <div class="lan-sub">粘贴房主发来的邀请码，填写名字、座驾与房间口令，点击生成答复码。</div>
+          <div class="lan-sub">粘贴房主发来的邀请码，填写名字与座驾，点击生成答复码。</div>
           <div class="lan-field">
             <label>名字</label><input id="lan-name" maxlength="12" placeholder="宾客2">
             <label>座驾</label><select id="lan-bike"></select>
-            <label>口令</label><input id="lan-pin" type="text" inputmode="numeric" maxlength="6" placeholder="4-6 位数字">
           </div>
           <div class="lan-field"><label>本机 IP（可选）</label><input id="lan-guest-ip" type="text" inputmode="decimal" maxlength="15" placeholder="连不上时填，如 192.168.1.8"></div>
           <div><textarea id="lan-invite" class="lan-code" placeholder="粘贴邀请码 RR1..."></textarea></div>
@@ -334,6 +333,10 @@
             <div class="breakdown" id="res-breakdown"></div>
             <div class="badges-head">本局高光 <small>HIGHLIGHTS</small></div>
             <div class="badges" id="res-badges"></div>
+            <div class="mp-standings hidden" id="mp-standings">
+              <div class="mp-standings-head">全员名次 <small>FULL CLASSIFICATION</small></div>
+              <div class="mp-standings-list" id="mp-standings-list"></div>
+            </div>
             <div class="res-strip" id="res-strip"></div>
             <div id="res-map-row" class="res-map-row hidden">
               <span class="rmp-label">下一局路线 <small>NEXT CIRCUIT</small></span>
