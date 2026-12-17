@@ -1,0 +1,73 @@
+06:43:40 targets file:///F:/dsh/workspace/Road%20Rash/Road%20Rash.html file:///F:/dsh/workspace/Road%20Rash/Road%20Rash.html
+06:43:45 boot states title title
+06:44:01 host slots {
+  slots: [
+    { state: 'offer', status: '', len: 625 },
+    { state: 'offer', status: '', len: 633 },
+    { state: 'offer', status: '', len: 629 }
+  ],
+  dom: '邀请席位 1\n' +
+    '把邀请码发给宾客，再粘贴回传的答复码\n' +
+    '复制\n' +
+    '接受答复重新生成邀请码\n' +
+    '邀请席位 2\n' +
+    '把邀请码发给宾客，再粘贴回传的答复码\n' +
+    '复制\n' +
+    '接受答复重新生成邀请码\n' +
+    '邀请席位 3\n' +
+    '把邀请码发给宾客，再粘贴回传的答复码\n' +
+    '复制\n' +
+    '接受答复重新生成邀请码',
+  taCount: 6,
+  ta: [
+    { v: 'RRZ1.R', ro: true, attr: true },
+    { v: '', ro: false, attr: false },
+    { v: 'RRZ1.R', ro: true, attr: true },
+    { v: '', ro: false, attr: false },
+    { v: 'RRZ1.R', ro: true, attr: true },
+    { v: '', ro: false, attr: false }
+  ]
+}
+06:44:01 offer length 633
+06:44:13 answer length 629
+06:44:14 joined { joined: true, seat: 1, name: '测试宾客', humans: 2 } { humans: 2, peers: 1, roster: [ '房主:0', '测试宾客:1' ] }
+06:44:14 race started { state: 'race', humans: [ '0:房主', '1:测试宾客' ] } { state: 'race', seat: 1, name: '测试宾客', humans: [ '0:房主', '1:测试宾客' ] }
+06:44:16 throttle test {
+  guestZ: [ 18.06, 26.73 ],
+  hostGuestZ: [ 18.1332417, 28.26667041599986 ],
+  guestSpeed: 15.908888888888889
+}
+06:44:16 finish both
+06:44:20 host results {
+  state: 'results',
+  verdict: { grade: 'B', score: 13099 },
+  visible: true,
+  rows: [
+    { seat: 0, name: '房主', finished: true, placement: 1 },
+    { seat: 1, name: '测试宾客', finished: true, placement: 2 }
+  ]
+}
+06:44:20 guest results {
+  state: 'results',
+  verdict: { grade: 'B', score: 12455 },
+  visible: true,
+  seat: 1,
+  name: '测试宾客',
+  finished: true,
+  placement: 2,
+  score: { combat: 0, style: 0, sector: 2000, finish: 10455, total: 12455 },
+  time: 1.548999999999993
+}
+06:44:22 retry ok { seat: 1, state: 'race', humans: 2, z: 18 }
+06:44:22 guest wait overlay shown
+06:44:22 guest resumed
+06:44:22 guest left {
+  guestState: 'title',
+  hostHumans: [
+    { name: '房主', dropped: false, seat: 0 },
+    { name: '测试宾客', dropped: true, seat: 1 }
+  ]
+}
+06:44:22 host errors []
+06:44:22 guest errors []
+TEST OK
