@@ -366,6 +366,15 @@ kbd{
 .etag.boss .et-name{font-size:13px;color:#ffe1a0;text-shadow:0 0 12px rgba(255,120,30,.8),0 1px 0 #000;}
 .etag.boss .et-bar{width:96px;height:6px;border-color:rgba(255,176,46,.6);}
 
+/* Human seat identity */
+.htag{position:absolute;left:0;top:0;width:160px;margin-left:-80px;pointer-events:none;text-align:center;opacity:0;z-index:6;will-change:transform;}
+.htag.on{opacity:1;}
+.ht-row{display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;}
+.ht-gem{width:9px;height:9px;flex:none;background:var(--hc,#24f0ff);transform:rotate(45deg);box-shadow:0 0 8px var(--hc,#24f0ff);}
+.ht-name{font-size:11px;font-weight:900;letter-spacing:.06em;color:#fff;text-shadow:0 0 8px rgba(0,0,0,.95),0 1px 0 #000;}
+.htag.drop .ht-name{color:#aeb9d2;opacity:.8;}
+.seat-chip{display:inline-block;width:9px;height:9px;flex:none;border-radius:2px;background:var(--sc,#24f0ff);box-shadow:0 0 7px var(--sc,#24f0ff);}
+
 /* ============================ PAUSE ============================ */
 #pause{display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(5,3,12,.62),rgba(5,3,12,.9));backdrop-filter:blur(7px);pointer-events:auto;animation:overlayFadeIn .2s ease-out both;z-index:20;}
 .pause-card{width:min(92vw,470px);padding:28px 30px 24px;background:linear-gradient(155deg,rgba(12,10,28,.95),rgba(6,5,16,.92));border:1px solid rgba(36,240,255,.3);border-top:2px solid var(--cyan);clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px);box-shadow:0 30px 80px rgba(0,0,0,.7);text-align:left;}
@@ -505,6 +514,18 @@ kbd{
 .badge.gray{--bgc:#95a3c0;color:#cfd8ec;}
 .res-strip{display:flex;flex-wrap:wrap;gap:0 16px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1);font-size:9.5px;letter-spacing:.08em;color:#8596b9;font-weight:700;}
 .res-strip b{color:#eaf0ff;font-weight:800;margin-left:3px;}
+.mp-standings{display:flex;flex-direction:column;flex:0 1 230px;min-height:0;max-height:230px;margin-top:7px;padding-top:6px;border-top:1px solid rgba(255,255,255,.1);position:relative;z-index:1;}
+.mp-standings-head{display:flex;align-items:baseline;gap:7px;font-size:10px;font-weight:900;letter-spacing:.16em;color:#fff;margin-bottom:4px;}
+.mp-standings-head small{font-family:var(--font-display);font-size:7px;letter-spacing:.2em;color:#8399c0;font-weight:600;}
+.mp-standings-list{display:flex;flex-direction:column;gap:2px;min-height:0;overflow-y:auto;padding-right:3px;scrollbar-width:thin;}
+.st-row{display:grid;grid-template-columns:22px 12px minmax(0,1fr) 82px 64px;align-items:center;gap:5px;padding:2px 5px;background:rgba(255,255,255,.025);font-size:10px;letter-spacing:.03em;color:#c9d0e6;white-space:nowrap;}
+.st-row.me{background:rgba(36,240,255,.08);}
+.st-rank{font-family:var(--font-display);font-weight:800;color:#8fa4c8;}
+.st-chip{width:8px;height:8px;justify-self:center;background:var(--sc,#24f0ff);transform:rotate(45deg);box-shadow:0 0 6px var(--sc,#24f0ff);}
+.st-chip.ai{visibility:hidden;}
+.st-name{overflow:hidden;text-overflow:ellipsis;color:#fff;font-weight:800;}
+.st-sub{overflow:hidden;text-overflow:ellipsis;font-size:9px;color:#8fa4c8;}
+.st-time{font-family:var(--font-mono);text-align:right;color:#eaf0ff;}
 .res-actions{display:flex;gap:9px;margin-top:11px;opacity:0;transform:translateY(8px);pointer-events:none;}
 #results.ready .res-actions{animation:actionsIn .4s cubic-bezier(.16,1,.3,1) forwards;pointer-events:auto;}
 .res-actions .cta-btn{flex:1.35;height:56px;font-size:18px;}
@@ -537,7 +558,7 @@ kbd{
 .lan-code-row textarea{flex:1;}
 .lan-code-row .ghost-btn{white-space:nowrap;height:72px;padding:0 10px;}
 .lan-roster{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;}
-.lan-row{padding:5px 9px;border:1px solid rgba(36,240,255,.25);background:rgba(36,240,255,.05);font-size:11px;letter-spacing:.04em;}
+.lan-row{display:flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid rgba(36,240,255,.25);background:rgba(36,240,255,.05);font-size:11px;letter-spacing:.04em;}
 .lan-row.host{border-color:rgba(255,194,61,.45);background:rgba(255,194,61,.07);}
 .lan-row.off{opacity:.45;}
 .lan-actions{display:flex;gap:8px;margin-top:10px;}
@@ -865,7 +886,7 @@ kbd{
         <div id="lan-host" class="hidden">
           <h2>房主房间</h2>
           <div class="lan-sub">最多 4 名真人（房主 + 3 位宾客）。每台电脑先打开同一个 Road Rash.html；把每个邀请码发给一位宾客，宾客粘贴后生成答复码回传，房主接受答复即加入。</div>
-          <div class="lan-field"><label>房间口令</label><input id="lan-pin-host" type="text" inputmode="numeric" maxlength="6" placeholder="4-6 位数字"></div>
+          <div class="lan-field"><label>名字</label><input id="lan-host-name" maxlength="12" placeholder="房主"></div>
           <div class="lan-field"><label>本机 IP（可选）</label><input id="lan-host-ip" type="text" inputmode="decimal" maxlength="15" placeholder="连不上时填，如 192.168.1.8"></div>
           <div class="lan-slots" id="lan-invites"></div>
           <div class="lan-roster" id="lan-host-roster"></div>
@@ -878,11 +899,10 @@ kbd{
         </div>
         <div id="lan-guest" class="hidden">
           <h2>加入房间</h2>
-          <div class="lan-sub">粘贴房主发来的邀请码，填写名字、座驾与房间口令，点击生成答复码。</div>
+          <div class="lan-sub">粘贴房主发来的邀请码，填写名字与座驾，点击生成答复码。</div>
           <div class="lan-field">
             <label>名字</label><input id="lan-name" maxlength="12" placeholder="宾客2">
             <label>座驾</label><select id="lan-bike"></select>
-            <label>口令</label><input id="lan-pin" type="text" inputmode="numeric" maxlength="6" placeholder="4-6 位数字">
           </div>
           <div class="lan-field"><label>本机 IP（可选）</label><input id="lan-guest-ip" type="text" inputmode="decimal" maxlength="15" placeholder="连不上时填，如 192.168.1.8"></div>
           <div><textarea id="lan-invite" class="lan-code" placeholder="粘贴邀请码 RR1..."></textarea></div>
@@ -1009,6 +1029,10 @@ kbd{
             <div class="breakdown" id="res-breakdown"></div>
             <div class="badges-head">本局高光 <small>HIGHLIGHTS</small></div>
             <div class="badges" id="res-badges"></div>
+            <div class="mp-standings hidden" id="mp-standings">
+              <div class="mp-standings-head">全员名次 <small>FULL CLASSIFICATION</small></div>
+              <div class="mp-standings-list" id="mp-standings-list"></div>
+            </div>
             <div class="res-strip" id="res-strip"></div>
             <div class="res-actions">
               <button id="btn-retry" class="cta-btn"><span class="cta-main">再战一局</span><span class="cta-key">ENTER</span></button>
@@ -4414,6 +4438,22 @@ const BIKE_CARD_GRAD = [
   'linear-gradient(135deg, #253018 0%, #141c0d 55%, #090d06 100%)',
 ];
 
+const SEAT_COLORS = [
+  { name: '青', css: '#24f0ff', rgb: [0.10, 0.88, 1.0] },
+  { name: '橙', css: '#ff8a2a', rgb: [1.0, 0.50, 0.14] },
+  { name: '品红', css: '#ff3fb4', rgb: [1.0, 0.22, 0.68] },
+  { name: '黄绿', css: '#b6ff3b', rgb: [0.68, 1.0, 0.20] },
+];
+function seatColor(seat) { return SEAT_COLORS[((parseInt(seat, 10) || 0) % 4 + 4) % 4]; }
+function makeSeatPalette(seat, spec) {
+  const c = seatColor(seat).rgb, o = spec.palette;
+  return {
+    primary: mulc(c, 0.42), secondary: mulc(c, 0.16), accent: c.slice(),
+    visor: mixc(c, [1, 1, 1], 0.55), suit: mulc(c, 0.09), scarf2: mixc(c, [1, 1, 1], 0.28),
+    weapon: o.weapon || null, spikes: !!o.spikes, boss: false,
+  };
+}
+
 function makePalette(o) {
   return {
     primary: o.primary, secondary: o.secondary || mulc(o.primary, 0.45), accent: o.accent,
@@ -5288,6 +5328,7 @@ function initGame(gl) {
     const pal = makePalette(spec.palette);
     return { parts: buildRacerMeshes(gl, pal), palette: pal };
   });
+  G.seatBikes = {};
   // Build AI meshes
   for (let i = 0; i < AI_ROSTER.length; i++) {
     const def = AI_ROSTER[i];
@@ -5311,9 +5352,18 @@ function initGame(gl) {
   return G;
 }
 
+function humanBike(seat, idx) {
+  const key = (seat || 0) + ':' + idx;
+  if (!G.seatBikes[key]) {
+    const pal = makeSeatPalette(seat || 0, BIKE_SPECS[idx]);
+    G.seatBikes[key] = { parts: buildRacerMeshes(R.gl, pal), palette: pal };
+  }
+  return G.seatBikes[key];
+}
 function selectHumanBike(p, idx, silent) {
   idx = ((idx % BIKE_SPECS.length) + BIKE_SPECS.length) % BIKE_SPECS.length;
-  const spec = BIKE_SPECS[idx], built = G.playerBikes[idx];
+  const spec = BIKE_SPECS[idx];
+  const built = (typeof MP !== 'undefined' && MP.active && p && p.isHuman) ? humanBike(p.seat || 0, idx) : G.playerBikes[idx];
   if (p === G.player) G.bikeIdx = idx;
   p.spec = spec; p.parts = built.parts; p.palette = built.palette; p.bikeIdx = idx;
   p.maxHealth = spec.health; p.health = spec.health; p.nitroMax = spec.nitroMax; p.nitro = spec.nitroMax * 0.7;
@@ -5383,7 +5433,7 @@ function resetFX() {
 function setupTitleScene() {
   G.state = 'title'; G.titleT = 0; G.raceTime = 0; G.finishT = 0; G.resultsT = 0;
   G.verdict = null; G.best = loadBestRecord();
-  if (MP && !MP.active) { G.humans = [G.player]; G.player.isPlayer = true; G.player.seat = 0; G.player.scarfSlot = 0; G.player.name = '房主'; }
+  if (MP && !MP.active) { G.humans = [G.player]; G.player.isPlayer = true; G.player.seat = 0; G.player.scarfSlot = 0; G.player.name = '房主'; selectHumanBike(G.player, G.player.bikeIdx || 0, true); }
   resetRacersForStart();
   setupTraffic();
   resetFX();
@@ -7098,7 +7148,7 @@ function resumeGame() {
 // ui.js — DOM HUD, title, countdown, banners, enemy tags, results sequence
 // ============================================================================
 const UI = {
-  tags: [], nitroCells: [], markers: [], feedCount: 0,
+  tags: [], humanTags: [], nitroCells: [], markers: [], feedCount: 0,
   resultTimers: [], resultRAF: 0, bannerTimer: 0, comboBumpTimer: 0, cdTimer: 0,
   lastDistrict: -1, resultsReady: false, bestShown: false,
 };
@@ -7153,6 +7203,16 @@ function uiInit() {
     el.innerHTML = `<div class="et-alert"><b>!</b><em></em></div><div class="et-row"><span class="et-tier" style="--tc:${ai.tierColor}">${ai.tierLabel}</span><span class="et-name">${ai.name}</span></div><div class="et-bar"><i></i></div>`;
     wu.appendChild(el);
     UI.tags.push({ root: el, bar: el.querySelector('.et-bar i'), em: el.querySelector('.et-alert em'), alert: el.querySelector('.et-alert') });
+  }
+  // other human riders' name tags
+  UI.humanTags = [];
+  for (let s = 0; s < SEAT_COLORS.length; s++) {
+    const el = document.createElement('div');
+    el.className = 'htag';
+    el.style.setProperty('--hc', seatColor(s).css);
+    el.innerHTML = '<div class="ht-row"><i class="ht-gem"></i><span class="ht-name"></span></div>';
+    wu.appendChild(el);
+    UI.humanTags.push({ root: el, name: el.querySelector('.ht-name') });
   }
   // buttons
   $id('btn-start').addEventListener('click', () => { if (G.state === 'title') { SFX.init(); startRace(); } });
@@ -7297,7 +7357,8 @@ function uiEnterFinish(placement, time) {
   const fc = $id('finish-cine');
   clearTimeout(UI.bannerTimer);
   const bn = $id('banner'); if (bn) bn.classList.remove('show');
-  const wu = $id('world-ui'); if (wu) wu.innerHTML = '';
+  const wu = $id('world-ui'); if (wu) for (const el of wu.querySelectorAll('.pop')) el.remove();
+  hideAllTags(); uiHideThreats();
   fc.classList.remove('hidden');
   $id('fc-rank').textContent = '#' + placement;
   $id('fc-label').textContent = placement === 1 ? '冠军冲线' : (placement <= 3 ? '登台冲线' : '冲线');
@@ -7381,6 +7442,28 @@ function uiPulseNearGain(pulseNitro = true, pulseOd = true) {
 
 function hideAllTags() {
   for (const t of UI.tags) { t.root.classList.remove('on', 'windup', 'heavy'); }
+  for (const t of UI.humanTags) { t.root.classList.remove('on', 'drop'); }
+}
+function uiUpdateHumanTags() {
+  if (!UI.humanTags || !UI.humanTags.length) return;
+  const show = typeof MP !== 'undefined' && MP.active && (G.state === 'countdown' || G.state === 'race');
+  for (const t of UI.humanTags) t.root.classList.remove('on');
+  const vp = G.camVP;
+  if (!show || !vp) return;
+  const W = R.cssW, Hh = R.cssH;
+  for (const h of G.humans || []) {
+    if (!h || h === G.player || h.finished) continue;
+    const t = UI.humanTags[h.seat];
+    if (!t) continue;
+    const wx = centerX(h.z) - h.lat, wy = roadY(h.z, h.lat) + 2.95, wz = h.z;
+    const sc = projectToScreen(vp, wx, wy, wz, W, Hh);
+    if (!sc.visible || sc.x < -40 || sc.x > W + 40 || sc.y < 12 || sc.y > Hh - 8) continue;
+    const txt = (h.name || '宾客') + (h.dropped ? ' · 掉线' : '');
+    if (t.name.textContent !== txt) t.name.textContent = txt;
+    t.root.classList.toggle('drop', !!h.dropped);
+    t.root.classList.add('on');
+    t.root.style.transform = `translate3d(${sc.x.toFixed(1)}px, ${sc.y.toFixed(1)}px, 0)`;
+  }
 }
 function uiHideThreats() {
   $id('threat-left').classList.remove('on');
@@ -7483,6 +7566,7 @@ function uiUpdateHUD() {
 
   // enemy tags & threats
   if (state === 'race') uiUpdateTags(); else { hideAllTags(); uiHideThreats(); }
+  uiUpdateHumanTags();
 }
 
 function uiUpdateTags() {
@@ -7553,6 +7637,7 @@ function uiEnterResults(v) {
     `<div class="cat-item" style="--cc:${c.color};--w:${clamp(c.value, 5, 100)}%;--i:${i}"><div class="cat-letter">${c.letter}</div><div class="cat-meta"><div class="cat-name">${c.name}<small>${c.en}</small></div><div class="cat-bar"><i></i></div></div><div class="cat-val">${c.value}</div></div>`).join('');
   // badges
   $id('res-badges').innerHTML = v.badges.map((b, i) => `<span class="badge ${b.cls}" style="--i:${i}">${b.text}</span>`).join('');
+  uiRenderStandings();
   const s = v.stats;
   const kmh = speedToKmh(s.topSpeed);
   $id('res-strip').innerHTML = `<span>座驾<b>${v.spec.name} · ${v.spec.cls}</b></span><span>冲线<b>第 ${s.placement} 名 / ${G.ais.length + G.humans.length}</b></span><span>用时<b>${v.timeStr}</b></span><span>极速<b>${kmh} km/h</b></span><span>击飞<b>${s.takedowns} 人</b></span><span>最高连击<b>×${s.maxCombo}</b></span>`;
@@ -7577,6 +7662,41 @@ function uiEnterResults(v) {
     res.classList.add('ready');
     UI.resultsReady = true;
   }, 1950));
+}
+
+function uiRenderStandings() {
+  const box = $id('mp-standings'), list = $id('mp-standings-list');
+  if (!box || !list) return;
+  box.classList.toggle('hidden', !MP.active);
+  if (!MP.active) return;
+  const rows = [];
+  for (const h of G.humans) rows.push({
+    human: true, seat: h.seat, name: h.name || '车手', sub: (BIKE_SPECS[h.bikeIdx] || BIKE_SPECS[0]).name,
+    finished: !!h.finished, time: h.finishTime || 0, order: h.finishOrder || 0, z: h.z || 0,
+    dropped: !!h.dropped, me: h === G.player,
+  });
+  for (const a of G.ais) rows.push({
+    human: false, name: a.name || '对手', sub: a.title || '对手',
+    finished: !!a.finished, time: a.finishTime || 0, order: a.finishOrder || 0, z: a.z || 0,
+  });
+  rows.sort((a, b) => {
+    if (a.finished !== b.finished) return a.finished ? -1 : 1;
+    if (a.finished) return (a.order || 0) - (b.order || 0) || (a.time || 0) - (b.time || 0);
+    return (b.z || 0) - (a.z || 0);
+  });
+  list.innerHTML = '';
+  rows.forEach((r, i) => {
+    const row = document.createElement('div');
+    row.className = 'st-row' + (r.me ? ' me' : '');
+    const rank = document.createElement('span'); rank.className = 'st-rank'; rank.textContent = String(i + 1).padStart(2, '0');
+    const chip = document.createElement('i'); chip.className = 'st-chip' + (r.human ? '' : ' ai');
+    if (r.human) chip.style.setProperty('--sc', seatColor(r.seat).css);
+    const name = document.createElement('span'); name.className = 'st-name'; name.textContent = r.name + (r.dropped ? '（掉线）' : '');
+    const sub = document.createElement('span'); sub.className = 'st-sub'; sub.textContent = r.sub;
+    const time = document.createElement('span'); time.className = 'st-time'; time.textContent = r.finished ? fmtTime(r.time, 2) : '未完赛';
+    row.append(rank, chip, name, sub, time);
+    list.appendChild(row);
+  });
 }
 
 function uiCountScore(target) {
@@ -8134,7 +8254,7 @@ const CAM = {
 };
 const _camUpRoll = [0, 1, 0];
 let _lastNow = 0;
-let _perfAcc = 0, _perfFrames = 0, _perfTimer = 0;
+let _perfAcc = 0, _perfFrames = 0, _perfTimer = 0, _perfSlow = 0, _perfBad = 0, _perfWarm = 0;
 let _simulating = false;
 
 function boot() {
@@ -8752,16 +8872,22 @@ function _frame(nowMs) {
 
 function _updatePerf(dt) {
   _perfAcc += dt; _perfFrames++; _perfTimer += dt;
-  if (_perfTimer < 2.8) return;
+  _perfWarm += dt;
+  if (dt > 0.024) _perfSlow++;
+  if (_perfTimer < 1.5) return;
   const avg = _perfAcc / Math.max(1, _perfFrames);
+  const slowRatio = _perfSlow / Math.max(1, _perfFrames);
+  const slow = _perfSlow;
   G._fps = Math.round(1 / Math.max(0.001, avg));
   G._ft = +(avg * 1000).toFixed(1);
-  _perfAcc = 0; _perfFrames = 0; _perfTimer = 0;
-  if (_simulating) return;
+  _perfAcc = 0; _perfFrames = 0; _perfTimer = 0; _perfSlow = 0;
+  if (_simulating || _perfWarm < 3.0) return;
   // avoid reacting to tab-switch spikes
-  if (avg > 0.026 && R.renderScale > 0.66) {
+  _perfBad = (avg > 0.0185 || slowRatio > 0.05) ? _perfBad + 1 : 0;
+  if (_perfBad >= 2 && R.renderScale > 0.56) {
     setRenderScale(R.renderScale - 0.1);
-  } else if (avg < 0.0145 && R.renderScale < 1.0) {
+    _perfBad = 0;
+  } else if (avg < 0.0145 && slow === 0 && R.renderScale < 1.0) {
     setRenderScale(R.renderScale + 0.05);
   }
 }
@@ -8869,7 +8995,7 @@ function exposeDebug() {
 const MP = {
   active: false, role: null, joined: false, uiOpen: false,
   conn: null, connDc: null, peers: [], invites: [],
-  seat: -1, pin: '', guestName: '', guestBike: 0, hostName: '房主',
+  seat: -1, guestName: '', guestBike: 0, hostName: '房主',
   snapPrev: null, snapCur: null, tPrev: 0, tCur: 0, metaSnap: null,
   inputAcc: 0, snapAcc: 0, waiting: false, hostHidden: false, leaveOpen: false,
   evq: [], soloPlayer: null, roster: [], ownFinishedSeen: false,
@@ -9016,6 +9142,13 @@ function mpUiHideLan() {
     if (el) el.classList.add('hidden');
   }
 }
+const MP_PROFILE_KEY = 'baoli_moto_mp_profile_v1';
+function mpLoadProfile() {
+  try { return JSON.parse(localStorage.getItem(MP_PROFILE_KEY) || '{}') || {}; } catch (e) { return {}; }
+}
+function mpSaveProfileField(key, value) {
+  try { const p = mpLoadProfile(); p[key] = String(value == null ? '' : value); localStorage.setItem(MP_PROFILE_KEY, JSON.stringify(p)); } catch (e) { /* ignore */ }
+}
 function mpUiInit() {
   const sel = $id('lan-bike');
   if (sel) {
@@ -9029,9 +9162,22 @@ function mpUiInit() {
   }
   const nameEl = $id('lan-name');
   if (nameEl) nameEl.setAttribute('placeholder', '宾客2 / 宾客3 / 宾客4');
-  for (const id of ['lan-pin-host', 'lan-pin']) {
+  const profile = mpLoadProfile();
+  for (const [id, key] of [['lan-host-name', 'hostName'], ['lan-name', 'guestName'], ['lan-host-ip', 'hostIp'], ['lan-guest-ip', 'guestIp']]) {
     const el = $id(id);
-    if (el) el.addEventListener('input', () => { el.value = el.value.replace(/\D/g, '').slice(0, 6); });
+    if (!el) continue;
+    if (typeof profile[key] === 'string') el.value = profile[key];
+    el.addEventListener('input', () => {
+      mpSaveProfileField(key, el.value);
+      if (key === 'hostName') {
+        MP.hostName = mpCleanName(el.value, '房主');
+        if (MP.active && MP.role === 'host' && G.state === 'title') {
+          G.player.name = MP.hostName;
+          mpRenderHostUI();
+          mpHostBroadcastRoster();
+        }
+      }
+    });
   }
   $id('btn-lan-host').addEventListener('click', mpHostOpenRoom);
   $id('btn-lan-guest').addEventListener('click', mpShowGuestView);
@@ -9125,6 +9271,7 @@ function mpResetToSolo() {
     G.bikeIdx = G.player.bikeIdx || 0;
     bindStats(G.player);
   }
+  if (G.player) selectHumanBike(G.player, G.player.bikeIdx || 0, true);
   MP.soloPlayer = null;
   for (const pc of oldConns) mpClosePc(pc);
   for (const id of ['mp-wait', 'mp-leave']) { const el = $id(id); if (el) el.classList.add('hidden'); }
@@ -9140,18 +9287,25 @@ function mpRoster() {
     connected: !!h.connected && !h.dropped, dropped: !!h.dropped,
   }));
 }
+function mpLanRow(row) {
+  const d = document.createElement('div');
+  const off = !!row.dropped || row.connected === false;
+  d.className = 'lan-row' + (row.host ? ' host' : '') + (off ? ' off' : '');
+  const chip = document.createElement('i');
+  chip.className = 'seat-chip';
+  chip.style.setProperty('--sc', seatColor(row.seat).css);
+  d.appendChild(chip);
+  const spec = BIKE_SPECS[clamp(parseInt(row.bike, 10) || 0, 0, BIKE_SPECS.length - 1)];
+  const txt = document.createElement('span');
+  txt.textContent = (row.host ? '房主 · ' : '') + (row.name || '宾客') + ' · ' + spec.name + (off ? '（掉线）' : '');
+  d.appendChild(txt);
+  return d;
+}
 function mpRenderRoster(elId, roster) {
   const el = $id(elId);
   if (!el) return;
   el.innerHTML = '';
-  for (const row of roster || []) {
-    const d = document.createElement('div');
-    const off = !!row.dropped || row.connected === false;
-    d.className = 'lan-row' + (row.host ? ' host' : '') + (off ? ' off' : '');
-    const spec = BIKE_SPECS[clamp(parseInt(row.bike, 10) || 0, 0, BIKE_SPECS.length - 1)];
-    d.textContent = (row.host ? '房主 · ' : '') + (row.name || '宾客') + ' · ' + spec.name + (off ? '（掉线）' : '');
-    el.appendChild(d);
-  }
+  for (const row of roster || []) el.appendChild(mpLanRow(row));
 }
 function mpGuestRenderRoster() { mpRenderRoster('lan-guest-roster', MP.roster || []); }
 function mpRenderHostUI() {
@@ -9168,27 +9322,16 @@ function mpHostBroadcast(obj) {
   }
 }
 function mpHostBroadcastRoster() { mpHostBroadcast({ t: 'roster', roster: mpRoster() }); }
-function mpHostPin() {
-  const el = $id('lan-pin-host');
-  if (!el) return MP.pin;
-  el.value = el.value.replace(/\D/g, '').slice(0, 6);
-  MP.pin = el.value;
-  return el.value;
-}
 function mpHostOpenRoom() {
   if (MP.active || G.state !== 'title') return;
   MP.uiOpen = true; MP.active = true; MP.role = 'host'; MP.joined = true; MP.seat = 0;
-  MP.hostName = G.player.name || '房主';
-  let pin = mpHostPin();
-  if (!/^\d{4,6}$/.test(pin)) {
-    pin = String(1000 + Math.floor(Math.random() * 9000));
-    const el = $id('lan-pin-host');
-    if (el) el.value = pin;
-    MP.pin = pin;
-  }
+  MP.hostName = mpCleanName($id('lan-host-name') ? $id('lan-host-name').value : '', '房主');
+  mpSaveProfileField('hostName', $id('lan-host-name') ? $id('lan-host-name').value : '');
+  mpSaveProfileField('hostIp', $id('lan-host-ip') ? $id('lan-host-ip').value.trim() : '');
   G.humans = [G.player];
-  G.player.isPlayer = true; G.player.seat = 0; G.player.scarfSlot = 0; G.player.name = '房主';
+  G.player.isPlayer = true; G.player.seat = 0; G.player.scarfSlot = 0; G.player.name = MP.hostName;
   G.player.connected = true; G.player.dropped = false;
+  selectHumanBike(G.player, G.bikeIdx || 0, true);
   MP.invites = [0, 1, 2].map(id => ({ id, pc: null, dc: null, code: '', state: 'working', status: '', human: null, peer: null }));
   MP.peers = []; MP.evq = []; MP.snapAcc = 0; MP.hostHidden = false;
   $id('lan-host-msg').textContent = '';
@@ -9201,12 +9344,6 @@ function mpHostOpenRoom() {
 async function mpCreateInvite(slot) {
   if (!MP.active || MP.role !== 'host' || !slot || !MP.invites.includes(slot)) return;
   if (slot.state === 'connected') return;
-  const pin = mpHostPin();
-  if (!/^\d{4,6}$/.test(pin)) {
-    slot.state = 'empty'; slot.status = '请先设置 4-6 位数字房间口令'; slot.code = '';
-    mpRenderHostInvites();
-    return;
-  }
   let ip = '';
   try { ip = mpReadIp('lan-host-ip'); } catch (e) {
     slot.state = 'empty'; slot.status = e.message; slot.code = '';
@@ -9272,10 +9409,7 @@ function mpRenderHostInvites() {
     st.textContent = slot.status || defStatus[slot.state] || '';
     box.appendChild(st);
     if (slot.state === 'connected' && slot.human) {
-      const n = document.createElement('div');
-      n.className = 'lan-row';
-      n.textContent = slot.human.name + ' · ' + BIKE_SPECS[clamp(slot.human.bikeIdx || 0, 0, BIKE_SPECS.length - 1)].name;
-      box.appendChild(n);
+      box.appendChild(mpLanRow({ seat: slot.human.seat, name: slot.human.name, bike: slot.human.bikeIdx, connected: true, dropped: false, host: false }));
     } else if (slot.state === 'offer' || slot.state === 'answer') {
       const codeRow = document.createElement('div');
       codeRow.className = 'lan-code-row';
@@ -9347,9 +9481,6 @@ function mpRejectSlot(slot, reason) {
 function mpHostAcceptHello(slot, msg) {
   if (!MP.active || MP.role !== 'host' || slot.peer) return;
   if (G.state !== 'title') { mpRejectSlot(slot, '对局进行中，无法加入'); return; }
-  const pin = mpHostPin();
-  if (!/^\d{4,6}$/.test(pin)) { mpRejectSlot(slot, '房主未设置有效口令'); return; }
-  if (String(msg.pin == null ? '' : msg.pin) !== pin) { mpRejectSlot(slot, '房间口令不正确'); return; }
   if (G.humans.length >= 4 || MP.peers.length >= 3) { mpRejectSlot(slot, '房间已满（最多 4 名真人）'); return; }
   const seat = mpNextSeat();
   const bike = clamp(parseInt(msg.bike, 10) || 0, 0, BIKE_SPECS.length - 1);
@@ -9392,7 +9523,6 @@ function mpHostGuestLeave(peer, reason) {
     human.connected = false; human.input = null;
     if (G.state === 'title') {
       G.humans = G.humans.filter(h => h !== human);
-      G.humans.forEach((h, i) => { h.seat = i; h.scarfSlot = i; });
       mpHostBroadcastRoster();
       mpRenderHostUI();
     } else {
@@ -9417,14 +9547,16 @@ function mpHostPrepareStart() {
   }
   MP.peers = keepPeers;
   if (!keepPeers.length) { mpResetToSolo(); return; }
-  const humans = [G.player].concat(keepPeers.map(p => p.human));
+  const humans = [G.player].concat(keepPeers.map(p => p.human)).sort((a, b) => a.seat - b.seat);
   G.humans = humans;
-  humans.forEach((h, i) => {
-    h.seat = i; h.scarfSlot = i; h.connected = true; h.dropped = false;
+  humans.forEach(h => {
+    h.scarfSlot = h.seat; h.connected = true; h.dropped = false;
     h.isPlayer = (h === G.player);
     if (h !== G.player) h.input = {};
+    selectHumanBike(h, h.bikeIdx || 0, true);
   });
-  G.player.isPlayer = true; G.player.seat = 0; G.player.scarfSlot = 0; G.player.name = '房主';
+  MP.hostName = mpCleanName($id('lan-host-name') ? $id('lan-host-name').value : MP.hostName, '房主');
+  G.player.isPlayer = true; G.player.seat = 0; G.player.scarfSlot = 0; G.player.name = MP.hostName;
   MP.evq = []; MP.snapAcc = 0; MP.hostHidden = false; MP.uiOpen = false;
   const roster = mpRoster();
   for (const p of keepPeers) {
@@ -9436,8 +9568,6 @@ function mpHostPrepareStart() {
 }
 function mpHostStartFromLobby() {
   if (!MP.active || MP.role !== 'host' || G.state !== 'title') return;
-  const pin = mpHostPin();
-  if (!/^\d{4,6}$/.test(pin)) { $id('lan-host-msg').textContent = '请先设置 4-6 位数字房间口令'; return; }
   const count = MP.peers.filter(p => p.human && p.dc && p.dc.readyState === 'open').length;
   if (!count) { $id('lan-host-msg').textContent = '至少等待一位宾客加入'; return; }
   SFX.init(); SFX.click();
@@ -9534,8 +9664,8 @@ function mpGuestAttachChannel(pc, dc) {
   MP.connDc = dc;
   dc.onopen = () => {
     if (MP.conn !== pc || MP.role !== 'guest') return;
-    try { dc.send(JSON.stringify({ t: 'hello', v: 1, pin: MP.pin, name: MP.guestName, bike: MP.guestBike })); } catch (e) { /* ignore */ }
-    const m = $id('lan-msg'); if (m) m.textContent = '已连接，等待房主校验口令…';
+    try { dc.send(JSON.stringify({ t: 'hello', v: 1, name: MP.guestName, bike: MP.guestBike })); } catch (e) { /* ignore */ }
+    const m = $id('lan-msg'); if (m) m.textContent = '已连接，等待房主确认…';
   };
   dc.onmessage = (ev) => mpGuestOnMessage(ev.data);
   dc.onclose = () => {
@@ -9547,17 +9677,16 @@ function mpGuestAttachChannel(pc, dc) {
 async function mpGuestJoinFromInvite() {
   if (MP.active || MP.joined) return;
   const inviteEl = $id('lan-invite'), msgEl = $id('lan-msg');
-  const pinEl = $id('lan-pin'), nameEl = $id('lan-name'), bikeEl = $id('lan-bike');
-  const pin = (pinEl ? pinEl.value : '').replace(/\D/g, '').slice(0, 6);
-  if (pinEl) pinEl.value = pin;
-  if (!/^\d{4,6}$/.test(pin)) { msgEl.textContent = '请输入 4-6 位数字房间口令'; return; }
+  const nameEl = $id('lan-name'), bikeEl = $id('lan-bike');
   const inviteText = inviteEl ? inviteEl.value.trim() : '';
   if (!inviteText) { msgEl.textContent = '请先粘贴房主发来的邀请码'; return; }
   let ip = '';
   try { ip = mpReadIp('lan-guest-ip'); } catch (e) { msgEl.textContent = e.message; return; }
   if (typeof RTCPeerConnection !== 'function') { msgEl.textContent = '当前浏览器不支持 WebRTC，请使用新版 Chrome / Edge'; return; }
   MP.uiOpen = true; MP.active = true; MP.role = 'guest'; MP.joined = false; MP.seat = -1;
-  MP.pin = pin; MP.guestName = mpCleanName(nameEl ? nameEl.value : '', '');
+  MP.guestName = mpCleanName(nameEl ? nameEl.value : '', '');
+  mpSaveProfileField('guestName', nameEl ? nameEl.value : '');
+  mpSaveProfileField('guestIp', $id('lan-guest-ip') ? $id('lan-guest-ip').value.trim() : '');
   MP.guestBike = clamp(parseInt(bikeEl ? bikeEl.value : '0', 10) || 0, 0, BIKE_SPECS.length - 1);
   MP.roster = []; MP.soloPlayer = G.player;
   MP.snapPrev = null; MP.snapCur = null; MP.metaSnap = null; MP.tPrev = 0; MP.tCur = 0; MP.evq = [];
@@ -9625,7 +9754,7 @@ function mpGuestOnMessage(raw) {
   try { msg = JSON.parse(raw); } catch (e) { return; }
   if (!msg || typeof msg.t !== 'string') return;
   if (msg.t === 'welcome') { mpGuestOnWelcome(msg); return; }
-  if (msg.t === 'reject') { if (!MP.joined) mpGuestFail('加入被拒绝：' + (msg.reason || '口令或房间不可用')); return; }
+  if (msg.t === 'reject') { if (!MP.joined) mpGuestFail('加入被拒绝：' + (msg.reason || '房间不可用')); return; }
   if (!MP.active || MP.role !== 'guest' || !MP.joined) return;
   if (msg.t === 'roster') { MP.roster = Array.isArray(msg.roster) ? msg.roster : []; mpGuestRenderRoster(); return; }
   if (msg.t === 'start') { mpGuestOnStart(msg); return; }

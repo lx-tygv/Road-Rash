@@ -110,13 +110,20 @@ try {
   await waitFor(() => host.eval(`typeof window.__game === 'object' && window.__game && window.__game.G && window.__game.G.state`), 10000, 'host boot');
   await waitFor(() => guest.eval(`typeof window.__game === 'object' && window.__game && window.__game.G && window.__game.G.state`), 10000, 'guest boot');
   log('boot states', await host.eval(`window.__game.G.state`), await guest.eval(`window.__game.G.state`));
+  await host.eval(`(()=>{const el=document.getElementById('lan-host-name'); el.value='测试房主'; el.dispatchEvent(new Event('input')); return el.value;})()`);
+  await guest.eval(`(()=>{const el=document.getElementById('lan-name'); el.value='测试宾客'; el.dispatchEvent(new Event('input')); return el.value;})()`);
 
   // host opens a room
   await host.eval(`document.getElementById('btn-lan').click()`);
   if (testIp) await host.eval(`document.getElementById('lan-host-ip').value=${JSON.stringify(testIp)}; 'ip'`);
-  await host.eval(`(()=>{const p=document.getElementById('lan-pin-host'); p.value='1234'; p.dispatchEvent(new Event('input')); document.getElementById('btn-lan-host').click(); return true;})()`);
+  await host.eval(`document.getElementById('btn-lan-host').click()`);
   await sleep(1000);
   log('host slots', await host.eval(`({slots: window.__game.MP.invites.map(s=>({state:s.state,status:s.status,len:(s.code||'').length})), dom: document.getElementById('lan-invites').innerText.slice(0,200), taCount: document.querySelectorAll('#lan-invites textarea').length, ta: Array.from(document.querySelectorAll('#lan-invites textarea')).map(t=>({v:(t.value||'').slice(0,6), ro:t.readOnly, attr:t.hasAttribute('readonly')}))})`));
+  await host.eval(`(()=>{const el=document.getElementById('lan-host-name'); el.value='改名房主'; el.dispatchEvent(new Event('input')); return true;})()`);
+  const liveHostName = await host.eval(`({name:window.__game.G.player.name, roster:[...document.querySelectorAll('#lan-host-roster .lan-row')].map(r=>r.textContent)})`);
+  log('live host name', liveHostName);
+  if (liveHostName.name !== '改名房主' || !liveHostName.roster[0] || !liveHostName.roster[0].includes('改名房主')) throw new Error('host name edit did not update player/roster');
+  await host.eval(`(()=>{const el=document.getElementById('lan-host-name'); el.value='测试房主'; el.dispatchEvent(new Event('input')); return true;})()`);
   // deliberately send the rule: take seat 2's offer but paste its answer into seat 1's box; host must route it by sid
   const offer = await waitFor(() => host.eval(`(()=>{const t=document.querySelectorAll('#lan-invites .lan-slot textarea[readonly]')[1]; return t && /^RRZ?1\\./.test(t.value) ? t.value : '';})()`), 30000, 'offer code');
   log('offer length', offer.length);
@@ -127,7 +134,6 @@ try {
   await guest.eval(`(()=>{
     document.getElementById('lan-name').value='测试宾客';
     document.getElementById('lan-bike').value='1';
-    document.getElementById('lan-pin').value='1234';
     document.getElementById('lan-invite').value=${JSON.stringify(offer)};
     document.getElementById('btn-lan-join').click();
     return true;
@@ -154,10 +160,27 @@ try {
   log('joined', await guest.eval(`({joined: window.__game.MP && window.__game.MP.joined, seat: window.__game.MP && window.__game.MP.seat, name: window.__game.G.player.name, humans: window.__game.G.humans.length})`),
     await host.eval(`({humans: window.__game.G.humans.length, peers: window.__game.MP && window.__game.MP.peers.length, roster: window.__game.G.humans.map(h=>h.name+':'+h.seat)})`));
 
+  // seat identity: lobby chips and recoloured rider/bike meshes
+  const lobbyHost = await host.eval(`[...document.querySelectorAll('#lan-host-roster .lan-row')].map(r=>({text:r.textContent,color:r.querySelector('.seat-chip') && r.querySelector('.seat-chip').style.getPropertyValue('--sc')}))`);
+  const lobbyGuest = await guest.eval(`[...document.querySelectorAll('#lan-guest-roster .lan-row')].map(r=>({text:r.textContent,color:r.querySelector('.seat-chip') && r.querySelector('.seat-chip').style.getPropertyValue('--sc')}))`);
+  const palHost = await host.eval(`(()=>{const G=window.__game.G; return {same:G.player.parts===G.playerBikes[G.bikeIdx].parts, accent:G.player.palette.accent, seat:G.player.seat};})()`);
+  const palGuest = await guest.eval(`(()=>{const G=window.__game.G; return {same:G.player.parts===G.playerBikes[G.bikeIdx].parts, accent:G.player.palette.accent, seat:G.player.seat};})()`);
+  log('seat style', { lobbyHost, lobbyGuest, palHost, palGuest });
+  if (lobbyHost.length !== 2 || lobbyGuest.length !== 2) throw new Error('lobby roster rows missing');
+  if (lobbyHost[0].color !== '#24f0ff' || lobbyHost[1].color !== '#ff8a2a') throw new Error('host lobby seat chips wrong');
+  if (lobbyGuest[1].color !== '#ff8a2a') throw new Error('guest lobby seat chip wrong');
+  if (palHost.same || palGuest.same) throw new Error('seat palette was not applied to human meshes');
+  if (Math.abs(palGuest.accent[0] - 1.0) > 0.01 || Math.abs(palGuest.accent[1] - 0.50) > 0.01) throw new Error('guest seat palette is not orange');
+
   // start race
   await host.eval(`document.getElementById('btn-lan-start').click()`);
   await waitFor(() => host.eval(`window.__game.G.state === 'countdown'`), 3000, 'host countdown');
   await waitFor(() => guest.eval(`window.__game.G.state === 'countdown'`), 5000, 'guest countdown');
+  const tagsHost = await waitFor(() => host.eval(`(()=>{const a=[...document.querySelectorAll('.htag.on')].map(e=>({name:e.querySelector('.ht-name').textContent,color:e.style.getPropertyValue('--hc')})); return a.length ? a : null;})()`), 3000, 'host human tag');
+  const tagsGuest = await waitFor(() => guest.eval(`(()=>{const a=[...document.querySelectorAll('.htag.on')].map(e=>({name:e.querySelector('.ht-name').textContent,color:e.style.getPropertyValue('--hc')})); return a.length ? a : null;})()`), 3000, 'guest human tag');
+  log('human tags', { tagsHost, tagsGuest });
+  if (tagsHost.length !== 1 || tagsHost[0].name !== '测试宾客' || tagsHost[0].color !== '#ff8a2a') throw new Error('host human tag wrong');
+  if (tagsGuest.length !== 1 || tagsGuest[0].name !== '测试房主' || tagsGuest[0].color !== '#24f0ff') throw new Error('guest human tag wrong');
   await host.eval(`window.__game.skipCountdown(); 'skip'`);
   await guest.eval(`window.__game.skipCountdown(); 'skip'`);
   await waitFor(() => host.eval(`window.__game.G.state === 'race'`), 7000, 'host race');
@@ -189,17 +212,40 @@ try {
   log('host results', hostRes);
   log('guest results', guestRes);
   if (!guestRes.visible || !guestRes.verdict) throw new Error('guest results missing');
+  const tableHost = await host.eval(`(()=>{const box=document.getElementById('mp-standings'); return {hidden:box.classList.contains('hidden'), rows:[...document.querySelectorAll('#mp-standings-list .st-row')].map(r=>({rank:r.querySelector('.st-rank').textContent,name:r.querySelector('.st-name').textContent,ai:r.querySelector('.st-chip').classList.contains('ai'),color:r.querySelector('.st-chip').style.getPropertyValue('--sc')}))};})()`);
+  const tableGuest = await guest.eval(`(()=>{const box=document.getElementById('mp-standings'); return {hidden:box.classList.contains('hidden'), rows:[...document.querySelectorAll('#mp-standings-list .st-row')].map(r=>({rank:r.querySelector('.st-rank').textContent,name:r.querySelector('.st-name').textContent,ai:r.querySelector('.st-chip').classList.contains('ai'),color:r.querySelector('.st-chip').style.getPropertyValue('--sc')}))};})()`);
+  log('standings', { hostRows: tableHost.rows.length, guestRows: tableGuest.rows.length, hostHead: tableHost.rows.slice(0, 4), guestHead: tableGuest.rows.slice(0, 4) });
+  if (tableHost.hidden || tableGuest.hidden) throw new Error('standings table hidden in multiplayer results');
+  for (const table of [tableHost, tableGuest]) {
+    if (table.rows.length !== 14) throw new Error('standings row count expected 14, got ' + table.rows.length);
+    if (table.rows.filter(r => !r.ai).length !== 2) throw new Error('standings human rows wrong');
+    if (table.rows.filter(r => r.ai).length !== 12) throw new Error('standings AI rows wrong');
+    if (!table.rows.some(r => !r.ai && r.name.startsWith('测试房主') && r.color === '#24f0ff')) throw new Error('host row/color missing');
+    if (!table.rows.some(r => !r.ai && r.name.startsWith('测试宾客') && r.color === '#ff8a2a')) throw new Error('guest row/color missing');
+  }
+  const tagsAfterFinish = await host.eval(`document.querySelectorAll('.htag.on').length`);
+  if (tagsAfterFinish !== 0) throw new Error('finished humans should hide their tags');
+  const tagRootsAfterFinish = await host.eval(`({htag:document.querySelectorAll('.htag').length, etag:document.querySelectorAll('.etag').length})`);
+  if (tagRootsAfterFinish.htag !== 4 || tagRootsAfterFinish.etag !== 12) throw new Error('tag roots were destroyed by finish: ' + JSON.stringify(tagRootsAfterFinish));
 
   // host retry starts a fresh synced race
   await waitFor(() => host.eval(`document.getElementById('results').classList.contains('ready')`), 8000, 'host results ready');
   await host.eval(`document.getElementById('btn-retry').click()`);
   await waitFor(() => host.eval(`window.__game.G.state === 'countdown'`), 5000, 'host retry countdown');
   await waitFor(() => guest.eval(`window.__game.G.state === 'countdown'`), 8000, 'guest retry countdown');
+  const retryTagsHost = await waitFor(() => host.eval(`(()=>{const a=[...document.querySelectorAll('.htag.on')].map(e=>({name:e.querySelector('.ht-name').textContent,color:e.style.getPropertyValue('--hc')})); return a.length ? a : null;})()`), 3000, 'host retry human tag');
+  const retryTagsGuest = await waitFor(() => guest.eval(`(()=>{const a=[...document.querySelectorAll('.htag.on')].map(e=>({name:e.querySelector('.ht-name').textContent,color:e.style.getPropertyValue('--hc')})); return a.length ? a : null;})()`), 3000, 'guest retry human tag');
+  log('retry tags', { retryTagsHost, retryTagsGuest });
+  if (retryTagsHost.length !== 1 || retryTagsHost[0].name !== '测试宾客' || retryTagsHost[0].color !== '#ff8a2a') throw new Error('host retry human tag wrong');
+  if (retryTagsGuest.length !== 1 || retryTagsGuest[0].name !== '测试房主' || retryTagsGuest[0].color !== '#24f0ff') throw new Error('guest retry human tag wrong');
   await host.eval(`window.__game.skipCountdown(); 'skip'`);
   await guest.eval(`window.__game.skipCountdown(); 'skip'`);
   await waitFor(() => host.eval(`window.__game.G.state === 'race'`), 5000, 'host retry race');
   await waitFor(() => guest.eval(`window.__game.G.state === 'race'`), 5000, 'guest retry race');
   log('retry ok', await guest.eval(`({seat: window.__game.MP.seat, state: window.__game.G.state, humans: window.__game.G.humans.length, z: window.__game.G.player.z})`));
+  const retryHost = await host.eval(`(()=>{const G=window.__game.G; return {humans:G.humans.map(h=>({seat:h.seat,name:h.name,player:h===G.player,accent:h.palette&&h.palette.accent})), tags:[...document.querySelectorAll('.htag.on')].map(e=>e.querySelector('.ht-name').textContent)};})()`);
+  const retryGuest = await guest.eval(`(()=>{const G=window.__game.G; return {humans:G.humans.map(h=>({seat:h.seat,name:h.name,player:h===G.player,accent:h.palette&&h.palette.accent})), tags:[...document.querySelectorAll('.htag.on')].map(e=>e.querySelector('.ht-name').textContent)};})()`);
+  log('retry identity', JSON.stringify({ retryHost, retryGuest }));
 
   // both human riders earn an independent near-miss reward; only the guest gets its own HUD pulse
   await host.eval(`(()=>{
@@ -289,6 +335,28 @@ try {
   await waitFor(() => guest.eval(`window.__game.G.state === 'title' && !window.__game.MP.active`), 5000, 'guest title after leave');
   await waitFor(() => host.eval(`(()=>{const h=window.__game.G.humans.find(x=>x.seat===1); return !!h && h.dropped;})()`), 5000, 'host dropped human');
   log('guest left', { guestState: await guest.eval(`window.__game.G.state`), hostHumans: await host.eval(`window.__game.G.humans.map(h=>({name:h.name, dropped:h.dropped, seat:h.seat}))`) });
+  const guestSolo = await guest.eval(`(()=>{const G=window.__game.G; return {same:G.player.parts===G.playerBikes[G.bikeIdx||0].parts, active:window.__game.MP.active, seat:G.player.seat};})()`);
+  if (!guestSolo.same || guestSolo.active || guestSolo.seat !== 0) throw new Error('guest solo appearance not restored');
+  await host.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); 'esc'`);
+  await waitFor(() => host.eval(`!document.getElementById('mp-leave').classList.contains('hidden')`), 3000, 'host leave overlay');
+  await host.eval(`document.getElementById('btn-mp-leave').click()`);
+  await waitFor(() => host.eval(`window.__game.G.state === 'title' && !window.__game.MP.active`), 5000, 'host title after leave');
+  const hostSolo = await host.eval(`(()=>{const G=window.__game.G; return {same:G.player.parts===G.playerBikes[G.bikeIdx||0].parts, active:window.__game.MP.active, seat:G.player.seat};})()`);
+  if (!hostSolo.same || hostSolo.active || hostSolo.seat !== 0) throw new Error('host solo appearance not restored');
+  log('appearance restored', { guestSolo, hostSolo });
+
+  // remembered LAN profile fields survive a page reload
+  await host.eval(`(()=>{const set=(id,v)=>{const el=document.getElementById(id); el.value=v; el.dispatchEvent(new Event('input'));}; set('lan-host-name','阿明'); set('lan-host-ip','192.168.1.8'); return true;})()`);
+  await guest.eval(`(()=>{const set=(id,v)=>{const el=document.getElementById(id); el.value=v; el.dispatchEvent(new Event('input'));}; set('lan-name','小蓝'); set('lan-guest-ip','192.168.1.9'); return true;})()`);
+  await host.send('Page.reload');
+  await guest.send('Page.reload');
+  await waitFor(() => host.eval(`window.__game && window.__game.G && window.__game.G.state === 'title'`), 15000, 'host reload');
+  await waitFor(() => guest.eval(`window.__game && window.__game.G && window.__game.G.state === 'title'`), 15000, 'guest reload');
+  const persistedHost = await host.eval(`({name:document.getElementById('lan-host-name').value, ip:document.getElementById('lan-host-ip').value})`);
+  const persistedGuest = await guest.eval(`({name:document.getElementById('lan-name').value, ip:document.getElementById('lan-guest-ip').value})`);
+  log('persisted profile', { persistedHost, persistedGuest });
+  if (persistedHost.name !== '阿明' || persistedHost.ip !== '192.168.1.8') throw new Error('host name/IP not remembered');
+  if (persistedGuest.name !== '小蓝' || persistedGuest.ip !== '192.168.1.9') throw new Error('guest name/IP not remembered');
 
   log('host errors', host.errors());
   log('guest errors', guest.errors());
