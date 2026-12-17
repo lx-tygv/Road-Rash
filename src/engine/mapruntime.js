@@ -98,6 +98,7 @@ function applyMapBase(id) {
   ATTACK_DEFS = m.attackDefs || NEON_ATTACK_DEFS;
   STYLE_POOLS = m.stylePools || NEON_STYLE_POOLS;
   SKY_THEME = m.sky || null;
+  initTrackObjects();
   const music = m.music || {};
   MUSIC_CHORDS = music.chords || NEON_MUSIC_CHORDS;
   BASS_PATTERN = music.bass || NEON_BASS_PATTERN;
@@ -123,7 +124,7 @@ function refreshMapSelector() {
     btn.className = 'map-card' + (m.id === activeMapId ? ' active' : '');
     btn.dataset.mapId = m.id;
     btn.disabled = !!(MP && (MP.active || MP.uiOpen));
-    btn.innerHTML = `<span class="mc-name">${m.name}</span><span class="mc-en">${m.en || ''}</span><span class="mc-meta">${(m.length / 1000).toFixed(1)} KM · ${(m.districts || []).length} 段</span>`;
+    btn.innerHTML = `<span class="mc-name">${m.name}</span><span class="mc-en">${m.en || ''}</span><span class="mc-meta">${(m.length / 1000).toFixed(1)} KM · ${(m.sectors || []).length} 段</span>`;
     btn.addEventListener('click', () => {
       if (btn.disabled || G.state !== 'title' || MP.active) return;
       if (switchMap(m.id)) { SFX.init(); SFX.click(); }
