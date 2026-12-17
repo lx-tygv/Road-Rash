@@ -57,6 +57,7 @@ must drive the finale as the map boss (`boss:true`, `tier:4`). Keep the whole
 roster themed (names + palette); a good spread is 4 rookies, 4 mid, 2 elite,
 1 ace, 1 boss.
 
+`segmentCount` is only the label shown on the map card (neon uses 5 districts).
 `NEON_SECTORS` has 4 checkpoints; `sectors` here are the number of checks in
 the route brief (7/6/8), not the district count. Each crossing awards the
 normal sector bonus and banner.

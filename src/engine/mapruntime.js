@@ -124,7 +124,7 @@ function refreshMapSelector() {
     btn.className = 'map-card' + (m.id === activeMapId ? ' active' : '');
     btn.dataset.mapId = m.id;
     btn.disabled = !!(MP && (MP.active || MP.uiOpen));
-    btn.innerHTML = `<span class="mc-name">${m.name}</span><span class="mc-en">${m.en || ''}</span><span class="mc-meta">${(m.length / 1000).toFixed(1)} KM · ${(m.sectors || []).length} 段</span>`;
+    btn.innerHTML = `<span class="mc-name">${m.name}</span><span class="mc-en">${m.en || ''}</span><span class="mc-meta">${(m.length / 1000).toFixed(1)} KM · ${m.segmentCount ?? (m.sectors || []).length} 段</span>`;
     btn.addEventListener('click', () => {
       if (btn.disabled || G.state !== 'title' || MP.active) return;
       if (switchMap(m.id)) { SFX.init(); SFX.click(); }
