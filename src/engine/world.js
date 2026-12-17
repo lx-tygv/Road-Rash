@@ -497,7 +497,7 @@ class BillboardBatch {
     const attr = (loc, n) => { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, st, off); off += n * 4; };
     attr(0, 3); attr(1, 2); attr(2, 4); attr(3, 3); attr(4, 3);
     gl.bindVertexArray(null);
-    return { vao, vbo, count: this.count };
+    return { vao, vbo, count: this.count * 6 };
   }
 }
 
