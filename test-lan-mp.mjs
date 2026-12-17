@@ -5,7 +5,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 
 const chrome = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const fileUrl = 'file:///F:/dsh/workspace/Road%20Rash/Road%20Rash.html';
+const fileUrl = new URL('./Road Rash.html', import.meta.url).href;
 const procs = [];
 const userDirs = [];
 function launch(port) {
@@ -80,12 +80,12 @@ async function connect(wsUrl) {
   await c.send('Runtime.enable');
   return c;
 }
-async function waitFor(fn, ms, label) {
+async function waitFor(fn, ms, label, interval = 100) {
   const t = Date.now();
   let last;
   while (Date.now() - t < ms) {
     try { last = await fn(); if (last) return last; } catch (e) { last = e.message; }
-    await sleep(100);
+    await sleep(interval);
   }
   throw new Error('timeout: ' + label + ' last=' + JSON.stringify(last));
 }
@@ -201,6 +201,79 @@ try {
   await waitFor(() => guest.eval(`window.__game.G.state === 'race'`), 5000, 'guest retry race');
   log('retry ok', await guest.eval(`({seat: window.__game.MP.seat, state: window.__game.G.state, humans: window.__game.G.humans.length, z: window.__game.G.player.z})`));
 
+  // both human riders earn an independent near-miss reward; only the guest gets its own HUD pulse
+  await host.eval(`(()=>{
+    const dbg=window.__game, G=dbg.G, MP=dbg.MP, K=dbg.INPUT.keys;
+    for (const k of Object.keys(K)) K[k]=false;
+    G.pickups=[]; G.hazards=[];
+    const car=G.traffic[0];
+    G.traffic=[car]; car.curZ=520; car.prevZ=520; car.lat=0; car.wobble=0; car.passed=false;
+    for (const h of G.humans) {
+      h.z=500; h.lat=0; h.speed=0; h.latVel=0; h.lean=0; h.steerVis=0;
+      h.alive=true; h.crashTimer=0; h.finished=false; h.invuln=0; h.blocking=false; h.attackAnim=null; h.combo=0; h.comboTime=0;
+      h.overdrive=0; h.overdriveT=0; h.nitro=50; h.boosting=false; h._wasBoost=false;
+      h.nearCd=[]; h.nearBoostT=0; h.stats.nearMisses=0; h.score.style=0;
+      h.input={KeyW:false,KeyS:false,KeyA:false,KeyD:false,ShiftLeft:false,Space:false};
+    }
+    MP.evq.length=0;
+    return {type:car.def.type, z:G.player.z};
+  })()`);
+  await guest.eval(`(()=>{const G=window.__game.G; for (const k of Object.keys(window.__game.INPUT.keys)) window.__game.INPUT.keys[k]=false; G.traffic.length=1; return G.traffic.length;})()`);
+  await waitFor(() => guest.eval(`window.__game.G.player.z > 495`), 3000, 'guest camera follows teleport');
+  await sleep(150);
+  const hostNear = await host.eval(`(()=>{
+    const dbg=window.__game, G=dbg.G, INPUT=dbg.INPUT;
+    const car=G.traffic[0];
+    const dims=[[1.05,2.2],[1.22,2.85],[1.0,2.0]][car.def.type];
+    const clearance=dims[0]+0.6, hl=dims[1];
+    for (const k of Object.keys(INPUT.keys)) INPUT.keys[k]=false;
+    car.prevZ=car.curZ; car.lat=0; car.wobble=0;
+    for (const h of G.humans) {
+      h.z=car.curZ+hl-0.8; h.lat=(h.seat===0?1:-1)*(clearance+0.35);
+      h.latVel=0; h.speed=46; h.alive=true; h.crashTimer=0; h.finished=false; h.invuln=0; h.blocking=false; h.attackAnim=null; h.combo=0; h.comboTime=0;
+      h.overdrive=0; h.overdriveT=0; h.nitro=50; h.nearCd=[]; h.nearBoostT=0; h.stats.nearMisses=0; h.score.style=0;
+      h.input={KeyW:true,KeyS:false,KeyA:false,KeyD:false,ShiftLeft:false,Space:false};
+    }
+    INPUT.keys.KeyW=true;
+    G.fx.camKick=0;
+    dbg.sim(0.12);
+    for (const k of Object.keys(INPUT.keys)) INPUT.keys[k]=false;
+    const nw=document.getElementById('nitro-wrap'), odb=document.getElementById('overdrive-box');
+    return {type:car.def.type, state:G.state,
+      humans:G.humans.map(h=>({seat:h.seat,z:+h.z.toFixed(1),speed:+h.speed.toFixed(2),near:h.stats.nearMisses,style:h.score.style,nitro:+h.nitro.toFixed(2),od:+h.overdrive.toFixed(1),boostT:+h.nearBoostT.toFixed(2),cd:+(h.nearCd[0]??-99).toFixed(2)})),
+      gain:nw.classList.contains('neargain'), odGain:odb.classList.contains('neargain'),
+      pops:[...document.querySelectorAll('.pop.nearhit')].map(e=>e.textContent),
+      vfx:dbg.PARTS.list.filter(p=>p.kind===6).length, camKick:+G.fx.camKick.toFixed(3)};
+  })()`);
+  log('host near-miss', hostNear);
+  if (hostNear.state !== 'race' || hostNear.humans.length !== 2) throw new Error('host near-miss setup invalid');
+  for (const h of hostNear.humans) {
+    if (h.near !== 1 || h.style !== 85 || h.od !== 6 || h.nitro <= 59.9 || h.boostT <= 0 || h.cd < 0) throw new Error('host human near-miss reward missing seat ' + h.seat + ': ' + JSON.stringify(h));
+  }
+  if (!hostNear.gain || !hostNear.odGain) throw new Error('host near-gain HUD pulse missing');
+  if (hostNear.pops.length) throw new Error('host near-miss popup should not exist: ' + JSON.stringify(hostNear.pops));
+  if (hostNear.vfx !== 12) throw new Error('host local rider should emit 12 V streamlines, got ' + hostNear.vfx);
+  if (hostNear.camKick !== 0.26) throw new Error('host near-miss camera kick missing: ' + hostNear.camKick);
+  const guestNear = await waitFor(async () => {
+    const s = await guest.eval(`(()=>{const G=window.__game.G,p=G.player; return {near:p.stats.nearMisses,nitro:+p.nitro.toFixed(2),od:+p.overdrive.toFixed(1),speed:+p.speed.toFixed(2),pops:[...document.querySelectorAll('.pop.nearhit')].map(e=>e.textContent),gain:document.getElementById('nitro-wrap').classList.contains('neargain'),odGain:document.getElementById('overdrive-box').classList.contains('neargain'),vfx:window.__game.PARTS.list.filter(p=>p.kind===6).length};})()`);
+    return s.near > 0 && s.gain && s.odGain && s.vfx > 0 ? s : null;
+  }, 4000, 'guest near-miss feedback', 25);
+  await guest.eval(`window.__game.INPUT.keys.KeyW=false; 'off'`);
+  log('guest near-miss', guestNear);
+  if (guestNear.pops.length) throw new Error('guest near-miss popup should not exist: ' + JSON.stringify(guestNear.pops));
+  if (guestNear.vfx !== 12) throw new Error('guest V streamlines missing: ' + guestNear.vfx);
+  if (guestNear.nitro <= 59.9 || guestNear.od < 6) throw new Error('guest near-miss resource sync missing: ' + JSON.stringify(guestNear));
+
+  // AI attack misses still use a dodge popup; traffic near-misses stay popup-free.
+  const dodgeBefore = await guest.eval(`document.querySelectorAll('.pop.dodge').length`);
+  await host.eval(`window.__game.MP.evq.push({s:1,e:'near',who:-1,tgt:1,dodge:85,text:'闪避 +85',z:window.__game.G.player.z,lat:window.__game.G.player.lat}); 'dodge-queued'`);
+  const guestDodge = await waitFor(async () => {
+    const s = await guest.eval(`(()=>{const fs=[...document.querySelectorAll('.pop')]; return {dodgeCount:fs.filter(e=>e.classList.contains('dodge')).length,pops:fs.filter(e=>e.classList.contains('dodge')).map(e=>e.textContent),nearhit:fs.filter(e=>e.classList.contains('nearhit')).map(e=>e.textContent)};})()`);
+    return s.dodgeCount > dodgeBefore && s.pops.includes('闪避 +85') ? s : null;
+  }, 3000, 'guest dodge popup', 25);
+  log('guest dodge popup', guestDodge);
+  if (guestDodge.nearhit.length) throw new Error('guest traffic near-miss should stay popup-free: ' + JSON.stringify(guestDodge));
+
   // host hidden suspends and shows wait overlay on guest
   await host.eval(`Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); 'hidden'`);
   await waitFor(() => guest.eval(`window.__game.MP.waiting && !document.getElementById('mp-wait').classList.contains('hidden')`), 5000, 'guest wait overlay');
@@ -219,6 +292,7 @@ try {
 
   log('host errors', host.errors());
   log('guest errors', guest.errors());
+  if (host.errors().length || guest.errors().length) throw new Error('page errors recorded');
   console.log('TEST OK');
 } catch (e) {
   console.error('TEST FAILED', e);

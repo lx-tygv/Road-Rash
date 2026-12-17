@@ -265,6 +265,7 @@ kbd{
 .nitro-cells i.on{background:linear-gradient(180deg,#c7f9ff,#24f0ff 48%,#3f6dff);box-shadow:0 0 8px rgba(36,240,255,.65);}
 .nitro-wrap.over i.on{background:linear-gradient(180deg,#fff2bd,#ffb02e 45%,#ff2d95);box-shadow:0 0 9px rgba(255,140,40,.7);}
 .nitro-wrap.boosting{border-color:rgba(36,240,255,.7);box-shadow:0 0 18px rgba(36,240,255,.2);}
+.nitro-wrap.neargain{animation:nearGainFlash .36s ease-out;}
 
 .hud-bc{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;width:420px;text-align:center;}
 .combo-box{opacity:0;transform:translateY(12px) scale(.85);transition:opacity .15s ease,transform .22s cubic-bezier(.16,1,.3,1);width:214px;background:linear-gradient(135deg,rgba(26,9,22,.82),rgba(10,4,14,.4));border-top:1px solid rgba(255,194,61,.5);border-bottom:1px solid rgba(255,45,149,.5);padding:5px 12px 7px;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);}
@@ -285,6 +286,7 @@ kbd{
 .overdrive-box.active{border-color:#ffb02e;box-shadow:0 0 24px rgba(255,120,20,.35);animation:overdrivePulse .4s infinite alternate;}
 .overdrive-box.active .od-bar i{background:linear-gradient(90deg,#fff3c4,#ff8a1f 40%,#ff2a2a);}
 .overdrive-box.active .od-head{color:#ffe2ad;}
+.overdrive-box.neargain{animation:nearGainFlash .36s ease-out;}
 .hud-hint{display:flex;gap:11px;align-items:center;justify-content:center;font-size:9.5px;letter-spacing:.06em;color:rgba(214,223,246,.8);white-space:nowrap;transition:opacity .9s ease;padding:4px 12px;background:rgba(6,5,16,.42);clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);}
 .hud-hint span{display:inline-flex;align-items:center;gap:4px;}
 .hud-hint.fade{opacity:0;}
@@ -341,6 +343,7 @@ kbd{
 .pop.heal{color:#6dffb2;font-size:24px;}
 .pop.nitro{color:#6ee7ff;font-size:24px;}
 .pop.near{color:#e9f5ff;font-size:21px;}
+.pop.nearhit{color:#8ff6ff;font-size:31px;text-shadow:0 0 18px #24f0ff,0 0 34px rgba(36,240,255,.75),0 2px 0 #05030c;}
 .pop.dodge{color:#bff7ff;font-size:25px;}
 
 /* Enemy tags */
@@ -559,6 +562,7 @@ kbd{
 @keyframes boostBlink{from{opacity:.45;}to{opacity:1;}}
 @keyframes lowHp{from{filter:drop-shadow(0 0 3px rgba(255,40,50,.35));}to{filter:drop-shadow(0 0 12px rgba(255,40,50,.95));}}
 @keyframes overdrivePulse{from{box-shadow:0 0 14px rgba(255,120,20,.22);}to{box-shadow:0 0 28px rgba(255,120,20,.55);}}
+@keyframes nearGainFlash{0%{filter:brightness(1);}30%{filter:brightness(2.2);}100%{filter:brightness(1);}}
 @keyframes comboBump{0%{transform:skewX(-4deg) scale(1.5);filter:drop-shadow(0 0 24px rgba(255,180,80,.95));}100%{transform:skewX(-4deg) scale(1);}}
 @keyframes bossBarIn{from{opacity:0;transform:translateY(-8px) scaleX(.85);}to{opacity:1;transform:none;}}
 @keyframes bossShine{from{transform:translateX(-100%);}to{transform:translateX(100%);}}
@@ -3495,6 +3499,11 @@ void main(){
     vec2 s = vec2(-d.y, d.x);
     wp += uCamRight * (d.x * corner.y * aMisc.y + s.x * corner.x * aMisc.x);
     wp += uCamUp * (d.y * corner.y * aMisc.y + s.y * corner.x * aMisc.x);
+  } else if (kind > 5.5 && kind < 6.5) {
+    // rotated ribbon: scale first, then rotate so the long axis follows rot
+    float cr = cos(rot), sr = sin(rot);
+    vec2 s = vec2(corner.x * aMisc.x, corner.y * aMisc.y);
+    wp += uCamRight * (s.x*cr - s.y*sr) + uCamUp * (s.x*sr + s.y*cr);
   } else {
     float cr = cos(rot), sr = sin(rot);
     vec2 r = vec2(corner.x*cr - corner.y*sr, corner.x*sr + corner.y*cr);
@@ -3527,6 +3536,9 @@ void main(){
     // shard / soft diamond
     float dd = abs(vUV.x) + abs(vUV.y);
     a = smoothstep(1.0, 0.2, dd);
+  } else if (vKind > 5.5 && vKind < 6.5) {
+    // screen-aligned streamline ribbon: x across, y along
+    a = exp(-vUV.x*vUV.x*5.0) * smoothstep(1.0, 0.2, abs(vUV.y));
   } else {
     // flame blob (hotter core)
     a = pow(max(0.0, 1.0 - d), 1.5) + exp(-d*d*7.0) * 0.6;
@@ -5263,7 +5275,7 @@ function initGame(gl) {
     alive: true, crashTimer: 0, invuln: 0, blocking: false, blockT: 0, parryLock: 0, guard: 100, guardMax: 100, guardRegenDelay: 0,
     attackAnim: null, attackCooldown: 0, hitFlinch: 0, combo: 0, comboTime: 0, maxCombo: 0,
     overdrive: 0, overdriveT: 0, nitro: 100, nitroMax: 100, health: 100, maxHealth: 100,
-    boosting: false, _wasBoost: false, tint: [1, 1, 1], _wreckSide: 1, lastHitBy: null,
+    boosting: false, _wasBoost: false, nearBoostT: 0, nearCd: [], tint: [1, 1, 1], _wreckSide: 1, lastHitBy: null,
     atk: null, stunT: 0, dmgMult: 1, tier: 0, boss: false, hitByHuman: null, hitByHumanT: -99,
     stats: freshStats(), score: freshScore(), nextSectorIdx: 0, finished: false, finishOrder: 0, finishTime: 0, placement: 13, rank: 13,
     input: null, connected: true, dropped: false,
@@ -5318,7 +5330,7 @@ function makeHuman(seat, name, bikeIdx) {
     alive: true, crashTimer: 0, invuln: 0, blocking: false, blockT: 0, parryLock: 0, guard: 100, guardMax: 100, guardRegenDelay: 0,
     attackAnim: null, attackCooldown: 0, hitFlinch: 0, combo: 0, comboTime: 0, maxCombo: 0,
     overdrive: 0, overdriveT: 0, nitro: 100, nitroMax: 100, health: 100, maxHealth: 100,
-    boosting: false, _wasBoost: false, tint: [1, 1, 1], _wreckSide: 1, lastHitBy: null,
+    boosting: false, _wasBoost: false, nearBoostT: 0, nearCd: [], tint: [1, 1, 1], _wreckSide: 1, lastHitBy: null,
     atk: null, stunT: 0, dmgMult: 1, tier: 0, boss: false, hitByHuman: null, hitByHumanT: -99,
     stats: freshStats(), score: freshScore(), nextSectorIdx: 0, finished: false, finishOrder: 0, finishTime: 0, placement: 13, rank: 13,
     input: null, connected: true, dropped: false,
@@ -5329,7 +5341,7 @@ function makeHuman(seat, name, bikeIdx) {
 }
 
 function setupTraffic() {
-  G.traffic = TRAFFIC_DEFS.map(def => ({ def, curZ: def.z, lat: def.lat, wobble: 0, nearCd: -99, passed: false }));
+  G.traffic = TRAFFIC_DEFS.map(def => ({ def, prevZ: def.z, curZ: def.z, lat: def.lat, wobble: 0, passed: false }));
   G.pickups = PICKUP_DEFS.map(pk => ({ ...pk, taken: false }));
   G.hazards = HAZARD_DEFS.map(h => ({ ...h }));
 }
@@ -5342,7 +5354,7 @@ function resetHumanForStart(p) {
   p.combo = 0; p.comboTime = 0; p.maxCombo = 0; p.overdrive = 0; p.overdriveT = 0;
   p.atk = null; p.stunT = 0; p.hitByHuman = null; p.hitByHumanT = -99; p.dmgMult = 1;
   p.nitro = spec.nitroMax * 0.72; p.health = spec.health; p.maxHealth = spec.health;
-  p.boosting = false; p._wasBoost = false; p.tint = [1, 1, 1]; p._wreckSide = 1;
+  p.boosting = false; p._wasBoost = false; p.nearBoostT = 0; p.nearCd = []; p.tint = [1, 1, 1]; p._wreckSide = 1;
   p.input = null;
   p.stats = freshStats(); p.score = freshScore();
   p.nextSectorIdx = 0; p.finished = false; p.finishOrder = 0; p.finishTime = 0; p.placement = 13; p.rank = 13;
@@ -5598,6 +5610,46 @@ function fxBurstAtPlayer(count, color, speed, rider) {
   const p = rider || G.player; const x = centerX(p.z) - p.lat, y = roadY(p.z, p.lat) + 1.3, z = p.z;
   fxBurst(x, y, z, count, color, speed, { life: 0.8, up: 2.5 });
 }
+function fxStreamlineAt(rider) {
+  const p = rider || G.player;
+  const speed = p.speed || 0;
+  const vx = centerXd(p.z) * speed - (p.latVel || 0);
+  const vy = (baseElevD(p.z) + p.lat * bankSlopeD(p.z)) * speed + (p.latVel || 0) * bankSlope(p.z);
+  // shortcut: ribbons coast at spawn velocity for their 0.3s life; fine for a short burst.
+  const layers = [
+    { apex: 2.4, mid: [-0.8, -0.84, 1.86], tail: [-0.8, -1.84, 0.54], w: 0.045, c: [0.3, 0.8, 1.0], a: 0.62 },
+    { apex: 2.225, mid: [-0.8, -0.72, 1.5], tail: [-0.8, -1.4, 0.58], w: 0.036, c: [0.45, 0.9, 1.0], a: 0.72 },
+    { apex: 2.05, mid: [-0.8, -0.44, 1.42], tail: [-0.8, -0.92, 0.7], w: 0.027, c: [0.8, 0.97, 1.0], a: 0.84 },
+  ];
+  const rib = (a, b, w, c, alpha) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+    const len = Math.hypot(dx, dy, dz);
+    if (len < 0.01) return;
+    const pad = len * 0.18, ux = dx / len, uy = dy / len, uz = dz / len;
+    const a2 = [a[0] - ux * pad, a[1] - uy * pad, a[2] - uz * pad];
+    const b2 = [b[0] + ux * pad, b[1] + uy * pad, b[2] + uz * pad];
+    const sa = projectToScreen(G.camVP, a2[0], a2[1], a2[2], R.cssW, R.cssH);
+    const sb = projectToScreen(G.camVP, b2[0], b2[1], b2[2], R.cssW, R.cssH);
+    const sdx = sb.x - sa.x, sdy = sb.y - sa.y;
+    const rot = Math.hypot(sdx, sdy) > 1 ? Math.atan2(-sdx, -sdy) : 0;
+    pSpawn((a2[0] + b2[0]) * 0.5, (a2[1] + b2[1]) * 0.5, (a2[2] + b2[2]) * 0.5,
+      vx, vy, speed, 0.3, w, Math.hypot(b2[0] - a2[0], b2[1] - a2[1], b2[2] - a2[2]) * 0.5,
+      c[0], c[1], c[2], alpha, 6, { rot, fadePow: 1.2 });
+  };
+  for (const L of layers) {
+    for (const side of [-1, 1]) {
+      const pt = (dz, latOff, yOff) => {
+        const z = p.z + dz, lat = p.lat + latOff * side;
+        return [centerX(z) - lat, roadY(z, lat) + yOff, z];
+      };
+      const p0 = pt(0, 0, L.apex), p1 = pt(L.mid[0], L.mid[1], L.mid[2]), p2 = pt(L.tail[0], L.tail[1], L.tail[2]);
+      rib(p0, p1, L.w, L.c, L.a);
+      rib(p1, p2, L.w, L.c, L.a);
+    }
+  }
+  const ax = centerX(p.z) - p.lat, ay = roadY(p.z, p.lat) + 2.4, az = p.z;
+  fxGlow(ax, ay, az, 0.34, [0.75, 0.95, 1.0], 0.9, 0.24, { vx, vy, vz: speed, fadePow: 1.6, endScale: 0.6 });
+}
 
 // Presentation-only hit feedback shared by the authority (local hits) and guest event handlers.
 function combatHitFxAt(side, kind, over, z, lat, dmg, personal) {
@@ -5770,7 +5822,7 @@ function playerCrash(p, reason, fromTraffic) {
   if (G._crashLog) G._crashLog.push({ t: +G.raceTime.toFixed(1), z: Math.round(p.z), lat: +p.lat.toFixed(1), lv: +(p.latVel || 0).toFixed(1), reason, hp: Math.round(p.health), bot: G._bot ? { tg: +G._bot.target.toFixed(1), lat: +G._bot.lat.toFixed(1), z: Math.round(G._bot.z) } : null, trafficNear: G.traffic.filter(c => Math.abs(c.curZ - p.z) < 24).map(c => [Math.round(c.curZ), +c.lat.toFixed(1), c.def.type]), hazNear: G.hazards.filter(h => Math.abs(h.z - p.z) < 24).map(h => [Math.round(h.z), +h.lat.toFixed(1)]) });
   if (fromTraffic) { p.health -= 16 * p.spec.armor; statsAdd('damageTaken', 16 * p.spec.armor); }
   p.combo = 0; p.comboTime = 0; p.overdriveT = 0; p.overdrive = Math.min(p.overdrive, 25);
-  p.attackAnim = null; p.blocking = false; p.boosting = false; p._wasBoost = false;
+  p.attackAnim = null; p.blocking = false; p.boosting = false; p._wasBoost = false; p.nearBoostT = 0;
   p.latVel = 0; p._wreckSide = (Math.random() < 0.5 ? 1 : -1);
   spawnWreck(p);
   p.speed = 0;
@@ -6404,6 +6456,7 @@ function separateRacers(dt) {
 // ---------------------------------------------------------------------------
 function checkHumanWorld(p, dt) {
   bindStats(p);
+  const prevZ = p.z - p.speed * dt;
   // pickups
   for (let i = 0; i < G.pickups.length; i++) {
     const pk = G.pickups[i];
@@ -6462,15 +6515,26 @@ function checkHumanWorld(p, dt) {
       playerCrash(p, '撞上悬浮车', true);
       break;
     }
-    // near miss: passed close, not hit
-    if (p.alive && Math.abs(dz) < 2.6 && latGap >= clearance && latGap < clearance + 1.35 && G.raceTime - car.nearCd > 1.4) {
-      car.nearCd = G.raceTime;
-      addScore('style', 85); addOverdrive(3.6); statsAdd('nearMisses');
+    // near miss: reward the frame the player's front crosses the car's front
+    // shortcut: braking to re-pass the same car can farm rewards; tune if it dominates.
+    if (p.alive && prevZ <= car.prevZ + dims.hl && p.z > car.curZ + dims.hl &&
+        latGap >= clearance && latGap < clearance + 1.35 && G.raceTime - (p.nearCd[i] ?? -99) > 1.4) {
+      p.nearCd[i] = G.raceTime;
+      p.nearBoostT = 0.4;
+      const nitroBefore = p.nitro, odBefore = p.overdrive;
+      addScore('style', 85); addNitro(10); addOverdrive(6); statsAdd('nearMisses');
+      const nitroGain = Math.round(p.nitro - nitroBefore), odGain = Math.round(p.overdrive - odBefore);
       p.comboTime = Math.max(p.comboTime, 1.2);
       const nx = centerX(p.z) - (p.lat + car.lat) * 0.5, ny = roadY(p.z, p.lat) + 2.3, nz = p.z;
-      worldPop('擦身而过 +85', nx, ny, nz, 'near');
-      if (p === G.player) SFX.whoosh();
-      mpHostEvent(p.seat, { e: 'near', who: p.seat, tgt: p.seat, dodge: 85, text: '擦身而过 +85', z: p.z, lat: p.lat });
+      if (p === G.player) {
+        SFX.whoosh(1.35);
+        uiPulseNearGain(nitroGain > 0, odGain > 0);
+        fxCameraKick(0.26);
+        G.fx.boostVis = Math.max(G.fx.boostVis, 0.6);
+        fxStreamlineAt(p);
+      }
+      fxSparks(nx, ny - 0.7, nz, 0, 0.5, -1, 12, [0.38, 0.8, 1.0], 9);
+      mpHostEvent(p.seat, { e: 'near', who: p.seat, tgt: p.seat, dodge: 85, nitro: nitroGain, od: odGain, z: p.z, lat: p.lat });
       fxGlow(nx, ny - 0.7, nz, 0.8, [0.5, 0.85, 1.0], 0.5, 0.18, { kind: 2, rotVel: 3 });
     }
   }
@@ -6566,6 +6630,7 @@ function emitAIBikeGlow(ai, dt) {
 function updateTraffic(dt) {
   for (let i = 0; i < G.traffic.length; i++) {
     const car = G.traffic[i];
+    car.prevZ = car.curZ;
     car.curZ = Math.min(car.curZ + car.def.speed * dt, FINISH_Z + 190);
     if (car.wobble > 0.001) car.wobble = damp(car.wobble, 0, 2.5, dt);
   }
@@ -6657,7 +6722,11 @@ function updateHuman(p, K, dt) {
     p.nitro = Math.min(p.nitroMax, p.nitro + (1.45 * p.spec.regen + (overNow ? 2.4 : 0)) * dt);
   }
   const baseMax = p.spec.speedMax * (overNow ? 1.07 : 1.0) * (p.blocking ? 0.9 : 1.0);
-  const targetMax = canBoost ? (p.spec.speedMax + 19.0 * p.spec.boostPower + (overNow ? 2.5 : 0)) : baseMax;
+  let targetMax = canBoost ? (p.spec.speedMax + 19.0 * p.spec.boostPower + (overNow ? 2.5 : 0)) : baseMax;
+  if (p.nearBoostT > 0) {
+    p.nearBoostT = Math.max(0, p.nearBoostT - dt);
+    targetMax += 3;
+  }
   const accel = p.spec.accel * (canBoost ? 1.78 : 1.0) * (overNow ? 1.06 : 1.0);
   if (brake) p.speed = moveToward(p.speed, 8, 38 * dt);
   else if (canBoost || throttle) p.speed = moveToward(p.speed, targetMax, accel * dt);
@@ -7293,6 +7362,21 @@ function uiPulseCombo() {
   box.classList.add('bump');
   clearTimeout(UI.comboBumpTimer);
   UI.comboBumpTimer = setTimeout(() => box.classList.remove('bump'), 220);
+}
+
+function uiPulseNearGain(pulseNitro = true, pulseOd = true) {
+  const ids = [];
+  if (pulseNitro) ids.push('nitro-wrap');
+  if (pulseOd) ids.push('overdrive-box');
+  for (const id of ids) {
+    const el = $id(id);
+    if (!el) continue;
+    el.classList.remove('neargain');
+    void el.offsetWidth;
+    el.classList.add('neargain');
+    clearTimeout(el._nearGainTimer);
+    el._nearGainTimer = setTimeout(() => el.classList.remove('neargain'), 360);
+  }
 }
 
 function hideAllTags() {
@@ -7953,7 +8037,7 @@ const SFX = {
     _tone({ type: 'triangle', f0: 1175, f1: 1760, dur: 0.9, vol: 0.18, when: 0.2 });
     _noise({ dur: 1.2, vol: 0.35, type: 'highpass', f0: 2000, f1: 6000, q: 0.4, when: 0.05 });
   },
-  whoosh() { _noise({ dur: 0.24, vol: 0.22, type: 'bandpass', f0: 450, f1: 2400, q: 1.1, attack: 0.03 }); },
+  whoosh(gain = 1) { _noise({ dur: 0.24, vol: 0.22 * gain, type: 'bandpass', f0: 450, f1: 2400, q: 1.1, attack: 0.03 }); },
   pickup(type) {
     const base = type === 'health' ? [523, 659, 784] : [659, 880, 1175];
     base.forEach((f, i) => _tone({ type: 'triangle', f0: f, f1: f * 1.01, dur: 0.14, vol: 0.2, when: i * 0.065, attack: 0.004 }));
@@ -9417,7 +9501,7 @@ function mpBuildSnap(forHuman, ev) {
     t: 'snap', rt: +G.raceTime.toFixed(2),
     hs: G.humans.map(mpPackHuman),
     ais: G.ais.map(mpPackAI),
-    tr: G.traffic.map(c => [+c.curZ.toFixed(2), +c.lat.toFixed(2), +c.wobble.toFixed(2), c.passed ? 1 : 0, +(c.nearCd || 0).toFixed(1)]),
+    tr: G.traffic.map(c => [+c.curZ.toFixed(2), +c.lat.toFixed(2), +c.wobble.toFixed(2), c.passed ? 1 : 0]),
     pk: G.pickups.map(p => p.taken ? 1 : 0),
     ev: ev || [], st: forHuman.stats, sc: forHuman.score, you: forHuman.seat,
   };
@@ -9777,12 +9861,23 @@ function mpGuestHandleEvent(ev) {
       break;
     }
     case 'near': {
-      const text = ev.text || ('擦身而过 +' + (ev.dodge || 85));
+      const nitroGain = Number(ev.nitro) || 0;
+      const odGain = Number(ev.od) || 0;
+      const newFx = ev.nitro !== undefined || ev.od !== undefined;
       if (targetLocal || near) {
         const x = centerX(ez) - elat, y = roadY(ez, elat) + 2.3, wz = ez;
         fxGlow(x, y - 0.7, wz, 0.8, [0.5, 0.85, 1.0], 0.5, 0.18, { kind: 2, rotVel: 3 });
-        worldPop(text, x, y, wz, 'near');
-        if (targetLocal) SFX.whoosh();
+        if (!newFx) worldPop(ev.text || ('闪避 +' + (ev.dodge || 85)), x, y, wz, 'dodge');
+        if (newFx) fxSparks(x, y - 0.7, wz, 0, 0.5, -1, 12, [0.38, 0.8, 1.0], 9);
+        if (targetLocal) {
+          SFX.whoosh(newFx ? 1.35 : 1);
+          if (newFx) {
+            uiPulseNearGain(nitroGain > 0, odGain > 0);
+            fxCameraKick(0.26);
+            G.fx.boostVis = Math.max(G.fx.boostVis, 0.6);
+            fxStreamlineAt(G.player);
+          }
+        }
       }
       break;
     }
@@ -9840,7 +9935,7 @@ function mpGuestApplyMeta(msg) {
   const tr = msg.tr || [];
   for (let i = 0; i < tr.length && i < G.traffic.length; i++) {
     const r = tr[i], car = G.traffic[i];
-    car.wobble = r[2]; car.passed = !!r[3]; car.nearCd = r[4];
+    car.wobble = r[2]; car.passed = !!r[3];
   }
   const pk = msg.pk || [];
   for (let i = 0; i < pk.length && i < G.pickups.length; i++) G.pickups[i].taken = !!pk[i];
