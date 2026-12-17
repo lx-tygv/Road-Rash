@@ -760,7 +760,7 @@ const MP = {
   seat: -1, pin: '', guestName: '', guestBike: 0, hostName: '房主',
   snapPrev: null, snapCur: null, tPrev: 0, tCur: 0, metaSnap: null,
   inputAcc: 0, snapAcc: 0, waiting: false, hostHidden: false, leaveOpen: false,
-  evq: [], soloPlayer: null, roster: [], ownFinishedSeen: false,
+  evq: [], soloPlayer: null, roster: [], ownFinishedSeen: false, nextMapId: null,
 };
 
 function mpCleanName(v, fallback) {
@@ -1006,7 +1006,7 @@ function mpResetToSolo() {
   MP.active = false; MP.role = null; MP.joined = false; MP.seat = -1;
   MP.snapPrev = null; MP.snapCur = null; MP.metaSnap = null; MP.tPrev = 0; MP.tCur = 0;
   MP.inputAcc = 0; MP.snapAcc = 0; MP.waiting = false; MP.hostHidden = false; MP.leaveOpen = false;
-  MP.evq = []; MP.ownFinishedSeen = false; MP.roster = [];
+  MP.evq = []; MP.ownFinishedSeen = false; MP.roster = []; MP.nextMapId = null;
   MP.uiOpen = false;
   if (wasGuest && MP.soloPlayer) {
     G.player = MP.soloPlayer;

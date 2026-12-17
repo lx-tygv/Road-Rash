@@ -331,7 +331,7 @@ function setupTitleScene() {
 
 function startRace() {
   SFX.init();
-  if (MP.active && MP.role === 'host') mpHostPrepareStart();
+  if (MP.active && MP.role === 'host') { mpHostApplyNextMap(); mpHostPrepareStart(); }
   if (!MP.active) { G.humans = [G.player]; G.player.isPlayer = true; G.player.seat = 0; G.player.scarfSlot = 0; G.player.name = '房主'; }
   G.state = 'countdown'; G.countdownT = 0; G.countdownStep = 4; G.raceTime = 0;
   G.verdict = null;

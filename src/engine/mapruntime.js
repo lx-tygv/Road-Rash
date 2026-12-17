@@ -205,6 +205,51 @@ function applyHostMap(id) {
   refreshMapSelector();
 }
 
+function uiSyncResultsMapPicker() {
+  const row = $id('res-map-row'), list = $id('res-map-list');
+  if (!row || !list) return;
+  const isHost = !!(MP.active && MP.role === 'host' && G.state === 'results');
+  row.classList.toggle('hidden', !isHost);
+  row.setAttribute('aria-hidden', isHost ? 'false' : 'true');
+  if (!isHost) { list.innerHTML = ''; return; }
+  const nextId = MAPS[MP.nextMapId] ? MP.nextMapId : activeMapId;
+  list.innerHTML = mapList().map(m =>
+    `<button type="button" class="rmp-btn${m.id === nextId ? ' active' : ''}" data-map-id="${m.id}" aria-pressed="${m.id === nextId ? 'true' : 'false'}">${m.name}</button>`).join('');
+}
+
+function hostPickNextMap(id) {
+  if (!MP.active || MP.role !== 'host' || G.state !== 'results' || !uiResultsReady()) return;
+  if (!MAPS[id] || !mapList().some(m => m.id === id)) return;
+  MP.nextMapId = id;
+  uiSyncResultsMapPicker();
+  SFX.init(); SFX.click();
+}
+
+function mpHostApplyNextMap() {
+  const id = MP.nextMapId;
+  MP.nextMapId = null;
+  if (!MP.active || MP.role !== 'host' || !id || id === activeMapId || !MAPS[id]) return;
+  saveMapSelection(id);
+  applyMapBase(id);
+  disposeWorld(R.gl);
+  disposeAIMeshes(R.gl);
+  buildWorld(R.gl);
+  rebuildAIs(R.gl);
+  uiRebuildRacers();
+  G.best = loadBestRecord();
+  refreshMapSelector();
+}
+
+function initResultsMapPicker() {
+  const list = $id('res-map-list');
+  if (!list) return;
+  list.addEventListener('click', (e) => {
+    const btn = e.target.closest ? e.target.closest('.rmp-btn') : null;
+    if (btn) hostPickNextMap(btn.dataset.mapId);
+  });
+}
+
 function initMapState() {
   applyMapBase(loadMapSelection());
+  initResultsMapPicker();
 }

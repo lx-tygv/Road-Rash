@@ -474,6 +474,7 @@ function uiEnterResults(v) {
   $id('res-confetti').innerHTML = '';
   document.querySelectorAll('.res-confetti-layer').forEach(el => el.remove());
   res.classList.remove('hidden');
+  if (typeof uiSyncResultsMapPicker === 'function') uiSyncResultsMapPicker();
   void res.offsetWidth;
   requestAnimationFrame(() => { if (G.state === 'results') res.classList.add('active'); });
   // timeline

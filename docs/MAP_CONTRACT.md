@@ -195,6 +195,7 @@ node build.mjs --only neon,yunque --out "Road Rash.html"
 node --check "$env:TEMP\rr-check.js"   # extract <script> first
 node test-near-miss.mjs
 node test-lan-mp.mjs
+RR_LAN_MAP=chixiu RR_LAN_NEXT_MAP=yunque node test-lan-mp.mjs
 ```
 
 To exercise your map, use the map card in the title (debug through
@@ -204,6 +205,10 @@ slot for a smoke test: boot, select map, start race, ensure `buildWorld`/AI
 creation succeeds, no page errors, player can move and `FINISH_Z` is your
 length. Include a screenshot or describe it. Return: files changed, commands
 with exit codes, what was visually verified, known gaps.
+
+In LAN the results page is host-only: the host picks a next-circuit button
+(stored as `MP.nextMapId`) and starts the rematch; the engine rebuilds that map
+and sends its id to guests, so no map module needs extra code for it.
 
 Do not commit `Road Rash.html` (built artifact) or temporary logs. Commit only
 your map file and optional test. The lead will rebuild and merge.

@@ -519,6 +519,14 @@ kbd{
 .badge.gray{--bgc:#95a3c0;color:#cfd8ec;}
 .res-strip{display:flex;flex-wrap:wrap;gap:0 16px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1);font-size:9.5px;letter-spacing:.08em;color:#8596b9;font-weight:700;}
 .res-strip b{color:#eaf0ff;font-weight:800;margin-left:3px;}
+.res-map-row{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 10px;border:1px solid rgba(255,255,255,.12);background:rgba(5,10,24,.55);opacity:0;transform:translateY(8px);pointer-events:none;}
+#results.ready .res-map-row{animation:actionsIn .4s cubic-bezier(.16,1,.3,1) forwards;pointer-events:auto;}
+.rmp-label{flex:0 0 auto;font-size:11px;font-weight:800;letter-spacing:.08em;color:#d3dcf4;white-space:nowrap;}
+.rmp-label small{display:block;font-family:var(--font-display);font-size:7px;color:#7e8eb1;letter-spacing:.14em;}
+.rmp-list{display:flex;gap:4px;flex:1;min-width:0;flex-wrap:wrap;justify-content:flex-end;}
+.rmp-btn{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#aab8d4;font:inherit;font-size:11px;font-weight:800;letter-spacing:.04em;padding:5px 8px;cursor:pointer;white-space:nowrap;}
+.rmp-btn:hover{border-color:var(--cyan);color:#fff;}
+.rmp-btn.active{border-color:var(--cyan);color:#06131d;background:var(--cyan);box-shadow:0 0 12px rgba(36,240,255,.22);}
 .res-actions{display:flex;gap:9px;margin-top:11px;opacity:0;transform:translateY(8px);pointer-events:none;}
 #results.ready .res-actions{animation:actionsIn .4s cubic-bezier(.16,1,.3,1) forwards;pointer-events:auto;}
 .res-actions .cta-btn{flex:1.35;height:56px;font-size:18px;}
@@ -1026,6 +1034,10 @@ kbd{
             <div class="badges-head">本局高光 <small>HIGHLIGHTS</small></div>
             <div class="badges" id="res-badges"></div>
             <div class="res-strip" id="res-strip"></div>
+            <div id="res-map-row" class="res-map-row hidden">
+              <span class="rmp-label">下一局路线 <small>NEXT CIRCUIT</small></span>
+              <div id="res-map-list" class="rmp-list"></div>
+            </div>
             <div class="res-actions">
               <button id="btn-retry" class="cta-btn"><span class="cta-main">再战一局</span><span class="cta-key">ENTER</span></button>
               <button id="btn-garage" class="ghost-btn">更换座驾 <span class="cta-key">ESC</span></button>
@@ -5536,7 +5548,7 @@ function setupTitleScene() {
 
 function startRace() {
   SFX.init();
-  if (MP.active && MP.role === 'host') mpHostPrepareStart();
+  if (MP.active && MP.role === 'host') { mpHostApplyNextMap(); mpHostPrepareStart(); }
   if (!MP.active) { G.humans = [G.player]; G.player.isPlayer = true; G.player.seat = 0; G.player.scarfSlot = 0; G.player.name = '房主'; }
   G.state = 'countdown'; G.countdownT = 0; G.countdownStep = 4; G.raceTime = 0;
   G.verdict = null;
@@ -7708,6 +7720,7 @@ function uiEnterResults(v) {
   $id('res-confetti').innerHTML = '';
   document.querySelectorAll('.res-confetti-layer').forEach(el => el.remove());
   res.classList.remove('hidden');
+  if (typeof uiSyncResultsMapPicker === 'function') uiSyncResultsMapPicker();
   void res.offsetWidth;
   requestAnimationFrame(() => { if (G.state === 'results') res.classList.add('active'); });
   // timeline
@@ -8478,8 +8491,53 @@ function applyHostMap(id) {
   refreshMapSelector();
 }
 
+function uiSyncResultsMapPicker() {
+  const row = $id('res-map-row'), list = $id('res-map-list');
+  if (!row || !list) return;
+  const isHost = !!(MP.active && MP.role === 'host' && G.state === 'results');
+  row.classList.toggle('hidden', !isHost);
+  row.setAttribute('aria-hidden', isHost ? 'false' : 'true');
+  if (!isHost) { list.innerHTML = ''; return; }
+  const nextId = MAPS[MP.nextMapId] ? MP.nextMapId : activeMapId;
+  list.innerHTML = mapList().map(m =>
+    `<button type="button" class="rmp-btn${m.id === nextId ? ' active' : ''}" data-map-id="${m.id}" aria-pressed="${m.id === nextId ? 'true' : 'false'}">${m.name}</button>`).join('');
+}
+
+function hostPickNextMap(id) {
+  if (!MP.active || MP.role !== 'host' || G.state !== 'results' || !uiResultsReady()) return;
+  if (!MAPS[id] || !mapList().some(m => m.id === id)) return;
+  MP.nextMapId = id;
+  uiSyncResultsMapPicker();
+  SFX.init(); SFX.click();
+}
+
+function mpHostApplyNextMap() {
+  const id = MP.nextMapId;
+  MP.nextMapId = null;
+  if (!MP.active || MP.role !== 'host' || !id || id === activeMapId || !MAPS[id]) return;
+  saveMapSelection(id);
+  applyMapBase(id);
+  disposeWorld(R.gl);
+  disposeAIMeshes(R.gl);
+  buildWorld(R.gl);
+  rebuildAIs(R.gl);
+  uiRebuildRacers();
+  G.best = loadBestRecord();
+  refreshMapSelector();
+}
+
+function initResultsMapPicker() {
+  const list = $id('res-map-list');
+  if (!list) return;
+  list.addEventListener('click', (e) => {
+    const btn = e.target.closest ? e.target.closest('.rmp-btn') : null;
+    if (btn) hostPickNextMap(btn.dataset.mapId);
+  });
+}
+
 function initMapState() {
   applyMapBase(loadMapSelection());
+  initResultsMapPicker();
 }
 // ==================== main.js ====================
 // ============================================================================
@@ -9243,7 +9301,7 @@ const MP = {
   seat: -1, pin: '', guestName: '', guestBike: 0, hostName: '房主',
   snapPrev: null, snapCur: null, tPrev: 0, tCur: 0, metaSnap: null,
   inputAcc: 0, snapAcc: 0, waiting: false, hostHidden: false, leaveOpen: false,
-  evq: [], soloPlayer: null, roster: [], ownFinishedSeen: false,
+  evq: [], soloPlayer: null, roster: [], ownFinishedSeen: false, nextMapId: null,
 };
 
 function mpCleanName(v, fallback) {
@@ -9489,7 +9547,7 @@ function mpResetToSolo() {
   MP.active = false; MP.role = null; MP.joined = false; MP.seat = -1;
   MP.snapPrev = null; MP.snapCur = null; MP.metaSnap = null; MP.tPrev = 0; MP.tCur = 0;
   MP.inputAcc = 0; MP.snapAcc = 0; MP.waiting = false; MP.hostHidden = false; MP.leaveOpen = false;
-  MP.evq = []; MP.ownFinishedSeen = false; MP.roster = [];
+  MP.evq = []; MP.ownFinishedSeen = false; MP.roster = []; MP.nextMapId = null;
   MP.uiOpen = false;
   if (wasGuest && MP.soloPlayer) {
     G.player = MP.soloPlayer;

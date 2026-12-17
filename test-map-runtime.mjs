@@ -138,6 +138,7 @@ try {
       const rr = dbg.results();
       assert(rr.state === 'results' && rr.verdict && rr.verdict.grade, 'results verdict ' + id);
       assert(document.getElementById('results').classList.contains('hidden') === false, 'results visible ' + id);
+      assert(document.getElementById('res-map-row').classList.contains('hidden'), 'solo results must hide map picker ' + id);
       const sectorGain = G.score.sector - scoreBefore;
       document.getElementById('btn-garage').click();
       assert(G.state === 'title', 'garage click should return title ' + id);

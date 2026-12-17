@@ -25,6 +25,7 @@ function launch(port) {
 const hostPort = 9347, guestPort = 9349;
 const testIp = process.env.RR_TEST_IP || '';
 const lanMap = process.env.RR_LAN_MAP || '';
+const nextLanMap = process.env.RR_LAN_NEXT_MAP || '';
 function decodeCode(text) {
   const m = /^(RRZ?)([01])\.(.+)$/.exec(text.trim());
   if (!m) throw new Error('bad code');
@@ -203,6 +204,14 @@ try {
 
   // host retry starts a fresh synced race
   await waitFor(() => host.eval(`document.getElementById('results').classList.contains('ready')`), 8000, 'host results ready');
+  if (nextLanMap) {
+    const pick = await host.eval(`(()=>{const row=document.getElementById('res-map-row'), list=document.getElementById('res-map-list'); const btn=list&&list.querySelector('.rmp-btn[data-map-id="${nextLanMap}"]'); const state={hidden:row.classList.contains('hidden'), count:list?list.children.length:0, active:window.__game.mapInfo().id}; if(!btn) return {...state, clicked:false}; btn.click(); return {...state, clicked:true, next:window.__game.MP.nextMapId, activeAfter:window.__game.mapInfo().id}; })()`);
+    log('results map picker', pick);
+    if (pick.hidden || !pick.clicked || pick.next !== nextLanMap || pick.activeAfter !== pick.active) throw new Error('host next-map selection failed: ' + JSON.stringify(pick));
+    const guestPick = await guest.eval(`(()=>{const row=document.getElementById('res-map-row'), list=document.getElementById('res-map-list'); return {hidden:row.classList.contains('hidden'), count:list?list.querySelectorAll('.rmp-btn').length:0, next:window.__game.MP.nextMapId||null};})()`);
+    log('guest map picker', guestPick);
+    if (!guestPick.hidden || guestPick.count !== 0 || guestPick.next) throw new Error('guest unexpectedly has host map picker');
+  }
   await host.eval(`document.getElementById('btn-retry').click()`);
   await waitFor(() => host.eval(`window.__game.G.state === 'countdown'`), 5000, 'host retry countdown');
   await waitFor(() => guest.eval(`window.__game.G.state === 'countdown'`), 8000, 'guest retry countdown');
@@ -210,6 +219,11 @@ try {
   await guest.eval(`window.__game.skipCountdown(); 'skip'`);
   await waitFor(() => host.eval(`window.__game.G.state === 'race'`), 5000, 'host retry race');
   await waitFor(() => guest.eval(`window.__game.G.state === 'race'`), 5000, 'guest retry race');
+  if (nextLanMap) {
+    const maps2 = { host: await host.eval(`window.__game.mapInfo().id`), guest: await guest.eval(`window.__game.mapInfo().id`) };
+    log('retry maps', maps2);
+    if (maps2.host !== nextLanMap || maps2.guest !== nextLanMap) throw new Error('next round did not use host map: ' + JSON.stringify(maps2));
+  }
   log('retry ok', await guest.eval(`({seat: window.__game.MP.seat, state: window.__game.G.state, humans: window.__game.G.humans.length, z: window.__game.G.player.z})`));
 
   // both human riders earn an independent near-miss reward; only the guest gets its own HUD pulse
