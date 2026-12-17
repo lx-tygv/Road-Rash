@@ -95,6 +95,8 @@ function handleKeyDown(code) {
     else if (code === 'Digit1') selectBike(0);
     else if (code === 'Digit2') selectBike(1);
     else if (code === 'Digit3') selectBike(2);
+    else if (code === 'KeyQ') cycleMap(-1);
+    else if (code === 'KeyE') cycleMap(1);
     return;
   }
   if (state === 'countdown') {

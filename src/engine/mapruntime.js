@@ -146,6 +146,14 @@ function switchMap(id) {
   return true;
 }
 
+function cycleMap(dir) {
+  const list = mapList();
+  if (list.length < 2 || G.state !== 'title' || MP.active || MP.uiOpen) return;
+  const i = list.findIndex(m => m.id === activeMapId);
+  const next = list[(i + dir + list.length) % list.length];
+  if (switchMap(next.id)) { SFX.init(); SFX.click(); }
+}
+
 function applyHostMap(id) {
   if (!MAPS[id] || id === activeMapId) return;
   saveMapSelection(id);
