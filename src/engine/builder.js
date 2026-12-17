@@ -167,6 +167,13 @@ class MeshBuilder {
   }
 }
 
+function disposeMesh(gl, mesh, seen) {
+  if (!mesh || !mesh.vao) return;
+  if (seen) { if (seen.has(mesh)) return; seen.add(mesh); }
+  gl.deleteVertexArray(mesh.vao);
+  if (mesh.vbo) gl.deleteBuffer(mesh.vbo);
+}
+
 // Clean box implementation (the fast, correct one) overriding prototype.box.
 MeshBuilder.prototype.box = function (cx, cy, cz, sx, sy, sz, c, emis = 0, metal = 0, rx = 0, ry = 0, rz = 0) {
   const hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
@@ -195,5 +202,4 @@ MeshBuilder.prototype.box = function (cx, cy, cz, sx, sy, sz, c, emis = 0, metal
     }
   }
 };
-
 

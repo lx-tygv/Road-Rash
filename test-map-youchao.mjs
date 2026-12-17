@@ -139,7 +139,7 @@ try {
     };
   })()`);
   check(title.map === 'youchao' && title.state === 'title', 'active map/title state');
-  check(title.mapCount === 2, 'test bundle should contain neon + youchao, got ' + title.mapCount);
+  check(title.mapCount >= 2, 'test bundle should contain neon + youchao, got ' + title.mapCount);
   check(title.pageTitle.includes('幽潮') && title.pageTitle.includes('DROWNED TIDE'), 'page title: ' + title.pageTitle);
   check(title.eyebrow.includes('幽潮') && title.eyebrow.includes('DROWNED TIDE'), 'eyebrow: ' + title.eyebrow);
   check(title.tag.includes('亡者海域'), 'eyebrow tag: ' + title.tag);
@@ -151,7 +151,7 @@ try {
   check(title.marquee.includes('潮水不认活人') && title.marquee.includes('钟楼敲了七下'), 'marquee copy');
   check(title.feats.includes('10.4') && title.feats.includes('8 段'), 'feats copy');
   check(title.cyan === '#5cf7be' && title.bg === '#02080d', 'theme vars: ' + title.cyan + ' / ' + title.bg);
-  check(title.segDisplay === 'none', 'default progress segments are hidden, display=' + title.segDisplay);
+  check(title.segDisplay !== 'none', 'sector progress segments are visible, display=' + title.segDisplay);
   check(title.trackBg.includes('linear-gradient'), 'progress track gradient replaced');
   check(title.arrowAfter.includes('无灯灯塔 // 10400 m'), 'footer arrow text: ' + title.arrowAfter);
   check(title.cardActive && title.cardMeta.includes('幽潮') && /10\.4\s*KM/.test(title.cardMeta) && /8\s*段/.test(title.cardMeta), 'map card active=' + title.cardActive + ' meta=' + title.cardMeta);

@@ -56,6 +56,7 @@ try {
   await new Promise((res, rej) => { ws.addEventListener('open', res, { once: true }); ws.addEventListener('error', rej, { once: true }); });
   c = new CDP(ws);
   await c.send('Runtime.enable'); await c.send('Page.enable');
+  if (process.env.RR_WIDE) await c.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
   await waitFor(() => c.eval(`!!(window.__game && window.__game.G && window.__game.G.state)`), 30000, 'boot');
   console.log('boot state', await c.eval(`__game.G.state`));
 

@@ -60,7 +60,9 @@ roster themed (names + palette); a good spread is 4 rookies, 4 mid, 2 elite,
 `segmentCount` is only the label shown on the map card (neon uses 5 districts).
 `NEON_SECTORS` has 4 checkpoints; `sectors` here are the number of checks in
 the route brief (7/6/8), not the district count. Each crossing awards the
-normal sector bonus and banner.
+normal sector bonus and banner. The HUD progress bar is rebuilt from
+`sectors.length + 1` slices using each district's `hexA`/`hexB`; a theme CSS
+rule may hide `.progress-seg` and paint the track itself instead.
 
 ## Copy
 

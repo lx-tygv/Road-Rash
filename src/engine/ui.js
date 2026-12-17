@@ -110,8 +110,9 @@ function uiOnBikeChange(idx) {
   const cards = document.querySelectorAll('.bike-card');
   cards.forEach((c, i) => c.classList.toggle('active', i === idx));
   const spec = BIKE_SPECS[idx];
+  const tagline = activeMapId === 'neon' ? spec.tagline : spec.tagline.replace('夜之城', currentMap().name);
   const desc = $id('bike-desc');
-  if (desc) desc.innerHTML = `<b style="color:${BIKE_ACCENTS[idx]}">${spec.name} · ${spec.cls}</b> — ${spec.tagline}`;
+  if (desc) desc.innerHTML = `<b style="color:${BIKE_ACCENTS[idx]}">${spec.name} · ${spec.cls}</b> — ${tagline}`;
   const em = $id('hud-bike-emblem'), nm = $id('hud-bike-name'), cl = $id('hud-bike-cls');
   if (em) { em.textContent = spec.emblem; em.style.background = `linear-gradient(135deg, ${BIKE_ACCENTS[idx]}, #3f6dff)`; }
   if (nm) nm.textContent = spec.name;

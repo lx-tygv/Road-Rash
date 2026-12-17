@@ -142,11 +142,13 @@ function _decayFX(dt) {
   f.chroma *= Math.exp(-dt * 4.4);
   f.camKick = Math.max(0, f.camKick - dt * 3.8);
   f.damageFlash = Math.max(0, f.damageFlash - dt * 3.4);
-  f.lightningNext -= dt;
-  if (f.lightningNext <= 0) {
-    f.lightning = 1.0;
-    f.lightningNext = 5.5 + Math.random() * 9.5;
-  }
+  if ((currentMap().atmosphere?.rain ?? 1) > 0.05) {
+    f.lightningNext -= dt;
+    if (f.lightningNext <= 0) {
+      f.lightning = 1.0;
+      f.lightningNext = 5.5 + Math.random() * 9.5;
+    }
+  } else f.lightning = 0;
   f.lightning = Math.max(0, f.lightning - dt * 3.0);
   f.letterbox = damp(f.letterbox, (G.state === 'finish' || G.state === 'results') ? 1 : 0, 4.5, dt);
 }
@@ -654,6 +656,10 @@ function _updatePerf(dt) {
 function exposeDebug() {
   const dbg = window.__game = {
     G, MP, R, CAM, INPUT, AUDIO, SFX, WORLD, PARTS,
+    mapInfo() {
+      const m = currentMap();
+      return { id: m.id, name: m.name, length: m.length, sectors: m.sectors.slice(), districts: DISTRICTS.map(d => d.name), roster: G.ais.map(a => a.name), traffic: G.traffic.length, hazards: G.hazards.length, pickups: G.pickups.length, best: G.best ? { grade: G.best.grade, score: G.best.score, title: G.best.title } : null };
+    },
     start(bike) {
       if (bike !== undefined) selectBike(bike, true);
       SFX.init(); SFX.setMusicMode('race');
@@ -1655,11 +1661,11 @@ function mpGuestHandleEvent(ev) {
         uiPulseCombo();
         if (boss) {
           G.stats.bossDefeated = true;
-          uiBanner('赤龙太子 · 陨落', 'BOSS TAKEDOWN // 夜之城的规矩，今晚改写', 'boss');
+          uiBanner((ev.name || mapBossName()) + ' · 陨落', mapBossSub(), 'boss');
           fxFlash(0.32); fxGlitch(0.8); fxChroma(1.0); fxSlowMo(0.9); fxShake(1.3); fxHitStop(0.18);
           fxRingAtPlayer(3.2, [1.0, 0.6, 0.2], 0.95, 0.8, 50, me);
           fxBurst(centerX(ez) - elat, roadY(ez, elat) + 1.5, ez, 38, [1.0, 0.72, 0.25], 24, { life: 1.2, up: 5 });
-          addFeed('赤龙太子陨落  +2,200', 'boss');
+          addFeed((ev.name || mapBossName()) + '陨落  +2,200', 'boss');
           SFX.bossDown();
         }
       } else {
@@ -1669,7 +1675,7 @@ function mpGuestHandleEvent(ev) {
           SFX.takedown(tier, boss);
           if (ev.credited && ev.pts) addFeed((ev.label || ('击飞 · ' + (ev.name || '对手'))) + '  +' + fmtNum(ev.pts), tier >= 3 ? 'gold' : 'good');
           else if (!ev.credited) {
-            if (boss) { uiBanner('赤龙太子 · 出局', '首领已被淘汰 · 无人领取悬赏', 'boss'); addFeed('赤龙太子出局 · 悬赏作废', 'gold'); }
+            if (boss) { uiBanner((ev.name || mapBossName()) + ' · 出局', '首领已被淘汰 · 无人领取悬赏', 'boss'); addFeed((ev.name || mapBossName()) + '出局 · 悬赏作废', 'gold'); }
             else addFeed('出局 · ' + (ev.name || '对手'), 'info');
           }
         }

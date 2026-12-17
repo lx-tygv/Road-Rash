@@ -239,6 +239,14 @@ function rebuildAIs(gl) {
   }
 }
 
+function disposeAIMeshes(gl) {
+  if (!gl) return;
+  const seen = new Set();
+  for (const ai of G.ais || []) {
+    for (const k in ai.parts || {}) disposeMesh(gl, ai.parts[k], seen);
+  }
+}
+
 function selectHumanBike(p, idx, silent) {
   idx = ((idx % BIKE_SPECS.length) + BIKE_SPECS.length) % BIKE_SPECS.length;
   const spec = BIKE_SPECS[idx], built = G.playerBikes[idx];
@@ -504,7 +512,7 @@ function comboMilestone(c) {
   if (c === 5) { uiBanner('连击 ×5', '手感火热 · 伤害加成提升', 'combo'); SFX.combo(5); return true; }
   if (c === 10) { uiBanner('连击 ×10', '无人可挡 · 继续压上去!', 'combo'); SFX.combo(10); return true; }
   if (c === 18) { uiBanner('连击 ×18', '暴走时刻 · 全场为你让路!', 'combo'); SFX.combo(18); return true; }
-  if (c > 18 && c % 8 === 0) { uiBanner('连击 ×' + c, 'NIGHT CITY COMBO MACHINE', 'combo'); SFX.combo(c); return true; }
+  if (c > 18 && c % 8 === 0) { uiBanner('连击 ×' + c, mapComboSub(), 'combo'); SFX.combo(c); return true; }
   return false;
 }
 function statsAdd(key, n = 1) {
@@ -936,17 +944,17 @@ function knockOffAI(ai, cause, side, creditHuman) {
         fxBurst(wx, wy, wz, 38, [1.0, 0.72, 0.25], 24, { life: 1.2, up: 5 });
       }
       if (actorLocal) {
-        uiBanner('赤龙太子 · 陨落', 'BOSS TAKEDOWN // 夜之城的规矩，今晚改写', 'boss');
+        uiBanner(ai.name + ' · 陨落', mapBossSub(), 'boss');
         fxFlash(0.32); fxGlitch(0.8); fxChroma(1.0); fxSlowMo(0.9); fxShake(1.3); fxHitStop(0.18);
-        addFeed('赤龙太子陨落  +2,200', 'boss');
+        addFeed(ai.name + '陨落  +2,200', 'boss');
         SFX.bossDown();
       }
     }
   } else {
     if (ai.boss) {
       if (nearLocal) {
-        uiBanner('赤龙太子 · 出局', '首领已被淘汰 · 无人领取悬赏', 'boss');
-        addFeed('赤龙太子出局 · 悬赏作废', 'gold');
+        uiBanner(ai.name + ' · 出局', '首领已被淘汰 · 无人领取悬赏', 'boss');
+        addFeed(ai.name + '出局 · 悬赏作废', 'gold');
       }
     } else if (nearLocal) {
       addFeed('出局 · ' + ai.name, 'info');
@@ -1966,7 +1974,7 @@ function computeVerdict(p) {
   // badges
   const badges = [];
   badges.push({ text: '第 ' + s.placement + ' 名冲线', cls: 'gold', pri: 100 });
-  if (s.bossDefeated) badges.push({ text: '赤龙陨落', cls: 'boss', pri: 95 });
+  if (s.bossDefeated) badges.push({ text: mapBossName() + '陨落', cls: 'boss', pri: 95 });
   if (s.takedowns > 0) badges.push({ text: '击飞 ' + s.takedowns + ' 人', cls: 'pink', pri: 90 });
   if (s.maxCombo >= 4) badges.push({ text: '最高连击 ×' + s.maxCombo, cls: 'cyan', pri: 85 });
   if (s.parries > 0) badges.push({ text: '完美招架 ' + s.parries + ' 次', cls: 'cyan', pri: 80 });

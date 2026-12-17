@@ -24,6 +24,7 @@ function launch(port) {
 }
 const hostPort = 9347, guestPort = 9349;
 const testIp = process.env.RR_TEST_IP || '';
+const lanMap = process.env.RR_LAN_MAP || '';
 function decodeCode(text) {
   const m = /^(RRZ?)([01])\.(.+)$/.exec(text.trim());
   if (!m) throw new Error('bad code');
@@ -110,6 +111,11 @@ try {
   await waitFor(() => host.eval(`typeof window.__game === 'object' && window.__game && window.__game.G && window.__game.G.state`), 10000, 'host boot');
   await waitFor(() => guest.eval(`typeof window.__game === 'object' && window.__game && window.__game.G && window.__game.G.state`), 10000, 'guest boot');
   log('boot states', await host.eval(`window.__game.G.state`), await guest.eval(`window.__game.G.state`));
+  if (lanMap) {
+    const picked = await host.eval(`(()=>{const card=document.querySelector('.map-card[data-map-id="${lanMap}"]'); if(!card){return {ok:false};} card.click(); const i=window.__game.mapInfo(); return {ok:i.id==="${lanMap}", id:i.id, length:i.length};})()`);
+    if (!picked.ok) throw new Error('host map selection failed: ' + JSON.stringify(picked));
+    log('host map selected', picked);
+  }
 
   // host opens a room
   await host.eval(`document.getElementById('btn-lan').click()`);
@@ -162,6 +168,11 @@ try {
   await guest.eval(`window.__game.skipCountdown(); 'skip'`);
   await waitFor(() => host.eval(`window.__game.G.state === 'race'`), 7000, 'host race');
   await waitFor(() => guest.eval(`window.__game.G.state === 'race'`), 7000, 'guest race');
+  if (lanMap) {
+    const maps = { host: await host.eval(`window.__game.mapInfo().id`), guest: await guest.eval(`window.__game.mapInfo().id`) };
+    log('race maps', maps);
+    if (maps.host !== lanMap || maps.guest !== lanMap) throw new Error('guest map did not follow host: ' + JSON.stringify(maps));
+  }
   log('race started', await host.eval(`({state:window.__game.G.state, humans:window.__game.G.humans.map(h=>h.seat+':'+h.name)})`),
     await guest.eval(`({state:window.__game.G.state, seat:window.__game.MP.seat, name:window.__game.G.player.name, humans:window.__game.G.humans.map(h=>h.seat+':'+h.name)})`));
 
@@ -177,7 +188,7 @@ try {
   if (!(hz1 > hz0 + 2 && gz1 > gz0 + 2)) throw new Error('guest input did not move bike');
 
   // force both humans over the finish line
-  await host.eval(`(()=>{const G=window.__game.G; G.humans.forEach(h=>{h.z=6316; h.speed=50; h.invuln=99;}); return G.humans.length;})()`);
+  await host.eval(`(()=>{const G=window.__game.G, end=window.__game.mapInfo().length - 4; G.humans.forEach(h=>{h.z=end; h.speed=50; h.invuln=99;}); return G.humans.length;})()`);
   await waitFor(() => host.eval(`window.__game.G.state === 'finish'`), 8000, 'host finish');
   await waitFor(() => guest.eval(`window.__game.G.state === 'finish'`), 8000, 'guest finish');
   log('finish both');

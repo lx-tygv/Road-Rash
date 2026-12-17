@@ -32,7 +32,6 @@ const YC_THEME = {
   },
   css: `
 html[data-map="youchao"] .logo-cn{filter:drop-shadow(0 0 30px rgba(92,247,190,.28));}
-html[data-map="youchao"] .progress-seg{display:none;}
 html[data-map="youchao"] .progress-track{background:linear-gradient(90deg,#0e4a52 0%,#36cbb4 11.35%,#1c6f68 11.35%,#62e3aa 27.79%,#24405f 27.79%,#6c98d4 39.33%,#1e6b73 39.33%,#d8c875 58.08%,#0c3432 58.08%,#5ee39a 76.83%,#21465b 76.83%,#77c6b4 84.52%,#133a50 84.52%,#9ee3b4 100%);}
 html[data-map="youchao"] .progress-track::after{background:linear-gradient(180deg,rgba(255,255,255,.26),transparent 45%,rgba(0,0,0,.28));}
 html[data-map="youchao"] .progress-player i{background:linear-gradient(180deg,#f2fff9 0%,var(--cyan) 58%,rgba(92,247,190,0) 100%);box-shadow:0 0 14px var(--cyan);}

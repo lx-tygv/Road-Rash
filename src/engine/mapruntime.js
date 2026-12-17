@@ -5,6 +5,7 @@
 let _mapThemeStyle = null;
 let _mapThemeVars = [];
 let NEON_COPY = null;
+const NEON_PROGRESS_HTML = $id('progress-track') ? $id('progress-track').innerHTML : '';
 
 function _readStaticCopy() {
   const feats = Array.from($id('title-feats').children).map(d => ({
@@ -37,6 +38,18 @@ function _copyValue(copy, key) {
   return copy[key] == null ? NEON_COPY[key] : copy[key];
 }
 
+function buildProgressSegments(m) {
+  const track = $id('progress-track');
+  if (!track) return;
+  if (m.id === 'neon') { track.innerHTML = NEON_PROGRESS_HTML; return; }
+  const bounds = [0].concat(m.sectors || [], [m.length]);
+  track.innerHTML = bounds.slice(1).map((b, i) => {
+    const a = bounds[i];
+    const d = (m.districts || NEON_DISTRICTS)[districtAt((a + b) * 0.5)] || NEON_DISTRICTS[0];
+    return `<div class="progress-seg" style="width:${((b - a) / m.length * 100).toFixed(2)}%;background:linear-gradient(90deg,${d.hexA || '#24f0ff'},${d.hexB || '#ff2d95'})"></div>`;
+  }).join('');
+}
+
 function applyMapCopy(m) {
   if (!NEON_COPY) NEON_COPY = _readStaticCopy();
   const copy = Object.assign({}, NEON_COPY, m.copy || {});
@@ -59,6 +72,27 @@ function applyMapCopy(m) {
   $id('res-tag').textContent = _copyValue(copy, 'resTag');
   $id('res-meta-top').innerHTML = _copyValue(copy, 'resMetaHtml');
   $id('res-ring-text').textContent = _copyValue(copy, 'ringText');
+  const roster = m.roster || [];
+  const boss = roster[roster.length - 1] || {};
+  $id('boss-name').textContent = boss.name || '赤龙太子';
+  $id('boss-title').textContent = boss.title || '赤龙会少主';
+  const lastDistrict = (m.districts || []).slice(-1)[0];
+  $id('pf-arrow').textContent = (lastDistrict ? lastDistrict.name : '赤龙终局') + ' // ' + (m.length || FINISH_Z) + ' m';
+}
+
+function mapBossName() {
+  const roster = currentMap().roster || [];
+  return (roster[roster.length - 1] || {}).name || '赤龙太子';
+}
+
+function mapBossSub() {
+  if (activeMapId === 'neon') return 'BOSS TAKEDOWN // 夜之城的规矩，今晚改写';
+  return (currentMap().copy && currentMap().copy.bossDefeatSub) || 'BOSS TAKEDOWN // 首领击破';
+}
+
+function mapComboSub() {
+  if (activeMapId === 'neon') return 'NIGHT CITY COMBO MACHINE';
+  return (currentMap().copy && currentMap().copy.comboSub) || 'STYLE COMBO MACHINE';
 }
 
 function applyMapTheme(m) {
@@ -110,6 +144,7 @@ function applyMapBase(id) {
   }
   applyMapTheme(m);
   applyMapCopy(m);
+  buildProgressSegments(m);
   G._skyMix = undefined;
   return true;
 }
@@ -123,6 +158,7 @@ function refreshMapSelector() {
     btn.type = 'button';
     btn.className = 'map-card' + (m.id === activeMapId ? ' active' : '');
     btn.dataset.mapId = m.id;
+    btn.setAttribute('aria-pressed', m.id === activeMapId ? 'true' : 'false');
     btn.disabled = !!(MP && (MP.active || MP.uiOpen));
     btn.innerHTML = `<span class="mc-name">${m.name}</span><span class="mc-en">${m.en || ''}</span><span class="mc-meta">${(m.length / 1000).toFixed(1)} KM · ${m.segmentCount ?? (m.sectors || []).length} 段</span>`;
     btn.addEventListener('click', () => {
@@ -138,6 +174,8 @@ function switchMap(id) {
   if (G.state !== 'title' || MP.active || MP.uiOpen) return false;
   saveMapSelection(id);
   applyMapBase(id);
+  disposeWorld(R.gl);
+  disposeAIMeshes(R.gl);
   buildWorld(R.gl);
   rebuildAIs(R.gl);
   uiRebuildRacers();
@@ -158,6 +196,8 @@ function applyHostMap(id) {
   if (!MAPS[id] || id === activeMapId) return;
   saveMapSelection(id);
   applyMapBase(id);
+  disposeWorld(R.gl);
+  disposeAIMeshes(R.gl);
   buildWorld(R.gl);
   rebuildAIs(R.gl);
   uiRebuildRacers();

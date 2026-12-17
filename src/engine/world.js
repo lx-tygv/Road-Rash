@@ -616,6 +616,20 @@ const WORLD = {
   lightPillars: [],
 };
 
+function disposeWorld(gl) {
+  if (!gl) return;
+  const seen = new Set();
+  for (const ch of WORLD.chunks) {
+    for (const k of ['road', 'city', 'side', 'props', 'signs', 'boards', 'holo']) disposeMesh(gl, ch[k], seen);
+    if (ch.extraHolo) for (const h of ch.extraHolo) disposeMesh(gl, h.mesh, seen);
+  }
+  if (WORLD.koi) disposeMesh(gl, WORLD.koi.mesh, seen);
+  disposeMesh(gl, WORLD.trainCar, seen);
+  for (const k in WORLD.pickupMeshes) disposeMesh(gl, WORLD.pickupMeshes[k], seen);
+  if (WORLD.atlasTex) gl.deleteTexture(WORLD.atlasTex);
+  WORLD.chunks = []; WORLD.atlasTex = null; WORLD.koi = null; WORLD.trainCar = null; WORLD.pickupMeshes = {};
+}
+
 function _chunkForZ(z) {
   const idx = Math.floor((z - CHUNK_MIN) / CHUNK_LEN);
   return clamp(idx, 0, CHUNK_COUNT - 1);

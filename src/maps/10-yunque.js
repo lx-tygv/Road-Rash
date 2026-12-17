@@ -514,6 +514,13 @@ defineMap({
   theme: YQ_THEME,
   copy: YQ_COPY,
   atmosphere: YQ_ATMOSPHERE,
+  objects: {
+    seed: 771955,
+    trafficCount: 53,
+    pickupGap: [320, 410],
+    hazardCount: 30,
+    hazardSkip: [],
+  },
   geometry: {
     centerX: yqCenterX,
     centerXd: yqCenterXd,
