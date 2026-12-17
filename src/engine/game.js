@@ -1477,7 +1477,7 @@ function checkHumanWorld(p, dt) {
 
 function onSectorCrossed(p, idx) {
   bindStats(p);
-  const dist = DISTRICTS[idx + 1];
+  const dist = DISTRICTS[districtAt(Math.min(SECTORS[idx], TRACK_LEN - 1))];
   addScore('sector', 500);
   addNitro(18); addOverdrive(8);
   p.health = Math.min(p.maxHealth, p.health + 6);
