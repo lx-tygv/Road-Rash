@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>暴力摩托 · 暴走夜城 CYBER RASH</title>
+<style>/*__RR_STYLE__*/</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas>
+  <div id="ui">
+    <div id="world-ui"></div>
+
+    <!-- ===================== HUD ===================== -->
+    <div id="hud" class="hidden">
+      <div class="hud-tl">
+        <div class="tl-label">POSITION <i>//</i> 名次</div>
+        <div class="tl-pos"><span id="pos-num">13</span><span class="tl-of" id="pos-of">/ 13</span></div>
+        <div class="tl-time" id="race-time">00:00.00</div>
+        <div class="tl-score">得分 <b id="score-now">0</b></div>
+      </div>
+
+      <div class="hud-top">
+        <div class="district-now">
+          <span class="dn-idx" id="district-idx">01</span>
+          <span class="dn-name" id="district-name">霓虹街市</span>
+          <span class="dn-en" id="district-en">NEON BAZAAR</span>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-track" id="progress-track">
+            <div class="progress-seg" style="width:20.25%;background:linear-gradient(90deg,#0f5f86,#24f0ff)"></div>
+            <div class="progress-seg" style="width:22.15%;background:linear-gradient(90deg,#24f0ff,#3f6dff)"></div>
+            <div class="progress-seg" style="width:22.15%;background:linear-gradient(90deg,#5a4dff,#ff2d95)"></div>
+            <div class="progress-seg" style="width:15.82%;background:linear-gradient(90deg,#ff5a3c,#ff2a2a)"></div>
+            <div class="progress-seg" style="width:19.63%;background:linear-gradient(90deg,#ff8a2a,#ffc23d)"></div>
+          </div>
+          <div class="progress-markers" id="progress-markers"></div>
+          <div class="progress-player" id="progress-player"><i></i></div>
+          <div class="progress-foot">
+            <span id="dist-now">0 m</span>
+            <span class="pf-arrow">赤龙终局 // 6320 m</span>
+          </div>
+        </div>
+        <div id="boss-bar" class="boss-bar hidden">
+          <div class="boss-head">
+            <span class="boss-tag">首领</span>
+            <span class="boss-name" id="boss-name">赤龙太子</span>
+            <span class="boss-title" id="boss-title">赤龙会少主</span>
+            <span class="boss-hp-txt" id="boss-hp-txt">186</span>
+          </div>
+          <div class="boss-hp"><i id="boss-hp-fill"></i><div class="boss-hp-shine"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-tr">
+        <button id="btn-pause-hud" class="chip-btn" title="暂停 (ESC)">Ⅱ 暂停</button>
+        <button id="btn-mute" class="chip-btn" title="静音 (M)">♪ 音效 开</button>
+        <div class="tl-best" id="best-hud">最佳纪录 —</div>
+      </div>
+
+      <div class="hud-bl">
+        <div class="bl-bike"><span class="bl-bike-emblem" id="hud-bike-emblem">隼</span><span id="hud-bike-name">夜隼</span><small id="hud-bike-cls">均衡型</small></div>
+        <div class="meter-head"><span>生命值 <small>VITAL</small></span><b id="hp-txt">100</b></div>
+        <div class="hp-bar"><i id="hp-fill"></i><div class="hp-segs"></div><span class="hp-lag" id="hp-lag"></span></div>
+        <div class="guard-row">
+          <span class="guard-label">格挡 <small>SHIFT</small></span>
+          <div class="guard-bar"><i id="guard-fill"></i></div>
+          <span class="guard-val" id="guard-val">100</span>
+        </div>
+      </div>
+
+      <div class="hud-br">
+        <div class="speedo" id="speedo">
+          <svg viewBox="0 0 200 200" class="speedo-svg">
+            <defs>
+              <linearGradient id="speedGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#24f0ff"/>
+                <stop offset="55%" stop-color="#9d5cff"/>
+                <stop offset="100%" stop-color="#ff2d95"/>
+              </linearGradient>
+            </defs>
+            <circle cx="100" cy="100" r="84" class="sp-bg"/>
+            <circle cx="100" cy="100" r="84" class="sp-fg" id="speed-arc" transform="rotate(140 100 100)"/>
+            <g class="sp-ticks" id="speed-ticks"></g>
+          </svg>
+          <div class="speed-center">
+            <div class="speed-num" id="speed-num">0</div>
+            <div class="speed-unit">KM/H</div>
+          </div>
+          <div class="speed-gear" id="gear">N</div>
+          <div class="speed-boost-tag" id="boost-tag">NITRO</div>
+        </div>
+        <div class="nitro-wrap" id="nitro-wrap">
+          <div class="nitro-label"><span>氮气 <small>NITRO</small></span><span class="nk">SPACE</span></div>
+          <div class="nitro-cells" id="nitro-cells"></div>
+        </div>
+      </div>
+
+      <div class="hud-bc">
+        <div class="combo-box" id="combo-box">
+          <div class="combo-label">COMBO <i>//</i> 连击</div>
+          <div class="combo-num">×<span id="combo-num">2</span></div>
+          <div class="combo-time"><i id="combo-time-fill"></i></div>
+        </div>
+        <div class="overdrive-box" id="overdrive-box">
+          <div class="od-head"><span id="od-label">暴走能量 <small>OVERDRIVE</small></span><b id="od-pct">0%</b></div>
+          <div class="od-bar"><i id="od-fill"></i><div class="od-segs"></div></div>
+        </div>
+        <div class="hud-hint" id="hud-hint">
+          <span><kbd>Q</kbd> 左勾拳</span><span><kbd>E</kbd> 右鞭腿</span><span><kbd>SHIFT</kbd> 格挡 / 完美招架</span><span><kbd>SPACE</kbd> 氮气</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="threat-left" class="threat-arrow left"><span>!</span></div>
+    <div id="threat-right" class="threat-arrow right"><span>!</span></div>
+
+    <div id="banner">
+      <div class="banner-line top"></div>
+      <div class="banner-idx" id="banner-idx"></div>
+      <div class="banner-title" id="banner-title"></div>
+      <div class="banner-sub" id="banner-sub"></div>
+      <div class="banner-line bottom"></div>
+    </div>
+    <div id="feed"></div>
+
+    <!-- ===================== TITLE ===================== -->
+    <section id="title" class="overlay">
+      <div class="title-top">
+        <div class="eyebrow"><span class="dot"></span> <span id="eyebrow-main">NEON CITY <i>//</i> ROAD RASH <i>//</i> 2099</span> <span class="eyebrow-tag" id="eyebrow-tag">中式赛博朋克</span></div>
+        <div class="title-record"><span id="title-record-label">夜之城最佳纪录</span> <b id="title-best">—</b></div>
+      </div>
+      <div class="title-main">
+        <div class="title-hero">
+          <div class="title-kicker"><span id="title-kicker-main">赤龙会统治夜之城二十年</span><em id="title-kicker-em">今晚，有人要改写规矩</em></div>
+          <h1 class="game-logo">
+            <span class="logo-cn" data-text="暴力摩托">暴力摩托</span>
+            <span class="logo-en">CYBER RASH</span>
+          </h1>
+          <div class="title-sub" id="title-sub"><span>暴走夜城</span><i>◆</i><span>赤龙风暴</span></div>
+          <div class="title-blurb" id="title-blurb">单程 <b>6.3</b> 公里 · <b>五</b>段霓虹街区 · <b>十二</b>名亡命之徒 · 一局定生死。<br>把挡路的人全部送进霓虹里，再让整座城记住你的尾灯。</div>
+          <div class="title-feats" id="title-feats">
+            <div><b>12</b><span>分层对手</span></div>
+            <div><b>5</b><span>赛段地貌</span></div>
+            <div><b>3</b><span>可换座驾</span></div>
+            <div><b>7</b><span>评级阶梯</span></div>
+          </div>
+        </div>
+        <div class="title-side">
+          <div class="side-title">路线选择 <small>SELECT CIRCUIT</small></div>
+          <div id="map-select" class="map-select" role="group" aria-label="选择地图路线"></div>
+          <div class="side-title">出车配置 <small>SELECT YOUR RIDE</small></div>
+          <div id="bike-cards" class="bike-cards"></div>
+          <div class="bike-desc" id="bike-desc"></div>
+          <div class="bike-hint"><kbd>A</kbd><kbd>D</kbd> 切换座驾 <i>·</i> 或点击卡片</div>
+          <div class="side-title">操作档案 <small>CONTROLS</small></div>
+          <div class="controls-grid">
+            <div><span class="keys"><kbd>W</kbd><kbd>S</kbd></span><span>油门 / 刹车</span></div>
+            <div><span class="keys"><kbd>A</kbd><kbd>D</kbd></span><span>左右压弯</span></div>
+            <div><span class="keys"><kbd>Q</kbd></span><span>左勾拳 <small>快</small></span></div>
+            <div><span class="keys"><kbd>E</kbd></span><span>右鞭腿 <small>重</small></span></div>
+            <div><span class="keys"><kbd>SPACE</kbd></span><span>氮气加速</span></div>
+            <div><span class="keys"><kbd>SHIFT</kbd></span><span>格挡 <small>时机精准 = 招架</small></span></div>
+          </div>
+          <button id="btn-start" class="cta-btn"><span class="cta-main">开始暴走</span><span class="cta-key">ENTER</span></button>
+          <button id="btn-lan" class="ghost-btn">局域网对战 <span class="cta-key">LAN</span></button>
+          <div class="side-foot"><span>ESC 暂停</span><span>M 静音</span><span id="audio-state">♪ 音频待命</span></div>
+        </div>
+      </div>
+      <div class="title-marquee"><div class="marquee-track" id="marquee-track">
+        <span>赤龙会全面通缉 · 暴走者悬赏 500 万</span><i>✦</i><span>磁浮高架今夜封闭 · 只许亡命之徒通行</span><i>✦</i><span>全息巨龙巡游中轴 · 抬头看，别撞车</span><i>✦</i><span>龙脊隧道限速失效 · 活着出来再说</span><i>✦</i><span>赤龙太子在终点等你 · 带上你的拳头</span><i>✦</i>
+        <span>赤龙会全面通缉 · 暴走者悬赏 500 万</span><i>✦</i><span>磁浮高架今夜封闭 · 只许亡命之徒通行</span><i>✦</i><span>全息巨龙巡游中轴 · 抬头看，别撞车</span><i>✦</i><span>龙脊隧道限速失效 · 活着出来再说</span><i>✦</i><span>赤龙太子在终点等你 · 带上你的拳头</span><i>✦</i>
+      </div></div>
+    </section>
+
+    <!-- ===================== LAN MULTIPLAYER ===================== -->
+    <section id="lan" class="overlay hidden">
+      <div class="lan-card">
+        <div class="res-eyebrow"><span class="dot"></span> LAN PARTY <i>//</i> 局域网对战 <span class="res-tag">NO SERVER</span></div>
+        <div id="lan-choice">
+          <h2>局域网对战</h2>
+          <div class="lan-sub">无需服务器：每台电脑用浏览器打开同一个 Road Rash.html。房主创建房间并生成邀请码；宾客粘贴邀请码、生成答复码回传给房主。最多 4 名真人同场。</div>
+          <div class="lan-actions">
+            <button id="btn-lan-host" class="cta-btn"><span class="cta-main">创建房间</span><span class="cta-key">房主</span></button>
+            <button id="btn-lan-guest" class="cta-btn"><span class="cta-main">加入房间</span><span class="cta-key">宾客</span></button>
+          </div>
+          <div class="lan-actions"><button id="btn-lan-choice-back" class="ghost-btn">返回标题</button></div>
+        </div>
+        <div id="lan-host" class="hidden">
+          <h2>房主房间</h2>
+          <div class="lan-sub">最多 4 名真人（房主 + 3 位宾客）。每台电脑先打开同一个 Road Rash.html；把每个邀请码发给一位宾客，宾客粘贴后生成答复码回传，房主接受答复即加入。</div>
+          <div class="lan-field"><label>房间口令</label><input id="lan-pin-host" type="text" inputmode="numeric" maxlength="6" placeholder="4-6 位数字"></div>
+          <div class="lan-field"><label>本机 IP（可选）</label><input id="lan-host-ip" type="text" inputmode="decimal" maxlength="15" placeholder="连不上时填，如 192.168.1.8"></div>
+          <div class="lan-slots" id="lan-invites"></div>
+          <div class="lan-roster" id="lan-host-roster"></div>
+          <div class="lan-actions">
+            <button id="btn-lan-start" class="cta-btn"><span class="cta-main">开始对局</span><span class="cta-key">HOST</span></button>
+            <button id="btn-lan-close" class="ghost-btn">关闭房间</button>
+          </div>
+          <div class="lan-note">浏览器不能监听端口，连接通过邀请码 / 答复码手动交换。对局开始后禁止新加入。若一直停在等待连接：房主和宾客都在各自电脑填写本机局域网 IPv4（cmd → ipconfig），再重新生成邀请码 / 答复码。</div>
+          <div class="lan-msg" id="lan-host-msg"></div>
+        </div>
+        <div id="lan-guest" class="hidden">
+          <h2>加入房间</h2>
+          <div class="lan-sub">粘贴房主发来的邀请码，填写名字、座驾与房间口令，点击生成答复码。</div>
+          <div class="lan-field">
+            <label>名字</label><input id="lan-name" maxlength="12" placeholder="宾客2">
+            <label>座驾</label><select id="lan-bike"></select>
+            <label>口令</label><input id="lan-pin" type="text" inputmode="numeric" maxlength="6" placeholder="4-6 位数字">
+          </div>
+          <div class="lan-field"><label>本机 IP（可选）</label><input id="lan-guest-ip" type="text" inputmode="decimal" maxlength="15" placeholder="连不上时填，如 192.168.1.8"></div>
+          <div><textarea id="lan-invite" class="lan-code" placeholder="粘贴邀请码 RR1..."></textarea></div>
+          <div class="lan-actions">
+            <button id="btn-lan-join" class="cta-btn"><span class="cta-main">生成答复码</span><span class="cta-key">JOIN</span></button>
+            <button id="btn-lan-guest-back" class="ghost-btn">返回标题</button>
+          </div>
+          <div class="lan-msg" id="lan-msg"></div>
+          <div id="lan-guest-answer" class="hidden">
+            <div class="lan-code-row">
+              <textarea id="lan-answer" class="lan-code" readonly placeholder="答复码"></textarea>
+              <button id="btn-lan-copy-answer" class="ghost-btn">复制答复码</button>
+            </div>
+            <div class="lan-note">把答复码发回房主，等房主接受答复码并完成加入。请不要关闭本页面。若一直连不上，双方都填本机 IP 后重新生成答复码。</div>
+          </div>
+        </div>
+        <div id="lan-guest-lobby" class="hidden">
+          <h2>已加入房间</h2>
+          <div class="lan-roster" id="lan-guest-roster"></div>
+          <div class="lan-msg" id="lan-guest-msg">等待房主开始对局…</div>
+          <div class="lan-actions"><button id="btn-lan-leave" class="ghost-btn">离开房间</button></div>
+        </div>
+      </div>
+    </section>
+
+    <div id="mp-wait" class="overlay hidden">
+      <div class="pause-card">
+        <div class="pause-eyebrow">HOST PAUSED <i>//</i> 等待房主</div>
+        <h2>房主暂时离开</h2>
+        <div class="pause-note">房主标签页被隐藏，对局已自动挂起。房主回到页面后继续。</div>
+      </div>
+    </div>
+
+    <section id="mp-leave" class="overlay hidden">
+      <div class="pause-card">
+        <div class="pause-eyebrow">LEAVE MATCH <i>//</i> 离开对局</div>
+        <h2>要离开吗？</h2>
+        <div class="pause-note">联机对局不支持暂停和重连。离开后本局无法恢复。</div>
+        <button id="btn-mp-stay" class="cta-btn"><span class="cta-main">继续比赛</span><span class="cta-key">ESC</span></button>
+        <div class="pause-sub"><button id="btn-mp-leave" class="ghost-btn">离开房间</button></div>
+      </div>
+    </section>
+
+    <!-- ===================== COUNTDOWN ===================== -->
+    <div id="countdown" class="overlay hidden">
+      <div class="cd-top" id="cd-top">NEON CITY STREET SERIES <i>//</i> 夜城街头联赛 <span>ROUND 01 · 赤龙风暴</span></div>
+      <div class="cd-wrap">
+        <div class="cd-ring"></div>
+        <div class="cd-num" id="cd-num">READY</div>
+        <div class="cd-label" id="cd-label">引擎点火</div>
+      </div>
+      <div class="cd-hint">
+        <span><kbd>W</kbd> 油门</span><span><kbd>A</kbd><kbd>D</kbd> 压弯</span><span><kbd>Q</kbd> 左拳</span><span><kbd>E</kbd> 右腿</span><span><kbd>SHIFT</kbd> 招架</span><span><kbd>SPACE</kbd> 氮气</span>
+      </div>
+    </div>
+
+    <!-- ===================== PAUSE ===================== -->
+    <section id="pause" class="overlay hidden">
+      <div class="pause-card">
+        <div class="pause-eyebrow">SYSTEM HALT <i>//</i> 暂停</div>
+        <h2>喘口气</h2>
+        <div class="pause-stats" id="pause-stats"></div>
+        <button id="btn-resume" class="cta-btn"><span class="cta-main">继续暴走</span><span class="cta-key">ESC</span></button>
+        <div class="pause-sub">
+          <button id="btn-pause-restart" class="ghost-btn">重新开始</button>
+          <button id="btn-pause-quit" class="ghost-btn">返回标题</button>
+        </div>
+        <div class="pause-tip">按住 <kbd>SHIFT</kbd> 格挡；在敌人出手命中的一瞬间按下 = <b>完美招架</b>，反震并重创对手。</div>
+      </div>
+    </section>
+
+    <!-- ===================== FINISH CINEMATIC ===================== -->
+    <div id="finish-cine" class="hidden">
+      <div class="fc-bar top"></div>
+      <div class="fc-bar bottom"></div>
+      <div class="fc-top" id="fc-top">FINISH LINE <i>//</i> 赤龙终局</div>
+      <div class="fc-center">
+        <div class="fc-rank" id="fc-rank">#1</div>
+        <div class="fc-label" id="fc-label">冲线</div>
+        <div class="fc-time">用时 <b id="fc-time">00:00.00</b></div>
+      </div>
+    </div>
+
+    <!-- ===================== RESULTS ===================== -->
+    <section id="results" class="overlay hidden" data-grade="A">
+      <div class="res-backdrop"></div>
+      <div class="res-grid"></div>
+      <div class="res-top">
+        <div class="res-eyebrow"><span class="dot"></span> <span id="res-eyebrow-main">NIGHT CITY STREET SERIES <i>//</i> 终局裁定</span> <span class="res-tag" id="res-tag">FINAL VERDICT</span></div>
+        <div class="res-meta-top" id="res-meta-top"><span>赤龙风暴</span><i>·</i><span>霓虹街市 → 赤龙终局</span><i>·</i><span>2099.11.08</span></div>
+      </div>
+      <div class="res-main">
+        <div class="res-left">
+          <div class="grade-stage">
+            <div class="grade-rays"></div>
+            <div class="grade-halo"></div>
+            <div class="grade-ring">
+              <svg viewBox="0 0 300 300">
+                <defs><path id="ringPath" d="M150,150 m-124,0 a124,124 0 1,1 248,0 a124,124 0 1,1 -248,0"/></defs>
+                <circle cx="150" cy="150" r="136" class="gr-outer"/>
+                <circle cx="150" cy="150" r="106" class="gr-inner"/>
+                <text><textPath id="res-ring-text" href="#ringPath" startOffset="0">NIGHT CITY ROAD RASH ✦ 暴走评级 ✦ OFFICIAL VERDICT ✦ 夜之城认证 ✦ </textPath></text>
+              </svg>
+            </div>
+            <div class="grade-shadow" id="res-grade-shadow" aria-hidden="true">A</div>
+            <div class="grade" id="res-grade" data-text="A">A</div>
+            <div class="grade-shock" id="grade-shock"></div>
+            <div class="grade-sparks" id="grade-sparks"></div>
+            <div class="res-confetti" id="res-confetti"></div>
+          </div>
+          <div class="grade-caption">操作评级 <small>PERFORMANCE GRADE</small></div>
+          <div class="rank-title" id="res-rank-title">极速恶煞</div>
+          <div class="rank-sub" id="res-rank-sub"></div>
+          <div class="cat-grid" id="res-cats"></div>
+        </div>
+        <div class="res-right">
+          <div class="res-panel">
+            <div class="panel-head"><span class="ph-cn">终局清算</span><small>FINAL VERDICT</small><span class="panel-id" id="res-run-id">RUN #0001</span></div>
+            <div class="score-row">
+              <div class="score-label">综合得分 <small>TOTAL SCORE</small></div>
+              <div class="score-value" id="res-score">0</div>
+              <div class="score-best" id="res-best"></div>
+            </div>
+            <div class="breakdown" id="res-breakdown"></div>
+            <div class="badges-head">本局高光 <small>HIGHLIGHTS</small></div>
+            <div class="badges" id="res-badges"></div>
+            <div class="res-strip" id="res-strip"></div>
+            <div class="res-actions">
+              <button id="btn-retry" class="cta-btn"><span class="cta-main">再战一局</span><span class="cta-key">ENTER</span></button>
+              <button id="btn-garage" class="ghost-btn">更换座驾 <span class="cta-key">ESC</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="res-flash" id="res-flash"></div>
+      <div class="res-scan"></div>
+    </section>
+
+    <div id="flash"></div>
+  </div>
+  <div id="fatal" class="hidden"></div>
+</div>
+<script>/*__RR_GAME__*/</script>
+</body>
+</html>

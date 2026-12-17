@@ -1,0 +1,161 @@
+// ==================== mapruntime.js ====================
+// Apply a map definition to the shared engine, swap its theme, and rebuild
+// the title scene without reloading the page.
+
+let _mapThemeStyle = null;
+let _mapThemeVars = [];
+let NEON_COPY = null;
+
+function _readStaticCopy() {
+  const feats = Array.from($id('title-feats').children).map(d => ({
+    b: (d.querySelector('b') || {}).textContent || '',
+    s: (d.querySelector('span') || {}).textContent || '',
+  }));
+  const marquee = Array.from($id('marquee-track').children).filter(el => el.tagName === 'SPAN').slice(0, 5).map(el => el.textContent);
+  return {
+    pageTitle: document.title,
+    eyebrowMain: $id('eyebrow-main').innerHTML,
+    eyebrowTag: $id('eyebrow-tag').textContent,
+    recordLabel: $id('title-record-label').textContent,
+    kickerMain: $id('title-kicker-main').textContent,
+    kickerEm: $id('title-kicker-em').textContent,
+    subHtml: $id('title-sub').innerHTML,
+    blurbHtml: $id('title-blurb').innerHTML,
+    feats,
+    marquee,
+    startLabel: $id('btn-start').querySelector('.cta-main').textContent,
+    countdownTopHtml: $id('cd-top').innerHTML,
+    finishTopHtml: $id('fc-top').innerHTML,
+    resTitleHtml: $id('res-eyebrow-main').innerHTML,
+    resTag: $id('res-tag').textContent,
+    resMetaHtml: $id('res-meta-top').innerHTML,
+    ringText: $id('res-ring-text').textContent,
+  };
+}
+
+function _copyValue(copy, key) {
+  return copy[key] == null ? NEON_COPY[key] : copy[key];
+}
+
+function applyMapCopy(m) {
+  if (!NEON_COPY) NEON_COPY = _readStaticCopy();
+  const copy = Object.assign({}, NEON_COPY, m.copy || {});
+  document.title = _copyValue(copy, 'pageTitle');
+  $id('eyebrow-main').innerHTML = _copyValue(copy, 'eyebrowMain');
+  $id('eyebrow-tag').textContent = _copyValue(copy, 'eyebrowTag');
+  $id('title-record-label').textContent = _copyValue(copy, 'recordLabel');
+  $id('title-kicker-main').textContent = _copyValue(copy, 'kickerMain');
+  $id('title-kicker-em').textContent = _copyValue(copy, 'kickerEm');
+  $id('title-sub').innerHTML = _copyValue(copy, 'subHtml');
+  $id('title-blurb').innerHTML = _copyValue(copy, 'blurbHtml');
+  const feats = _copyValue(copy, 'feats');
+  $id('title-feats').innerHTML = (feats || []).map(f => `<div><b>${f.b}</b><span>${f.s}</span></div>`).join('');
+  const marquee = _copyValue(copy, 'marquee') || [];
+  $id('marquee-track').innerHTML = marquee.concat(marquee).map(s => `<span>${s}</span><i>✦</i>`).join('');
+  $id('btn-start').querySelector('.cta-main').textContent = _copyValue(copy, 'startLabel');
+  $id('cd-top').innerHTML = _copyValue(copy, 'countdownTopHtml');
+  $id('fc-top').innerHTML = _copyValue(copy, 'finishTopHtml');
+  $id('res-eyebrow-main').innerHTML = _copyValue(copy, 'resTitleHtml');
+  $id('res-tag').textContent = _copyValue(copy, 'resTag');
+  $id('res-meta-top').innerHTML = _copyValue(copy, 'resMetaHtml');
+  $id('res-ring-text').textContent = _copyValue(copy, 'ringText');
+}
+
+function applyMapTheme(m) {
+  const root = document.documentElement;
+  for (const key of _mapThemeVars) root.style.removeProperty(key);
+  _mapThemeVars = [];
+  const theme = m.theme || {};
+  for (const [key, val] of Object.entries(theme.vars || {})) {
+    root.style.setProperty(key, val);
+    _mapThemeVars.push(key);
+  }
+  if (_mapThemeStyle) { _mapThemeStyle.remove(); _mapThemeStyle = null; }
+  if (theme.css) {
+    _mapThemeStyle = document.createElement('style');
+    _mapThemeStyle.id = 'map-theme';
+    _mapThemeStyle.textContent = theme.css;
+    document.head.appendChild(_mapThemeStyle);
+  }
+  root.dataset.map = m.id;
+}
+
+function applyMapBase(id) {
+  const m = MAPS[id];
+  if (!m) return false;
+  setActiveMapId(id);
+  TRACK_LEN = m.length;
+  FINISH_Z = m.length;
+  START_Z = m.startZ ?? 18;
+  CHUNK_COUNT = Math.ceil((FINISH_Z - CHUNK_MIN + 240) / CHUNK_LEN);
+  ROAD_HALF = m.roadHalf ?? 8.4;
+  DRIVE_LIMIT = m.driveLimit ?? (ROAD_HALF - 1.1);
+  LANE_X = Array.isArray(m.laneX) && m.laneX.length ? m.laneX.slice() : [-5.4, -1.8, 1.8, 5.4];
+  DISTRICTS = m.districts || NEON_DISTRICTS;
+  SECTORS = m.sectors || NEON_SECTORS;
+  GRADES = m.grades || NEON_GRADES;
+  AI_ROSTER = m.roster || NEON_AI_ROSTER;
+  ATTACK_DEFS = m.attackDefs || NEON_ATTACK_DEFS;
+  STYLE_POOLS = m.stylePools || NEON_STYLE_POOLS;
+  SKY_THEME = m.sky || null;
+  const music = m.music || {};
+  MUSIC_CHORDS = music.chords || NEON_MUSIC_CHORDS;
+  BASS_PATTERN = music.bass || NEON_BASS_PATTERN;
+  ARP_PATTERN = music.arp || NEON_ARP_PATTERN;
+  LEAD_NOTES = music.lead || NEON_LEAD_NOTES;
+  if (typeof AUDIO !== 'undefined' && AUDIO.music) {
+    AUDIO.lastMode = '';
+    SFX.setMusicMode(AUDIO.music.mode || 'title');
+  }
+  applyMapTheme(m);
+  applyMapCopy(m);
+  G._skyMix = undefined;
+  return true;
+}
+
+function refreshMapSelector() {
+  const el = $id('map-select');
+  if (!el) return;
+  el.innerHTML = '';
+  for (const m of mapList()) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'map-card' + (m.id === activeMapId ? ' active' : '');
+    btn.dataset.mapId = m.id;
+    btn.disabled = !!(MP && (MP.active || MP.uiOpen));
+    btn.innerHTML = `<span class="mc-name">${m.name}</span><span class="mc-en">${m.en || ''}</span><span class="mc-meta">${(m.length / 1000).toFixed(1)} KM · ${(m.districts || []).length} 段</span>`;
+    btn.addEventListener('click', () => {
+      if (btn.disabled || G.state !== 'title' || MP.active) return;
+      if (switchMap(m.id)) { SFX.init(); SFX.click(); }
+    });
+    el.appendChild(btn);
+  }
+}
+
+function switchMap(id) {
+  if (!MAPS[id] || id === activeMapId) return false;
+  if (G.state !== 'title' || MP.active || MP.uiOpen) return false;
+  saveMapSelection(id);
+  applyMapBase(id);
+  buildWorld(R.gl);
+  rebuildAIs(R.gl);
+  uiRebuildRacers();
+  setupTitleScene();
+  refreshMapSelector();
+  return true;
+}
+
+function applyHostMap(id) {
+  if (!MAPS[id] || id === activeMapId) return;
+  saveMapSelection(id);
+  applyMapBase(id);
+  buildWorld(R.gl);
+  rebuildAIs(R.gl);
+  uiRebuildRacers();
+  G.best = loadBestRecord();
+  refreshMapSelector();
+}
+
+function initMapState() {
+  applyMapBase(loadMapSelection());
+}

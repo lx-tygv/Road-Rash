@@ -1,0 +1,2021 @@
+// ==================== game.js ====================
+// ============================================================================
+// game.js — arcade road-rash gameplay: player physics, AI tiers, combat,
+// traffic, pickups, sectors, scoring, verdict and run flow.
+// ============================================================================
+const TIER_DEFS = [
+  { label: '喽啰', color: '#a8b4c8', rgb: [0.58, 0.64, 0.75] },
+  { label: '打手', color: '#42e08a', rgb: [0.2, 0.9, 0.5] },
+  { label: '暴徒', color: '#27c8ff', rgb: [0.1, 0.75, 1.0] },
+  { label: '精英', color: '#b06bff', rgb: [0.66, 0.38, 1.0] },
+  { label: '首领', color: '#ffb02e', rgb: [1.0, 0.48, 0.1] },
+];
+
+// 12 rivals sorted by grid position (back → front). Player starts at z=18, lat=1.8.
+const NEON_AI_ROSTER = [
+  {
+    name: '阿豹', title: '机车学徒', tier: 0, style: 'kick', weapon: null, speedMax: 44.0, healthMax: 56,
+    aggr: 0.36, dmg: 0.78, block: 0.02, preferSide: -1, startZ: 23, startLat: -1.8,
+    pal: { primary: [0.10, 0.22, 0.10], accent: [0.52, 1.0, 0.34], visor: [0.62, 1.0, 0.42], suit: [0.035, 0.045, 0.035], scarf2: [0.92, 0.9, 0.2] },
+  },
+  {
+    name: '小刀', title: '夜市扒手', tier: 0, style: 'combo', weapon: null, speedMax: 45.0, healthMax: 48,
+    aggr: 0.44, dmg: 0.70, block: 0.04, preferSide: 1, startZ: 25.5, startLat: 5.4,
+    pal: { primary: [0.22, 0.08, 0.32], accent: [1.0, 0.28, 0.68], visor: [1.0, 0.45, 0.8], suit: [0.04, 0.03, 0.05], scarf2: [0.35, 0.85, 1.0] },
+  },
+  {
+    name: '阿飞', title: '巷口飞仔', tier: 0, style: 'punch', weapon: null, speedMax: 43.0, healthMax: 58,
+    aggr: 0.35, dmg: 0.80, block: 0.03, preferSide: -1, startZ: 28, startLat: -5.4,
+    pal: { primary: [0.32, 0.15, 0.04], accent: [1.0, 0.55, 0.14], visor: [1.0, 0.65, 0.3], suit: [0.05, 0.035, 0.03], scarf2: [0.3, 0.8, 0.9] },
+  },
+  {
+    name: '老K', title: '高架恶霸', tier: 1, style: 'pipe', weapon: 'pipe', speedMax: 46.0, healthMax: 90,
+    aggr: 0.56, dmg: 0.98, block: 0.16, preferSide: 1, startZ: 33, startLat: 1.8,
+    pal: { primary: [0.08, 0.16, 0.32], accent: [0.3, 0.85, 1.0], visor: [0.45, 0.9, 1.0], suit: [0.03, 0.04, 0.055], scarf2: [1.0, 0.45, 0.15] },
+  },
+  {
+    name: '毒蜂', title: '改装车手', tier: 1, style: 'combo', weapon: null, speedMax: 47.0, healthMax: 74,
+    aggr: 0.63, dmg: 0.92, block: 0.15, preferSide: -1, startZ: 35.5, startLat: -5.4,
+    pal: { primary: [0.30, 0.26, 0.03], accent: [1.0, 0.86, 0.16], visor: [1.0, 0.9, 0.3], suit: [0.045, 0.04, 0.025], scarf2: [1.0, 0.25, 0.45] },
+  },
+  {
+    name: '铁牙', title: '赤龙打手', tier: 1, style: 'brawler', weapon: null, speedMax: 46.0, healthMax: 88,
+    aggr: 0.58, dmg: 1.0, block: 0.12, preferSide: 1, startZ: 38, startLat: 5.4,
+    pal: { primary: [0.26, 0.10, 0.06], accent: [1.0, 0.36, 0.18], visor: [1.0, 0.5, 0.25], suit: [0.045, 0.03, 0.03], scarf2: [0.9, 0.8, 0.3] },
+  },
+  {
+    name: '爆裂', title: '氮气疯狗', tier: 2, style: 'lunge', weapon: null, speedMax: 48.0, healthMax: 104,
+    aggr: 0.72, dmg: 1.05, block: 0.10, preferSide: -1, startZ: 41.5, startLat: -1.8,
+    pal: { primary: [0.03, 0.22, 0.24], accent: [0.15, 1.0, 0.9], visor: [0.4, 1.0, 0.95], suit: [0.025, 0.04, 0.045], scarf2: [1.0, 0.2, 0.5] },
+  },
+  {
+    name: '鬼面', title: '连环踢手', tier: 2, style: 'kickCombo', weapon: null, speedMax: 48.5, healthMax: 102,
+    aggr: 0.75, dmg: 1.06, block: 0.16, preferSide: 1, startZ: 44.5, startLat: 1.8,
+    pal: { primary: [0.30, 0.18, 0.03], accent: [1.0, 0.62, 0.12], visor: [1.0, 0.4, 0.2], suit: [0.04, 0.035, 0.03], scarf2: [0.3, 0.8, 1.0] },
+  },
+  {
+    name: '钢牙', title: '义体暴徒', tier: 2, style: 'ram', weapon: null, speedMax: 47.0, healthMax: 114,
+    aggr: 0.70, dmg: 1.12, block: 0.18, preferSide: -1, startZ: 47.5, startLat: -5.4,
+    pal: { primary: [0.07, 0.12, 0.30], accent: [0.35, 0.72, 1.0], visor: [0.5, 0.85, 1.0], suit: [0.03, 0.035, 0.05], scarf2: [0.85, 0.3, 1.0] },
+  },
+  {
+    name: '阎罗', title: '高架判官', tier: 3, style: 'slam', weapon: 'pipe', speedMax: 50.0, healthMax: 144,
+    aggr: 0.85, dmg: 1.25, block: 0.30, preferSide: 1, startZ: 51, startLat: 5.4,
+    pal: { primary: [0.18, 0.05, 0.09], accent: [1.0, 0.3, 0.28], visor: [1.0, 0.35, 0.3], suit: [0.035, 0.025, 0.035], scarf2: [1.0, 0.68, 0.2], spikes: true },
+  },
+  {
+    name: '夜莺', title: '霓虹杀手', tier: 3, style: 'chain', weapon: 'chain', speedMax: 50.5, healthMax: 128,
+    aggr: 0.84, dmg: 1.16, block: 0.33, preferSide: -1, startZ: 54, startLat: -1.8,
+    pal: { primary: [0.16, 0.05, 0.30], accent: [0.68, 0.35, 1.0], visor: [0.85, 0.45, 1.0], suit: [0.03, 0.025, 0.05], scarf2: [0.2, 0.85, 1.0], spikes: true },
+  },
+  {
+    name: '赤龙太子', title: '赤龙会少主', tier: 4, style: 'boss', weapon: 'blade', speedMax: 51.5, healthMax: 186,
+    aggr: 0.96, dmg: 1.28, block: 0.38, preferSide: 1, startZ: 58, startLat: 1.8, boss: true,
+    pal: { primary: [0.34, 0.022, 0.028], accent: [1.0, 0.58, 0.12], visor: [1.0, 0.28, 0.08], suit: [0.04, 0.022, 0.025], scarf2: [1.0, 0.8, 0.25], spikes: true, boss: true },
+  },
+];
+let AI_ROSTER = NEON_AI_ROSTER;
+
+// Attack definitions. hits[] times are relative to windup completion.
+const NEON_ATTACK_DEFS = {
+  jab: { kind: 'punch', windup: 0.34, dur: 0.66, range: 2.6, cooldown: 1.05, label: '刺拳', hits: [{ dmg: 6, kb: 2.0 }] },
+  haymaker: { kind: 'punch', windup: 0.62, dur: 1.05, range: 2.75, cooldown: 2.0, label: '重拳', hits: [{ dmg: 13, kb: 7.0 }] },
+  combo: { kind: 'punch', windup: 0.38, dur: 1.0, range: 2.65, cooldown: 1.9, label: '连环拳', hits: [{ dmg: 6, kb: 2.0 }, { dmg: 7, kb: 3.5 }], hitGap: 0.27, color: [0.3, 0.85, 1.0] },
+  shove: { kind: 'ram', windup: 0.30, dur: 0.68, range: 2.35, cooldown: 1.6, label: '肩撞', hits: [{ dmg: 6, kb: 2.5 }], push: 9.0, color: [1.0, 0.7, 0.25] },
+  kick: { kind: 'kick', windup: 0.50, dur: 0.95, range: 2.9, cooldown: 2.0, label: '鞭腿', hits: [{ dmg: 11, kb: 7.5 }], color: [1.0, 0.5, 0.2] },
+  kickCombo: { kind: 'kick', windup: 0.46, dur: 1.08, range: 2.95, cooldown: 2.1, label: '连环踢', hits: [{ dmg: 8, kb: 5.0 }, { dmg: 10, kb: 8.5 }], hitGap: 0.30, color: [1.0, 0.65, 0.2] },
+  pipe: { kind: 'weapon', windup: 0.66, dur: 1.25, range: 3.65, cooldown: 2.7, label: '铁管横扫', hits: [{ dmg: 15, kb: 8.0 }], weaponArc: true, color: [0.75, 0.85, 1.0] },
+  chain: { kind: 'weapon', windup: 0.58, dur: 1.15, range: 4.0, cooldown: 2.5, label: '电弧链刃', hits: [{ dmg: 17, kb: 8.0 }], weaponArc: true, color: [0.2, 0.9, 1.0] },
+  slam: { kind: 'slam', windup: 0.82, dur: 1.45, range: 3.3, cooldown: 3.4, label: '碎颅重击', hits: [{ dmg: 21, kb: 11.0 }], weaponArc: true, color: [1.0, 0.35, 0.2] },
+  ramCharge: { kind: 'ram', windup: 0.42, dur: 0.9, range: 3.2, cooldown: 2.8, label: '氮气冲撞', hits: [{ dmg: 12, kb: 5.0 }], push: 12.0, lunge: true, color: [0.2, 0.95, 1.0] },
+  bossSweep: { kind: 'boss', windup: 0.70, dur: 1.25, range: 4.5, cooldown: 3.0, label: '赤焰斩', hits: [{ dmg: 22, kb: 11.0 }], weaponArc: true, color: [1.0, 0.35, 0.08] },
+  bossRush: { kind: 'boss', windup: 0.55, dur: 1.1, range: 4.3, cooldown: 2.6, label: '炎龙突进', hits: [{ dmg: 18, kb: 9.0 }], lunge: true, weaponArc: true, color: [1.0, 0.3, 0.08] },
+  bossFury: { kind: 'boss', windup: 0.92, dur: 1.6, range: 4.9, cooldown: 4.2, label: '赤龙灭世', hits: [{ dmg: 28, kb: 13.0 }], weaponArc: true, color: [1.0, 0.18, 0.05], hyper: true },
+};
+const NEON_STYLE_POOLS = {
+  kick: ['kick', 'shove', 'kick', 'jab'],
+  combo: ['combo', 'jab', 'shove', 'combo'],
+  punch: ['jab', 'haymaker', 'jab', 'shove'],
+  brawler: ['haymaker', 'shove', 'jab', 'haymaker'],
+  pipe: ['pipe', 'shove', 'jab', 'pipe'],
+  kickCombo: ['kickCombo', 'kick', 'shove', 'jab'],
+  lunge: ['ramCharge', 'combo', 'kick', 'jab'],
+  ram: ['ramCharge', 'shove', 'haymaker', 'kick'],
+  chain: ['chain', 'kick', 'combo', 'shove', 'chain'],
+  slam: ['slam', 'pipe', 'haymaker', 'shove'],
+  boss: ['bossSweep', 'bossFury', 'bossRush', 'shove', 'bossSweep', 'kick'],
+};
+let STYLE_POOLS = NEON_STYLE_POOLS;
+let ATTACK_DEFS = NEON_ATTACK_DEFS;
+const NEON_SECTORS = [1280, 2680, 4080, 5080];
+let SECTORS = NEON_SECTORS;
+const NEON_GRADES = [
+  { g: 'D', min: 0, title: '马路菜鸟', sub: '赤龙会的打手们甚至没记住你的脸。回去把拳头练硬，再来砸场子。' },
+  { g: 'C', min: 46, title: '亡命学徒', sub: '至少你活着冲过了赤龙门。下一局，别只顾着挨打。' },
+  { g: 'B', min: 86, title: '街头狂徒', sub: '拳头够硬，压弯够野。夜之城的暗巷里，开始有人议论你的名字。' },
+  { g: 'A', min: 128, title: '极速恶煞', sub: '整条高架都回荡着你的排气声，对手开始绕着你走。' },
+  { g: 'S', min: 170, title: '霓虹死神', sub: '从霓虹街市到赤龙终局，每一块招牌都记住了你的尾灯。' },
+  { g: 'SS', min: 206, title: '赤龙克星', sub: '太子陨落，旧规矩被你亲手撕碎。整座夜之城都在传你的悬赏。' },
+  { g: 'SSS', min: 240, title: '夜之城传说', sub: '传说不会退役，只会一次次回到起点。今晚，整座城都是你的赛道。' },
+];
+let GRADES = NEON_GRADES;
+const CAT_THRESH = [[0, 'D'], [28, 'C'], [44, 'B'], [60, 'A'], [74, 'S'], [86, 'SS'], [94, 'SSS']];
+function catLetter(v) { let l = 'D'; for (const [m, g] of CAT_THRESH) if (v >= m) l = g; return l; }
+
+const INPUT = { keys: {} };
+const moveToward = (cur, target, maxDelta) => cur < target ? Math.min(cur + maxDelta, target) : Math.max(cur - maxDelta, target);
+
+const G = {
+  state: 'title', time: 0, raceTime: 0, resultsT: 0, finishT: 0, countdownT: 0, countdownStep: 4,
+  bikeIdx: 0, player: null, ais: [], wrecks: [], traffic: [], pickups: [], hazards: [],
+  finishOrder: 0, activeAttackers: 0, nextSectorIdx: 0, camVP: null,
+  stats: null, score: null, verdict: null, best: null,
+  fx: { shake: 0, hitStop: 0, slowMo: 0, flash: 0, hitFlash: 0, glitch: 0, chroma: 0, letterbox: 0, fade: 0, damageFlash: 0, lightning: 0, lightningNext: 5, edgeScrapeT: 0, boostVis: 0, overdriveFlash: 0, fireworkT: 0 },
+  titleT: 0, pausedFrom: null, rank: 13, autoPilot: false,
+  humans: [], statP: null,
+};
+
+function freshStats() {
+  return {
+    time: 0, placement: 13, healthLeft: 0, topSpeed: 0, distance: 0, takedowns: 0, hits: 0, blockedHits: 0,
+    maxCombo: 0, parries: 0, nearMisses: 0, crashes: 0, boostTime: 0, overdrives: 0, damageTaken: 0,
+    bossDefeated: false, sectors: 0,
+  };
+}
+function freshScore() { return { combat: 0, style: 0, sector: 0, finish: 0, total: 0 }; }
+function addScore(cat, amount) {
+  if (amount <= 0) return;
+  if (G.statP && G.statP.score && G.score !== G.statP.score) bindStats(G.statP);
+  G.score[cat] += Math.round(amount);
+  G.score.total = G.score.combat + G.score.style + G.score.sector + G.score.finish;
+}
+function bindStats(p) {
+  if (!p) return;
+  G.statP = p; G.stats = p.stats; G.score = p.score;
+}
+function nearestHumanTo(ai) {
+  let best = null, bestD = 1e9;
+  for (const h of G.humans) {
+    if (!h.alive || h.finished || h.crashTimer > 0 || h.dropped || !h.connected) continue;
+    const d = Math.abs(h.z - ai.z) + Math.abs(h.lat - ai.lat) * 0.35;
+    if (d < bestD) { bestD = d; best = h; }
+  }
+  return best || G.player;
+}
+function addOverdrive(amount) {
+  const p = G.statP || G.player;
+  if (!p || p.overdriveT > 0) return;
+  p.overdrive = clamp(p.overdrive + amount, 0, 100);
+}
+function addNitro(amount) { const p = G.statP || G.player; p.nitro = clamp(p.nitro + amount, 0, p.nitroMax); }
+function fxShake(v) { G.fx.shake = Math.max(G.fx.shake, v); }
+function fxCameraKick(v) { G.fx.camKick = Math.max(G.fx.camKick || 0, v); }
+function fxHitStop(sec) { G.fx.hitStop = Math.max(G.fx.hitStop, sec); }
+function fxSlowMo(sec) { G.fx.slowMo = Math.max(G.fx.slowMo, sec); }
+function fxFlash(v) { G.fx.flash = Math.max(G.fx.flash, v); }
+function fxHitFlash(v) { G.fx.hitFlash = Math.max(G.fx.hitFlash, v); }
+function fxGlitch(v) { G.fx.glitch = Math.max(G.fx.glitch, v); }
+function fxChroma(v) { G.fx.chroma = Math.max(G.fx.chroma, v); }
+
+function loadBestRecord() {
+  try {
+    const raw = localStorage.getItem(mapBestKey(activeMapId));
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) { return null; }
+}
+function saveBestRecord(v) {
+  try { localStorage.setItem(mapBestKey(activeMapId), JSON.stringify(v)); } catch (e) { /* ignore */ }
+}
+
+// ---------------------------------------------------------------------------
+// Init & setup
+// ---------------------------------------------------------------------------
+function initGame(gl) {
+  initTrackObjects();
+  G.best = loadBestRecord();
+  // Player pool object
+  const p = {
+    isPlayer: true, isHuman: true, seat: 0, name: '房主', bikeIdx: 0, parts: null, palette: null, spec: null, scarfSlot: 0, seedPhase: 0.7,
+    z: START_Z, lat: 1.8, latVel: 0, speed: 0, lean: 0, steerVis: 0, wheelAngle: 0,
+    alive: true, crashTimer: 0, invuln: 0, blocking: false, blockT: 0, parryLock: 0, guard: 100, guardMax: 100, guardRegenDelay: 0,
+    attackAnim: null, attackCooldown: 0, hitFlinch: 0, combo: 0, comboTime: 0, maxCombo: 0,
+    overdrive: 0, overdriveT: 0, nitro: 100, nitroMax: 100, health: 100, maxHealth: 100,
+    boosting: false, _wasBoost: false, nearBoostT: 0, nearCd: [], tint: [1, 1, 1], _wreckSide: 1, lastHitBy: null,
+    atk: null, stunT: 0, dmgMult: 1, tier: 0, boss: false, hitByHuman: null, hitByHumanT: -99,
+    stats: freshStats(), score: freshScore(), nextSectorIdx: 0, finished: false, finishOrder: 0, finishTime: 0, placement: 13, rank: 13,
+    input: null, connected: true, dropped: false,
+  };
+  G.player = p;
+  G.humans = [p];
+  bindStats(p);
+  // Pre-build player bike variants
+  G.playerBikes = BIKE_SPECS.map(spec => {
+    const pal = makePalette(spec.palette);
+    return { parts: buildRacerMeshes(gl, pal), palette: pal };
+  });
+  rebuildAIs(gl);
+  selectBike(0, true);
+  setupTitleScene();
+  return G;
+}
+function rebuildAIs(gl) {
+  G.ais = [];
+  for (let i = 0; i < AI_ROSTER.length; i++) {
+    const def = AI_ROSTER[i];
+    const pal = makePalette(def.pal);
+    const ai = {
+      id: i, def, name: def.name, title: def.title, tier: def.tier, boss: !!def.boss, style: def.style,
+      weapon: def.weapon, palette: pal, parts: buildRacerMeshes(gl, pal), scarfSlot: 4 + i,
+      speedMax: def.speedMax, healthMax: def.healthMax, aggr: def.aggr, dmgMult: def.dmg, blockChance: def.block,
+      preferSide: def.preferSide, startZ: def.startZ, startLat: def.startLat, cruiseLat: def.startLat,
+      weaponArc: def.weapon === 'pipe' || def.weapon === 'chain' || def.weapon === 'blade',
+      seedPhase: i * 1.37 + 0.4, tierLabel: TIER_DEFS[def.tier].label, tierColor: TIER_DEFS[def.tier].color,
+      z: def.startZ, lat: def.startLat, latVel: 0, speed: 0, lean: 0, steerVis: 0, wheelAngle: i * 0.7,
+      alive: true, finished: false, finishTime: 0, finishOrder: 0, health: def.healthMax,
+      cooldown: 0.8 + i * 0.13, stunT: 0, atk: null, attackAnim: null, blocking: false, hitFlinch: 0,
+      hitByPlayerT: -99, hitByHuman: null, hitByHumanT: -99, atkSide: def.preferSide, poolPos: i, cruiseTimer: 0, tint: [1, 1, 1], _wreckSide: 1, telegraphSound: 0, envCd: 0,
+    };
+    G.ais.push(ai);
+  }
+}
+
+function selectHumanBike(p, idx, silent) {
+  idx = ((idx % BIKE_SPECS.length) + BIKE_SPECS.length) % BIKE_SPECS.length;
+  const spec = BIKE_SPECS[idx], built = G.playerBikes[idx];
+  if (p === G.player) G.bikeIdx = idx;
+  p.spec = spec; p.parts = built.parts; p.palette = built.palette; p.bikeIdx = idx;
+  p.maxHealth = spec.health; p.health = spec.health; p.nitroMax = spec.nitroMax; p.nitro = spec.nitroMax * 0.7;
+  if (!silent) { SFX.click(); if (p === G.player && typeof uiOnBikeChange === 'function') uiOnBikeChange(idx); }
+}
+function selectBike(idx, silent) {
+  selectHumanBike(G.player, idx, silent);
+}
+
+function makeHuman(seat, name, bikeIdx) {
+  const p = {
+    isPlayer: false, isHuman: true, seat, name: name || ('宾客' + (seat + 1)), bikeIdx: 0, parts: null, palette: null, spec: null, scarfSlot: seat, seedPhase: 0.7 + seat * 1.3,
+    z: START_Z, lat: 1.8, latVel: 0, speed: 0, lean: 0, steerVis: 0, wheelAngle: 0,
+    alive: true, crashTimer: 0, invuln: 0, blocking: false, blockT: 0, parryLock: 0, guard: 100, guardMax: 100, guardRegenDelay: 0,
+    attackAnim: null, attackCooldown: 0, hitFlinch: 0, combo: 0, comboTime: 0, maxCombo: 0,
+    overdrive: 0, overdriveT: 0, nitro: 100, nitroMax: 100, health: 100, maxHealth: 100,
+    boosting: false, _wasBoost: false, nearBoostT: 0, nearCd: [], tint: [1, 1, 1], _wreckSide: 1, lastHitBy: null,
+    atk: null, stunT: 0, dmgMult: 1, tier: 0, boss: false, hitByHuman: null, hitByHumanT: -99,
+    stats: freshStats(), score: freshScore(), nextSectorIdx: 0, finished: false, finishOrder: 0, finishTime: 0, placement: 13, rank: 13,
+    input: null, connected: true, dropped: false,
+  };
+  selectHumanBike(p, bikeIdx || 0, true);
+  resetHumanForStart(p);
+  return p;
+}
+
+function setupTraffic() {
+  G.traffic = TRAFFIC_DEFS.map(def => ({ def, prevZ: def.z, curZ: def.z, lat: def.lat, wobble: 0, passed: false }));
+  G.pickups = PICKUP_DEFS.map(pk => ({ ...pk, taken: false }));
+  G.hazards = HAZARD_DEFS.map(h => ({ ...h }));
+}
+
+function resetHumanForStart(p) {
+  const spec = p.spec;
+  p.z = START_Z; p.lat = 1.8 - (p.seat || 0) * 1.6; p.latVel = 0; p.speed = 0; p.lean = 0; p.steerVis = 0; p.wheelAngle = 0;
+  p.alive = true; p.crashTimer = 0; p.invuln = 1.2; p.blocking = false; p.blockT = 0; p.parryLock = 0;
+  p.guard = 100; p.guardMax = 100; p.guardRegenDelay = 0; p.attackAnim = null; p.attackCooldown = 0; p.hitFlinch = 0;
+  p.combo = 0; p.comboTime = 0; p.maxCombo = 0; p.overdrive = 0; p.overdriveT = 0;
+  p.atk = null; p.stunT = 0; p.hitByHuman = null; p.hitByHumanT = -99; p.dmgMult = 1;
+  p.nitro = spec.nitroMax * 0.72; p.health = spec.health; p.maxHealth = spec.health;
+  p.boosting = false; p._wasBoost = false; p.nearBoostT = 0; p.nearCd = []; p.tint = [1, 1, 1]; p._wreckSide = 1;
+  p.input = null;
+  p.stats = freshStats(); p.score = freshScore();
+  p.nextSectorIdx = 0; p.finished = false; p.finishOrder = 0; p.finishTime = 0; p.placement = 13; p.rank = 13;
+}
+function resetRacersForStart() {
+  const humans = G.humans && G.humans.length ? G.humans : [G.player];
+  for (const h of humans) resetHumanForStart(h);
+  for (const ai of G.ais) {
+    ai.z = ai.startZ; ai.lat = ai.startLat; ai.cruiseLat = ai.startLat; ai.latVel = 0; ai.speed = 0; ai.lean = 0; ai.steerVis = 0;
+    ai.alive = true; ai.finished = false; ai.finishTime = 0; ai.finishOrder = 0; ai.health = ai.healthMax;
+    ai.cooldown = 0.9 + ai.id * 0.11 + Math.random() * 0.4; ai.stunT = 0; ai.atk = null; ai.attackAnim = null;
+    ai.blocking = false; ai.hitFlinch = 0; ai.hitByPlayerT = -99; ai.atkSide = ai.preferSide; ai.poolPos = ai.id; ai.cruiseTimer = 0; ai.envCd = 0;
+    ai.tint = [1, 1, 1];
+  }
+  G.wrecks = []; PARTS.list.length = 0; SCARF.active.length = 0; SCARF.pool.forEach(s => s.used = false);
+  G.activeAttackers = 0; G.finishOrder = 0; G.nextSectorIdx = 0;
+  bindStats(G.player);
+}
+
+function resetFX() {
+  const f = G.fx;
+  f.shake = 0; f.hitStop = 0; f.slowMo = 0; f.flash = 0; f.hitFlash = 0; f.glitch = 0; f.chroma = 0; f.letterbox = 0; f.fade = 0;
+  f.damageFlash = 0; f.lightning = 0; f.lightningNext = 3 + Math.random() * 5; f.edgeScrapeT = 0; f.boostVis = 0; f.overdriveFlash = 0; f.fireworkT = 0; f.camKick = 0;
+}
+
+function setupTitleScene() {
+  G.state = 'title'; G.titleT = 0; G.raceTime = 0; G.finishT = 0; G.resultsT = 0;
+  G.verdict = null; G.best = loadBestRecord();
+  if (MP && !MP.active) { G.humans = [G.player]; G.player.isPlayer = true; G.player.seat = 0; G.player.scarfSlot = 0; G.player.name = '房主'; }
+  resetRacersForStart();
+  setupTraffic();
+  resetFX();
+  if (G.player) { G.player.invuln = 0; G.player.nitro = G.player.nitroMax; }
+  bindStats(G.player);
+  G.pausedFrom = null;
+  if (typeof uiEnterTitle === 'function') uiEnterTitle();
+}
+
+function startRace() {
+  SFX.init();
+  if (MP.active && MP.role === 'host') mpHostPrepareStart();
+  if (!MP.active) { G.humans = [G.player]; G.player.isPlayer = true; G.player.seat = 0; G.player.scarfSlot = 0; G.player.name = '房主'; }
+  G.state = 'countdown'; G.countdownT = 0; G.countdownStep = 4; G.raceTime = 0;
+  G.verdict = null;
+  resetRacersForStart(); setupTraffic(); resetFX();
+  G.camLat = 1.8; G.camDist = 6.5;
+  SFX.setMusicMode('race');
+  if (typeof uiEnterCountdown === 'function') uiEnterCountdown();
+}
+
+function returnToTitle() {
+  SFX.setMusicMode('title');
+  setupTitleScene();
+}
+
+// ---------------------------------------------------------------------------
+// Player actions
+// ---------------------------------------------------------------------------
+function playerAttack(p, side) {
+  if (!p) p = G.player;
+  if (G.state !== 'race' || !p.alive || p.crashTimer > 0 || p.attackAnim || p.blocking) return;
+  if (p.attackCooldown > 0) return;
+  const isLeft = side < 0;
+  p.attackAnim = {
+    kind: isLeft ? 'punch' : 'kick', side, t: 0,
+    dur: isLeft ? 0.42 : 0.60, windup: isLeft ? 0.055 : 0.10, hitAt: isLeft ? 0.105 : 0.16, hitDone: false,
+  };
+  p.attackCooldown = 0.05;
+  if (p === G.player) SFX.swing(isLeft ? 'punch' : 'kick');
+  // small forward lunge feel for kick
+  if (!isLeft) p.speed = Math.min(p.speed + 0.8, 100);
+}
+
+function resolvePlayerAttack(p, side, kind) {
+  if (!p.alive || G.state !== 'race') return;
+  bindStats(p);
+  const over = p.overdriveT > 0;
+  const reach = (kind === 'kick' ? 3.25 : 3.0) + (over ? 0.45 : 0);
+  const zReach = (kind === 'kick' ? 2.95 : 2.75) + (over ? 0.25 : 0);
+  let best = null, bestScore = 1e9;
+  for (const ai of G.ais) {
+    if (!ai.alive || ai.finished) continue;
+    const dz = ai.z - p.z, dx = ai.lat - p.lat;
+    if (Math.abs(dz) > zReach) continue;
+    if (Math.abs(dx) > reach) continue;
+    if (side < 0 && dx > 0.62) continue;
+    if (side > 0 && dx < -0.62) continue;
+    const s = Math.abs(dz) * 1.1 + Math.abs(dx) * 0.55 + (dx * side < 0 ? 1.2 : 0);
+    if (s < bestScore) { bestScore = s; best = ai; }
+  }
+  for (const h of G.humans) {
+    if (h === p || !h.alive || h.finished || h.crashTimer > 0) continue;
+    const dz = h.z - p.z, dx = h.lat - p.lat;
+    if (Math.abs(dz) > zReach || Math.abs(dx) > reach) continue;
+    if (side < 0 && dx > 0.62) continue;
+    if (side > 0 && dx < -0.62) continue;
+    const s = Math.abs(dz) * 1.1 + Math.abs(dx) * 0.55 + (dx * side < 0 ? 1.2 : 0) + 0.2;
+    if (s < bestScore) { bestScore = s; best = h; }
+  }
+  if (!best) {
+    // Air swing: emit flourish
+    emitPlayerSlashFx(side, kind, p, null);
+    return;
+  }
+  if (best.isHuman) hitHuman(p, best, side, kind, 1.0);
+  else hitEnemy(p, best, side, kind, 1.0);
+}
+
+function hitHuman(attacker, target, side, kind, mult) {
+  const over = attacker.overdriveT > 0;
+  let dmg = kind === 'kick' ? 15.5 : 9.6;
+  if (over) dmg *= 1.62;
+  if (attacker.bikeIdx === 2) dmg *= 1.06;
+  dmg *= mult;
+  const def = { dmg, kb: kind === 'kick' ? 5.2 : 2.4, push: kind === 'kick' ? 7.2 : 3.4, label: kind === 'kick' ? '右鞭腿' : '左勾拳' };
+  bindStats(attacker);
+  const res = damageHuman(target, def, attacker, { dmg, kb: def.kb }, side);
+  bindStats(attacker);
+  if (res !== 'hit') {
+    if (res === 'block' || res === 'parry') {
+      mpHostEvent(attacker.seat, { e: 'blocked', who: attacker.seat, tgt: target.seat, kind, over, side, dmg: 0, z: target.z, lat: target.lat });
+      if (attacker === G.player) { fxHitStop(0.03); fxShake(0.16); SFX.block(); }
+    }
+    return;
+  }
+  attacker.combo = Math.min(99, attacker.combo + 1);
+  attacker.comboTime = 3.3;
+  if (attacker.combo > attacker.maxCombo) attacker.maxCombo = attacker.combo;
+  if (attacker.combo > attacker.stats.maxCombo) attacker.stats.maxCombo = attacker.combo;
+  const comboMult = 1 + Math.min(60, attacker.combo) * 0.11;
+  const pts = Math.round((kind === 'kick' ? 165 : 115) * comboMult * (over ? 2 : 1));
+  statsAdd('hits');
+  addScore('combat', pts);
+  addNitro(kind === 'kick' ? 4.8 : 3.6);
+  addOverdrive(kind === 'kick' ? 7.5 : 5.5);
+  mpHostEvent(attacker.seat, { e: 'hit', who: attacker.seat, tgt: target.seat, kind, over, side, combo: attacker.combo, pts, dmg: Math.round(dmg), z: target.z, lat: target.lat });
+  if (attacker === G.player) {
+    combatHitFxAt(side, kind, over, target.z, target.lat, dmg, true);
+    comboMilestone(attacker.combo);
+    uiPulseCombo();
+  }
+}
+
+function hitEnemy(attacker, ai, side, kind, mult) {
+  const p = attacker;
+  bindStats(p);
+  const over = p.overdriveT > 0;
+  // AI passive block
+  const canBlock = ai.stunT <= 0 && !ai.atk && !ai.blockingBlockLock;
+  if (canBlock && Math.random() < ai.blockChance * 0.85) {
+    const wx = centerX(p.z) - p.lat, wy = roadY(p.z, p.lat) + 1.5, wz = p.z + 0.6;
+    ai.blockingBlockLock = true;
+    setTimeout(() => { ai.blockingBlockLock = false; }, 380);
+    statsAdd('blockedHits');
+    fxSparks(wx + side * 0.6, wy, wz, side, 0.4, 0.2, 14, [0.6, 0.85, 1.0], 11);
+    fxGlow(wx + side * 0.7, wy, wz, 1.3, [0.3, 0.75, 1.0], 0.9, 0.16, { kind: 3 });
+    if (p === G.player) { fxHitFlash(0.16); fxShake(0.25); fxHitStop(0.03); SFX.block(); }
+    addScore('combat', 25);
+    worldPop('格挡', wx, wy + 1.6, wz, 'block');
+    mpHostEvent(p.seat, { e: 'blocked', who: p.seat, tgt: -1, kind, over, side, dmg: 0, z: ai.z, lat: ai.lat });
+    return;
+  }
+  let baseDmg = kind === 'kick' ? 15.5 : 9.6;
+  if (over) baseDmg *= 1.62;
+  if (attacker.bikeIdx === 2) baseDmg *= 1.06; // titan hits a little harder
+  let dmg = baseDmg * mult;
+  // interrupt enemy attack unless hyper armor
+  const hyper = ai.atk && ai.atk.def.hyper;
+  ai.health -= dmg;
+  ai.hitByPlayerT = G.raceTime;
+  ai.hitByHuman = p; ai.hitByHumanT = G.raceTime;
+  ai.hitFlinch = 1;
+  p.hitFlinch = Math.max(p.hitFlinch, 0);
+  const push = kind === 'kick' ? 7.2 : 3.4;
+  ai.latVel += side * push;
+  ai.z -= (kind === 'kick' ? 0.85 : 0.35);
+  if (!hyper) {
+    if (ai.atk) clearAIAttack(ai);
+    ai.stunT = Math.max(ai.stunT, kind === 'kick' ? 0.68 : 0.46);
+  } else {
+    ai.latVel += side * 1.5;
+  }
+  statsAdd('hits');
+  // combo & score
+  p.combo = Math.min(99, p.combo + 1);
+  p.comboTime = 3.3;
+  if (p.combo > p.maxCombo) p.maxCombo = p.combo;
+  if (p.combo > G.stats.maxCombo) G.stats.maxCombo = p.combo;
+  const comboMult = 1 + Math.min(60, p.combo) * 0.11;
+  const pts = Math.round((kind === 'kick' ? 165 : 115) * comboMult * (over ? 2 : 1));
+  addScore('combat', pts);
+  addNitro(kind === 'kick' ? 4.8 : 3.6);
+  addOverdrive(kind === 'kick' ? 7.5 : 5.5);
+  mpHostEvent(p.seat, { e: 'hit', who: p.seat, tgt: -1, kind, over, side, combo: p.combo, pts, dmg: Math.round(dmg), z: ai.z, lat: ai.lat });
+  // FX
+  const zMid = p.z + 0.8, latMid = p.lat + side * 1.2;
+  const wx = centerX(zMid) - latMid, wy = roadY(zMid, latMid) + 1.5, wz = zMid;
+  const hitCol = over ? [1.0, 0.5, 0.12] : (kind === 'kick' ? [1.0, 0.72, 0.3] : [0.35, 0.9, 1.0]);
+  fxSparks(wx, wy, wz, side, 0.3, 0.2, kind === 'kick' ? 24 : 15, hitCol, kind === 'kick' ? 16 : 12.5);
+  fxGlow(wx, wy, wz, kind === 'kick' ? 1.8 : 1.3, hitCol, 0.82, 0.14, { kind: 3, rotVel: 3 });
+  fxRing(wx, wy, wz, 0.65, hitCol, 0.8, 0.26, kind === 'kick' ? 19 : 13);
+  if (over || kind === 'kick') fxBurst(wx, wy, wz, 7, hitCol, 10, { life: 0.45 });
+  if (p === G.player) {
+    fxHitStop(kind === 'kick' ? 0.075 : 0.05);
+    fxShake(kind === 'kick' ? 0.55 : 0.38);
+    fxHitFlash(kind === 'kick' ? 0.27 : 0.18);
+    fxChroma(kind === 'kick' ? 0.42 : 0.28);
+    fxCameraKick(kind === 'kick' ? 0.35 : 0.22);
+    SFX.hit(kind === 'kick' ? 'kick' : 'punch', over);
+  }
+  worldPop(String(Math.round(dmg)), wx, wy + 1.1, wz, 'dmg' + (kind === 'kick' ? ' kick' : ''));
+  if (p === G.player) { comboMilestone(p.combo); uiPulseCombo(); }
+  // death?
+  if (ai.health <= 0) {
+    knockOffAI(ai, 'player', side, p);
+  }
+}
+function comboMilestone(c) {
+  if (c === 5) { uiBanner('连击 ×5', '手感火热 · 伤害加成提升', 'combo'); SFX.combo(5); return true; }
+  if (c === 10) { uiBanner('连击 ×10', '无人可挡 · 继续压上去!', 'combo'); SFX.combo(10); return true; }
+  if (c === 18) { uiBanner('连击 ×18', '暴走时刻 · 全场为你让路!', 'combo'); SFX.combo(18); return true; }
+  if (c > 18 && c % 8 === 0) { uiBanner('连击 ×' + c, 'NIGHT CITY COMBO MACHINE', 'combo'); SFX.combo(c); return true; }
+  return false;
+}
+function statsAdd(key, n = 1) {
+  if (G.statP && G.statP.stats && G.stats !== G.statP.stats) bindStats(G.statP);
+  if (G.stats) G.stats[key] = (G.stats[key] || 0) + n;
+}
+
+function activateOverdrive(p) {
+  if (!p) p = G.statP || G.player;
+  if (p.overdriveT > 0 || G.state !== 'race' || !p.alive) return;
+  bindStats(p);
+  p.overdriveT = 7.5; p.overdrive = 100;
+  statsAdd('overdrives');
+  if (p === G.player) {
+    uiBanner('超频暴走', 'OVERDRIVE // 伤害 ×1.6 · 氮气减半 · 极速提升', 'overdrive');
+    fxFlash(0.22); fxHitFlash(0.2); fxGlitch(0.42); fxChroma(0.75); fxShake(0.48); fxSlowMo(0.35);
+    fxRingAtPlayer(2.7, [1.0, 0.45, 0.1], 0.85, 0.6, 40, p);
+    fxBurstAtPlayer(22, [1.0, 0.55, 0.15], 15, p);
+    SFX.overdrive();
+    addFeed('超频暴走 · OVERDRIVE', 'gold');
+  }
+  mpHostEvent(p.seat, { e: 'over', who: p.seat, tgt: p.seat, z: p.z, lat: p.lat });
+  p._wasBoost = false;
+}
+function fxRingAtPlayer(size, color, alpha, life, grow, rider) {
+  const p = rider || G.player; const x = centerX(p.z) - p.lat, y = roadY(p.z, p.lat) + 1.2, z = p.z;
+  fxRing(x, y, z, size, color, alpha, life, grow);
+  fxRing(x, y, z, size * 0.7, [1, 1, 1], alpha * 0.6, life * 0.9, grow * 0.8);
+}
+function fxBurstAtPlayer(count, color, speed, rider) {
+  const p = rider || G.player; const x = centerX(p.z) - p.lat, y = roadY(p.z, p.lat) + 1.3, z = p.z;
+  fxBurst(x, y, z, count, color, speed, { life: 0.8, up: 2.5 });
+}
+function fxStreamlineAt(rider) {
+  const p = rider || G.player;
+  const speed = p.speed || 0;
+  const vx = centerXd(p.z) * speed - (p.latVel || 0);
+  const vy = (baseElevD(p.z) + p.lat * bankSlopeD(p.z)) * speed + (p.latVel || 0) * bankSlope(p.z);
+  // shortcut: ribbons coast at spawn velocity for their 0.3s life; fine for a short burst.
+  const layers = [
+    { apex: 2.4, mid: [-0.8, -0.84, 1.86], tail: [-0.8, -1.84, 0.54], w: 0.045, c: [0.3, 0.8, 1.0], a: 0.62 },
+    { apex: 2.225, mid: [-0.8, -0.72, 1.5], tail: [-0.8, -1.4, 0.58], w: 0.036, c: [0.45, 0.9, 1.0], a: 0.72 },
+    { apex: 2.05, mid: [-0.8, -0.44, 1.42], tail: [-0.8, -0.92, 0.7], w: 0.027, c: [0.8, 0.97, 1.0], a: 0.84 },
+  ];
+  const rib = (a, b, w, c, alpha) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+    const len = Math.hypot(dx, dy, dz);
+    if (len < 0.01) return;
+    const pad = len * 0.18, ux = dx / len, uy = dy / len, uz = dz / len;
+    const a2 = [a[0] - ux * pad, a[1] - uy * pad, a[2] - uz * pad];
+    const b2 = [b[0] + ux * pad, b[1] + uy * pad, b[2] + uz * pad];
+    const sa = projectToScreen(G.camVP, a2[0], a2[1], a2[2], R.cssW, R.cssH);
+    const sb = projectToScreen(G.camVP, b2[0], b2[1], b2[2], R.cssW, R.cssH);
+    const sdx = sb.x - sa.x, sdy = sb.y - sa.y;
+    const rot = Math.hypot(sdx, sdy) > 1 ? Math.atan2(-sdx, -sdy) : 0;
+    pSpawn((a2[0] + b2[0]) * 0.5, (a2[1] + b2[1]) * 0.5, (a2[2] + b2[2]) * 0.5,
+      vx, vy, speed, 0.3, w, Math.hypot(b2[0] - a2[0], b2[1] - a2[1], b2[2] - a2[2]) * 0.5,
+      c[0], c[1], c[2], alpha, 6, { rot, fadePow: 1.2 });
+  };
+  for (const L of layers) {
+    for (const side of [-1, 1]) {
+      const pt = (dz, latOff, yOff) => {
+        const z = p.z + dz, lat = p.lat + latOff * side;
+        return [centerX(z) - lat, roadY(z, lat) + yOff, z];
+      };
+      const p0 = pt(0, 0, L.apex), p1 = pt(L.mid[0], L.mid[1], L.mid[2]), p2 = pt(L.tail[0], L.tail[1], L.tail[2]);
+      rib(p0, p1, L.w, L.c, L.a);
+      rib(p1, p2, L.w, L.c, L.a);
+    }
+  }
+  const ax = centerX(p.z) - p.lat, ay = roadY(p.z, p.lat) + 2.4, az = p.z;
+  fxGlow(ax, ay, az, 0.34, [0.75, 0.95, 1.0], 0.9, 0.24, { vx, vy, vz: speed, fadePow: 1.6, endScale: 0.6 });
+}
+
+// Presentation-only hit feedback shared by the authority (local hits) and guest event handlers.
+function combatHitFxAt(side, kind, over, z, lat, dmg, personal) {
+  side = side < 0 ? -1 : 1;
+  const zMid = z + 0.5, latMid = lat + side * 0.9;
+  const wx = centerX(zMid) - latMid, wy = roadY(zMid, latMid) + 1.5, wz = zMid;
+  const hitCol = over ? [1.0, 0.5, 0.12] : (kind === 'kick' ? [1.0, 0.72, 0.3] : [0.35, 0.9, 1.0]);
+  fxSparks(wx, wy, wz, side, 0.3, 0.2, kind === 'kick' ? 24 : 15, hitCol, kind === 'kick' ? 16 : 12.5);
+  fxGlow(wx, wy, wz, kind === 'kick' ? 1.8 : 1.3, hitCol, 0.82, 0.14, { kind: 3, rotVel: 3 });
+  fxRing(wx, wy, wz, 0.65, hitCol, 0.8, 0.26, kind === 'kick' ? 19 : 13);
+  if (over || kind === 'kick') fxBurst(wx, wy, wz, 7, hitCol, 10, { life: 0.45 });
+  if (personal) {
+    fxHitStop(kind === 'kick' ? 0.075 : 0.05);
+    fxShake(kind === 'kick' ? 0.55 : 0.38);
+    fxHitFlash(kind === 'kick' ? 0.27 : 0.18);
+    fxChroma(kind === 'kick' ? 0.42 : 0.28);
+    fxCameraKick(kind === 'kick' ? 0.35 : 0.22);
+    SFX.hit(kind === 'kick' ? 'kick' : 'punch', !!over);
+    worldPop(String(Math.max(1, Math.round(dmg || 0))), wx, wy + 1.1, wz, 'dmg' + (kind === 'kick' ? ' kick' : ''));
+  }
+}
+function hurtFxAt(side, z, lat, dmg, heavy, personal) {
+  side = side < 0 ? -1 : 1;
+  const wx = centerX(z) - lat, wy = roadY(z, lat) + 1.5, wz = z + 0.5;
+  fxSparks(wx, wy, wz, side, 0.35, 0.25, 18, [1.0, 0.35, 0.3], 14);
+  fxGlow(wx, wy, wz, 1.6, [1.0, 0.18, 0.2], 0.8, 0.16, { kind: 3, rotVel: 5 });
+  fxRing(wx, wy, wz, 0.6, [1.0, 0.25, 0.25], 0.82, 0.25, 16);
+  if (personal) {
+    fxHitStop(heavy ? 0.07 : 0.035);
+    fxHitFlash(heavy ? 0.38 : 0.26); fxShake(heavy ? 0.7 : 0.42); fxCameraKick(heavy ? 0.42 : 0.26); fxGlitch(heavy ? 0.36 : 0.15); fxChroma(0.58);
+    G.fx.damageFlash = 1;
+    SFX.hitPlayer(heavy);
+    worldPop('-' + Math.round(dmg || 0), wx, wy + 1.4, wz, 'hurt');
+  }
+}
+function guardFxAt(side, z, lat, dmg, personal) {
+  side = side < 0 ? -1 : 1;
+  const wx = centerX(z) - lat, wy = roadY(z, lat) + 1.5, wz = z + 0.5;
+  fxSparks(wx, wy, wz, side, 0.4, 0.2, 11, [0.5, 0.85, 1.0], 10);
+  fxGlow(wx, wy, wz, 1.2, [0.35, 0.75, 1.0], 0.72, 0.15, { kind: 2 });
+  if (personal) {
+    fxHitFlash(0.16); fxShake(0.26); fxHitStop(0.035);
+    SFX.block();
+    worldPop('格挡 -' + Math.round(dmg || 0), wx, wy + 1.4, wz, 'block');
+  }
+}
+function parryFxAt(side, z, lat, pts, name, personal) {
+  side = side < 0 ? -1 : 1;
+  const wx = centerX(z) - lat, wy = roadY(z, lat) + 1.5, wz = z + 0.5;
+  fxSparks(wx, wy, wz, side, 0.4, 0.1, 28, [0.45, 0.95, 1.0], 17);
+  fxSparks(wx, wy, wz, -side * 0.2, 0.5, 0, 12, [1.0, 0.9, 0.6], 13);
+  fxGlow(wx, wy, wz, 2.1, [0.45, 0.9, 1.0], 0.85, 0.18, { kind: 3, rotVel: 4 });
+  fxRing(wx, wy, wz, 0.75, [0.45, 0.9, 1.0], 0.85, 0.34, 27);
+  if (personal) {
+    fxHitStop(0.10); fxSlowMo(0.22); fxHitFlash(0.32); fxCameraKick(0.3); fxShake(0.48); fxChroma(0.62);
+    SFX.parry();
+    worldPop('完美招架 +' + (pts || 0), wx, wy + 1.7, wz, 'parry');
+    addFeed('完美招架 · ' + (name || '对手'), 'cyan');
+    uiPulseCombo();
+  }
+}
+function wreckFxAt(tier, boss, z, lat) {
+  const wx = centerX(z) - lat, wy = roadY(z, lat) + 1.5, wz = z;
+  const tc = (TIER_DEFS[tier] || TIER_DEFS[0]).rgb;
+  fxSparks(wx, wy, wz, 1, 0.4, 0.2, 34, [1.0, 0.62, 0.25], 18);
+  fxSparks(wx, wy, wz, 0, 0.5, 0, 22, tc, 14);
+  fxGlow(wx, wy, wz, 2.3, mixc([1.0, 0.5, 0.2], tc, 0.4), 0.76, 0.24, { kind: 3, rotVel: 5 });
+  fxRing(wx, wy, wz, 0.95, tc, 0.85, 0.42, 36);
+  fxRing(wx, wy, wz, 0.6, [1, 1, 1], 0.7, 0.3, 26);
+  fxBurst(wx, wy, wz, 20, [1.0, 0.5, 0.2], 16, { life: 0.8, up: 3 });
+  fxSmoke(wx, wy + 0.2, wz, 8, mixc([0.18, 0.14, 0.28], tc, 0.3), 1.1, 5);
+}
+function fxInView(z, lat, maxDepth) {
+  if (!G.camVP) return true;
+  const s = projectToScreen(G.camVP, centerX(z) - lat, roadY(z, lat) + 1.2, z, R.cssW, R.cssH);
+  return s.visible && s.depth <= (maxDepth || 75) && s.x >= -30 && s.x <= R.cssW + 30 && s.y >= -20 && s.y <= R.cssH + 20;
+}
+
+// ---------------------------------------------------------------------------
+// Damage & crashes
+// ---------------------------------------------------------------------------
+function damageHuman(target, def, attacker, hit, side) {
+  const p = target, ai = attacker;
+  bindStats(p);
+  if (p.invuln > 0 || p.crashTimer > 0 || !p.alive) return 'invuln';
+  const armor = p.spec.armor;
+  let dmg = hit.dmg * ai.dmgMult * armor;
+  const wx = centerX(p.z) - p.lat, wy = roadY(p.z, p.lat) + 1.5, wz = p.z + 0.5;
+  // blocking / perfect parry
+  if (p.blocking && p.guard > 1) {
+    const perfect = p.parryLock <= 0 && p.blockT > 0.015 && p.blockT < 0.24;
+    if (perfect) {
+      statsAdd('parries');
+      p.combo = Math.min(99, p.combo + 1); p.comboTime = 3.2; if (p.combo > p.maxCombo) p.maxCombo = p.combo; if (p.combo > G.stats.maxCombo) G.stats.maxCombo = p.combo;
+      const pts = Math.round(280 * (1 + p.combo * 0.1));
+      addScore('style', pts); addOverdrive(17); addNitro(8);
+      p.guard = Math.max(0, p.guard - 8); p.parryLock = 0.35; p.blockT = 0.5;
+      // stun & counter damage to attacker
+      const aSide = ai.atk ? ai.atk.side : side;
+      if (ai.atk) clearAIAttack(ai);
+      ai.stunT = Math.max(ai.stunT, 1.35 + ai.tier * 0.06);
+      ai.hitFlinch = 1;
+      ai.latVel += aSide * 4.5; ai.z -= 0.5;
+      ai.health -= 10 + (ai.boss ? 4 : 0) * 1.0;
+      fxSparks(wx, wy, wz, aSide, 0.4, 0.1, 28, [0.45, 0.95, 1.0], 17);
+      fxSparks(wx, wy, wz, -aSide * 0.2, 0.5, 0, 12, [1.0, 0.9, 0.6], 13);
+      fxGlow(wx, wy, wz, 2.1, [0.45, 0.9, 1.0], 0.85, 0.18, { kind: 3, rotVel: 4 });
+      fxRing(wx, wy, wz, 0.75, [0.45, 0.9, 1.0], 0.85, 0.34, 27);
+      worldPop('完美招架 +' + pts, wx, wy + 1.7, wz, 'parry');
+      if (p === G.player) {
+        fxHitStop(0.10); fxSlowMo(0.22); fxHitFlash(0.32); fxCameraKick(0.3); fxShake(0.48); fxChroma(0.62);
+        SFX.parry();
+        addFeed('完美招架 · ' + ai.name, 'cyan');
+        uiPulseCombo();
+      }
+      if (ai.isHuman) { if (ai.health <= 0) { ai.health = 0; playerCrash(ai, '招架反震'); } }
+      else if (ai.health <= 0) knockOffAI(ai, 'parry', aSide, p);
+      mpHostEvent(p.seat, { e: 'parry', who: ai.isHuman ? ai.seat : -1, tgt: p.seat, side: aSide, kind: def.kind, pts, combo: p.combo, name: ai.name, z: p.z, lat: p.lat });
+      bindStats(p);
+      return 'parry';
+    }
+    // normal block
+    dmg *= 0.22;
+    p.health -= dmg;
+    p.guard = Math.max(0, p.guard - (16 + hit.dmg * 0.45));
+    p.parryLock = 0.45; p.blockT = 0.6;
+    p.latVel -= side * (2.2 + (def.push ? def.push * 0.25 : 0));
+    p.speed = Math.max(16, p.speed * 0.92);
+    fxSparks(wx, wy, wz, side, 0.4, 0.2, 11, [0.5, 0.85, 1.0], 10);
+    fxGlow(wx, wy, wz, 1.2, [0.35, 0.75, 1.0], 0.72, 0.15, { kind: 2 });
+    if (p === G.player) { fxHitFlash(0.16); fxShake(0.26); fxHitStop(0.035); SFX.block(); }
+    worldPop('格挡 -' + Math.round(dmg), wx, wy + 1.4, wz, 'block');
+    if (p.health <= 0) { p.health = 0; playerCrash(p, '被 ' + ai.name + ' 击倒'); }
+    mpHostEvent(p.seat, { e: 'block', who: ai.isHuman ? ai.seat : -1, tgt: p.seat, side, kind: def.kind, dmg: Math.round(dmg), name: ai.name, z: p.z, lat: p.lat });
+    return 'block';
+  }
+  // clean hit
+  p.health -= dmg;
+  statsAdd('damageTaken', dmg);
+  p.combo = 0; p.comboTime = 0;
+  p.hitFlinch = 1;
+  p.overdrive = Math.max(0, p.overdrive - 7);
+  const push = def.push ? def.push * 0.8 : (2.6 + hit.kb * 0.38);
+  p.latVel += side * push;
+  p.speed = Math.max(12, p.speed - hit.dmg * 0.68 - hit.kb * 0.42);
+  if (ai.atk) ai.atk.hitDoneFx = true;
+  fxSparks(wx, wy, wz, side, 0.35, 0.25, 18, [1.0, 0.35, 0.3], 14);
+  fxGlow(wx, wy, wz, 1.6, [1.0, 0.18, 0.2], 0.8, 0.16, { kind: 3, rotVel: 5 });
+  fxRing(wx, wy, wz, 0.6, [1.0, 0.25, 0.25], 0.82, 0.25, 16);
+  if (p === G.player) {
+    fxHitStop(def.dmg >= 14 ? 0.07 : 0.035);
+    fxHitFlash(def.dmg >= 14 ? 0.38 : 0.26); fxShake(def.dmg >= 14 ? 0.7 : 0.42); fxCameraKick(def.dmg >= 14 ? 0.42 : 0.26); fxGlitch(def.dmg >= 14 ? 0.36 : 0.15); fxChroma(0.58);
+    G.fx.damageFlash = 1;
+    SFX.hitPlayer(def.dmg >= 14);
+    addFeed(ai.name + ' · ' + def.label + ' 命中 你', 'bad');
+  }
+  worldPop('-' + Math.round(dmg), wx, wy + 1.4, wz, 'hurt');
+  if (p.health <= 0) { p.health = 0; playerCrash(p, '被 ' + ai.name + ' 击倒'); }
+  mpHostEvent(p.seat, { e: 'hurt', who: ai.isHuman ? ai.seat : -1, tgt: p.seat, d: Math.round(dmg), heavy: def.dmg >= 14, side, kind: def.kind, label: def.label, attackerName: ai.name, z: p.z, lat: p.lat });
+  return 'hit';
+}
+
+function playerCrash(p, reason, fromTraffic) {
+  bindStats(p);
+  if (G.state !== 'race' || p.crashTimer > 0 || !p.alive) return;
+  if (p.invuln > 0.6 && !fromTraffic) return;
+  p.crashTimer = 1.9;
+  p.alive = false;
+  statsAdd('crashes');
+  if (G._crashLog) G._crashLog.push({ t: +G.raceTime.toFixed(1), z: Math.round(p.z), lat: +p.lat.toFixed(1), lv: +(p.latVel || 0).toFixed(1), reason, hp: Math.round(p.health), bot: G._bot ? { tg: +G._bot.target.toFixed(1), lat: +G._bot.lat.toFixed(1), z: Math.round(G._bot.z) } : null, trafficNear: G.traffic.filter(c => Math.abs(c.curZ - p.z) < 24).map(c => [Math.round(c.curZ), +c.lat.toFixed(1), c.def.type]), hazNear: G.hazards.filter(h => Math.abs(h.z - p.z) < 24).map(h => [Math.round(h.z), +h.lat.toFixed(1)]) });
+  if (fromTraffic) { p.health -= 16 * p.spec.armor; statsAdd('damageTaken', 16 * p.spec.armor); }
+  p.combo = 0; p.comboTime = 0; p.overdriveT = 0; p.overdrive = Math.min(p.overdrive, 25);
+  p.attackAnim = null; p.blocking = false; p.boosting = false; p._wasBoost = false; p.nearBoostT = 0;
+  p.latVel = 0; p._wreckSide = (Math.random() < 0.5 ? 1 : -1);
+  spawnWreck(p);
+  p.speed = 0;
+  const x = centerX(p.z) - p.lat, y = roadY(p.z, p.lat) + 1.2, z = p.z;
+  fxBurst(x, y, z, 24, [1.0, 0.45, 0.15], 18, { life: 0.85, up: 3 });
+  fxBurst(x, y, z, 12, [0.4, 0.85, 1.0], 14, { life: 0.6, up: 2 });
+  fxGlow(x, y, z, 2.1, [1.0, 0.6, 0.25], 0.72, 0.24, { kind: 3, rotVel: 5 });
+  fxRing(x, y, z, 1.0, [1.0, 0.5, 0.2], 0.85, 0.45, 34);
+  fxSmoke(x, y, z, 14, [0.22, 0.16, 0.32], 1.1, 5);
+  worldPop('翻车', x, y + 2.2, z, 'bigbad');
+  if (p === G.player) {
+    fxShake(1.15); fxHitFlash(0.4); fxGlitch(0.42); fxChroma(0.8); fxSlowMo(0.6); fxHitStop(0.06); fxFlash(0.06);
+    SFX.crash();
+    addFeed('翻车 · ' + reason, 'bad');
+  }
+  if (p.health < 0) p.health = 0;
+  mpHostEvent(p.seat, { e: 'crash', who: p.seat, tgt: p.seat, reason, z: p.z, lat: p.lat });
+}
+
+function respawnPlayer(p) {
+  bindStats(p);
+  p.alive = true; p.crashTimer = 0; p.invuln = 2.4; p.speed = 23; p.lat = clamp(p.lat, -6.2, 6.2); p.latVel = 0;
+  p.attackAnim = null; p.attackCooldown = 0; p.blocking = false; p.blockT = 0; p.parryLock = 0; p.guard = p.guardMax;
+  p.hitFlinch = 0; p.combo = 0; p.comboTime = 0; p.overdrive = 0; p.overdriveT = 0;
+  p.health = Math.max(p.health, p.maxHealth * 0.36);
+  if (p.health > p.maxHealth) p.health = p.maxHealth;
+  fxInvulnFx(p);
+  if (p === G.player) {
+    fxFlash(0.16);
+    uiBanner('重新上车', 'KEEP RIDING // 无敌 2 秒', 'small');
+    addFeed('重新上车 · 继续暴走', 'info');
+    SFX.respawn();
+  }
+  mpHostEvent(p.seat, { e: 'respawn', who: p.seat, tgt: p.seat, z: p.z, lat: p.lat });
+}
+function fxInvulnFx(rider) {
+  const p = rider || G.player; const x = centerX(p.z) - p.lat, y = roadY(p.z, p.lat) + 1.2, z = p.z;
+  fxRing(x, y, z, 0.8, [0.3, 0.9, 1.0], 0.9, 0.4, 26);
+  fxBurst(x, y, z, 12, [0.3, 0.85, 1.0], 10, { life: 0.5 });
+}
+
+function edgeScrape(p, side, dt) {
+  if (!p) p = G.player;
+  const x = centerX(p.z) - p.lat, y = roadY(p.z, p.lat) + 0.45, z = p.z - 0.2;
+  G.fx.edgeScrapeT -= dt;
+  p.speed = Math.max(10, p.speed - 22 * dt);
+  if (G.fx.edgeScrapeT <= 0) {
+    G.fx.edgeScrapeT = 0.035;
+    fxSparks(x - side * 0.35, y, z, -side * 0.6, 0.4, -0.4, 5, [1.0, 0.62, 0.22], 9, { gravity: 12 });
+    fxSmoke(x, y + 0.2, z, 1, [0.25, 0.2, 0.3], 0.5, 2);
+    if (p === G.player) { fxShake(0.14); SFX.scrape(); }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Knock-offs & wrecks
+// ---------------------------------------------------------------------------
+function spawnWreck(r) {
+  if (!r.parts) return;
+  const b = m4.create();
+  roadBasis(r.z, r.lat, 0.55, r.lean || 0, b);
+  const x = b[12], y = b[13], z = b[14];
+  const fx0 = b[8], fy0 = b[9], fz0 = b[10], rx0 = b[0], rz0 = b[2];
+  const fwd = r.speed || 0, dir = r._wreckSide || 1;
+  const vx = fx0 * fwd * 0.5 + rx0 * dir * 8.2;
+  const vz = fz0 * fwd * 0.5 + rz0 * dir * 8.2;
+  const w = {
+    parts: r.parts, x, y, z, vx, vy: 3.4 + Math.random() * 2.4, vz,
+    rx: 0, ry: 0, rz: 0, vrx: randRange(Math.random, -5.5, 5.5), vry: randRange(Math.random, -3.5, 3.5), vrz: randRange(Math.random, -6.5, 6.5),
+    wheelAngle: r.wheelAngle || 0, t: 0, maxT: 4.2,
+    x2: x, y2: y + 1.3, z2: z, vx2: vx + rx0 * dir * 4.0, vy2: 5.2 + Math.random() * 2.2, vz2: vz * 0.9,
+    rr1: Math.random() * 2, rr2: Math.random() * 2, vrr1: randRange(Math.random, -8, 8), vrr2: randRange(Math.random, -7, 7),
+    riderFly: 1, sparkT: 0, smokeT: 0, glowCd: 0,
+  };
+  G.wrecks.push(w);
+  return w;
+}
+function updateWrecks(dt) {
+  const list = G.wrecks;
+  for (let i = list.length - 1; i >= 0; i--) {
+    const w = list[i];
+    w.t += dt;
+    if (w.t > w.maxT) { list[i] = list[list.length - 1]; list.pop(); continue; }
+    // bike body physics
+    w.vy -= 26 * dt;
+    w.x += w.vx * dt; w.y += w.vy * dt; w.z += w.vz * dt;
+    const gy = baseElev(w.z) + 0.42;
+    if (w.y < gy) {
+      w.y = gy;
+      if (w.vy < -2.5) { w.vy = -w.vy * 0.34; w.vrx += randRange(Math.random, -2, 2); }
+      else w.vy = 0;
+      const fr = Math.max(0, 1 - 2.6 * dt);
+      w.vx *= fr; w.vz *= fr; w.vrx *= fr; w.vry *= fr; w.vrz *= fr;
+    }
+    w.rx += w.vrx * dt; w.ry += w.vry * dt; w.rz += w.vrz * dt;
+    if (w.y <= gy + 0.02) { w.rx = damp(w.rx, 0, 3, dt); w.rz = damp(w.rz, 0, 3, dt); }
+    w.wheelAngle -= w.vx * 0.5 * dt;
+    // ragdoll physics
+    w.vy2 -= 24 * dt;
+    w.x2 += w.vx2 * dt; w.y2 += w.vy2 * dt; w.z2 += w.vz2 * dt;
+    const gy2 = baseElev(w.z2) + 0.5;
+    if (w.y2 < gy2) {
+      w.y2 = gy2;
+      if (w.vy2 < -2) w.vy2 = -w.vy2 * 0.3; else w.vy2 = 0;
+      const fr = Math.max(0, 1 - 3.2 * dt);
+      w.vx2 *= fr; w.vz2 *= fr; w.vrr1 *= fr; w.vrr2 *= fr;
+    }
+    w.rr1 += w.vrr1 * dt; w.rr2 += w.vrr2 * dt;
+    w.riderFly = Math.max(0, w.riderFly - dt * 0.35);
+    // FX emitted from wreck
+    w.sparkT -= dt; w.smokeT -= dt; w.glowCd -= dt;
+    if (w.t < 1.6 && w.sparkT <= 0) {
+      w.sparkT = 0.07;
+      fxSparks(w.x, w.y, w.z, -w.vx * 0.05, 0.3, -w.vz * 0.08, 3, [1.0, 0.58, 0.2], 8);
+    }
+    if (w.t < 1.8 && w.smokeT <= 0) {
+      w.smokeT = 0.12;
+      fxSmoke(w.x, w.y + 0.3, w.z, 2, [0.2, 0.16, 0.32], 0.9, 3);
+    }
+    if (w.t < 0.7 && w.glowCd <= 0) {
+      w.glowCd = 0.05;
+      fxGlow(w.x, w.y + 0.3, w.z, 2.2, [1.0, 0.4, 0.12], 0.7, 0.1, { kind: 5 });
+    }
+  }
+}
+
+function knockOffAI(ai, cause, side, creditHuman) {
+  if (!ai.alive || ai.finished) return;
+  const tier = ai.tier;
+  clearAIAttack(ai);
+  ai.alive = false; ai.blocking = false; ai.stunT = 0; ai.hitFlinch = 0;
+  ai._wreckSide = side || ai.preferSide || 1;
+  spawnWreck(ai);
+  const wx = centerX(ai.z) - ai.lat, wy = roadY(ai.z, ai.lat) + 1.5, wz = ai.z;
+  const tc = TIER_DEFS[tier].rgb;
+  const col = ai.palette.accent;
+  fxSparks(wx, wy, wz, ai._wreckSide, 0.4, 0.2, 34, [1.0, 0.62, 0.25], 18);
+  fxSparks(wx, wy, wz, 0, 0.5, 0, 22, col, 14);
+  fxGlow(wx, wy, wz, 2.3, mixc([1.0, 0.5, 0.2], col, 0.4), 0.76, 0.24, { kind: 3, rotVel: 5 });
+  fxRing(wx, wy, wz, 0.95, col, 0.85, 0.42, 36);
+  fxRing(wx, wy, wz, 0.6, [1, 1, 1], 0.7, 0.3, 26);
+  fxBurst(wx, wy, wz, 20, [1.0, 0.5, 0.2], 16, { life: 0.8, up: 3 });
+  fxSmoke(wx, wy + 0.2, wz, 8, mixc([0.18, 0.14, 0.28], col, 0.3), 1.1, 5);
+  let credited = false, actor = null;
+  if (cause === 'player' || cause === 'parry') { actor = creditHuman || ai.hitByHuman || null; credited = !!actor; }
+  else if (ai.hitByHuman && G.raceTime - ai.hitByHumanT < 4.5) { actor = ai.hitByHuman; credited = true; }
+  const actorLocal = credited && actor === G.player;
+  const nearLocal = fxInView(ai.z, ai.lat, 60);
+  if (actorLocal) {
+    fxHitStop(tier >= 3 ? 0.14 : 0.09);
+    fxShake(tier >= 3 ? 1.0 : 0.7); fxHitFlash(tier >= 3 ? 0.32 : 0.26); fxGlitch(tier >= 3 ? 0.5 : 0.34); fxChroma(0.74);
+    fxCameraKick(tier >= 3 ? 0.7 : 0.45);
+    SFX.takedown(tier, ai.boss);
+  } else if (nearLocal) {
+    fxShake(tier >= 3 ? 0.25 : 0.15);
+    SFX.takedown(tier, ai.boss);
+  }
+  if (credited) {
+    const p = actor;
+    bindStats(p);
+    statsAdd('takedowns');
+    let bonusCombo = 2;
+    if (cause === 'traffic' || cause === 'hazard') bonusCombo = 3;
+    p.combo = Math.min(99, p.combo + bonusCombo); p.comboTime = 3.6;
+    if (p.combo > p.maxCombo) p.maxCombo = p.combo;
+    if (p.combo > G.stats.maxCombo) G.stats.maxCombo = p.combo;
+    const over = p.overdriveT > 0 ? 2 : 1;
+    let pts = Math.round((560 + tier * 330) * (1 + Math.min(60, p.combo) * 0.1) * over);
+    let label = '击飞 · ' + ai.name;
+    if (cause === 'traffic' || cause === 'hazard') { label = '借刀杀人 · ' + ai.name; pts = Math.round(pts * 1.25); }
+    addScore('combat', pts);
+    addNitro(12); addOverdrive(15);
+    mpHostEvent(p.seat, { e: 'takedown', who: p.seat, tgt: -1, tier, boss: ai.boss, name: ai.name, credited: true, pts, label, combo: p.combo, z: ai.z, lat: ai.lat });
+    p.health = Math.min(p.maxHealth, p.health + 4);
+    if (actorLocal || nearLocal) addFeed(label + '  +' + fmtNum(pts), tier >= 3 ? 'gold' : 'good');
+    worldPop('击飞 +' + fmtNum(pts), wx, wy + 2.4, wz, 'kill');
+    if (actorLocal) uiPulseCombo();
+    if (ai.boss) {
+      G.stats.bossDefeated = true;
+      addScore('combat', 2200);
+      if (actorLocal || nearLocal) {
+        fxRingAtPlayer(3.2, [1.0, 0.6, 0.2], 0.95, 0.8, 50, p);
+        fxBurst(wx, wy, wz, 38, [1.0, 0.72, 0.25], 24, { life: 1.2, up: 5 });
+      }
+      if (actorLocal) {
+        uiBanner('赤龙太子 · 陨落', 'BOSS TAKEDOWN // 夜之城的规矩，今晚改写', 'boss');
+        fxFlash(0.32); fxGlitch(0.8); fxChroma(1.0); fxSlowMo(0.9); fxShake(1.3); fxHitStop(0.18);
+        addFeed('赤龙太子陨落  +2,200', 'boss');
+        SFX.bossDown();
+      }
+    }
+  } else {
+    if (ai.boss) {
+      if (nearLocal) {
+        uiBanner('赤龙太子 · 出局', '首领已被淘汰 · 无人领取悬赏', 'boss');
+        addFeed('赤龙太子出局 · 悬赏作废', 'gold');
+      }
+    } else if (nearLocal) {
+      addFeed('出局 · ' + ai.name, 'info');
+    }
+    mpHostEvent(-1, { e: 'takedown', who: -1, tgt: -1, tier, boss: ai.boss, name: ai.name, credited: false, pts: 0, z: ai.z, lat: ai.lat });
+  }
+  if (credited && ai.tier >= 3 && !ai.boss) { bindStats(actor); addOverdrive(4); }
+}
+
+// ---------------------------------------------------------------------------
+// AI
+// ---------------------------------------------------------------------------
+function setAIAttack(ai, defKey, target) {
+  const def = ATTACK_DEFS[defKey];
+  const p = target || nearestHumanTo(ai);
+  let side = Math.abs(p.lat - ai.lat) > 0.65 ? sign(p.lat - ai.lat) : ai.preferSide;
+  const gap = def.weaponArc ? 2.3 : 2.0;
+  let wantLat = p.lat - side * gap;
+  if (wantLat < -6.9 || wantLat > 6.9) { side = -side; wantLat = clamp(p.lat - side * gap, -6.9, 6.9); }
+  ai.atkSide = side;
+  const wf = 1.12 - ai.tier * 0.055;
+  const windupT = def.windup * wf + (def.hyper ? 0.12 : 0);
+  const hitGap = (def.hitGap || 0) * wf;
+  const hitTimes = def.hits.map((_, i) => windupT + i * hitGap);
+  const dur = Math.max(def.dur * (0.9 + wf * 0.1), hitTimes[hitTimes.length - 1] + 0.3);
+  ai.atk = { key: defKey, def, side, t: 0, windupT, hitTimes, dur, nextHit: 0, missAwarded: false, target: p };
+  ai.attackAnim = { kind: def.kind, side, t: 0, dur, windup: windupT };
+  ai.stunT = 0;
+  G.activeAttackers++;
+  if (p === G.player || fxInView(ai.z, ai.lat, 50)) {
+    if (def.dmg >= 15 || ai.boss) {
+      SFX.warn(side, def.dmg >= 21 || def.hyper);
+    } else {
+      SFX.enemyWindup(side);
+    }
+  }
+  mpHostEvent(p.seat, { e: 'windup', who: -1, tgt: p.seat, side, heavy: def.dmg >= 15 || ai.boss, urgent: def.dmg >= 21 || def.hyper, kind: def.kind, boss: ai.boss, z: ai.z, lat: ai.lat });
+  // telegraph flash glint at enemy
+  const x = centerX(ai.z) - ai.lat, y = roadY(ai.z, ai.lat) + 1.9, z = ai.z;
+  fxGlow(x, y, z, def.weaponArc ? 1.6 : 1.0, def.color || ai.palette.accent, 0.75, Math.min(0.4, windupT * 0.8), { kind: 3, rotVel: 2.5, endScale: 0.4 });
+}
+function clearAIAttack(ai) {
+  if (ai.atk) { G.activeAttackers = Math.max(0, G.activeAttackers - 1); }
+  ai.atk = null; ai.attackAnim = null;
+}
+function pickAIAttack(ai, target) {
+  const pool = STYLE_POOLS[ai.style] || STYLE_POOLS.punch;
+  if (ai.style === 'boss') {
+    // boss gets angrier when wounded / when player is in overdrive
+    if (ai.health < ai.maxHealth * 0.45 && Math.random() < 0.42) return 'bossFury';
+    const tgt = target || nearestHumanTo(ai);
+    if (tgt && tgt.overdriveT > 0 && Math.random() < 0.3) return 'bossRush';
+  }
+  for (let n = 0; n < 3; n++) {
+    const key = pool[ai.poolPos % pool.length];
+    ai.poolPos++;
+    // don't repeat hyper heavy immediately twice
+    if (ai.lastAtkKey === key && (key === 'bossFury' || key === 'slam' || key === 'combo' || key === 'kickCombo')) continue;
+    ai.lastAtkKey = key;
+    return key;
+  }
+  return pool[0];
+}
+
+function resolveAIAttackHit(ai, def, hit, side) {
+  const a = ai.atk;
+  const p = (a && a.target && a.target.alive && !a.target.finished && a.target.crashTimer <= 0) ? a.target : nearestHumanTo(ai);
+  bindStats(p);
+  const dz = p.z - ai.z, dx = p.lat - ai.lat;
+  const weaponReach = def.range + (def.weaponArc ? 0.45 : 0.25);
+  const valid = p.alive && p.crashTimer <= 0 && Math.abs(dz) <= def.range && dx * side > 0.02 && Math.abs(dx) <= weaponReach;
+  if (valid) {
+    // slash FX at player before/after result
+    emitAISlashFx(ai, def, side);
+    const res = damageHuman(p, def, ai, hit, side);
+    if (res === 'parry') return 'parry';
+    return res;
+  }
+  // miss
+  emitAISlashFx(ai, def, side);
+  if (!a.missAwarded && p.alive && p.crashTimer <= 0 && Math.abs(dz) < 5.2 && Math.abs(dx) < 5.2) {
+    a.missAwarded = true;
+    addScore('style', 85);
+    addOverdrive(3.5);
+    statsAdd('nearMisses');
+    const wx = centerX(p.z) - p.lat, wy = roadY(p.z, p.lat) + 2.0, wz = p.z;
+    worldPop('闪避 +85', wx, wy, wz, 'dodge');
+    if (p === G.player) SFX.whoosh();
+    mpHostEvent(p.seat, { e: 'near', who: -1, tgt: p.seat, dodge: 85, text: '闪避 +85', z: p.z, lat: p.lat });
+  }
+  return 'miss';
+}
+
+function emitPlayerSlashFx(side, kind, p, target) {
+  // air-swing flourish so attacks always feel physical
+  const over = p.overdriveT > 0;
+  const z = p.z + 0.35, lat = p.lat + side * 1.15;
+  const x = centerX(z) - lat, y = roadY(z, lat) + 1.45;
+  const col = over ? [1.0, 0.5, 0.12] : (kind === 'kick' ? [1.0, 0.72, 0.3] : [0.35, 0.9, 1.0]);
+  fxGlow(x, y, z, kind === 'kick' ? 1.15 : 0.85, col, 0.45, 0.14, { kind: 2, rotVel: 6, endScale: 0.6 });
+  for (let i = 0; i < 3; i++) {
+    pSpawn(x + (Math.random() - 0.5) * 0.5, y + (Math.random() - 0.5) * 0.3, z + (Math.random() - 0.5) * 0.5 + 0.2, side * 6, 1.2, 3.5, 0.12, 0.045, 0.28, col[0] * 2.2, col[1] * 2.2, col[2] * 2.2, 0.8, 1, { drag: 2 });
+  }
+}
+
+function emitAISlashFx(ai, def, side) {
+  const col = def.color || ai.palette.accent;
+  if (def.kind === 'weapon' || def.kind === 'boss' || def.kind === 'slam') {
+    // sweeping arc streak
+    const cx = centerX(ai.z) - ai.lat, cy = roadY(ai.z, ai.lat) + 1.35, cz = ai.z;
+    const R = def.range * 0.72;
+    const n = def.hyper || def.kind === 'boss' ? 10 : 6;
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1);
+      const latOff = side * lerp(0.6, R + 0.4, t);
+      const zOff = lerp(0.9, -0.5, t) + Math.sin(t * 3.14) * 0.7;
+      const x = cx - latOff, y = cy + Math.sin(t * 3.14) * 0.25, z = cz + zOff;
+      pSpawn(x, y, z, side * 12 * (0.4 + t), 1.5, -4 + (1 - t) * 5, 0.24 + 0.08 * t, 0.11, 0.75, col[0] * 2.6, col[1] * 2.6, col[2] * 2.6, 1, 1, { fadePow: 1.1, drag: 2.0 });
+    }
+    fxGlow(cx - side * R * 0.5, cy + 0.2, cz + 0.5, def.hyper ? 2.6 : 1.9, col, 0.75, 0.18, { kind: 3, rotVel: 4 });
+    fxRing(cx - side * R * 0.6, cy, cz + 0.4, 0.7, col, 0.7, 0.3, 19);
+    if (def.hyper) {
+      fxBurst(cx - side * R * 0.5, cy, cz + 0.6, 22, [1.0, 0.35, 0.08], 14, { life: 0.6, up: 2 });
+      if (fxInView(ai.z, ai.lat, 50)) fxShake(0.6);
+    }
+  } else if (def.kind === 'kick') {
+    const cx = centerX(ai.z) - ai.lat - side * 1.6, cy = roadY(ai.z, ai.lat) + 1.5, cz = ai.z + 0.2;
+    fxGlow(cx, cy, cz, 1.2, col, 0.55, 0.16, { kind: 2, rotVel: 4 });
+    fxSparks(cx, cy, cz, side, 0.1, 0, 4, col, 6);
+  } else {
+    const cx = centerX(ai.z) - ai.lat - side * 1.5, cy = roadY(ai.z, ai.lat) + 1.5, cz = ai.z + 0.3;
+    fxGlow(cx, cy, cz, 0.9, col, 0.45, 0.13, { kind: 2, rotVel: 5 });
+  }
+}
+
+// Distance to the nearest hazard / traffic car in a candidate lane.
+function nearestBlockerDz(ai, candLat, horizon, clearancePad = 1.25) {
+  let near = 1e9;
+  for (let i = 0; i < G.hazards.length; i++) {
+    const h = G.hazards[i];
+    const dz = h.z - ai.z;
+    if (dz < -5 || dz > horizon) continue;
+    if (Math.abs(h.lat - candLat) < h.w * 0.5 + clearancePad) near = Math.min(near, Math.max(0.4, dz));
+  }
+  for (let i = 0; i < G.traffic.length; i++) {
+    const car = G.traffic[i];
+    const dz = car.curZ - ai.z;
+    if (dz < -6 || dz > horizon) continue;
+    const dims = TRAFFIC_DIMS[car.def.type];
+    if (Math.abs(car.lat - candLat) < dims.hw + clearancePad) near = Math.min(near, Math.max(0.4, dz));
+  }
+  return near;
+}
+// Pick the closest lane that is safe for the next `horizon` metres, biased toward desiredLat.
+function pickSafeAILat(ai, desiredLat, horizon) {
+  desiredLat = clamp(desiredLat, -6.7, 6.7);
+  const cands = [desiredLat, -6.3, -5.4, -3.6, -1.8, 0, 1.8, 3.6, 5.4, 6.3, clamp(ai.lat, -6.7, 6.7)];
+  let best = desiredLat, bestScore = 1e9;
+  for (let ci = 0; ci < cands.length; ci++) {
+    const cand = clamp(cands[ci], -6.7, 6.7);
+    let risk = 0;
+    const scan = (lat, z, clearance) => {
+      const dz = z - ai.z;
+      if (dz < -5.5 || dz > horizon) return;
+      const dl = Math.abs(lat - cand);
+      if (dl < clearance) {
+        if (dz < 2.5) { risk += 24; return; }
+        const urgency = 1.0 - dz / horizon;
+        risk += urgency * urgency * 30 + (dz < 18 ? 22 : 0);
+      }
+    };
+    for (let i = 0; i < G.hazards.length; i++) {
+      const h = G.hazards[i];
+      if (h.z - ai.z > horizon + 2) continue;
+      scan(h.lat, h.z, h.w * 0.5 + 1.4);
+    }
+    for (let i = 0; i < G.traffic.length; i++) {
+      const car = G.traffic[i];
+      if (car.curZ - ai.z > horizon + 2) continue;
+      scan(car.lat, car.curZ, TRAFFIC_DIMS[car.def.type].hw + 1.4);
+    }
+    const score = risk * 10 + Math.abs(cand - desiredLat) * 1.0 + Math.abs(cand - ai.lat) * 0.35;
+    if (score < bestScore) { bestScore = score; best = cand; }
+  }
+  return best;
+}
+
+function updateAI(ai, dt) {
+  const p = nearestHumanTo(ai);
+  ai.targetHuman = p;
+  if (!ai.alive) return;
+  ai.wheelAngle += ai.speed * dt / WHEEL_RADIUS;
+  if (ai.hitFlinch > 0) ai.hitFlinch = Math.max(0, ai.hitFlinch - dt * 4.8);
+  if (ai.envCd > 0) ai.envCd -= dt;
+  if (ai.finished) {
+    // cruise off into the night
+    ai.speed = damp(ai.speed, ai.speedMax * 0.5, 0.8, dt);
+    ai.z = Math.min(ai.z + ai.speed * dt, FINISH_Z + 260);
+    ai.lat = damp(ai.lat, clamp(ai.lat, -5, 5), 1.5, dt);
+    ai.latVel = damp(ai.latVel, 0, 5, dt);
+    ai.lean = damp(ai.lean, 0, 5, dt); ai.steerVis = damp(ai.steerVis, 0, 5, dt);
+    ai.attackAnim = null;
+    if (ai.z >= FINISH_Z + 258) ai.speed = 0;
+    return;
+  }
+  const dzP = ai.z - p.z;
+  const dzAbs = Math.abs(dzP);
+  // tight rubber-band keeps the pack within striking distance of the player
+  let rb = 1.0;
+  if (dzP > 10) rb = clamp(1 - (dzP - 10) / 130, 0.68, 1.0);
+  else if (dzP < -8) rb = clamp(1 + (-dzP - 8) / 135, 1.0, 1.36);
+  if (ai.tier === 4 && dzP > 8) rb = Math.min(rb, clamp(1 - (dzP - 8) / 110, 0.66, 1.0));
+  let wantSpeed = ai.speedMax * rb;
+  let targetLat = ai.cruiseLat;
+  let speedAdj = 0;
+  const playerAlive = p.alive && p.crashTimer <= 0 && !p.finished;
+  const canHitPlayer = playerAlive && p.invuln <= 0.4 && G.state === 'race';
+
+  if (ai.atk) {
+    const a = ai.atk, def = a.def;
+    a.t += dt;
+    ai.attackAnim = { kind: def.kind, side: a.side, t: a.t, dur: a.dur, windup: a.windupT };
+    // home toward flank position during windup; follow-through during strike
+    if (a.t < a.windupT + 0.12) {
+      const aim = (a.target && a.target.alive && !a.target.finished && a.target.crashTimer <= 0) ? a.target : p;
+      const gap = def.weaponArc ? 2.25 : 2.0;
+      targetLat = aim.lat - a.side * gap + Math.sin(G.raceTime * 1.6 + ai.seedPhase) * 0.14;
+      if (!def.lunge) {
+        const aimZ = aim.z + 0.15;
+        speedAdj = clamp((aimZ - ai.z) * 1.35, -8.5, 8.0);
+      } else {
+        speedAdj = 7.4;
+      }
+    } else {
+      targetLat = ai.lat + a.side * 0.3;
+      speedAdj = def.lunge ? 1.5 : 0;
+    }
+    // hits due
+    let parried = false;
+    while (a.nextHit < a.hitTimes.length && a.t >= a.hitTimes[a.nextHit]) {
+      const hit = def.hits[a.nextHit];
+      a.nextHit++;
+      const res = resolveAIAttackHit(ai, def, hit, a.side);
+      if (res === 'parry') { parried = true; break; }
+    }
+    if (parried) { clearAIAttack(ai); }
+    else if (ai.atk && a.t >= a.dur) {
+      const cdMul = (0.95 + Math.random() * 0.35) / (0.52 + ai.aggr * 0.72);
+      ai.cooldown = def.cooldown * cdMul;
+      clearAIAttack(ai);
+    }
+  } else if (ai.stunT > 0) {
+    ai.stunT -= dt;
+    ai.attackAnim = null;
+    wantSpeed *= 0.5;
+    targetLat = ai.lat + Math.sin(G.raceTime * 9.0 + ai.id * 2.1) * 0.35;
+  } else {
+    ai.cooldown -= dt;
+    const nearZ = dzAbs < 10 + ai.aggr * 9;
+    const nearL = Math.abs(p.lat - ai.lat) < 8.5;
+    if (playerAlive && nearZ && nearL) {
+      const gap = ai.weaponArc ? 2.3 : 2.0;
+      let side = ai.atkSide || ai.preferSide;
+      if (dzAbs < 2.4 && Math.abs(p.lat - ai.lat) > 0.55) side = sign(p.lat - ai.lat);
+      // don't pick a side that would place AI off the road
+      let wantLat = p.lat - side * gap;
+      if (wantLat < -6.9 || wantLat > 6.9) { side = -side; wantLat = p.lat - side * gap; }
+      ai.atkSide = side;
+      if (dzAbs < 8.5) targetLat = wantLat + Math.sin(G.raceTime * 1.15 + ai.seedPhase) * 0.22;
+      if (dzAbs < 7) {
+        const aimZ = p.z + 0.1;
+        // higher tiers stick tighter
+        const k = 0.9 + ai.aggr * 0.55;
+        speedAdj = clamp((aimZ - ai.z) * k, -10.5, 9.0);
+      }
+      ai.cruiseTimer -= dt;
+      if (ai.cruiseTimer <= 0) { ai.cruiseTimer = 1.6 + Math.random() * 2.6; if (ai.aggr > 0.55 || Math.random() < 0.4) ai.preferSide = -ai.preferSide; }
+      if (ai.cooldown <= 0 && canHitPlayer && G.activeAttackers < 2 + (p.overdriveT > 0 ? 1 : 0) && dzAbs < 3.35 && Math.abs(p.lat - ai.lat) < 4.4) {
+        setAIAttack(ai, pickAIAttack(ai, p), p);
+      }
+    } else {
+      // cruise with occasional lane drift
+      ai.cruiseTimer -= dt;
+      if (ai.cruiseTimer <= 0) {
+        ai.cruiseTimer = 2.4 + Math.random() * 3.5;
+        ai.cruiseLat = clamp(ai.cruiseLat + randRange(Math.random, -2.8, 2.8), -6.0, 6.0);
+      }
+      targetLat = ai.cruiseLat;
+    }
+  }
+  // traffic / hazard avoidance (look far enough ahead to change lanes in time)
+  const horizon = Math.max(34, ai.speed * (ai.atk ? 0.78 : 1.28) + 12);
+  const nearest = nearestBlockerDz(ai, targetLat, horizon);
+  if (nearest < horizon) {
+    const safeLat = pickSafeAILat(ai, targetLat, horizon);
+    if (ai.atk && Math.abs(safeLat - targetLat) > 1.7 && nearest < 24 && !ai.atk.def.hyper) {
+      // abandon the attack rather than riding straight into traffic
+      clearAIAttack(ai);
+      ai.stunT = 0.18;
+      ai.cooldown = Math.max(ai.cooldown, 0.8);
+    }
+    targetLat = safeLat;
+  }
+  ai.aiTargetLat = targetLat;
+  // steering
+  const diff = clamp(targetLat, -6.85, 6.85) - ai.lat;
+  const wantV = clamp(diff * (ai.atk ? 5.4 : 4.0), -(ai.atk ? 15 : 12.5), ai.atk ? 15 : 12.5);
+  ai.latVel = damp(ai.latVel, wantV, ai.atk ? 9.0 : 6.0, dt);
+  ai.lat += ai.latVel * dt;
+  if (ai.lat > 7.25) { ai.lat = 7.25; ai.latVel = Math.min(0, ai.latVel); }
+  if (ai.lat < -7.25) { ai.lat = -7.25; ai.latVel = Math.max(0, ai.latVel); }
+  ai.lean = damp(ai.lean, clamp(ai.latVel / 14, -1, 1) * 0.46 + (ai.atk ? -ai.atk.side * 0.10 : 0), 7, dt);
+  ai.steerVis = damp(ai.steerVis, clamp(ai.latVel / 7.5, -1, 1), 7, dt);
+  // speed & advance
+  let ws = wantSpeed + speedAdj;
+  if (ai.atk && ai.atk.def.lunge) ws += ai.atk.t < ai.atk.windupT ? 8.5 : 2.0;
+  ws = clamp(ws, 9, 72);
+  const acc = ws > ai.speed ? (ai.atk ? 24 : 9.5) : 15;
+  ai.speed = moveToward(ai.speed, ws, acc * dt);
+  ai.z += ai.speed * dt;
+  // collisions with world hazards / traffic
+  if (ai.z > 40) {
+    checkAICollisions(ai);
+    if (!ai.alive) return;
+  }
+  // crossed finish?
+  if (ai.z >= FINISH_Z) {
+    ai.finished = true; ai.finishOrder = ++G.finishOrder; ai.finishTime = G.raceTime;
+    if (ai.atk) clearAIAttack(ai);
+    ai.attackAnim = null; ai.cooldown = 99;
+    addFeed('冲线 · ' + ai.name + '（第 ' + ai.finishOrder + ' 名）', ai.tier >= 3 ? 'gold' : 'info');
+  }
+  // FX for elite/boss aura (sparse)
+  if ((ai.boss || ai.tier >= 3) && dzAbs < 35) {
+    if (!ai._fxT) ai._fxT = 0;
+    ai._fxT -= dt;
+    if (ai._fxT <= 0) {
+      ai._fxT = ai.boss ? 0.045 : 0.11;
+      const x = centerX(ai.z) - ai.lat, y = roadY(ai.z, ai.lat) + 0.9, z = ai.z - 1.0;
+      const c = ai.boss ? [1.0, 0.35, 0.08] : ai.palette.accent;
+      pSpawn(x + (Math.random() - 0.5) * 0.7, y, z, (Math.random() - 0.5) * 3, 2.5 + Math.random() * 3, -ai.speed * 0.25, 0.32 + Math.random() * 0.26, 0.12, 0.26, c[0] * 1.9, c[1] * 1.9, c[2] * 1.9, 0.7, ai.boss ? 5 : 0, { drag: 1.5, fadePow: 1.5, endScale: 0.4 });
+    }
+  }
+}
+
+function checkAICollisions(ai) {
+  if (ai.envCd > 0) return;
+  const p = G.player;
+  // hazards
+  for (let i = 0; i < G.hazards.length; i++) {
+    const h = G.hazards[i];
+    if (Math.abs(h.z - ai.z) > 1.5) continue;
+    if (Math.abs(h.lat - ai.lat) < h.w * 0.5 + 0.52) {
+      wreckAI(ai, 'hazard');
+      return;
+    }
+  }
+  // traffic (only check nearby via simple scan; 76 cars)
+  for (let i = 0; i < G.traffic.length; i++) {
+    const car = G.traffic[i];
+    if (Math.abs(car.curZ - ai.z) > 14) continue;
+    const dims = TRAFFIC_DIMS[car.def.type];
+    if (Math.abs(car.curZ - ai.z) < dims.hl + 1.35 && Math.abs(car.lat - ai.lat) < dims.hw + 0.58) {
+      car.wobble = 1;
+      wreckAI(ai, 'traffic');
+      return;
+    }
+  }
+}
+function wreckAI(ai, cause) {
+  if (!ai.alive) return;
+  if (ai.envCd > 0) return;
+  const side = -ai.preferSide || 1;
+  const wx = centerX(ai.z) - ai.lat, wy = roadY(ai.z, ai.lat) + 1.4, wz = ai.z;
+  const env = cause === 'hazard' ? '路障' : '悬浮车';
+  for (const c of G.traffic) { if (Math.abs(c.curZ - ai.z) < 3.5 && Math.abs(c.lat - ai.lat) < 2.2) { c.wobble = 1; break; } }
+  const envCause = cause === 'hazard' || cause === 'traffic';
+  const playerCredit = ai.hitByHuman && (G.raceTime - ai.hitByHumanT < 2.4);
+  if (envCause && !playerCredit) {
+    // Unprovoked traffic/barricade slam: stumble, take damage, never a free takedown.
+    ai.envCd = 0.95;
+    ai.health = Math.max(1, ai.health - ai.healthMax * (ai.boss || ai.tier >= 3 ? 0.15 : 0.22));
+    ai.stunT = Math.max(ai.stunT, 0.8);
+    ai.hitFlinch = 1;
+    ai.cooldown = Math.max(ai.cooldown, 1.1);
+    clearAIAttack(ai);
+    ai.latVel += side * 8.5;
+    ai.lat = clamp(ai.lat + side * 0.8, -7.1, 7.1);
+    ai.z -= 1.1;
+    ai.speed *= 0.62;
+    fxSparks(wx, wy, wz, side, 0.4, 0.2, 22, [1.0, 0.6, 0.25], 16);
+    fxSmoke(wx, wy, wz, 7, [0.2, 0.16, 0.3], 0.9, 4);
+    fxGlow(wx, wy, wz, 1.9, ai.palette.accent, 0.6, 0.2, { kind: 3, rotVel: 4 });
+    fxRing(wx, wy, wz, 0.7, [1.0, 0.55, 0.25], 0.65, 0.3, 18);
+    if (fxInView(ai.z, ai.lat, 50)) { fxShake(0.42); SFX.crashSmall(); addFeed('擦碰' + env + ' · ' + ai.name + ' 稳住车身', 'info'); }
+    worldPop('擦碰!', wx, wy + 1.6, wz, 'block');
+    return;
+  }
+  // Provoked by the player (or a direct weapon hit): crash out hard.
+  fxBurst(wx, wy, wz, 22, [1.0, 0.5, 0.2], 16, { life: 0.8, up: 3 });
+  fxSparks(wx, wy, wz, side, 0.4, 0.2, 22, [1.0, 0.6, 0.25], 17);
+  fxGlow(wx, wy, wz, 2.3, [1.0, 0.5, 0.2], 0.8, 0.24, { kind: 3, rotVel: 5 });
+  fxRing(wx, wy, wz, 0.9, [1.0, 0.45, 0.2], 0.85, 0.4, 32);
+  fxSmoke(wx, wy, wz, 9, [0.2, 0.16, 0.3], 1.1, 5);
+  if (fxInView(ai.z, ai.lat, 50)) { fxShake(0.55); fxHitStop(0.02); SFX.crashSmall(); }
+  knockOffAI(ai, cause, side, ai.hitByHuman);
+}
+
+function separateRacers(dt) {
+  // soft collisions among all racers
+  const all = [];
+  if (G.state === 'race') for (const h of G.humans) if (h.alive && h.crashTimer <= 0 && !h.finished) all.push(h);
+  for (const ai of G.ais) if (ai.alive && !ai.finished) all.push(ai);
+  for (let i = 0; i < all.length; i++) {
+    for (let j = i + 1; j < all.length; j++) {
+      const a = all[i], b = all[j];
+      const dz = b.z - a.z, dx = b.lat - a.lat;
+      if (Math.abs(dz) > 2.15 || Math.abs(dx) > 1.12) continue;
+      const s = dx >= 0 ? 1 : -1;
+      const overlap = 1.12 - Math.abs(dx);
+      const push = overlap * 0.5;
+      if (a.isHuman) a.latVel -= s * 1.4; else { a.lat -= s * push; a.latVel -= s * 1.6; }
+      if (b.isHuman) b.latVel += s * 1.4; else { b.lat += s * push; b.latVel += s * 1.6; }
+      if (overlap > 0.22 && Math.random() < dt * 6) {
+        const zm = (a.z + b.z) * 0.5;
+        fxSparks(centerX(zm) - (a.lat + b.lat) * 0.5, baseElev(zm) + 0.9, zm, s, 0.2, 0, 4, [1.0, 0.65, 0.3], 7);
+      }
+    }
+  }
+  for (const h of G.humans) h.lat = clamp(h.lat, -7.35, 7.35);
+}
+
+// ---------------------------------------------------------------------------
+// World interactions for the player
+// ---------------------------------------------------------------------------
+function checkHumanWorld(p, dt) {
+  bindStats(p);
+  const prevZ = p.z - p.speed * dt;
+  // pickups
+  for (let i = 0; i < G.pickups.length; i++) {
+    const pk = G.pickups[i];
+    if (pk.taken) continue;
+    if (Math.abs(pk.z - p.z) < 2.0 && Math.abs(pk.lat - p.lat) < 1.75) {
+      pk.taken = true;
+      const gx = centerX(pk.z) - pk.lat, gy = roadY(pk.z, pk.lat) + 1.2, gz = pk.z;
+      if (pk.type === 'health') {
+        p.health = Math.min(p.maxHealth, p.health + 28);
+        addScore('style', 70); addOverdrive(5);
+        worldPop('+28 生命', gx, gy + 1.1, gz, 'heal');
+        fxBurst(gx, gy, gz, 14, [0.3, 1.0, 0.65], 9, { life: 0.5 });
+        if (p === G.player) { addFeed('维修包 · 生命 +28', 'heal'); SFX.pickup('health'); }
+      } else {
+        addNitro(31); addScore('style', 70); addOverdrive(5);
+        worldPop('+31 氮气', gx, gy + 1.1, gz, 'nitro');
+        fxBurst(gx, gy, gz, 14, [0.25, 0.8, 1.0], 9, { life: 0.5 });
+        if (p === G.player) { addFeed('高能氮气罐 · 氮气 +31', 'cyan'); SFX.pickup('nitro'); }
+      }
+      fxGlow(gx, gy, gz, 2.0, pk.type === 'health' ? [0.3, 1, 0.6] : [0.25, 0.8, 1.0], 0.9, 0.2, { kind: 3 });
+      fxRing(gx, gy, gz, 0.6, pk.type === 'health' ? [0.3, 1, 0.6] : [0.25, 0.8, 1.0], 0.9, 0.32, 22);
+      mpHostEvent(p.seat, { e: 'pickup', who: p.seat, tgt: p.seat, type: pk.type, z: pk.z, lat: pk.lat });
+    }
+  }
+  // hazards
+  if (p.invuln <= 0) {
+    for (let i = 0; i < G.hazards.length; i++) {
+      const h = G.hazards[i];
+      if (Math.abs(h.z - p.z) > 2.8) continue;
+      if (Math.abs(h.z - p.z) < 1.35 && Math.abs(h.lat - p.lat) < h.w * 0.5 + 0.6) {
+        if (p.invuln <= 0) {
+          // crash at hazard location
+          const hx = centerX(h.z) - h.lat, hy = roadY(h.z, h.lat) + 1.2, hz = h.z;
+          fxSparks(hx, hy, hz, 0, 0.5, 0, 30, [1.0, 0.7, 0.2], 18);
+          fxBurst(hx, hy, hz, 22, [1.0, 0.5, 0.15], 16, { life: 0.8, up: 3 });
+          fxRing(hx, hy, hz, 0.9, [1.0, 0.55, 0.2], 0.95, 0.4, 40);
+          playerCrash(p, '撞上路障', true);
+          break;
+        }
+      }
+    }
+  }
+  // traffic collisions & near misses
+  for (let i = 0; i < G.traffic.length; i++) {
+    const car = G.traffic[i];
+    const dz = p.z - car.curZ;
+    if (dz < -14 || dz > 8) continue;
+    const dims = TRAFFIC_DIMS[car.def.type];
+    const latGap = Math.abs(p.lat - car.lat);
+    const clearance = dims.hw + 0.6;
+    if (Math.abs(dz) < dims.hl + 1.05 && latGap < clearance && p.invuln <= 0) {
+      car.wobble = 1;
+      // collision sparks at car rear
+      const cx = centerX(car.curZ) - car.lat, cy = roadY(car.curZ, car.lat) + 0.8, cz = car.curZ - dims.hl;
+      fxSparks(cx, cy, cz, 0, 0.5, -1, 24, [1.0, 0.55, 0.2], 15);
+      playerCrash(p, '撞上悬浮车', true);
+      break;
+    }
+    // near miss: reward the frame the player's front crosses the car's front
+    // shortcut: braking to re-pass the same car can farm rewards; tune if it dominates.
+    if (p.alive && prevZ <= car.prevZ + dims.hl && p.z > car.curZ + dims.hl &&
+        latGap >= clearance && latGap < clearance + 1.35 && G.raceTime - (p.nearCd[i] ?? -99) > 1.4) {
+      p.nearCd[i] = G.raceTime;
+      p.nearBoostT = 0.4;
+      const nitroBefore = p.nitro, odBefore = p.overdrive;
+      addScore('style', 85); addNitro(10); addOverdrive(6); statsAdd('nearMisses');
+      const nitroGain = Math.round(p.nitro - nitroBefore), odGain = Math.round(p.overdrive - odBefore);
+      p.comboTime = Math.max(p.comboTime, 1.2);
+      const nx = centerX(p.z) - (p.lat + car.lat) * 0.5, ny = roadY(p.z, p.lat) + 2.3, nz = p.z;
+      if (p === G.player) {
+        SFX.whoosh(1.35);
+        uiPulseNearGain(nitroGain > 0, odGain > 0);
+        fxCameraKick(0.26);
+        G.fx.boostVis = Math.max(G.fx.boostVis, 0.6);
+        fxStreamlineAt(p);
+      }
+      fxSparks(nx, ny - 0.7, nz, 0, 0.5, -1, 12, [0.38, 0.8, 1.0], 9);
+      mpHostEvent(p.seat, { e: 'near', who: p.seat, tgt: p.seat, dodge: 85, nitro: nitroGain, od: odGain, z: p.z, lat: p.lat });
+      fxGlow(nx, ny - 0.7, nz, 0.8, [0.5, 0.85, 1.0], 0.5, 0.18, { kind: 2, rotVel: 3 });
+    }
+  }
+  // sectors
+  while (p.nextSectorIdx < SECTORS.length && p.z >= SECTORS[p.nextSectorIdx]) {
+    onSectorCrossed(p, p.nextSectorIdx);
+    p.nextSectorIdx++;
+  }
+  // finish
+  if (p.z >= FINISH_Z) finishRace(p);
+}
+
+function onSectorCrossed(p, idx) {
+  bindStats(p);
+  const dist = DISTRICTS[idx + 1];
+  addScore('sector', 500);
+  addNitro(18); addOverdrive(8);
+  p.health = Math.min(p.maxHealth, p.health + 6);
+  statsAdd('sectors');
+  fxRingAtPlayer(2.4, dist.a, 0.75, 0.5, 36, p);
+  if (p === G.player) {
+    uiBanner(dist.name, '赛段突破 +500 // ' + dist.tagline, 'sector', dist.index, dist.en);
+    fxFlash(0.26); fxGlitch(0.32); fxChroma(0.5);
+    addFeed('赛段突破 · ' + dist.name + '  +500', 'good');
+    SFX.sector(idx);
+  }
+  mpHostEvent(p.seat, { e: 'sector', i: idx, who: p.seat, tgt: p.seat, z: p.z, lat: p.lat });
+}
+
+// ---------------------------------------------------------------------------
+// Player FX (nitro flames, tire spray, overdrive aura)
+// ---------------------------------------------------------------------------
+function emitRiderFX(p, dt, isPlayer) {
+  if (!p.alive) return;
+  const over = p.overdriveT > 0;
+  const boosting = p.boosting;
+  p._fxAcc = (p._fxAcc || 0) + dt;
+  // tire spray / mist at speed
+  p._sprayAcc = (p._sprayAcc || 0) + dt * (10 + p.speed * 0.32);
+  const fx0 = centerX(p.z) - p.lat, fy0 = roadY(p.z, p.lat);
+  const dx = centerXd(p.z), yaw = Math.atan(dx);
+  const backX = -Math.sin(yaw), backZ = -Math.cos(yaw); // approx backward
+  while (p._sprayAcc >= 1) {
+    p._sprayAcc -= 1;
+    const side = (Math.random() - 0.5) * 0.5;
+    pSpawn(fx0 + side, fy0 + 0.32 + Math.random() * 0.15, p.z - 1.0 - Math.random() * 0.5, backX * 4 + side * 3 + (Math.random() - 0.5) * 2, 1.2 + Math.random() * 1.6, backZ * 3 - Math.random() * 2, 0.34 + Math.random() * 0.25, 0.22, 0.32, 0.34, 0.52, 0.85, 0.10 + p.speed * 0.0022, 0, { drag: 1.8, growX: 0.75, growY: 0.75, fadePow: 1.6 });
+  }
+  // nitro / overdrive flames & embers from exhausts
+  if (boosting || over) {
+    p._flameAcc = (p._flameAcc || 0) + dt * 86;
+    const cA = over ? [1.0, 0.42, 0.08] : [0.25, 0.78, 1.0];
+    const cB = over ? [1.0, 0.85, 0.35] : [0.9, 0.96, 1.0];
+    while (p._flameAcc >= 1) {
+      p._flameAcc -= 1;
+      const side = Math.random() < 0.5 ? -1 : 1;
+      const t = Math.random();
+      const col = mixc(cA, cB, t * 0.7);
+      pSpawn(fx0 + side * 0.31 + (Math.random() - 0.5) * 0.1, fy0 + 0.86 + (Math.random() - 0.5) * 0.08, p.z - 1.08, backX * 9 + (Math.random() - 0.5) * 2.2, 0.5 + Math.random() * 1.2, backZ * 9, 0.16 + Math.random() * 0.16, 0.15 + Math.random() * 0.11, 0.25 + Math.random() * 0.15, col[0] * 0.9, col[1] * 0.9, col[2] * 0.9, 0.85, 5, { drag: 2.6, growX: 0.8, growY: 1.2, fadePow: 1.3, endScale: 1.6 });
+      if (Math.random() < 0.3) {
+        pSpawn(fx0 + side * 0.32, fy0 + 0.86, p.z - 1.15, backX * 11 + (Math.random() - 0.5) * 5, 1.5 + Math.random() * 2.6, backZ * 11, 0.35 + Math.random() * 0.3, 0.05, 0.34, col[0] * 1.9, col[1] * 1.9, col[2] * 1.9, 1, 1, { drag: 1.8, gravity: 3, fadePow: 1.2 });
+      }
+    }
+    if (over) {
+      // rising embers around an overdriven rider
+      p._auraT = (p._auraT || 0) - dt;
+      if (p._auraT <= 0) {
+        p._auraT = 0.06;
+        pSpawn(fx0 + (Math.random() - 0.5) * 1.5, fy0 + 0.5, p.z - 0.3 + (Math.random() - 0.5) * 1.6, backX * 5 + (Math.random() - 0.5) * 2.5, 2.2 + Math.random() * 2.6, backZ * 5 + (Math.random() - 0.5) * 2, 0.32 + Math.random() * 0.25, 0.09, 0.28, 2.6, 1.05, 0.2, 0.9, 5, { drag: 1.4, fadePow: 1.4, endScale: 0.3 });
+      }
+    }
+  }
+}
+
+function emitAIBikeGlow(ai, dt) {
+  const p = nearestHumanTo(ai);
+  if (!ai.alive || ai.finished) return;
+  const dz = Math.abs(ai.z - p.z);
+  if (dz > 60) return;
+  // tires spray for nearby AIs
+  ai._sprayT = (ai._sprayT || 0) + dt * (6 + ai.speed * 0.18);
+  if (dz < 40) {
+    while (ai._sprayT >= 1) {
+      ai._sprayT -= 1;
+      const x = centerX(ai.z) - ai.lat, y = roadY(ai.z, ai.lat) + 0.3;
+      pSpawn(x + (Math.random() - 0.5) * 0.4, y, ai.z - 0.9, (Math.random() - 0.5) * 2.5, 1 + Math.random(), -2 - Math.random() * 2.5, 0.3 + Math.random() * 0.2, 0.18, 0.25, 0.34, 0.52, 0.85, 0.07 + ai.speed * 0.0018, 0, { drag: 1.8, growX: 0.65, growY: 0.65, fadePow: 1.6 });
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Update loops
+// ---------------------------------------------------------------------------
+function updateTraffic(dt) {
+  for (let i = 0; i < G.traffic.length; i++) {
+    const car = G.traffic[i];
+    car.prevZ = car.curZ;
+    car.curZ = Math.min(car.curZ + car.def.speed * dt, FINISH_Z + 190);
+    if (car.wobble > 0.001) car.wobble = damp(car.wobble, 0, 2.5, dt);
+  }
+}
+
+function updateHuman(p, K, dt) {
+  bindStats(p);
+  if (p.finished) {
+    p.speed = Math.max(4, p.speed * Math.exp(-2.2 * dt));
+    p.z += p.speed * dt; p.lat = damp(p.lat, 0.2, 1.3, dt); p.lean = damp(p.lean, 0, 3, dt);
+    p.steerVis = damp(p.steerVis, 0, 4, dt); p.wheelAngle += p.speed * dt / WHEEL_RADIUS;
+    p.blocking = false; p.attackAnim = null; p.overdriveT = 0; p.boosting = false; p.invuln = 99;
+    if (p.alive) emitRiderFX(p, dt, true);
+    if (p === G.player) SFX.engine(p, dt);
+    return;
+  }
+  if (p.crashTimer > 0) {
+    p.crashTimer -= dt;
+    p.speed = 0; p.latVel = 0; p.boosting = false; p.blocking = false; p.attackAnim = null; p._wasBoost = false;
+    if (p === G.player) SFX.engine(p, dt);
+    if (p.crashTimer <= 0) respawnPlayer(p);
+    return;
+  }
+  if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
+  if (p.hitFlinch > 0) p.hitFlinch = Math.max(0, p.hitFlinch - dt * 4.6);
+  if (p.attackCooldown > 0) p.attackCooldown -= dt;
+  if (p.parryLock > 0) p.parryLock -= dt;
+
+  const throttle = !!(K.KeyW || K.ArrowUp);
+  const brake = !!(K.KeyS || K.ArrowDown);
+  const steer = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0);
+
+  // ---- block / guard ----
+  const wantBlock = !!(K.ShiftLeft || K.ShiftRight) && p.guard > 0.5 && !p.attackAnim;
+  if (wantBlock) {
+    if (!p.blocking) { p.blocking = true; p.blockT = 0; }
+    else p.blockT += dt;
+    p.guard = Math.max(0, p.guard - 22 * dt);
+    p.guardRegenDelay = 0.65;
+    if (p.guard <= 0.5) p.blocking = false;
+  } else {
+    p.blocking = false;
+    p.guardRegenDelay -= dt;
+    if (p.guardRegenDelay <= 0) p.guard = Math.min(p.guardMax, p.guard + 19 * dt);
+  }
+
+  // ---- combo timer ----
+  if (p.combo > 0) {
+    p.comboTime -= dt;
+    if (p.comboTime <= 0) { p.combo = 0; p.comboTime = 0; }
+  }
+
+  // ---- overdrive ----
+  const over = p.overdriveT > 0;
+  if (over) {
+    p.overdriveT -= dt;
+    if (p.overdriveT <= 0) {
+      p.overdriveT = 0; p.overdrive = 0;
+      if (p === G.player) uiBanner('超频结束', 'OVERDRIVE COOLDOWN // 继续攒能量', 'small');
+      mpHostEvent(p.seat, { e: 'overEnd', who: p.seat, tgt: p.seat });
+    }
+  } else if (p.overdrive >= 100) {
+      activateOverdrive(p);
+  }
+
+  // ---- attack animation / hit frame ----
+  if (p.attackAnim) {
+    const a = p.attackAnim;
+    a.t += dt;
+    if (!a.hitDone && a.t >= a.hitAt) {
+      a.hitDone = true;
+      resolvePlayerAttack(p, a.side, a.kind);
+      if (G.state !== 'race' || !p.alive) return;
+    }
+    if (a.t >= a.dur) p.attackAnim = null;
+  }
+
+  // ---- nitro & speed ----
+  const overNow = p.overdriveT > 0;
+  const canBoost = !!(K.Space) && p.nitro > 0.5 && !brake && !p.blocking;
+  p.boosting = canBoost;
+  if (canBoost) {
+    const drain = p.spec.boostDrain * (overNow ? 0.5 : 1.0);
+    p.nitro = Math.max(0, p.nitro - drain * dt);
+    statsAdd('boostTime', dt);
+    if (!p._wasBoost) { if (p === G.player) SFX.nitro(true); mpHostEvent(p.seat, { e: 'boost', who: p.seat, tgt: p.seat, a: 1 }); p._wasBoost = true; }
+  } else {
+    if (p._wasBoost) { if (p === G.player) SFX.nitro(false); mpHostEvent(p.seat, { e: 'boost', who: p.seat, tgt: p.seat, a: 0 }); p._wasBoost = false; }
+    p.nitro = Math.min(p.nitroMax, p.nitro + (1.45 * p.spec.regen + (overNow ? 2.4 : 0)) * dt);
+  }
+  const baseMax = p.spec.speedMax * (overNow ? 1.07 : 1.0) * (p.blocking ? 0.9 : 1.0);
+  let targetMax = canBoost ? (p.spec.speedMax + 19.0 * p.spec.boostPower + (overNow ? 2.5 : 0)) : baseMax;
+  if (p.nearBoostT > 0) {
+    p.nearBoostT = Math.max(0, p.nearBoostT - dt);
+    targetMax += 3;
+  }
+  const accel = p.spec.accel * (canBoost ? 1.78 : 1.0) * (overNow ? 1.06 : 1.0);
+  if (brake) p.speed = moveToward(p.speed, 8, 38 * dt);
+  else if (canBoost || throttle) p.speed = moveToward(p.speed, targetMax, accel * dt);
+  else p.speed = moveToward(p.speed, Math.min(targetMax, p.spec.speedMax * 0.48), 7.5 * dt);
+
+  // ---- lateral physics ----
+  const steerMul = (p.spec.steerAccel / 47) * (p.blocking ? 0.82 : 1.0) * (overNow ? 1.08 : 1.0);
+  p.latVel += steer * p.spec.steerAccel * steerMul * dt;
+  p.latVel += centerXdd(p.z) * p.speed * p.speed * 0.62 * dt;
+  p.latVel = damp(p.latVel, 0, 4.3, dt);
+  const lmax = p.spec.latMax * 1.2;
+  p.latVel = clamp(p.latVel, -lmax, lmax);
+  p.lat += p.latVel * dt;
+  if (p.lat > DRIVE_LIMIT) {
+    if (p.latVel > 1.2) edgeScrape(p, 1, dt);
+    p.lat = DRIVE_LIMIT; p.latVel = Math.min(0, p.latVel);
+  } else if (p.lat < -DRIVE_LIMIT) {
+    if (p.latVel < -1.2) edgeScrape(p, -1, dt);
+    p.lat = -DRIVE_LIMIT; p.latVel = Math.max(0, p.latVel);
+  }
+
+  // ---- advance ----
+  p.z += p.speed * dt;
+  p.wheelAngle += p.speed * dt / WHEEL_RADIUS;
+  p.steerVis = damp(p.steerVis, clamp(p.latVel / (p.spec.latMax * 0.55) + steer * 0.22, -1, 1), 9, dt);
+  const leanT = clamp(p.latVel / p.spec.latMax, -1, 1) * 0.55 + steer * 0.08;
+  p.lean = damp(p.lean, leanT, 9, dt);
+  p.stats.time = G.raceTime;
+  p.stats.topSpeed = Math.max(p.stats.topSpeed, p.speed);
+  p.stats.distance = Math.max(p.stats.distance, p.z);
+
+  checkHumanWorld(p, dt);
+  if (G.state !== 'race') { if (p === G.player) SFX.engine(p, dt); return; }
+  if (p.alive) emitRiderFX(p, dt, true);
+  if (p === G.player) SFX.engine(p, dt);
+}
+
+function updateRace(dt) {
+  G.raceTime += dt;
+  updateTraffic(dt);
+  for (const h of G.humans) {
+    if (!h.finished) { bindStats(h); h.stats.time = G.raceTime; }
+    updateHuman(h, h === G.player ? INPUT.keys : (h.input || {}), dt);
+  }
+  if (G.state !== 'race') return;
+  // AI update
+  for (let i = 0; i < G.ais.length; i++) {
+    const ai = G.ais[i];
+    updateAI(ai, dt);
+    if (ai.alive) emitAIBikeGlow(ai, dt);
+  }
+  separateRacers(dt);
+  updateWrecks(dt);
+  // ranks
+  for (const h of G.humans) {
+    if (h.finished) h.rank = h.placement;
+    else if (h.alive) h.rank = computeHumanRank(h);
+  }
+  bindStats(G.player);
+  G.rank = G.player.rank;
+  // pickups ambient sparkles near player (sparse)
+  for (let i = 0; i < G.pickups.length; i++) {
+    const pk = G.pickups[i];
+    if (pk.taken) continue;
+    const dz = pk.z - G.player.z;
+    if (dz < -10 || dz > 160) continue;
+    pk._fxT = (pk._fxT || 0) - dt;
+    if (pk._fxT <= 0) {
+      pk._fxT = 0.16;
+      const x = centerX(pk.z) - pk.lat, y = roadY(pk.z, pk.lat) + 1.2 + Math.sin(G.time * 3 + pk.phase) * 0.2, z = pk.z;
+      const c = pk.type === 'health' ? [0.3, 1.0, 0.62] : [0.25, 0.8, 1.0];
+      fxGlow(x, y, pk.z, 1.15, c, 0.45, 0.18, { kind: 2, rotVel: 1.8, endScale: 0.6, growX: 0.2, growY: 0.2 });
+      fxGlow(x, y, pk.z, 0.9, c, 0.35, 0.16, { kind: 3, rotVel: 2.2, endScale: 0.4 });
+    }
+  }
+  // invuln shimmer
+  for (const h of G.humans) {
+    if (h.alive && h.invuln > 0.05 && h.invuln < 5) {
+      h._invT = (h._invT || 0) - dt;
+      if (h._invT <= 0) {
+        h._invT = 0.09;
+        const x = centerX(h.z) - h.lat, y = roadY(h.z, h.lat) + 1.0, z = h.z;
+        fxGlow(x, y, z, 1.5, [0.35, 0.85, 1.0], 0.35, 0.14, { kind: 2, rotVel: 2.5, endScale: 0.6 });
+      }
+    }
+  }
+}
+
+function updateAIForTitleOrCountdown(dt) {
+  // Parked AI bikes just idle visually; small rev bounce handled by draw.
+  for (const ai of G.ais) {
+    if (ai.hitFlinch > 0) ai.hitFlinch = Math.max(0, ai.hitFlinch - dt * 4);
+  }
+}
+
+function computeRank() {
+  return computeHumanRank(G.player);
+}
+function computeHumanRank(p) {
+  let ahead = 0;
+  for (const ai of G.ais) {
+    if (!ai.alive) continue;
+    if (ai.finished) { ahead++; continue; }
+    if (ai.z > p.z + 0.05) ahead++;
+  }
+  for (const h of G.humans) {
+    if (h === p || !h.alive) continue;
+    if (h.finished) { ahead++; continue; }
+    if (h.z > p.z + 0.05) ahead++;
+  }
+  return 1 + ahead;
+}
+function aiSortedByProgress() {
+  return G.ais.slice().sort((a, b) => (b.finished ? 99999 : b.z) - (a.finished ? 99999 : a.z));
+}
+
+function updateCountdown(dtReal) {
+  G.countdownT += dtReal;
+  G.time += dtReal;
+  updateTraffic(dtReal);
+  updateAIForTitleOrCountdown(dtReal);
+  // countdown steps: 3 at 0.6s, 2 at 1.35s, 1 at 2.1s, GO at 2.85s
+  const t = G.countdownT;
+  const stepIndex = t < 0.6 ? 0 : t < 1.35 ? 1 : t < 2.1 ? 2 : t < 2.85 ? 3 : 4;
+  if (stepIndex !== G.countdownStep) {
+    G.countdownStep = stepIndex;
+    if (stepIndex === 1) { SFX.countdown(3); uiSetCountdown('3', '引擎就绪'); }
+    else if (stepIndex === 2) { SFX.countdown(2); uiSetCountdown('2', '压住油门'); }
+    else if (stepIndex === 3) { SFX.countdown(1); uiSetCountdown('1', '准备暴走'); }
+    else if (stepIndex === 4) {
+      SFX.countdown(0); uiSetCountdown('暴走!', 'GO!');
+      G.state = 'race'; G.raceTime = 0;
+      for (const h of G.humans) { h.invuln = 1.1; if (h.finished) continue; h.speed = 6; h.boosting = false; }
+      uiHideCountdownGo();
+      uiBanner(DISTRICTS[0].name, DISTRICTS[0].tagline + ' // 第 01 赛段', 'sector', DISTRICTS[0].index, DISTRICTS[0].en);
+      fxFlash(0.3); fxGlitch(0.35);
+      uiShowHud(true);
+      for (const ai of G.ais) ai.speed = ai.speedMax * (0.25 + Math.random() * 0.08);
+      fxRingAtPlayer(2.0, [0.3, 0.85, 1.0], 0.75, 0.45, 34, G.player);
+    }
+  }
+  G.player.wheelAngle += dtReal * 2;
+}
+
+function updateFinish(dtReal) {
+  G.finishT += dtReal;
+  const p = G.player;
+  const ts = G.finishT < 1.5 ? 0.24 : G.finishT < 2.6 ? 0.36 : 0.5;
+  const dt = dtReal * ts;
+  G.time += dt;
+  for (const h of G.humans) updateHuman(h, {}, dt);
+  updateTraffic(dt);
+  for (const ai of G.ais) updateAI(ai, dt);
+  updateWrecks(dt);
+  // celebrate fireworks
+  G.fx.fireworkT -= dtReal;
+  if (G.fx.fireworkT <= 0) {
+    G.fx.fireworkT = 0.12;
+    const ang = Math.random() * TAU, rr = 22 + Math.random() * 36;
+    spawnFirework(p.z + Math.cos(ang) * rr, p.lat + Math.sin(ang) * rr * 1.15, 11 + Math.random() * 13, 1.0 + Math.random() * 0.45);
+  }
+  // after cinematic duration, results
+  if (G.finishT >= 3.35) enterResults();
+  G.rank = computeRank();
+}
+
+function spawnFirework(z, lat, height, big = 1) {
+  const x = centerX(z) - lat, y = roadY(z, lat) + height;
+  const palette = [
+    [1.0, 0.25, 0.55], [0.25, 0.85, 1.0], [1.0, 0.78, 0.25], [0.65, 0.35, 1.0], [0.35, 1.0, 0.65], [1.0, 0.4, 0.15],
+  ];
+  const c = palette[Math.floor(Math.random() * palette.length)];
+  const n = Math.round(34 * big);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * TAU, b = (Math.random() - 0.5) * Math.PI, sp = (8 + Math.random() * 12) * big;
+    pSpawn(x, y, z, Math.cos(a) * Math.cos(b) * sp, Math.sin(b) * sp + 2, Math.sin(a) * Math.cos(b) * sp, 0.75 + Math.random() * 0.8, 0.11, 0.65, c[0] * 2.8, c[1] * 2.8, c[2] * 2.8, 1, 1, { gravity: 5.5, drag: 1.25, fadePow: 1.35 });
+  }
+  for (let i = 0; i < Math.round(5 * big); i++) {
+    const a = Math.random() * TAU, sp = 3 + Math.random() * 4;
+    pSpawn(x, y, z, Math.cos(a) * sp, (Math.random() - 0.5) * 4, Math.sin(a) * sp, 0.35 + Math.random() * 0.3, 2.8, 2.8, c[0] * 1.6, c[1] * 1.6, c[2] * 1.6, 0.45, 5, { drag: 2.2, growX: 5, growY: 5, fadePow: 1.6 });
+  }
+  fxRing(x, y, z, 0.8, c, 0.7, 0.5, 30);
+  if (Math.abs(z - G.player.z) < 80) { fxFlash(0.05); if (Math.random() < 0.5) SFX.firework(); }
+}
+
+function updateResults(dtReal) {
+  G.resultsT += dtReal;
+  const dt = dtReal * 0.32;
+  G.time += dt;
+  const p = G.player;
+  for (const h of G.humans) updateHuman(h, {}, dt);
+  updateTraffic(dt);
+  for (const ai of G.ais) updateAI(ai, dt);
+  updateWrecks(dt);
+  G.fx.fireworkT -= dtReal;
+  if (G.fx.fireworkT <= 0) {
+    G.fx.fireworkT = 0.24 + Math.random() * 0.2;
+    spawnFirework(p.z + randRange(Math.random, -18, 26), p.lat + randRange(Math.random, -14, 14), randRange(Math.random, 12, 24), 1.15);
+  }
+  G.rank = computeRank();
+}
+
+function updateTitle(dtReal) {
+  G.time += dtReal; G.titleT += dtReal;
+  updateTraffic(dtReal);
+  // sparkles around parked bike
+  G._titleFxT = (G._titleFxT || 0) - dtReal;
+  if (G._titleFxT <= 0) {
+    G._titleFxT = 0.22;
+    const p = G.player;
+    const a = Math.random() * TAU;
+    fxGlow(centerX(p.z) - p.lat + Math.cos(a) * 1.4, roadY(p.z, p.lat) + 0.3 + Math.random() * 1.6, p.z + Math.sin(a) * 1.5, 0.35, p.palette.accent, 0.5, 0.5, { kind: 3, vy: 0.7, rotVel: 1, endScale: 0.3 });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Race end & verdict
+// ---------------------------------------------------------------------------
+function finishRace(p) {
+  if (G.state !== 'race' || !p) return;
+  if (p.finished) return;
+  bindStats(p);
+  const s = p.stats;
+  let ahead = 0;
+  for (const ai of G.ais) {
+    if (ai.finished) ahead++;
+    else if (ai.alive && ai.z > p.z + 0.05) ahead++;
+  }
+  for (const h of G.humans) {
+    if (h === p) continue;
+    if (h.finished) ahead++;
+    else if (h.alive && h.z > p.z + 0.05) ahead++;
+  }
+  const placement = 1 + ahead;
+  p.finishOrder = ++G.finishOrder;
+  p.finished = true; p.finishTime = G.raceTime; p.placement = placement; p.rank = placement;
+  s.placement = placement;
+  s.time = G.raceTime;
+  s.healthLeft = Math.max(0, Math.round(p.health));
+  s.distance = FINISH_Z;
+  s.topSpeed = Math.max(s.topSpeed, p.speed);
+  // finish bonus
+  const finishBonus = (14 - placement) * 500 + Math.round(s.healthLeft * 12) + Math.max(0, Math.round((214 - s.time) * 16));
+  addScore('finish', finishBonus);
+  p.verdict = computeVerdict(p);
+  p.boosting = false; p._wasBoost = false; p.attackAnim = null; p.blocking = false; p.invuln = 99;
+  const allDone = G.humans.every(h => h.finished || h.dropped || !h.connected);
+  if (typeof mpHumanFinished === 'function') mpHumanFinished(p);
+  if (G.humans.length === 1 || allDone) beginFinishSequence();
+  else if (p === G.player) uiBanner('冲线完成', 'FINISHED // 等待其他车手完赛', 'small');
+}
+function beginFinishSequence() {
+  if (G.state !== 'race') return;
+  const p = G.player, s = p.stats;
+  const placement = p.placement;
+  G.verdict = p.verdict || computeVerdict(p);
+  G.state = 'finish'; G.finishT = 0; G.finishOrderPlayer = placement;
+  SFX.nitro(false); SFX.finish();
+  SFX.setMusicMode('finish');
+  fxFlash(0.55); fxHitFlash(0.25); fxGlitch(0.8); fxChroma(1.0); fxSlowMo(0.4); fxHitStop(0.05); fxShake(0.7);
+  fxRingAtPlayer(3.2, [1.0, 0.8, 0.35], 1.0, 0.7, 56, p);
+  fxRingAtPlayer(2.0, [0.3, 0.85, 1.0], 0.85, 0.6, 40, p);
+  fxBurstAtPlayer(36, [1.0, 0.6, 0.2], 18, p);
+  G.fx.fireworkT = 0.02;
+  if (typeof uiEnterFinish === 'function') uiEnterFinish(placement, s.time);
+  uiShowHud(false);
+  if (typeof mpRaceFinished === 'function') mpRaceFinished();
+}
+
+function computeVerdict(p) {
+  if (!p) p = G.player;
+  const s = p.stats, sc = p.score;
+  const time = s.time;
+  const healthRatio = clamp(s.healthLeft / Math.max(1, p.maxHealth), 0, 1);
+  sc.total = sc.combat + sc.style + sc.sector + sc.finish;
+  let perf = 0;
+  perf += (14 - s.placement) * 7.2;
+  perf += Math.min(12, s.takedowns) * 6.6;
+  perf += Math.min(42, s.maxCombo) * 1.75;
+  perf += Math.min(9, s.parries) * 3.0;
+  perf += Math.min(34, s.nearMisses) * 0.75;
+  perf += s.bossDefeated ? 14 : 0;
+  perf += healthRatio * 12;
+  perf += Math.min(6, s.overdrives) * 3.0;
+  perf -= s.crashes * 5.5;
+  perf += time < 192 ? Math.min(8, (192 - time) * 0.12) : 0;
+  perf = Math.max(0, perf);
+  let gi = 0;
+  for (let i = GRADES.length - 1; i >= 0; i--) { if (perf >= GRADES[i].min) { gi = i; break; } }
+  const grade = GRADES[gi];
+  const combat100 = clamp(0.45 * clamp(sc.combat / 7500, 0, 1) + 0.30 * clamp(s.takedowns / 9, 0, 1) + 0.17 * clamp(s.maxCombo / 30, 0, 1) + 0.08 * clamp(s.parries / 6, 0, 1), 0, 1) * 100;
+  const style100 = clamp(0.48 * clamp(sc.style / 3400, 0, 1) + 0.27 * clamp(s.parries / 6, 0, 1) + 0.25 * clamp(s.nearMisses / 24, 0, 1), 0, 1) * 100;
+  const speed100 = clamp(0.40 * clamp(1 - (time - 125) / 95, 0, 1) + 0.30 * clamp(sc.sector / 2000, 0, 1) + 0.30 * clamp(s.topSpeed / 68, 0, 1), 0, 1) * 100;
+  const surv100 = clamp(0.50 * healthRatio + 0.28 * (1 - clamp(s.crashes / 4, 0, 1)) + 0.22 * (1 - clamp((s.placement - 1) / 9, 0, 1)), 0, 1) * 100;
+  const cats = [
+    { key: 'combat', name: '战斗', en: 'COMBAT', value: Math.round(combat100), letter: catLetter(combat100), color: '#ff2d95' },
+    { key: 'style', name: '极限', en: 'STYLE', value: Math.round(style100), letter: catLetter(style100), color: '#24f0ff' },
+    { key: 'speed', name: '速度', en: 'SPEED', value: Math.round(speed100), letter: catLetter(speed100), color: '#ffc23d' },
+    { key: 'survival', name: '生存', en: 'SURVIVAL', value: Math.round(surv100), letter: catLetter(surv100), color: '#8b5cf6' },
+  ];
+  const maxRow = Math.max(sc.combat, sc.style, sc.sector + sc.finish, 1);
+  const total = Math.max(1, sc.total);
+  const breakdown = [
+    { label: '战斗清算', en: 'BATTLE', value: sc.combat, barPct: clamp(sc.combat / maxRow * 100, 6, 100), share: Math.round(sc.combat / total * 100), color: '#ff2d95' },
+    { label: '极限操作', en: 'STYLE', value: sc.style, barPct: clamp(sc.style / maxRow * 100, 6, 100), share: Math.round(sc.style / total * 100), color: '#24f0ff' },
+    { label: '赛段奖励', en: 'SECTORS', value: sc.sector, barPct: clamp(sc.sector / maxRow * 100, 6, 100), share: Math.round(sc.sector / total * 100), color: '#ffc23d' },
+    { label: '冲线结算', en: 'FINISH', value: sc.finish, barPct: clamp(sc.finish / maxRow * 100, 6, 100), share: Math.round(sc.finish / total * 100), color: '#8b5cf6' },
+  ];
+  // badges
+  const badges = [];
+  badges.push({ text: '第 ' + s.placement + ' 名冲线', cls: 'gold', pri: 100 });
+  if (s.bossDefeated) badges.push({ text: '赤龙陨落', cls: 'boss', pri: 95 });
+  if (s.takedowns > 0) badges.push({ text: '击飞 ' + s.takedowns + ' 人', cls: 'pink', pri: 90 });
+  if (s.maxCombo >= 4) badges.push({ text: '最高连击 ×' + s.maxCombo, cls: 'cyan', pri: 85 });
+  if (s.parries > 0) badges.push({ text: '完美招架 ' + s.parries + ' 次', cls: 'cyan', pri: 80 });
+  if (s.nearMisses >= 3) badges.push({ text: '贴地飞行 ' + s.nearMisses + ' 次', cls: 'purple', pri: 75 });
+  if (s.crashes === 0) badges.push({ text: '零翻车通关', cls: 'green', pri: 88 });
+  if (s.crashes === 0 && healthRatio > 0.75) badges.push({ text: '毫发无伤', cls: 'green', pri: 84 });
+  if (s.overdrives > 0) badges.push({ text: '超频暴走 ×' + s.overdrives, cls: 'orange', pri: 70 });
+  badges.push({ text: '极速 ' + speedToKmh(s.topSpeed) + ' km/h', cls: 'gray', pri: 50 });
+  badges.push({ text: '用时 ' + fmtTime(time, 2), cls: 'gray', pri: 45 });
+  badges.sort((a, b) => b.pri - a.pri);
+  const topBadges = badges.slice(0, 8);
+  // best record
+  const prevBest = p === G.player ? G.best : null;
+  const isBetter = !prevBest || sc.total > prevBest.score || (sc.total === prevBest.score && gi > (prevBest.gradeIdx ?? -1));
+  const verdict = {
+    grade: grade.g, gradeIdx: gi, title: grade.title, sub: grade.sub, perf: Math.round(perf),
+    score: sc.total, breakdown, cats, badges: topBadges, stats: s, spec: p.spec,
+    newBest: isBetter, prevBest,
+    timeStr: fmtTime(time, 2),
+    raceNo: p === G.player ? (() => { try { const n = parseInt(localStorage.getItem('baoli_moto_runs_v1') || '0', 10) + 1; localStorage.setItem('baoli_moto_runs_v1', String(n)); return n; } catch (e) { return 1; } })() : 0,
+  };
+  if (isBetter && p === G.player) {
+    G.best = { score: sc.total, grade: grade.g, gradeIdx: gi, title: grade.title, time: time, placement: s.placement };
+    saveBestRecord(G.best);
+  }
+  return verdict;
+}
+
+function enterResults() {
+  if (G.state === 'results') return;
+  G.state = 'results'; G.resultsT = 0;
+  G.fx.fireworkT = 0.08;
+  if (typeof uiEnterResults === 'function') uiEnterResults(G.verdict);
+  SFX.setMusicMode('results');
+}
+
+// ---------------------------------------------------------------------------
+// Pause / resume
+// ---------------------------------------------------------------------------
+function pauseGame() {
+  if (G.state !== 'race' && G.state !== 'countdown') return;
+  if (MP.active) return;
+  G.pausedFrom = G.state; G.state = 'paused';
+  if (typeof uiEnterPause === 'function') uiEnterPause();
+  SFX.pause(true);
+}
+function resumeGame() {
+  if (G.state !== 'paused') return;
+  G.state = G.pausedFrom || 'race'; G.pausedFrom = null;
+  if (typeof uiLeavePause === 'function') uiLeavePause();
+  SFX.pause(false);
+}

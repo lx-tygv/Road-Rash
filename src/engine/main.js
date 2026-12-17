@@ -1,0 +1,1922 @@
+// ==================== main.js ====================
+// ============================================================================
+// main.js — boot, input, cinematic camera, frame loop, render orchestration
+// ============================================================================
+let CANVAS = null;
+const CAM = {
+  pos: [0, 3, -10], right: [-1, 0, 0], up: [0, 1, 0], forward: [0, 0, 1],
+  fov: 68, aspect: 16 / 9,
+  view: m4.create(), proj: m4.create(), vp: m4.create(),
+};
+const _camUpRoll = [0, 1, 0];
+let _lastNow = 0;
+let _perfAcc = 0, _perfFrames = 0, _perfTimer = 0;
+let _simulating = false;
+
+function boot() {
+  try {
+    CANVAS = $id('gl');
+    initMapState();
+    initRenderer(CANVAS);
+    buildWorld(R.gl);
+    initEntityAssets(R.gl);
+    initGame(R.gl);
+    uiInit();
+    bindInput();
+    G.camVP = CAM.vp;
+    G.camLat = G.player.lat; G.camDist = 6.5; G.camFov = 58;
+    window.addEventListener('resize', () => { resizeRenderer(CANVAS); });
+    _lastNow = performance.now();
+    requestAnimationFrame(_frame);
+    exposeDebug();
+  } catch (err) {
+    console.error(err);
+    showFatal(err);
+  }
+}
+
+function showFatal(err) {
+  const el = $id('fatal');
+  if (!el) return;
+  el.classList.remove('hidden');
+  el.textContent = '启动失败 // FATAL ERROR\n\n' + (err && (err.stack || err.message) ? (err.stack || err.message) : String(err)) + '\n\n建议使用支持 WebGL2 的桌面 Chrome / Edge 打开。';
+}
+
+// ---------------------------------------------------------------------------
+// Input
+// ---------------------------------------------------------------------------
+function bindInput() {
+  window.addEventListener('keydown', (e) => {
+    const code = e.code;
+    if (code === 'Space' || code === 'ArrowUp' || code === 'ArrowDown' || code === 'ArrowLeft' || code === 'ArrowRight' || code === 'Tab') {
+      if (e.preventDefault) e.preventDefault();
+    }
+    if (MP.active && MP.leaveOpen) {
+      if (!e.repeat) handleKeyDown(code, e);
+      return;
+    }
+    INPUT.keys[code] = true;
+    if (e.repeat) return;
+    handleKeyDown(code, e);
+  });
+  window.addEventListener('keyup', (e) => { INPUT.keys[e.code] = false; });
+  window.addEventListener('blur', () => { INPUT.keys = {}; });
+  document.addEventListener('visibilitychange', () => {
+    if (MP.active) {
+      if (MP.role === 'host' && (G.state === 'race' || G.state === 'countdown' || G.state === 'finish')) {
+        MP.hostHidden = document.hidden;
+        mpHostBroadcast({ t: 'wait', on: MP.hostHidden });
+      }
+      return;
+    }
+    if (document.hidden && (G.state === 'race' || G.state === 'countdown')) pauseGame();
+  });
+}
+
+function handleKeyDown(code) {
+  if (_simulating) return;
+  const state = G.state;
+  // mute anywhere
+  if (code === 'KeyM') {
+    if (!AUDIO.ready) SFX.init();
+    const m = SFX.toggleMute();
+    uiUpdateMute(m);
+    return;
+  }
+  if (MP.leaveOpen) {
+    if (code === 'Escape' || code === 'KeyP' || code === 'Enter') mpCloseLeave();
+    return;
+  }
+  if (state === 'title') {
+    if (MP.active || MP.uiOpen) return;
+    if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') { SFX.init(); startRace(); }
+    else if (code === 'KeyA' || code === 'ArrowLeft') selectBike(G.bikeIdx - 1);
+    else if (code === 'KeyD' || code === 'ArrowRight') selectBike(G.bikeIdx + 1);
+    else if (code === 'Digit1') selectBike(0);
+    else if (code === 'Digit2') selectBike(1);
+    else if (code === 'Digit3') selectBike(2);
+    return;
+  }
+  if (state === 'countdown') {
+    if (code === 'Escape' || code === 'KeyP') { if (MP.active) mpOpenLeave(); else pauseGame(); }
+    return;
+  }
+  if (state === 'race') {
+    if (code === 'KeyQ' || code === 'KeyJ') { if (MP.active && MP.role === 'guest') mpGuestAct(-1); else playerAttack(G.player, -1); }
+    else if (code === 'KeyE' || code === 'KeyL') { if (MP.active && MP.role === 'guest') mpGuestAct(1); else playerAttack(G.player, 1); }
+    else if (code === 'Escape' || code === 'KeyP') { if (MP.active) mpOpenLeave(); else pauseGame(); }
+    return;
+  }
+  if (state === 'paused') {
+    if (code === 'Escape' || code === 'KeyP' || code === 'Enter') resumeGame();
+    return;
+  }
+  if (state === 'finish') {
+    if (code === 'Escape' && MP.active) { mpOpenLeave(); return; }
+    if ((code === 'Enter' || code === 'Space') && G.finishT > 0.7) { enterResults(); }
+    return;
+  }
+  if (state === 'results') {
+    if (MP.active) {
+      if ((code === 'Enter' || code === 'KeyR' || code === 'NumpadEnter') && MP.role === 'host') { if (uiResultsReady()) { SFX.init(); startRace(); } }
+      else if (code === 'Escape') mpOpenLeave();
+      return;
+    }
+    if (code === 'Enter' || code === 'KeyR' || code === 'NumpadEnter') { if (uiResultsReady()) { SFX.init(); startRace(); } }
+    else if (code === 'Escape') { SFX.click(); returnToTitle(); }
+    return;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Simulation flow per frame
+// ---------------------------------------------------------------------------
+function _decayFX(dt) {
+  const f = G.fx;
+  f.shake = Math.max(0, f.shake * Math.exp(-dt * 4.6) - dt * 0.35);
+  f.hitFlash *= Math.exp(-dt * 9.5);
+  f.flash *= Math.exp(-dt * 5.2);
+  f.glitch *= Math.exp(-dt * 4.2);
+  f.chroma *= Math.exp(-dt * 4.4);
+  f.camKick = Math.max(0, f.camKick - dt * 3.8);
+  f.damageFlash = Math.max(0, f.damageFlash - dt * 3.4);
+  f.lightningNext -= dt;
+  if (f.lightningNext <= 0) {
+    f.lightning = 1.0;
+    f.lightningNext = 5.5 + Math.random() * 9.5;
+  }
+  f.lightning = Math.max(0, f.lightning - dt * 3.0);
+  f.letterbox = damp(f.letterbox, (G.state === 'finish' || G.state === 'results') ? 1 : 0, 4.5, dt);
+}
+
+function updateFlow(dtReal) {
+  const f = G.fx;
+  const state = G.state;
+  _decayFX(dtReal);
+  if (state === 'paused') return;
+  if (MP.active && MP.role === 'guest' && MP.waiting) return;
+  if (MP.active && MP.role === 'host' && MP.hostHidden) return;
+  if (state === 'title') {
+    updateTitle(dtReal);
+    updateParticles(dtReal);
+    SFX.engineIdle(0.04);
+    f.boostVis = damp(f.boostVis, 0, 4, dtReal);
+    f.overdriveFlash = damp(f.overdriveFlash, 0, 4, dtReal);
+    f.slowVis = damp(f.slowVis, 0, 4, dtReal);
+    return;
+  }
+  if (state === 'countdown') {
+    updateCountdown(dtReal);
+    updateParticles(dtReal);
+    SFX.engineIdle(0.16 + 0.74 * clamp(G.countdownT / 2.85, 0, 1));
+    f.boostVis = damp(f.boostVis, 0, 4, dtReal);
+    f.overdriveFlash = damp(f.overdriveFlash, 0, 4, dtReal);
+    f.slowVis = damp(f.slowVis, 0, 4, dtReal);
+    return;
+  }
+  const p = G.player;
+  if (state === 'race') {
+    f.boostVis = damp(f.boostVis, (p.boosting || p.overdriveT > 0) ? 1 : 0, 6, dtReal);
+    f.overdriveFlash = damp(f.overdriveFlash, p.overdriveT > 0 ? 1 : 0, 4, dtReal);
+    f.slowVis = damp(f.slowVis, f.slowMo > 0 ? 0.58 : 0, 9, dtReal);
+    if (MP.active && MP.role === 'guest') { mpGuestFrame(dtReal); return; }
+    if (G.autoPilot && !_simulating) autoPilotInput(dtReal);
+    let dtSim = dtReal;
+    if (f.hitStop > 0) {
+      f.hitStop -= dtReal;
+      dtSim = 0;
+      updateParticles(0);
+    } else {
+      let ts = 1;
+      if (f.slowMo > 0) { ts = 0.36; f.slowMo = Math.max(0, f.slowMo - dtReal); }
+      dtSim = dtReal * ts;
+      G.time += dtSim;
+      updateRace(dtSim);
+      updateParticles(dtSim);
+    }
+    if (G.state === 'race') mpHostTick(dtSim);
+    if (G.state === 'race') { /* keep going */ }
+  }
+  if (G.state === 'finish') {
+    updateFinish(dtReal);
+    updateParticles(dtReal * 0.32);
+    f.boostVis = damp(f.boostVis, 0, 4, dtReal);
+    f.overdriveFlash = damp(f.overdriveFlash, 0, 4, dtReal);
+    f.slowVis = damp(f.slowVis, 0.62, 5, dtReal);
+    SFX.engineIdle(0.22 * Math.max(0, 1 - G.finishT / 2.2));
+  } else if (G.state === 'results') {
+    updateResults(dtReal);
+    updateParticles(dtReal * 0.32);
+    f.boostVis = damp(f.boostVis, 0, 4, dtReal);
+    f.overdriveFlash = damp(f.overdriveFlash, 0, 4, dtReal);
+    f.slowVis = damp(f.slowVis, 0.42, 5, dtReal);
+    SFX.engineIdle(0, true);
+  }
+}
+
+// Simple autopilot used only by debug/balance simulations
+function autoPilotInput(dt) {
+  const p = G.player, K = INPUT.keys;
+  K.KeyW = true; K.KeyS = false; K.Space = false; K.KeyA = false; K.KeyD = false; K.ShiftLeft = false;
+  if (!p.alive || p.crashTimer > 0) return;
+  const horizon = Math.max(52, p.speed * 1.6 + 18);
+  // preferred lane: nearby useful pickups, else gently toward the middle
+  let desired = p.lat * 0.6 + 0.7;
+  let bestPk = null, bestDz = 1e9;
+  for (const pk of G.pickups) {
+    if (pk.taken) continue;
+    const dz = pk.z - p.z;
+    if (dz > 6 && dz < 95 && dz < bestDz && (pk.type === 'nitro' || p.health < p.maxHealth * 0.82)) { bestDz = dz; bestPk = pk; }
+  }
+  if (bestPk) desired = bestPk.lat;
+  // choose the safest lane for the next horizon metres
+  const cands = [desired, -6.3, -5.4, -3.6, -1.8, 0, 1.8, 3.6, 5.4, 6.3, p.lat];
+  let target = p.lat, bestScore = 1e9;
+  const scan = (cand, lat, z, clear) => {
+    const dz = z - p.z;
+    if (dz < -6 || dz > horizon) return 0;
+    const dl = Math.abs(lat - cand);
+    if (dl >= clear) return 0;
+    if (dz < 2.5) return 30;
+    const u = 1.0 - dz / horizon;
+    return u * u * 32 + (dz < 20 ? 24 : 0);
+  };
+  for (let ci = 0; ci < cands.length; ci++) {
+    const cand = clamp(cands[ci], -6.7, 6.7);
+    let risk = 0;
+    for (let i = 0; i < G.hazards.length; i++) {
+      const h = G.hazards[i];
+      if (h.z > p.z + horizon + 2) continue;
+      risk += scan(cand, h.lat, h.z, h.w * 0.5 + 1.45);
+    }
+    for (let i = 0; i < G.traffic.length; i++) {
+      const car = G.traffic[i];
+      if (car.curZ > p.z + horizon + 2) continue;
+      risk += scan(cand, car.lat, car.curZ, TRAFFIC_DIMS[car.def.type].hw + 1.5);
+    }
+    const score = risk * 12 + Math.abs(cand - desired) * 0.8 + Math.abs(cand - p.lat) * 0.8;
+    if (score < bestScore) { bestScore = score; target = cand; }
+  }
+  target = clamp(target, -6.6, 6.6);
+  const diff = target - p.lat;
+  G._bot = { target, diff, desired, lv: p.latVel, z: p.z, lat: p.lat };
+  if (diff > 0.25) K.KeyD = true;
+  else if (diff < -0.25) K.KeyA = true;
+  // brake if the current lane is about to hit something and we haven't cleared it yet
+  let danger = 1e9;
+  for (let i = 0; i < G.hazards.length; i++) {
+    const h = G.hazards[i]; const dz = h.z - p.z;
+    if (dz > 1.5 && dz < 30 && Math.abs(h.lat - p.lat) < h.w * 0.5 + 1.25) danger = Math.min(danger, dz);
+  }
+  for (let i = 0; i < G.traffic.length; i++) {
+    const car = G.traffic[i]; const dz = car.curZ - p.z;
+    if (dz > 1.2 && dz < 30 && Math.abs(car.lat - p.lat) < TRAFFIC_DIMS[car.def.type].hw + 1.2) danger = Math.min(danger, dz);
+  }
+  const brakeSpeed = danger < Math.max(15, p.speed * 0.62) && Math.abs(p.lat - target) > 0.6;
+  if (brakeSpeed) { K.KeyS = true; K.KeyW = false; }
+  if (p.nitro > 22 && !brakeSpeed && danger > 34 && Math.abs(diff) < 1.4 && p.speed > 30) K.Space = true;
+  // incoming attacks: detect before deciding to swing so we can guard in time
+  let incoming = null, threatSoon = 1e9;
+  for (const ai of G.ais) {
+    if (!ai.alive || !ai.atk) continue;
+    const dx = p.lat - ai.lat, dz = p.z - ai.z;
+    if (Math.abs(dz) > ai.atk.def.range + 5.5 || Math.abs(dx) > ai.atk.def.range + 5.5) continue;
+    for (let hi = 0; hi < ai.atk.hitTimes.length; hi++) {
+      const tt = ai.atk.hitTimes[hi] - ai.atk.t;
+      if (tt >= -0.02) {
+        if (tt < threatSoon) threatSoon = tt;
+        if (tt < 0.17 && Math.abs(dz) < ai.atk.def.range + 0.6 && Math.abs(dx) < ai.atk.def.range + 0.9) incoming = tt;
+        break;
+      }
+    }
+  }
+  // attack nearest rival (skip if a strike is about to land, so we can parry)
+  if (!p.attackAnim && !p.blocking && threatSoon > 0.52) {
+    let best = null, bs = 1e9;
+    for (const ai of G.ais) {
+      if (!ai.alive || ai.finished) continue;
+      const dz = ai.z - p.z, dx = ai.lat - p.lat;
+      if (Math.abs(dz) < 2.65 && Math.abs(dx) < 2.95) {
+        const s = Math.abs(dz) * 1.2 + Math.abs(dx) * 0.4;
+        if (s < bs) { bs = s; best = ai; }
+      }
+    }
+    if (best && !best.atk) playerAttack(p, best.lat < p.lat ? -1 : 1);
+  }
+  if (incoming !== null && incoming < 0.15) {
+    if (p.blocking && p.blockT > 0.17) { K.ShiftLeft = false; p.blocking = false; p.blockT = 0; }
+    K.ShiftLeft = true;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Camera
+// ---------------------------------------------------------------------------
+function buildCamera(dtReal) {
+  const state = G.state;
+  if (state === 'paused') return;
+  const p = G.player;
+  let ex, ey, ez, lx, ly, lz, fov = 68, roll = 0;
+  if (state === 'title') {
+    const t = G.titleT;
+    const a = t * 0.2;
+    const anchorZ = START_Z, anchorLat = 1.8;
+    const tz = anchorZ + 4.0, tlat = anchorLat;
+    ez = anchorZ - 6.1 - 0.5 * Math.sin(a * 0.6);
+    const elat = 1.4 + 2.1 * Math.sin(a * 0.55);
+    ex = centerX(ez) - elat; ey = roadY(ez, elat) + 1.75 + 0.35 * Math.sin(a * 0.9);
+    lz = tz + 2.5; lx = centerX(tz) - tlat + 0.1; ly = roadY(anchorZ, anchorLat) + 1.25;
+    fov = 57;
+    roll = 0.015 * Math.sin(a * 0.4);
+  } else if (state === 'countdown') {
+    const k = clamp(G.countdownT / 2.85, 0, 1);
+    const cz = p.z - 6.6 - 0.4 * k;
+    const clat = p.lat * 0.86 + Math.sin(G.time * 0.7) * 0.3;
+    ex = centerX(cz) - clat; ey = roadY(cz, clat) + 2.35 + 0.12 * k; ez = cz;
+    lz = p.z + 11; lx = centerX(lz) - (p.lat * 0.55); ly = roadY(p.z + 4, 0) + 1.45;
+    fov = 60;
+    roll = 0.01 * Math.sin(G.time * 0.6);
+  } else if (state === 'finish' || state === 'results') {
+    const t = state === 'finish' ? G.finishT : 3.35 + G.resultsT;
+    const a = state === 'finish' ? 0.55 + t * 0.58 : 2.49 + G.resultsT * 0.34;
+    const rad = state === 'finish' ? 9.6 - Math.min(1.6, t * 0.45) : 7.2;
+    const tz = p.z + 0.6, tlat = p.lat * 0.9 + 0.15;
+    const cz = tz - Math.cos(a) * rad;
+    const clat = tlat + Math.sin(a) * rad * 0.5;
+    ex = centerX(cz) - clat; ey = roadY(cz, clat) + 2.35 + Math.sin(a * 0.6) * 0.75; ez = cz;
+    lx = centerX(tz) - tlat; ly = roadY(tz, tlat) + 1.35; lz = tz;
+    fov = 53;
+    roll = -0.035 + 0.028 * Math.sin(a * 0.5);
+  } else { // race
+    const spd = p.speed || 0;
+    const boosting = p.boosting || p.overdriveT > 0;
+    if (G.camLat === undefined) G.camLat = p.lat;
+    if (G.camDist === undefined) G.camDist = 7.6;
+    const wantLat = p.lat * 0.84 + p.latVel * 0.055;
+    G.camLat = damp(G.camLat, wantLat, 5.5, dtReal);
+    const wantDist = G.camDist === undefined ? 6.5 : 6.4 + spd * 0.0115 + (boosting ? 0.5 : 0) + (p.overdriveT > 0 ? 0.25 : 0);
+    G.camDist = damp(G.camDist, wantDist, 3.0, dtReal);
+    const cz = p.z - G.camDist;
+    const clat = G.camLat;
+    ex = centerX(cz) - clat; ey = roadY(cz, clat) + 2.62 + spd * 0.0058 + (boosting ? 0.1 : 0); ez = cz;
+    lz = p.z + 9.6 + spd * 0.055;
+    const llat = p.lat * 0.66 + p.latVel * 0.04 + (p.steerVis || 0) * 0.45;
+    lx = centerX(lz) - llat; ly = roadY(p.z + 3, p.lat * 0.6) + 1.42 + spd * 0.004; lz = lz;
+    const wantFov = 63 + clamp(spd / 52, 0, 1.32) * 8 + (boosting ? 9.5 : 0) + (p.overdriveT > 0 ? 2.5 : 0);
+    G.camFov = damp(G.camFov === undefined ? wantFov : G.camFov, wantFov, 5.5, dtReal);
+    fov = G.camFov;
+    roll = -(p.lean || 0) * 0.05 - (p.steerVis || 0) * 0.012;
+  }
+  fov += (G.fx.camKick || 0) * 2.6;
+  // shake
+  const sh = G.fx.shake;
+  if (sh > 0.001) {
+    const tt = G.time * 1000 + 3.1;
+    ex += (Math.sin(tt * 0.073) + Math.sin(tt * 0.031 + 1.7)) * 0.10 * sh;
+    ey += (Math.sin(tt * 0.091 + 0.6) + Math.sin(tt * 0.043)) * 0.085 * sh;
+    lx += Math.sin(tt * 0.057 + 2.1) * 0.15 * sh;
+    ly += Math.sin(tt * 0.083 + 0.2) * 0.13 * sh;
+    roll += Math.sin(tt * 0.087 + 1.1) * 0.018 * sh;
+  }
+  // basis
+  let fxw = lx - ex, fyw = ly - ey, fzw = lz - ez;
+  let l = 1 / Math.hypot(fxw, fyw, fzw); fxw *= l; fyw *= l; fzw *= l;
+  // unrolled s,u for roll application
+  let sx = fyw * 0 - fzw * 1, sy = 0, sz = fxw; // cross(F, up)
+  l = 1 / Math.hypot(sx, sz); sx *= l; sz *= l;
+  const ux0 = sy * fzw - sz * fyw, uy0 = sz * fxw - sx * fzw, uz0 = sx * fyw - sy * fxw;
+  const cr = Math.cos(roll), sr = Math.sin(roll);
+  // rolled up = u*cos - s*sin
+  _camUpRoll[0] = ux0 * cr - sx * sr; _camUpRoll[1] = uy0 * cr - sy * sr; _camUpRoll[2] = uz0 * cr - sz * sr;
+  m4.lookAt(CAM.view, ex, ey, ez, ex + fxw, ey + fyw, ez + fzw, _camUpRoll[0], _camUpRoll[1], _camUpRoll[2]);
+  CAM.aspect = R.cssW / R.cssH;
+  m4.perspective(CAM.proj, fov * Math.PI / 180, CAM.aspect, 0.22, 950);
+  m4.mul(CAM.vp, CAM.proj, CAM.view);
+  // extract basis from view
+  CAM.pos[0] = ex; CAM.pos[1] = ey; CAM.pos[2] = ez;
+  CAM.right[0] = CAM.view[0]; CAM.right[1] = CAM.view[4]; CAM.right[2] = CAM.view[8];
+  CAM.up[0] = CAM.view[1]; CAM.up[1] = CAM.view[5]; CAM.up[2] = CAM.view[9];
+  CAM.forward[0] = -CAM.view[2]; CAM.forward[1] = -CAM.view[6]; CAM.forward[2] = -CAM.view[10];
+  CAM.fov = fov;
+  G.camVP = CAM.vp;
+}
+
+// ---------------------------------------------------------------------------
+// Rendering
+// ---------------------------------------------------------------------------
+const _trainRoot = m4.create();
+function railBasis(z, lat, yOff, out) {
+  const dx = centerXd(z), dy = baseElevD(z);
+  let fx = dx, fy = dy, fz = 1; const l = 1 / Math.hypot(fx, fy, fz); fx *= l; fy *= l; fz *= l;
+  let rx = -fz, rz = fx; const rl = 1 / Math.hypot(rx, rz); rx *= rl; rz *= rl;
+  const ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
+  return m4.basis(out, rx, 0, rz, ux, uy, uz, fx, fy, fz, centerX(z) - lat, baseElev(z) + yOff, z);
+}
+
+const _shMat = m4.create();
+const _shTri = [0, 0, 0, 0, 0, 0];
+function _shadowQuad(z, lat, w, l) {
+  if (R.shadowCount >= 48) return;
+  roadFlatBasis(z, lat, 0.055, _shMat);
+  const m = _shMat, data = R.shadowData;
+  let o = R.shadowCount * 30;
+  const put = (lx, lz, u, v) => {
+    const y = 0.0;
+    data[o++] = m[0] * lx + m[4] * y + m[8] * lz + m[12];
+    data[o++] = m[1] * lx + m[5] * y + m[9] * lz + m[13];
+    data[o++] = m[2] * lx + m[6] * y + m[10] * lz + m[14];
+    data[o++] = u; data[o++] = v;
+  };
+  const hw = w * 0.5, hl = l * 0.5;
+  put(-hw, -hl, -1, -1); put(hw, -hl, 1, -1); put(hw, hl, 1, 1);
+  put(-hw, -hl, -1, -1); put(hw, hl, 1, 1); put(-hw, hl, -1, 1);
+  R.shadowCount++;
+}
+function collectShadows(cam) {
+  R.shadowCount = 0;
+  const camZ = cam.pos[2], time = G.time;
+  for (let i = 0; i < G.traffic.length; i++) {
+    const car = G.traffic[i];
+    if (car.curZ < camZ - 12 || car.curZ > camZ + 200) continue;
+    const dims = TRAFFIC_DIMS[car.def.type];
+    _shadowQuad(car.curZ - 0.2, car.lat, dims.hw * 3.0, dims.hl * 2.6);
+  }
+  for (let i = 0; i < G.hazards.length; i++) {
+    const h = G.hazards[i];
+    if (h.z < camZ - 10 || h.z > camZ + 190) continue;
+    _shadowQuad(h.z, h.lat, h.w * 1.9, 2.0);
+  }
+  const p = G.player;
+  if (stateShowsPlayer()) _shadowQuad(p.z + 0.1, p.lat, 1.45, 3.2);
+  for (let i = 0; i < G.humans.length; i++) {
+    const h = G.humans[i];
+    if (h === p || !h.alive) continue;
+    if (G.state !== 'title' && G.state !== 'countdown' && (h.z < camZ - 12 || h.z > camZ + 190)) continue;
+    _shadowQuad(h.z + 0.1, h.lat, 1.45, 3.2);
+  }
+  for (let i = 0; i < G.ais.length; i++) {
+    const ai = G.ais[i];
+    if (!ai.alive) continue;
+    if (G.state !== 'title' && (ai.z < camZ - 12 || ai.z > camZ + 190)) continue;
+    _shadowQuad(ai.z + 0.1, ai.lat, 1.45, 3.2);
+  }
+  for (let i = 0; i < G.wrecks.length; i++) {
+    const w = G.wrecks[i];
+    if (w.z < camZ - 20 || w.z > camZ + 190) continue;
+    const latGuess = centerX(w.z) - w.x;
+    _shadowQuad(w.z, latGuess, 1.7, 3.4);
+  }
+}
+
+function drawDynamicOpaque(cam, fxU, cMin, cMax) {
+  const gl = R.gl, p = R.programs.scene;
+  gl.useProgram(p.program);
+  setSceneGlobals(p, cam, fxU);
+  u3f(p, 'uTint', [1, 1, 1]); u1f(p, 'uEmisBoost', fxU.emisBoost);
+  gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.disable(gl.BLEND); gl.depthMask(true);
+  const camZ = cam.pos[2], pz = G.player.z, time = G.time;
+  // --- traffic ---
+  for (let i = 0; i < G.traffic.length; i++) {
+    const car = G.traffic[i];
+    if (car.curZ < camZ - 14 || car.curZ > camZ + 235) continue;
+    const mesh = TRAFFIC_MESHES[car.def.type][car.def.colorIdx];
+    drawTrafficCar(car, mesh, p, fxU, time);
+  }
+  // --- hazards ---
+  for (let i = 0; i < G.hazards.length; i++) {
+    const h = G.hazards[i];
+    if (h.z < camZ - 12 || h.z > camZ + 240) continue;
+    drawObstacle(h, p, fxU, time);
+  }
+  // --- pickups ---
+  for (let i = 0; i < G.pickups.length; i++) {
+    const pk = G.pickups[i];
+    if (pk.taken || pk.z < camZ - 8 || pk.z > camZ + 190) continue;
+    drawPickup(pk, p, fxU, time);
+  }
+  // --- maglev train alongside on the skyway ---
+  if (pz > 1150 && pz < 2880) {
+    const baseZ = pz + 26 + 15 * Math.sin(time * 0.085);
+    for (let i = 0; i < 7; i++) {
+      const cz = baseZ + (i - 2) * 19.1;
+      if (cz < 1342 || cz > 2672) continue;
+      railBasis(cz, 23.5, 6.95, _trainRoot);
+      drawMesh(p, WORLD.trainCar, _trainRoot, [1, 1, 1], fxU.emisBoost);
+    }
+  }
+  // --- racers ---
+  const a = G.state === 'title' ? -1 : camZ - 18;
+  const player = G.player;
+  if (stateShowsPlayer()) drawRacer(player, p, cam, fxU, time);
+  for (let i = 0; i < G.humans.length; i++) {
+    const h = G.humans[i];
+    if (h === player || !h.alive) continue;
+    if (G.state !== 'title' && G.state !== 'countdown' && (h.z < camZ - 16 || h.z > camZ + 210)) continue;
+    drawRacer(h, p, cam, fxU, time);
+  }
+  for (let i = 0; i < G.ais.length; i++) {
+    const ai = G.ais[i];
+    if (!ai.alive) continue;
+    if (G.state !== 'title' && (ai.z < camZ - 16 || ai.z > camZ + 210)) continue;
+    drawRacer(ai, p, cam, fxU, time);
+  }
+  // --- wrecks ---
+  for (let i = 0; i < G.wrecks.length; i++) {
+    const w = G.wrecks[i];
+    if (w.z < camZ - 25 || w.z > camZ + 190) continue;
+    drawWreck(w, p, fxU, time);
+  }
+}
+function stateShowsPlayer() {
+  const s = G.state, p = G.player;
+  if (s === 'title' || s === 'countdown') return true;
+  if (s === 'paused') return p.alive && p.crashTimer <= 0;
+  return p.alive && p.crashTimer <= 0;
+}
+
+function renderFrame(dtReal, nowMs) {
+  R.stats.calls = 0;
+  resetScarves();
+  const cam = CAM;
+  const p = G.player, state = G.state, f = G.fx;
+  const zRef = clamp(p.z, 0, TRACK_LEN - 1);
+  const edgeA = districtBlend(zRef, 'a'), edgeB = districtBlend(zRef, 'b'), fog = districtBlend(zRef, 'fog');
+  const tunnel = tunnelFactor(zRef);
+  const di = districtAt(zRef);
+  const atm = currentMap().atmosphere || {};
+  let skyMix = Array.isArray(atm.skyMix)
+    ? (atm.skyMix[di] ?? atm.skyMix[atm.skyMix.length - 1] ?? 0.5)
+    : di === 1 ? 0.82 : di === 2 ? 0.55 : di === 4 ? 0.16 : di === 3 ? 0.25 : 0.22;
+  // smooth sky mix at transitions lightly
+  if (G._skyMix === undefined) G._skyMix = skyMix;
+  G._skyMix = damp(G._skyMix, skyMix, 1.5, dtReal);
+  const speedNorm = clamp((p.speed || 0) / 63, 0, 1.35);
+  const flick = 0.75 + 0.25 * Math.sin(G.time * 73.0 + Math.sin(G.time * 31.0) * 3.0);
+  const skyFlash = f.lightning * (0.55 + 0.45 * flick);
+  const fxU = {
+    time: G.time,
+    fogColor: mulc(fog, 0.62),
+    fogDensity: clamp((atm.fogBase ?? 0.00185) + tunnel * (atm.fogTunnel ?? 0.0012), 0.0014, 0.0034),
+    edgeA: tunnel > 0.4 ? (atm.tunnelEdgeA || [1.0, 0.36, 0.1]) : edgeA,
+    edgeB: tunnel > 0.4 ? (atm.tunnelEdgeB || [1.0, 0.1, 0.16]) : edgeB,
+    tunnel,
+    flash: f.flash * 0.35 + skyFlash * 0.12,
+    skyFlash,
+    skyMix: G._skyMix,
+    emisBoost: 0.74 + f.overdriveFlash * 0.2 + f.hitFlash * 0.3,
+    holoBoost: 1.0 + f.overdriveFlash * 0.18 + f.boostVis * 0.08,
+    rainAmount: (atm.rain ?? 1.0) * (1.0 - tunnel * (atm.tunnelDry ?? 0.93)) * (state === 'paused' ? 0.5 : 1.0),
+    rainColor: atm.rainColor || [0.36, 0.48, 0.78],
+    speed: speedNorm,
+  };
+  // scene
+  beginScene();
+  const camZ = cam.pos[2];
+  const cMin = clamp(_chunkForZ(camZ - 24), 0, CHUNK_COUNT - 1);
+  const cMax = clamp(_chunkForZ(camZ + 560), 0, CHUNK_COUNT - 1);
+  drawSky(cam, fxU);
+  drawWorldOpaque(cam, fxU, cMin, cMax);
+  collectShadows(cam);
+  drawShadowBatch(cam);
+  drawDynamicOpaque(cam, fxU, cMin, cMax);
+  drawWorldTransparent(cam, fxU, cMin, cMax, 1.0);
+  drawScarves(cam, fxU);
+  drawParticles(cam);
+  drawRain(cam, fxU);
+  // HUD threat arrow side etc handled in uiUpdateHUD after camera build
+  // post
+  const healthFrac = clamp(p.health / Math.max(1, p.maxHealth), 0, 1);
+  const lowHealthPulse = healthFrac < 0.32 ? (0.3 + 0.2 * Math.sin(G.time * 8.0)) : 0;
+  const inRun = state === 'race' || state === 'finish' || state === 'results';
+  const post = {
+    time: G.time,
+    speed: inRun || state === 'countdown' ? speedNorm : 0.22,
+    boost: clamp(f.boostVis + f.overdriveFlash * 0.25, 0, 1.25),
+    hit: clamp(f.hitFlash + (f.hitStop > 0 ? 0.08 : 0), 0, 1.2),
+    flash: clamp(f.flash * 0.75 + skyFlash * 0.05, 0, 1),
+    damage: clamp((f.damageFlash * 0.9 + lowHealthPulse + (1 - healthFrac) * 0.15) * (inRun ? 1 : 0), 0, 1.1),
+    glitch: clamp(f.glitch + (state === 'title' ? 0.0 : 0), 0, 1),
+    letterbox: f.letterbox,
+    slowMo: f.slowVis || 0,
+    chroma: clamp(f.chroma, 0, 1.2),
+    exposure: 0.95,
+    fade: f.fade || 0,
+    bloomThreshold: 0.95,
+    streakBoost: f.boostVis * 0.85 + f.overdriveFlash * 0.6,
+  };
+  runPost(cam, post);
+}
+
+// ---------------------------------------------------------------------------
+// Frame loop
+// ---------------------------------------------------------------------------
+function _frame(nowMs) {
+  requestAnimationFrame(_frame);
+  if (!_lastNow) _lastNow = nowMs;
+  let dt = (nowMs - _lastNow) / 1000;
+  _lastNow = nowMs;
+  if (!(dt > 0)) dt = 1 / 60;
+  if (dt > 0.05) dt = 0.05;
+  try {
+    if (!G.frozen) updateFlow(dt);
+    buildCamera(G.frozen ? 0 : dt);
+    renderFrame(dt, nowMs);
+    if (G.state !== 'title') uiUpdateHUD();
+    _updatePerf(dt);
+  } catch (err) {
+    console.error(err);
+    if (!window.__loopErr) { window.__loopErr = String(err && err.stack || err); }
+    showFatal(err);
+  }
+}
+
+function _updatePerf(dt) {
+  _perfAcc += dt; _perfFrames++; _perfTimer += dt;
+  if (_perfTimer < 2.8) return;
+  const avg = _perfAcc / Math.max(1, _perfFrames);
+  G._fps = Math.round(1 / Math.max(0.001, avg));
+  G._ft = +(avg * 1000).toFixed(1);
+  _perfAcc = 0; _perfFrames = 0; _perfTimer = 0;
+  if (_simulating) return;
+  // avoid reacting to tab-switch spikes
+  if (avg > 0.026 && R.renderScale > 0.66) {
+    setRenderScale(R.renderScale - 0.1);
+  } else if (avg < 0.0145 && R.renderScale < 1.0) {
+    setRenderScale(R.renderScale + 0.05);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Debug / test hooks
+// ---------------------------------------------------------------------------
+function exposeDebug() {
+  const dbg = window.__game = {
+    G, MP, R, CAM, INPUT, AUDIO, SFX, WORLD, PARTS,
+    start(bike) {
+      if (bike !== undefined) selectBike(bike, true);
+      SFX.init(); SFX.setMusicMode('race');
+      startRace();
+    },
+    skipCountdown() {
+      if (G.state === 'countdown') {
+        G.state = 'race'; G.raceTime = 0; G.player.invuln = 1.1;
+        G.player.speed = 20;
+        for (const ai of G.ais) ai.speed = ai.speedMax * (0.35 + Math.random() * 0.1);
+        const cd = $id('countdown'); if (cd) cd.classList.add('hidden');
+        uiShowHud(true);
+        uiBanner(DISTRICTS[0].name, DISTRICTS[0].tagline + ' // 第 01 赛段', 'sector', DISTRICTS[0].index, DISTRICTS[0].en);
+      }
+    },
+    warp(z, lat, spread) {
+      const p = G.player;
+      z = clamp(z, START_Z, FINISH_Z - 25);
+      const dz = z - p.z;
+      p.z = z; if (lat !== undefined) p.lat = clamp(lat, -6.5, 6.5);
+      p.speed = Math.max(p.speed, 45);
+      if (spread !== 0) {
+        for (const ai of G.ais) { if (ai.alive && !ai.finished) ai.z = Math.max(12, ai.z + dz); }
+      }
+      G.nextSectorIdx = 0;
+      while (G.nextSectorIdx < SECTORS.length && SECTORS[G.nextSectorIdx] <= z - 5) G.nextSectorIdx++;
+      if (lat !== undefined) { G.camLat = p.lat; }
+      G._skyMix = undefined;
+      return { z: p.z, nextSector: G.nextSectorIdx };
+    },
+    auto(v) { G.autoPilot = !!v; },
+    freeze(v) { G.frozen = !!v; },
+    dbgPick(aiIdx, lat, hz) { const ai = G.ais[aiIdx]; return { target: ai.aiTargetLat, safe: pickSafeAILat(ai, lat === undefined ? ai.lat : lat, hz || 63), near: nearestBlockerDz(ai, lat === undefined ? ai.lat : lat, hz || 63) }; },
+    dbgTraffic(z) { return G.traffic.filter(c => Math.abs(c.curZ - z) < 30).map(c => ({ z: +c.curZ.toFixed(1), lat: +c.lat.toFixed(2), type: c.def.type, hw: TRAFFIC_DIMS[c.def.type].hw })); },
+    sim(seconds) {
+      if (G.state === 'countdown') this.skipCountdown();
+      if (G.state !== 'race') return { state: G.state };
+      _simulating = true;
+      const prevMuted = AUDIO.muted;
+      AUDIO.muted = true;
+      const steps = Math.round(seconds * 60);
+      for (let i = 0; i < steps && G.state === 'race'; i++) {
+        if (G.autoPilot) autoPilotInput(1 / 60);
+        const hs = G.fx.hitStop; if (hs > 0) G.fx.hitStop = 0;
+        const sm = G.fx.slowMo; G.fx.slowMo = 0;
+        G.time += 1 / 60;
+        updateRace(1 / 60);
+        updateParticles(1 / 60);
+      }
+      AUDIO.muted = prevMuted;
+      _simulating = false;
+      return { state: G.state, z: G.player.z, speed: G.player.speed, hp: G.player.health, rank: G.rank, stats: JSON.parse(JSON.stringify(G.stats)), score: JSON.parse(JSON.stringify(G.score)), verdict: G.verdict ? { grade: G.verdict.grade, score: G.verdict.score, title: G.verdict.title, perf: G.verdict.perf } : null, ais: G.ais.map(a => ({ n: a.name, alive: a.alive, fin: a.finished, z: Math.round(a.z), hp: Math.round(a.health) })) };
+    },
+    finishNow() {
+      if (G.state === 'countdown') this.skipCountdown();
+      if (G.state !== 'race') return G.state;
+      const p = G.player;
+      p.z = FINISH_Z - 1; p.speed = 55; p.invuln = 99; p.alive = true; p.crashTimer = 0;
+      updateRace(0.05);
+      return G.state;
+    },
+    results() { if (G.state === 'finish') enterResults(); return { state: G.state, verdict: G.verdict && { grade: G.verdict.grade, score: G.verdict.score, title: G.verdict.title } }; },
+    setTime(sec) { G.raceTime = sec; },
+    setHP(v) { G.player.health = v; },
+    setScore(cat, v) { G.score[cat] = v; G.score.total = G.score.combat + G.score.style + G.score.sector + G.score.finish; },
+    attack(side) { playerAttack(G.player, side); },
+    vl(z) { return { cx: centerX(z), y: roadY(z, 0), elev: baseElev(z) }; },
+  };
+  // dev URL params help screenshots / automated checks
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.get('state') === 'race') {
+      dbg.start(parseInt(q.get('bike') || '0', 10));
+      dbg.skipCountdown();
+      if (q.get('z')) dbg.warp(parseFloat(q.get('z')), q.get('lat') !== null ? parseFloat(q.get('lat')) : undefined, q.get('pack') === '1' ? undefined : 0);
+      if (q.get('auto') === '1') dbg.auto(true);
+      if (q.get('over') === '1') { G.player.overdrive = 100; }
+      if (q.get('boost') === '1') INPUT.keys.Space = true;
+      if (q.get('invuln') === '1') { G.player.invuln = 3.2; }
+      if (q.get('w') === '1') INPUT.keys.KeyW = true;
+      if (q.get('boss') === '1') { for (const ai of G.ais) if (!ai.boss) { ai.alive = false; } const b = G.ais[G.ais.length - 1]; b.z = G.player.z + 2; b.lat = G.player.lat - 2.2; }
+    } else if (q.get('state') === 'finish') {
+      dbg.start(parseInt(q.get('bike') || '0', 10));
+      dbg.skipCountdown();
+      G.stats.placement = 1; G.stats.takedowns = 7; G.stats.maxCombo = 16; G.stats.parries = 4; G.stats.nearMisses = 12; G.stats.time = 161.2; G.stats.healthLeft = 86; G.stats.topSpeed = 86; G.stats.bossDefeated = true; G.stats.overdrives = 3;
+      G.score.combat = 8420; G.score.style = 3760; G.score.sector = 2000; G.score.total = 14180;
+      dbg.finishNow(); enterResults();
+    }
+  } catch (e) { console.warn('debug params failed', e); }
+}
+
+// ============================================================================
+// LAN multiplayer — manual WebRTC signaling, host-authoritative simulation
+// ============================================================================
+const MP = {
+  active: false, role: null, joined: false, uiOpen: false,
+  conn: null, connDc: null, peers: [], invites: [],
+  seat: -1, pin: '', guestName: '', guestBike: 0, hostName: '房主',
+  snapPrev: null, snapCur: null, tPrev: 0, tCur: 0, metaSnap: null,
+  inputAcc: 0, snapAcc: 0, waiting: false, hostHidden: false, leaveOpen: false,
+  evq: [], soloPlayer: null, roster: [], ownFinishedSeen: false,
+};
+
+function mpCleanName(v, fallback) {
+  const s = String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12);
+  return s || (fallback || '宾客');
+}
+function mpClosePc(pc) { try { if (pc) pc.close(); } catch (e) { /* ignore */ } }
+function mpWaitIce(pc) {
+  return new Promise(resolve => {
+    if (pc.iceGatheringState === 'complete') { resolve(); return; }
+    let done = false, timer = 0;
+    const finish = () => { if (done) return; done = true; clearTimeout(timer); pc.removeEventListener('icegatheringstatechange', check); resolve(); };
+    const check = () => { if (pc.iceGatheringState === 'complete') finish(); };
+    timer = setTimeout(finish, 2500);
+    pc.addEventListener('icegatheringstatechange', check);
+  });
+}
+// Keep only the SDP fields WebRTC needs; rebuild a minimal valid SDP on decode.
+function mpPackSdp(sdp, sid, isOffer) {
+  let ufrag = '', pwd = '', fp = '', setup = '', mid = '', sctp = '', maxmsg = '';
+  const cands = [];
+  for (const line of String(sdp || '').split(/\r?\n/)) {
+    if (!line.startsWith('a=')) continue;
+    const i = line.indexOf(':');
+    if (i < 0) continue;
+    const k = line.slice(2, i), v = line.slice(i + 1);
+    if (k === 'ice-ufrag') ufrag = v;
+    else if (k === 'ice-pwd') pwd = v;
+    else if (k === 'fingerprint') fp = v;
+    else if (k === 'setup') setup = v;
+    else if (k === 'mid') mid = v;
+    else if (k === 'sctp-port') sctp = v;
+    else if (k === 'max-message-size') maxmsg = v;
+    else if (k === 'candidate') cands.push(mpCompactCandidate(v));
+  }
+  let fpAlgo = '', fpHex = '';
+  const si = fp.indexOf(' ');
+  if (si > 0) { fpAlgo = fp.slice(0, si); fpHex = fp.slice(si + 1); } else fpHex = fp;
+  fpHex = fpHex.replace(/:/g, '');
+  if (fpAlgo === 'sha-256') fpAlgo = '';
+  if (setup === (isOffer ? 'actpass' : 'active')) setup = '';
+  if (mid === '0') mid = '';
+  if (sctp === '5000') sctp = '';
+  if (maxmsg === '262144') maxmsg = '';
+  return [1, sid || '', ufrag, pwd, fpAlgo, fpHex, setup, mid, sctp, maxmsg, cands];
+}
+function mpCompactCandidate(line) {
+  const t = String(line).split(' ');
+  const ti = t.indexOf('typ');
+  if (ti < 0) return String(line);
+  const out = t.slice(0, ti + 2);
+  for (let i = ti + 2; i < t.length; i += 2) {
+    const k = t[i], v = t[i + 1] === undefined ? '' : t[i + 1];
+    if (k === 'generation' || k === 'network-cost' || k === 'network-id') continue;
+    out.push(k, v);
+  }
+  return out.join(' ');
+}
+function mpExpandSdp(p, type) {
+  if (!Array.isArray(p) || p[0] !== 1) throw new Error('连接码版本不兼容');
+  for (const i of [1, 2, 3, 4, 5, 6, 7, 8, 9]) if (typeof p[i] !== 'string') throw new Error('连接码内容不完整');
+  if (!p[2] || !p[3] || !p[5] || !Array.isArray(p[10])) throw new Error('连接码内容不完整');
+  const isOffer = type === 'offer';
+  const mid = p[7] || '0';
+  const fp = (p[4] || 'sha-256') + ' ' + p[5].replace(/:/g, '').replace(/(..)(?!$)/g, '$1:');
+  const lines = [
+    'v=0', 'o=- 0 0 IN IP4 127.0.0.1', 's=-', 't=0 0', 'a=group:BUNDLE ' + mid,
+    'm=application 9 UDP/DTLS/SCTP webrtc-datachannel', 'c=IN IP4 0.0.0.0',
+    'a=ice-ufrag:' + p[2], 'a=ice-pwd:' + p[3], 'a=ice-options:trickle',
+    'a=fingerprint:' + fp, 'a=setup:' + (p[6] || (isOffer ? 'actpass' : 'active')), 'a=mid:' + mid,
+    'a=sctp-port:' + (p[8] || '5000'), 'a=max-message-size:' + (p[9] || '262144'),
+  ];
+  for (const c of p[10]) if (typeof c === 'string' && c) lines.push('a=candidate:' + c);
+  return { type, sdp: lines.join('\r\n') + '\r\n', sid: p[1] };
+}
+async function mpEncode(isOffer, obj) {
+  const payload = mpPackSdp(obj && obj.sdp, obj && obj.sid, isOffer);
+  let data = new TextEncoder().encode(JSON.stringify(payload));
+  const comp = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
+  if (comp) {
+    const cs = new CompressionStream('deflate-raw');
+    const ab = await new Response(new Blob([data]).stream().pipeThrough(cs)).arrayBuffer();
+    data = new Uint8Array(ab);
+  }
+  let bin = '';
+  for (let i = 0; i < data.length; i += 0x8000) bin += String.fromCharCode.apply(null, data.subarray(i, i + 0x8000));
+  return (comp ? 'RRZ' : 'RR') + (isOffer ? '1.' : '0.') + btoa(bin);
+}
+async function mpDecode(text) {
+  const clean = String(text == null ? '' : text).trim().replace(/\s+/g, '');
+  const m = /^(RRZ|RR)([01])\.([A-Za-z0-9+/=]+)$/.exec(clean);
+  if (!m) throw new Error('连接码格式不对');
+  let bin;
+  try { bin = atob(m[3]); } catch (e) { throw new Error('连接码损坏'); }
+  let data = Uint8Array.from(bin, c => c.charCodeAt(0));
+  if (m[1] === 'RRZ') {
+    if (typeof DecompressionStream !== 'function') throw new Error('当前浏览器不支持解压连接码');
+    const ds = new DecompressionStream('deflate-raw');
+    data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer());
+  }
+  let obj;
+  try { obj = JSON.parse(new TextDecoder().decode(data)); } catch (e) { throw new Error('连接码损坏'); }
+  if (Array.isArray(obj)) return mpExpandSdp(obj, m[2] === '1' ? 'offer' : 'answer');
+  return obj;
+}
+function mpReadIp(elId) {
+  const el = $id(elId);
+  const ip = el ? el.value.trim() : '';
+  if (!ip) return '';
+  const parts = ip.split('.');
+  if (parts.length !== 4 || !parts.every(x => /^\d{1,3}$/.test(x) && Number(x) <= 255)) {
+    throw new Error('本机 IP 格式不对，请填 IPv4 地址，如 192.168.1.8');
+  }
+  return ip;
+}
+// Chrome hides host candidates behind .local mDNS names; swapping in the LAN IPv4 avoids mDNS entirely.
+function mpSdpWithIp(sdp, ip) {
+  if (!ip) return sdp;
+  return String(sdp).replace(/^(a=candidate:\S+ \d+ \S+ \d+ )\S+\.local( \d+ )/gm, '$1' + ip + '$2');
+}
+function mpCopyText(text) {
+  const s = String(text || '');
+  try {
+    if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(s); return; }
+  } catch (e) { /* fall through */ }
+  const ta = document.createElement('textarea');
+  ta.value = s; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch (e) { /* ignore */ }
+  ta.remove();
+}
+function mpUiShowViews(view) {
+  for (const [id, name] of [['lan-choice', 'choice'], ['lan-host', 'host'], ['lan-guest', 'guest'], ['lan-guest-lobby', 'guest-lobby']]) {
+    const el = $id(id);
+    if (el) el.classList.toggle('hidden', name !== view);
+  }
+}
+function mpUiHideLan() {
+  for (const id of ['lan', 'mp-wait', 'mp-leave']) {
+    const el = $id(id);
+    if (el) el.classList.add('hidden');
+  }
+}
+function mpUiInit() {
+  const sel = $id('lan-bike');
+  if (sel) {
+    sel.innerHTML = '';
+    BIKE_SPECS.forEach((spec, i) => {
+      const o = document.createElement('option');
+      o.value = String(i);
+      o.textContent = spec.name + ' · ' + spec.cls;
+      sel.appendChild(o);
+    });
+  }
+  const nameEl = $id('lan-name');
+  if (nameEl) nameEl.setAttribute('placeholder', '宾客2 / 宾客3 / 宾客4');
+  for (const id of ['lan-pin-host', 'lan-pin']) {
+    const el = $id(id);
+    if (el) el.addEventListener('input', () => { el.value = el.value.replace(/\D/g, '').slice(0, 6); });
+  }
+  $id('btn-lan-host').addEventListener('click', mpHostOpenRoom);
+  $id('btn-lan-guest').addEventListener('click', mpShowGuestView);
+  $id('btn-lan-choice-back').addEventListener('click', () => { SFX.click(); mpCloseLanUi(); });
+  $id('btn-lan-close').addEventListener('click', () => { SFX.click(); mpLeaveMatch(); });
+  $id('btn-lan-start').addEventListener('click', mpHostStartFromLobby);
+  $id('btn-lan-join').addEventListener('click', () => { SFX.init(); SFX.click(); mpGuestJoinFromInvite(); });
+  $id('btn-lan-copy-answer').addEventListener('click', () => mpCopyText($id('lan-answer').value));
+  $id('btn-lan-guest-back').addEventListener('click', () => { SFX.click(); mpGuestBackToChoice(); });
+  $id('btn-lan-leave').addEventListener('click', () => { SFX.click(); mpLeaveMatch(); });
+  $id('btn-mp-stay').addEventListener('click', () => { SFX.click(); mpCloseLeave(); });
+  $id('btn-mp-leave').addEventListener('click', () => { SFX.click(); mpLeaveMatch(); });
+}
+function mpOpenLanUI() {
+  if (MP.active || MP.uiOpen) return;
+  MP.uiOpen = true;
+  for (const id of ['lan', 'mp-wait', 'mp-leave']) { const el = $id(id); if (el) el.classList.add('hidden'); }
+  $id('lan').classList.remove('hidden');
+  $id('lan-msg').textContent = '';
+  $id('lan-guest-answer').classList.add('hidden');
+  mpUiShowViews('choice');
+  refreshMapSelector();
+}
+function mpCloseLanUi() {
+  if (MP.active) { mpLeaveMatch(); return; }
+  MP.uiOpen = false;
+  mpUiHideLan();
+  const btn = $id('btn-lan-join'); if (btn) btn.disabled = false;
+  refreshMapSelector();
+}
+function mpShowGuestView() {
+  $id('lan-msg').textContent = '';
+  $id('lan-guest-answer').classList.add('hidden');
+  mpUiShowViews('guest');
+}
+function mpGuestBackToChoice() {
+  if (MP.active && MP.role === 'host') return;
+  if (MP.active) {
+    mpResetToSolo();
+    MP.uiOpen = true;
+    SFX.setMusicMode('title');
+    setupTitleScene();
+  }
+  MP.uiOpen = true;
+  const lan = $id('lan'); if (lan) lan.classList.remove('hidden');
+  for (const id of ['mp-wait', 'mp-leave']) { const el = $id(id); if (el) el.classList.add('hidden'); }
+  $id('lan-msg').textContent = '';
+  $id('lan-guest-answer').classList.add('hidden');
+  $id('lan-answer').value = '';
+  const btn = $id('btn-lan-join'); if (btn) btn.disabled = false;
+  mpUiShowViews('choice');
+}
+function mpOpenLeave() {
+  if (!MP.active || MP.leaveOpen) return;
+  MP.leaveOpen = true;
+  INPUT.keys = {};
+  $id('mp-leave').classList.remove('hidden');
+  SFX.click();
+}
+function mpCloseLeave() {
+  if (!MP.leaveOpen) return;
+  MP.leaveOpen = false;
+  $id('mp-leave').classList.add('hidden');
+}
+function mpLeaveMatch() {
+  if (MP.active && MP.role === 'host') mpHostBroadcast({ t: 'bye', reason: '房主关闭了房间' });
+  if (MP.active && MP.role === 'guest' && MP.connDc && MP.connDc.readyState === 'open') {
+    try { MP.connDc.send(JSON.stringify({ t: 'bye' })); } catch (e) { /* ignore */ }
+  }
+  mpUiHideLan();
+  MP.uiOpen = false; MP.leaveOpen = false;
+  mpResetToSolo();
+  SFX.setMusicMode('title');
+  setupTitleScene();
+}
+function mpResetToSolo() {
+  const wasGuest = MP.role === 'guest';
+  const oldConns = [];
+  if (MP.conn) oldConns.push(MP.conn);
+  for (const inv of MP.invites) if (inv.pc) oldConns.push(inv.pc);
+  for (const p of MP.peers) if (p.pc) oldConns.push(p.pc);
+  MP.invites = []; MP.peers = [];
+  MP.conn = null; MP.connDc = null;
+  MP.active = false; MP.role = null; MP.joined = false; MP.seat = -1;
+  MP.snapPrev = null; MP.snapCur = null; MP.metaSnap = null; MP.tPrev = 0; MP.tCur = 0;
+  MP.inputAcc = 0; MP.snapAcc = 0; MP.waiting = false; MP.hostHidden = false; MP.leaveOpen = false;
+  MP.evq = []; MP.ownFinishedSeen = false; MP.roster = [];
+  MP.uiOpen = false;
+  if (wasGuest && MP.soloPlayer) {
+    G.player = MP.soloPlayer;
+    G.player.isPlayer = true; G.player.seat = 0; G.player.scarfSlot = 0; G.player.name = '房主';
+    G.humans = [G.player];
+    G.bikeIdx = G.player.bikeIdx || 0;
+    bindStats(G.player);
+  }
+  MP.soloPlayer = null;
+  for (const pc of oldConns) mpClosePc(pc);
+  for (const id of ['mp-wait', 'mp-leave']) { const el = $id(id); if (el) el.classList.add('hidden'); }
+  const btn = $id('btn-lan-join'); if (btn) btn.disabled = false;
+  refreshMapSelector();
+}
+function mpNextSeat() {
+  for (let s = 1; s <= 3; s++) if (!G.humans.some(h => h.seat === s)) return s;
+  return 4;
+}
+function mpRoster() {
+  return G.humans.map(h => ({
+    seat: h.seat, name: h.name || '宾客', bike: h.bikeIdx || 0, host: h === G.player,
+    connected: !!h.connected && !h.dropped, dropped: !!h.dropped,
+  }));
+}
+function mpRenderRoster(elId, roster) {
+  const el = $id(elId);
+  if (!el) return;
+  el.innerHTML = '';
+  for (const row of roster || []) {
+    const d = document.createElement('div');
+    const off = !!row.dropped || row.connected === false;
+    d.className = 'lan-row' + (row.host ? ' host' : '') + (off ? ' off' : '');
+    const spec = BIKE_SPECS[clamp(parseInt(row.bike, 10) || 0, 0, BIKE_SPECS.length - 1)];
+    d.textContent = (row.host ? '房主 · ' : '') + (row.name || '宾客') + ' · ' + spec.name + (off ? '（掉线）' : '');
+    el.appendChild(d);
+  }
+}
+function mpGuestRenderRoster() { mpRenderRoster('lan-guest-roster', MP.roster || []); }
+function mpRenderHostUI() {
+  mpRenderRoster('lan-host-roster', mpRoster());
+  const btn = $id('btn-lan-start');
+  if (btn) btn.disabled = !MP.peers.some(p => p.human && p.dc && p.dc.readyState === 'open');
+}
+function mpHostBroadcast(obj) {
+  if (!MP.active || MP.role !== 'host') return;
+  let s;
+  try { s = JSON.stringify(obj); } catch (e) { return; }
+  for (const p of MP.peers) {
+    if (p.dc && p.dc.readyState === 'open') { try { p.dc.send(s); } catch (e) { /* ignore */ } }
+  }
+}
+function mpHostBroadcastRoster() { mpHostBroadcast({ t: 'roster', roster: mpRoster() }); }
+function mpHostPin() {
+  const el = $id('lan-pin-host');
+  if (!el) return MP.pin;
+  el.value = el.value.replace(/\D/g, '').slice(0, 6);
+  MP.pin = el.value;
+  return el.value;
+}
+function mpHostOpenRoom() {
+  if (MP.active || G.state !== 'title') return;
+  MP.uiOpen = true; MP.active = true; MP.role = 'host'; MP.joined = true; MP.seat = 0;
+  MP.hostName = G.player.name || '房主';
+  let pin = mpHostPin();
+  if (!/^\d{4,6}$/.test(pin)) {
+    pin = String(1000 + Math.floor(Math.random() * 9000));
+    const el = $id('lan-pin-host');
+    if (el) el.value = pin;
+    MP.pin = pin;
+  }
+  G.humans = [G.player];
+  G.player.isPlayer = true; G.player.seat = 0; G.player.scarfSlot = 0; G.player.name = '房主';
+  G.player.connected = true; G.player.dropped = false;
+  MP.invites = [0, 1, 2].map(id => ({ id, pc: null, dc: null, code: '', state: 'working', status: '', human: null, peer: null }));
+  MP.peers = []; MP.evq = []; MP.snapAcc = 0; MP.hostHidden = false;
+  $id('lan-host-msg').textContent = '';
+  mpUiShowViews('host');
+  $id('lan').classList.remove('hidden');
+  mpRenderHostInvites();
+  mpRenderHostUI();
+  for (const slot of MP.invites) mpCreateInvite(slot);
+}
+async function mpCreateInvite(slot) {
+  if (!MP.active || MP.role !== 'host' || !slot || !MP.invites.includes(slot)) return;
+  if (slot.state === 'connected') return;
+  const pin = mpHostPin();
+  if (!/^\d{4,6}$/.test(pin)) {
+    slot.state = 'empty'; slot.status = '请先设置 4-6 位数字房间口令'; slot.code = '';
+    mpRenderHostInvites();
+    return;
+  }
+  let ip = '';
+  try { ip = mpReadIp('lan-host-ip'); } catch (e) {
+    slot.state = 'empty'; slot.status = e.message; slot.code = '';
+    mpRenderHostInvites();
+    return;
+  }
+  if (slot.pc) {
+    if (slot.dc) { slot.dc.onopen = null; slot.dc.onmessage = null; slot.dc.onclose = null; }
+    if (slot.pc) slot.pc.onconnectionstatechange = null;
+    mpClosePc(slot.pc);
+  }
+  slot.peer = null; slot.human = null; slot.pc = null; slot.dc = null; slot.code = ''; slot.sid = '';
+  slot.state = 'working'; slot.status = '生成连接码中…';
+  mpRenderHostInvites();
+  let pc = null;
+  try {
+    if (typeof RTCPeerConnection !== 'function') throw new Error('当前浏览器不支持 WebRTC');
+    pc = new RTCPeerConnection({ iceServers: [] });
+    slot.pc = pc;
+    const dc = pc.createDataChannel('rr', { ordered: true });
+    slot.dc = dc;
+    dc.onopen = () => {
+      if (slot.dc !== dc || MP.role !== 'host') return;
+      if (slot.state === 'answer') { slot.status = '已连接，等待宾客握手…'; mpRenderHostInvites(); }
+    };
+    dc.onclose = () => { if (slot.dc === dc) mpHostChannelLost(slot, dc); };
+    dc.onmessage = (ev) => { if (slot.dc === dc) mpHostOnMessage(slot, ev.data); };
+    pc.onconnectionstatechange = () => {
+      if (slot.pc !== pc) return;
+      if (pc.connectionState === 'failed' && (slot.state === 'answer' || slot.state === 'connected')) mpHostChannelLost(slot, dc);
+    };
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await mpWaitIce(pc);
+    if (!MP.active || MP.role !== 'host' || slot.pc !== pc) return;
+    slot.sid = Math.random().toString(36).slice(2, 10);
+    slot.code = await mpEncode(true, { v: 1, type: 'offer', sdp: mpSdpWithIp(pc.localDescription.sdp, ip), sid: slot.sid });
+    slot.state = 'offer'; slot.status = '';
+    mpRenderHostInvites();
+  } catch (e) {
+    if (slot.pc === pc && MP.role === 'host') {
+      if (slot.dc) { slot.dc.onopen = null; slot.dc.onclose = null; slot.dc.onmessage = null; }
+      slot.dc = null; slot.pc = null; slot.state = 'empty'; slot.code = '';
+      slot.status = '生成失败：' + ((e && e.message) || e);
+      if (pc) { pc.onconnectionstatechange = null; mpClosePc(pc); }
+      mpRenderHostInvites();
+    }
+  }
+}
+function mpRenderHostInvites() {
+  const wrap = $id('lan-invites');
+  if (!wrap) return;
+  wrap.innerHTML = '';
+  for (const slot of MP.invites) {
+    const box = document.createElement('div');
+    box.className = 'lan-slot';
+    const head = document.createElement('div');
+    head.textContent = '邀请席位 ' + (slot.id + 1);
+    box.appendChild(head);
+    const st = document.createElement('div');
+    st.className = 'lan-status';
+    const defStatus = { empty: '未生成', offer: '把邀请码发给宾客，再粘贴回传的答复码', answer: '等对方完成连接…', working: '生成连接码中…', connected: '已加入' };
+    st.textContent = slot.status || defStatus[slot.state] || '';
+    box.appendChild(st);
+    if (slot.state === 'connected' && slot.human) {
+      const n = document.createElement('div');
+      n.className = 'lan-row';
+      n.textContent = slot.human.name + ' · ' + BIKE_SPECS[clamp(slot.human.bikeIdx || 0, 0, BIKE_SPECS.length - 1)].name;
+      box.appendChild(n);
+    } else if (slot.state === 'offer' || slot.state === 'answer') {
+      const codeRow = document.createElement('div');
+      codeRow.className = 'lan-code-row';
+      const ta = document.createElement('textarea');
+      ta.className = 'lan-code'; ta.readOnly = true; ta.value = slot.code;
+      codeRow.appendChild(ta);
+      const copy = document.createElement('button');
+      copy.className = 'ghost-btn'; copy.textContent = '复制';
+      copy.addEventListener('click', () => mpCopyText(slot.code));
+      codeRow.appendChild(copy);
+      box.appendChild(codeRow);
+      if (slot.state === 'offer') {
+        const ans = document.createElement('textarea');
+        ans.className = 'lan-code'; ans.id = 'lan-ans-' + slot.id;
+        ans.placeholder = '粘贴宾客回传的答复码';
+        box.appendChild(ans);
+        const acc = document.createElement('button');
+        acc.className = 'ghost-btn'; acc.textContent = '接受答复';
+        acc.addEventListener('click', () => mpHostAcceptAnswer(slot));
+        box.appendChild(acc);
+        const regen = document.createElement('button');
+        regen.className = 'ghost-btn'; regen.textContent = '重新生成邀请码';
+        regen.addEventListener('click', () => mpCreateInvite(slot));
+        box.appendChild(regen);
+      }
+    } else if (slot.state === 'empty' || slot.state === 'working') {
+      const gen = document.createElement('button');
+      gen.className = 'ghost-btn';
+      gen.textContent = slot.state === 'working' ? '生成中…' : '生成邀请码';
+      gen.disabled = slot.state === 'working';
+      gen.addEventListener('click', () => mpCreateInvite(slot));
+      box.appendChild(gen);
+    }
+    wrap.appendChild(box);
+  }
+}
+async function mpHostAcceptAnswer(slot) {
+  if (!MP.active || MP.role !== 'host' || !slot || !slot.pc) return;
+  if (slot.state !== 'offer' && slot.state !== 'answer') return;
+  const ta = $id('lan-ans-' + slot.id);
+  const text = ta ? ta.value : '';
+  if (!text.trim()) { slot.status = '请先粘贴答复码'; mpRenderHostInvites(); return; }
+  try {
+    const obj = await mpDecode(text);
+    if (!obj || obj.type !== 'answer' || typeof obj.sdp !== 'string' || !obj.sdp.includes('v=0')) throw new Error('不是有效的答复码');
+    let target = slot;
+    if (slot.sid && obj.sid !== slot.sid) {
+      target = obj.sid ? MP.invites.find(s => s.sid === obj.sid && s.pc && (s.state === 'offer' || s.state === 'answer')) : null;
+      if (!target) throw new Error('答复码与本邀请码不匹配或已失效，请让宾客用最新邀请码重新生成');
+    }
+    await target.pc.setRemoteDescription({ type: 'answer', sdp: obj.sdp });
+    target.state = 'answer'; target.status = '答复已接受，正在建立连接…';
+    mpRenderHostInvites();
+  } catch (e) {
+    slot.status = '答复码无效：' + ((e && e.message) || e);
+    mpRenderHostInvites();
+  }
+}
+function mpRejectSlot(slot, reason) {
+  const dc = slot.dc, pc = slot.pc;
+  try { if (dc && dc.readyState === 'open') dc.send(JSON.stringify({ t: 'reject', reason })); } catch (e) { /* ignore */ }
+  if (dc) { dc.onopen = null; dc.onmessage = null; dc.onclose = null; }
+  if (pc) pc.onconnectionstatechange = null;
+  slot.dc = null; slot.pc = null; slot.peer = null; slot.human = null;
+  slot.state = 'empty'; slot.code = ''; slot.status = '已拒绝：' + reason;
+  setTimeout(() => mpClosePc(pc), 250);
+  mpRenderHostInvites();
+}
+function mpHostAcceptHello(slot, msg) {
+  if (!MP.active || MP.role !== 'host' || slot.peer) return;
+  if (G.state !== 'title') { mpRejectSlot(slot, '对局进行中，无法加入'); return; }
+  const pin = mpHostPin();
+  if (!/^\d{4,6}$/.test(pin)) { mpRejectSlot(slot, '房主未设置有效口令'); return; }
+  if (String(msg.pin == null ? '' : msg.pin) !== pin) { mpRejectSlot(slot, '房间口令不正确'); return; }
+  if (G.humans.length >= 4 || MP.peers.length >= 3) { mpRejectSlot(slot, '房间已满（最多 4 名真人）'); return; }
+  const seat = mpNextSeat();
+  const bike = clamp(parseInt(msg.bike, 10) || 0, 0, BIKE_SPECS.length - 1);
+  const name = mpCleanName(msg.name, '宾客' + (seat + 1));
+  const human = makeHuman(seat, name, bike);
+  human.connected = true; human.dropped = false; human.input = {};
+  G.humans.push(human);
+  const peer = { slot, pc: slot.pc, dc: slot.dc, human };
+  slot.peer = peer; slot.human = human; slot.state = 'connected'; slot.status = '';
+  MP.peers.push(peer);
+  try { slot.dc.send(JSON.stringify({ t: 'welcome', v: 1, seat, hostName: G.player.name || '房主', roster: mpRoster() })); } catch (e) { /* ignore */ }
+  mpHostBroadcastRoster();
+  mpRenderHostUI();
+}
+function mpHostChannelLost(slot, dc) {
+  if (!MP.active || MP.role !== 'host') return;
+  if (slot.dc !== dc) return;
+  if (slot.peer) { mpHostGuestLeave(slot.peer, '连接断开'); return; }
+  const pc = slot.pc;
+  slot.dc = null; slot.pc = null; slot.peer = null; slot.human = null;
+  slot.state = 'empty'; slot.code = ''; slot.status = '连接已断开，可重新生成邀请码';
+  if (pc) { pc.onconnectionstatechange = null; setTimeout(() => mpClosePc(pc), 150); }
+  mpRenderHostInvites();
+}
+function mpHostGuestLeave(peer, reason) {
+  const idx = MP.peers.indexOf(peer);
+  if (idx < 0) return;
+  MP.peers.splice(idx, 1);
+  const slot = peer.slot;
+  if (slot) {
+    const pc = slot.pc, dc = slot.dc;
+    slot.peer = null; slot.human = null;
+    slot.state = 'empty'; slot.code = ''; slot.status = reason || '宾客已离开';
+    slot.pc = null; slot.dc = null;
+    if (dc) { dc.onopen = null; dc.onmessage = null; dc.onclose = null; try { dc.close(); } catch (e) { /* ignore */ } }
+    if (pc) { pc.onconnectionstatechange = null; setTimeout(() => mpClosePc(pc), 150); }
+  }
+  const human = peer.human;
+  if (human) {
+    human.connected = false; human.input = null;
+    if (G.state === 'title') {
+      G.humans = G.humans.filter(h => h !== human);
+      G.humans.forEach((h, i) => { h.seat = i; h.scarfSlot = i; });
+      mpHostBroadcastRoster();
+      mpRenderHostUI();
+    } else {
+      human.dropped = true;
+      addFeed((human.name || '宾客') + ' 掉线', 'info');
+      if (G.state === 'race' && G.humans.every(h => h.finished || h.dropped || !h.connected)) beginFinishSequence();
+    }
+  }
+  if (G.state === 'title') mpRenderHostInvites();
+}
+function mpHostPrepareStart() {
+  if (!MP.active || MP.role !== 'host') return;
+  const keepPeers = [];
+  for (const p of MP.peers) {
+    if (p.dc && p.dc.readyState === 'open' && p.human && p.human.connected && !p.human.dropped) { keepPeers.push(p); continue; }
+    if (p.slot) {
+      const slot = p.slot, pc = slot.pc;
+      slot.peer = null; slot.human = null; slot.state = 'empty'; slot.code = ''; slot.status = '宾客已离开';
+      slot.pc = null; slot.dc = null;
+      if (pc) { pc.onconnectionstatechange = null; mpClosePc(pc); }
+    }
+  }
+  MP.peers = keepPeers;
+  if (!keepPeers.length) { mpResetToSolo(); return; }
+  const humans = [G.player].concat(keepPeers.map(p => p.human));
+  G.humans = humans;
+  humans.forEach((h, i) => {
+    h.seat = i; h.scarfSlot = i; h.connected = true; h.dropped = false;
+    h.isPlayer = (h === G.player);
+    if (h !== G.player) h.input = {};
+  });
+  G.player.isPlayer = true; G.player.seat = 0; G.player.scarfSlot = 0; G.player.name = '房主';
+  MP.evq = []; MP.snapAcc = 0; MP.hostHidden = false; MP.uiOpen = false;
+  const roster = mpRoster();
+  for (const p of keepPeers) {
+    if (p.dc && p.dc.readyState === 'open') {
+      try { p.dc.send(JSON.stringify({ t: 'start', you: p.human.seat, roster, map: activeMapId })); } catch (e) { /* ignore */ }
+    }
+  }
+  mpRenderHostUI();
+}
+function mpHostStartFromLobby() {
+  if (!MP.active || MP.role !== 'host' || G.state !== 'title') return;
+  const pin = mpHostPin();
+  if (!/^\d{4,6}$/.test(pin)) { $id('lan-host-msg').textContent = '请先设置 4-6 位数字房间口令'; return; }
+  const count = MP.peers.filter(p => p.human && p.dc && p.dc.readyState === 'open').length;
+  if (!count) { $id('lan-host-msg').textContent = '至少等待一位宾客加入'; return; }
+  SFX.init(); SFX.click();
+  startRace();
+}
+function mpHostOnMessage(slot, raw) {
+  if (!MP.active || MP.role !== 'host') return;
+  let msg;
+  try { msg = JSON.parse(raw); } catch (e) { return; }
+  if (!msg || typeof msg.t !== 'string') return;
+  if (msg.t === 'hello') { mpHostAcceptHello(slot, msg); return; }
+  if (!slot.peer || !slot.peer.human) return;
+  const h = slot.peer.human;
+  if (msg.t === 'bye') { mpHostGuestLeave(slot.peer, '宾客已离开'); return; }
+  if (msg.t === 'in') {
+    if (G.state !== 'race' || !h.connected) return;
+    const k = Array.isArray(msg.k) ? msg.k : [];
+    h.input = { KeyW: !!k[0], KeyS: !!k[1], KeyA: !!k[2], KeyD: !!k[3], ShiftLeft: !!k[4], Space: !!k[5] };
+  } else if (msg.t === 'act') {
+    if (G.state === 'race' && h.connected && !h.finished && msg.a === 'atk') playerAttack(h, msg.side < 0 ? -1 : 1);
+  }
+}
+function mpHostEvent(seat, ev) {
+  if (!MP.active || MP.role !== 'host' || G.state !== 'race' || !ev) return;
+  let anyOpen = false;
+  for (const p of MP.peers) {
+    if (p.human && p.dc && p.dc.readyState === 'open') { anyOpen = true; break; }
+  }
+  if (!anyOpen) return;
+  MP.evq.push(Object.assign({ s: typeof seat === 'number' ? seat : -1 }, ev));
+}
+function mpPackAnim(a) {
+  if (!a) return null;
+  const hitAt = a.hitAt != null ? a.hitAt : a.dur;
+  return [a.kind, a.side, +(a.t || 0).toFixed(3), +(a.dur || 0).toFixed(3), +(a.windup || 0).toFixed(3), +hitAt.toFixed(3)];
+}
+function mpUnpackAnim(rider, aa) {
+  if (!aa) return null;
+  const hitAt = aa[5] != null ? aa[5] : aa[3];
+  return { kind: aa[0], side: aa[1], t: aa[2], dur: aa[3], windup: aa[4], hitAt, hitDone: aa[2] >= hitAt };
+}
+function mpPackHuman(h) {
+  return [
+    h.seat, +(h.z || 0).toFixed(2), +(h.lat || 0).toFixed(2), +(h.speed || 0).toFixed(2), +(h.lean || 0).toFixed(3), +(h.steerVis || 0).toFixed(3), +(h.wheelAngle || 0).toFixed(2),
+    h.alive ? 1 : 0, +(h.crashTimer || 0).toFixed(2), +(h.invuln || 0).toFixed(2), h.blocking ? 1 : 0, +(h.blockT || 0).toFixed(2), +(h.parryLock || 0).toFixed(2), +(h.hitFlinch || 0).toFixed(2),
+    mpPackAnim(h.attackAnim), h.combo || 0, +(h.comboTime || 0).toFixed(2), h.maxCombo || 0, +(h.overdrive || 0).toFixed(1), +(h.overdriveT || 0).toFixed(2),
+    +(h.nitro || 0).toFixed(1), +(h.health || 0).toFixed(1), +(h.guard || 0).toFixed(1), +(h.guardMax || 0).toFixed(1),
+    h.boosting ? 1 : 0, h.finished ? 1 : 0, h.finishOrder || 0, +(h.finishTime || 0).toFixed(2), h.placement || 0, h.rank || 0, h.dropped ? 1 : 0,
+  ];
+}
+function mpPackAI(a) {
+  return [
+    +(a.z || 0).toFixed(2), +(a.lat || 0).toFixed(2), +(a.speed || 0).toFixed(2), +(a.lean || 0).toFixed(3), +(a.steerVis || 0).toFixed(3), +(a.wheelAngle || 0).toFixed(2),
+    a.alive ? 1 : 0, a.finished ? 1 : 0, +(a.finishTime || 0).toFixed(2), a.finishOrder || 0, +(a.health || 0).toFixed(1), a.blocking ? 1 : 0, +(a.hitFlinch || 0).toFixed(2),
+    mpPackAnim(a.attackAnim), +(a.stunT || 0).toFixed(2),
+    a.atk ? [a.atk.key, a.atk.side, +(a.atk.t || 0).toFixed(2), +(a.atk.windupT || 0).toFixed(2), +(a.atk.dur || 0).toFixed(2)] : null,
+  ];
+}
+function mpBuildSnap(forHuman, ev) {
+  return {
+    t: 'snap', rt: +G.raceTime.toFixed(2),
+    hs: G.humans.map(mpPackHuman),
+    ais: G.ais.map(mpPackAI),
+    tr: G.traffic.map(c => [+c.curZ.toFixed(2), +c.lat.toFixed(2), +c.wobble.toFixed(2), c.passed ? 1 : 0]),
+    pk: G.pickups.map(p => p.taken ? 1 : 0),
+    ev: ev || [], st: forHuman.stats, sc: forHuman.score, you: forHuman.seat,
+  };
+}
+function mpHostTick(dt) {
+  if (!MP.active || MP.role !== 'host') return;
+  if (G.state !== 'race' || MP.hostHidden) { MP.snapAcc = 0; return; }
+  MP.snapAcc += dt;
+  if (MP.snapAcc < 0.05) return;
+  MP.snapAcc = MP.snapAcc % 0.05;
+  if (!MP.peers.length) { MP.evq.length = 0; return; }
+  const ev = MP.evq.splice(0, MP.evq.length);
+  for (const p of MP.peers) {
+    if (!p.dc || p.dc.readyState !== 'open' || !p.human) continue;
+    try { p.dc.send(JSON.stringify(mpBuildSnap(p.human, ev))); } catch (e) { /* ignore */ }
+  }
+}
+function mpRaceFinished() {
+  if (!MP.active || MP.role !== 'host') return;
+  const ev = MP.evq.splice(0, MP.evq.length);
+  for (const p of MP.peers) {
+    if (!p.dc || p.dc.readyState !== 'open' || !p.human) continue;
+    try {
+      p.dc.send(JSON.stringify(mpBuildSnap(p.human, ev)));
+      p.dc.send(JSON.stringify({ t: 'finishSeq' }));
+    } catch (e) { /* ignore */ }
+  }
+}
+function mpGuestAttachChannel(pc, dc) {
+  MP.connDc = dc;
+  dc.onopen = () => {
+    if (MP.conn !== pc || MP.role !== 'guest') return;
+    try { dc.send(JSON.stringify({ t: 'hello', v: 1, pin: MP.pin, name: MP.guestName, bike: MP.guestBike })); } catch (e) { /* ignore */ }
+    const m = $id('lan-msg'); if (m) m.textContent = '已连接，等待房主校验口令…';
+  };
+  dc.onmessage = (ev) => mpGuestOnMessage(ev.data);
+  dc.onclose = () => {
+    if (MP.conn !== pc) return;
+    if (MP.joined) mpRemoteEnded('房主已断开连接，联机结束');
+    else mpGuestFail('与房主的连接已关闭');
+  };
+}
+async function mpGuestJoinFromInvite() {
+  if (MP.active || MP.joined) return;
+  const inviteEl = $id('lan-invite'), msgEl = $id('lan-msg');
+  const pinEl = $id('lan-pin'), nameEl = $id('lan-name'), bikeEl = $id('lan-bike');
+  const pin = (pinEl ? pinEl.value : '').replace(/\D/g, '').slice(0, 6);
+  if (pinEl) pinEl.value = pin;
+  if (!/^\d{4,6}$/.test(pin)) { msgEl.textContent = '请输入 4-6 位数字房间口令'; return; }
+  const inviteText = inviteEl ? inviteEl.value.trim() : '';
+  if (!inviteText) { msgEl.textContent = '请先粘贴房主发来的邀请码'; return; }
+  let ip = '';
+  try { ip = mpReadIp('lan-guest-ip'); } catch (e) { msgEl.textContent = e.message; return; }
+  if (typeof RTCPeerConnection !== 'function') { msgEl.textContent = '当前浏览器不支持 WebRTC，请使用新版 Chrome / Edge'; return; }
+  MP.uiOpen = true; MP.active = true; MP.role = 'guest'; MP.joined = false; MP.seat = -1;
+  MP.pin = pin; MP.guestName = mpCleanName(nameEl ? nameEl.value : '', '');
+  MP.guestBike = clamp(parseInt(bikeEl ? bikeEl.value : '0', 10) || 0, 0, BIKE_SPECS.length - 1);
+  MP.roster = []; MP.soloPlayer = G.player;
+  MP.snapPrev = null; MP.snapCur = null; MP.metaSnap = null; MP.tPrev = 0; MP.tCur = 0; MP.evq = [];
+  MP.waiting = false; MP.ownFinishedSeen = false; MP.inputAcc = 0;
+  const joinBtn = $id('btn-lan-join'); if (joinBtn) joinBtn.disabled = true;
+  $id('lan-guest-answer').classList.add('hidden');
+  $id('lan-answer').value = '';
+  msgEl.textContent = '正在解析邀请码…';
+  let pc = null;
+  try {
+    const obj = await mpDecode(inviteText);
+    if (!obj || obj.type !== 'offer' || typeof obj.sdp !== 'string' || !obj.sdp.includes('v=0')) throw new Error('不是有效的邀请码');
+    pc = new RTCPeerConnection({ iceServers: [] });
+    MP.conn = pc;
+    pc.ondatachannel = (ev) => {
+      if (MP.conn !== pc) return;
+      MP.connDc = ev.channel;
+      mpGuestAttachChannel(pc, ev.channel);
+    };
+    pc.onconnectionstatechange = () => {
+      if (MP.conn !== pc) return;
+      if (pc.connectionState === 'failed') {
+        if (MP.joined) mpRemoteEnded('与房主的连接失败');
+        else mpGuestFail('连接失败，请检查是否在同一局域网后重试');
+      }
+    };
+    await pc.setRemoteDescription({ type: 'offer', sdp: obj.sdp });
+    const ans = await pc.createAnswer();
+    await pc.setLocalDescription(ans);
+    await mpWaitIce(pc);
+    if (MP.conn !== pc) return;
+    const code = await mpEncode(false, { v: 1, type: 'answer', sdp: mpSdpWithIp(pc.localDescription.sdp, ip), sid: obj.sid || '' });
+    if (MP.conn !== pc) return;
+    $id('lan-answer').value = code;
+    $id('lan-guest-answer').classList.remove('hidden');
+    msgEl.textContent = '把答复码发回房主，等待房主接受答复…';
+  } catch (e) {
+    if (MP.role === 'guest' && !MP.joined) mpGuestFail('加入失败：' + ((e && e.message) || e));
+    else if (pc) mpClosePc(pc);
+  }
+}
+function mpGuestFail(text) {
+  mpResetToSolo();
+  MP.uiOpen = true;
+  const lan = $id('lan'); if (lan) lan.classList.remove('hidden');
+  for (const id of ['mp-wait', 'mp-leave']) { const el = $id(id); if (el) el.classList.add('hidden'); }
+  mpUiShowViews('guest');
+  $id('lan-guest-answer').classList.add('hidden');
+  $id('lan-answer').value = '';
+  const btn = $id('btn-lan-join'); if (btn) btn.disabled = false;
+  $id('lan-msg').textContent = text;
+}
+function mpRemoteEnded(reason) {
+  if (!MP.active || MP.role !== 'guest') return;
+  mpUiHideLan();
+  MP.uiOpen = false; MP.leaveOpen = false;
+  mpResetToSolo();
+  SFX.setMusicMode('title');
+  setupTitleScene();
+  addFeed(reason || '联机结束', 'bad');
+  uiBanner('联机结束', reason || '房主已离开房间', 'small');
+}
+function mpGuestOnMessage(raw) {
+  let msg;
+  try { msg = JSON.parse(raw); } catch (e) { return; }
+  if (!msg || typeof msg.t !== 'string') return;
+  if (msg.t === 'welcome') { mpGuestOnWelcome(msg); return; }
+  if (msg.t === 'reject') { if (!MP.joined) mpGuestFail('加入被拒绝：' + (msg.reason || '口令或房间不可用')); return; }
+  if (!MP.active || MP.role !== 'guest' || !MP.joined) return;
+  if (msg.t === 'roster') { MP.roster = Array.isArray(msg.roster) ? msg.roster : []; mpGuestRenderRoster(); return; }
+  if (msg.t === 'start') { mpGuestOnStart(msg); return; }
+  if (msg.t === 'snap') { mpGuestOnSnap(msg); return; }
+  if (msg.t === 'finishSeq') {
+    if (MP.snapCur && MP.metaSnap !== MP.snapCur) mpGuestApplyMeta(MP.snapCur);
+    if (G.state === 'race') beginFinishSequence();
+    return;
+  }
+  if (msg.t === 'wait') {
+    if (G.state === 'race' || G.state === 'countdown' || G.state === 'finish') {
+      MP.waiting = !!msg.on;
+      const w = $id('mp-wait'); if (w) w.classList.toggle('hidden', !MP.waiting);
+      if (MP.waiting) INPUT.keys = {};
+    }
+    return;
+  }
+  if (msg.t === 'bye') { mpRemoteEnded(msg.reason || '房主关闭了房间'); return; }
+}
+function mpBuildGuestHumans(roster, seat) {
+  const humans = [];
+  for (const row of roster || []) {
+    const s = parseInt(row.seat, 10);
+    if (!(s >= 0)) continue;
+    const bike = clamp(parseInt(row.bike, 10) || 0, 0, BIKE_SPECS.length - 1);
+    const h = makeHuman(s, mpCleanName(row.name, '宾客' + (s + 1)), bike);
+    h.seat = s; h.scarfSlot = s;
+    h.connected = true; h.dropped = !!row.dropped; h.input = null;
+    h.isPlayer = false;
+    humans.push(h);
+  }
+  humans.sort((a, b) => a.seat - b.seat);
+  let own = humans.find(h => h.seat === seat);
+  if (!own) {
+    own = makeHuman(seat >= 0 ? seat : 1, mpCleanName(MP.guestName, '宾客'), MP.guestBike);
+    own.seat = seat >= 0 ? seat : 1; own.scarfSlot = own.seat;
+    humans.push(own); humans.sort((a, b) => a.seat - b.seat);
+  }
+  for (const h of humans) { h.isHuman = true; h.isPlayer = (h === own); }
+  G.humans = humans;
+  G.player = own;
+  G.bikeIdx = own.bikeIdx;
+  bindStats(own);
+  uiOnBikeChange(own.bikeIdx);
+  return own;
+}
+function mpGuestOnWelcome(msg) {
+  if (!MP.active || MP.role !== 'guest' || MP.joined) return;
+  if (!Array.isArray(msg.roster)) return;
+  MP.joined = true;
+  MP.seat = parseInt(msg.seat, 10);
+  if (!(MP.seat >= 0)) { mpRemoteEnded('加入失败：房主返回的座位无效'); return; }
+  MP.hostName = msg.hostName || '房主';
+  MP.roster = msg.roster;
+  MP.waiting = false; MP.uiOpen = true;
+  if (!MP.soloPlayer) MP.soloPlayer = G.player;
+  mpBuildGuestHumans(msg.roster, MP.seat);
+  setupTitleScene();
+  mpUiShowViews('guest-lobby');
+  $id('lan').classList.remove('hidden');
+  $id('mp-wait').classList.add('hidden'); $id('mp-leave').classList.add('hidden');
+  mpGuestRenderRoster();
+  const gm = $id('lan-guest-msg'); if (gm) gm.textContent = '等待房主开始对局…';
+  const btn = $id('btn-lan-join'); if (btn) btn.disabled = false;
+}
+function mpGuestOnStart(msg) {
+  if (!MP.active || MP.role !== 'guest' || !MP.joined) return;
+  if (!Array.isArray(msg.roster)) return;
+  const seat = parseInt(msg.you, 10);
+  if (!(seat >= 0)) return;
+  MP.seat = seat; MP.roster = msg.roster;
+  MP.leaveOpen = false; MP.waiting = false;
+  $id('mp-leave').classList.add('hidden'); $id('mp-wait').classList.add('hidden');
+  $id('lan').classList.add('hidden');
+  MP.uiOpen = false;
+  if (!MP.soloPlayer) MP.soloPlayer = G.player;
+  applyHostMap(msg.map);
+  mpBuildGuestHumans(msg.roster, seat);
+  MP.snapPrev = null; MP.snapCur = null; MP.metaSnap = null; MP.tPrev = 0; MP.tCur = 0;
+  MP.evq = []; MP.inputAcc = 0; MP.ownFinishedSeen = false;
+  G.verdict = null;
+  startRace();
+}
+function mpGuestOnSnap(msg) {
+  if (!MP.active || MP.role !== 'guest' || !MP.joined) return;
+  const now = performance.now();
+  if (!MP.snapCur) {
+    MP.snapPrev = msg; MP.snapCur = msg; MP.tPrev = now; MP.tCur = now;
+  } else {
+    MP.snapPrev = MP.snapCur; MP.tPrev = MP.tCur; MP.snapCur = msg; MP.tCur = now;
+  }
+  MP.metaSnap = null;
+  if (G.state === 'race') { mpGuestApplyMeta(msg); mpGuestVisual(now); }
+}
+function mpGuestHandleEvent(ev) {
+  if (!ev) return;
+  const me = G.humans.find(x => x.seat === MP.seat) || G.player || { z: 0, lat: 0 };
+  const who = typeof ev.who === 'number' ? ev.who : ev.s;
+  const tgt = typeof ev.tgt === 'number' ? ev.tgt : -1;
+  const actorLocal = MP.seat >= 0 && who === MP.seat;
+  const targetLocal = MP.seat >= 0 && tgt === MP.seat;
+  const ez = typeof ev.z === 'number' ? ev.z : me.z;
+  const elat = typeof ev.lat === 'number' ? ev.lat : me.lat;
+  const near = Math.abs(ez - me.z) <= 60 && fxInView(ez, elat, 75);
+  const side = ev.side < 0 ? -1 : 1;
+  switch (ev.e) {
+    case 'hit':
+      if (actorLocal) {
+        combatHitFxAt(side, ev.kind, !!ev.over, ez, elat, ev.dmg || 0, true);
+        comboMilestone(ev.combo || 0);
+        uiPulseCombo();
+      } else if (near) combatHitFxAt(side, ev.kind, !!ev.over, ez, elat, ev.dmg || 0, false);
+      break;
+    case 'hurt':
+      if (targetLocal || near) hurtFxAt(side, ez, elat, ev.d || 0, !!ev.heavy, targetLocal);
+      if (targetLocal) addFeed((ev.attackerName || '对手') + ' · ' + (ev.label || '命中') + ' 命中 你', 'bad');
+      break;
+    case 'blocked':
+      if (actorLocal) { guardFxAt(side, ez, elat, 0, false); SFX.block(); fxHitStop(0.03); fxShake(0.16); fxHitFlash(0.1); }
+      else if (near) guardFxAt(side, ez, elat, 0, false);
+      break;
+    case 'block':
+      if (targetLocal || near) guardFxAt(side, ez, elat, ev.dmg || 0, targetLocal);
+      break;
+    case 'parry':
+      if (targetLocal || near) parryFxAt(side, ez, elat, ev.pts || 0, ev.name, targetLocal);
+      break;
+    case 'takedown': {
+      const tier = ev.tier || 0, boss = !!ev.boss;
+      const personal = actorLocal && ev.credited;
+      if (personal) {
+        wreckFxAt(tier, boss, ez, elat);
+        SFX.takedown(tier, boss);
+        fxHitStop(tier >= 3 ? 0.14 : 0.09);
+        fxShake(tier >= 3 ? 1.0 : 0.7);
+        fxHitFlash(tier >= 3 ? 0.32 : 0.26);
+        fxGlitch(tier >= 3 ? 0.5 : 0.34);
+        fxChroma(0.74);
+        fxCameraKick(tier >= 3 ? 0.7 : 0.45);
+        addFeed((ev.label || ('击飞 · ' + (ev.name || '对手'))) + (ev.pts ? '  +' + fmtNum(ev.pts) : ''), tier >= 3 ? 'gold' : 'good');
+        worldPop('击飞 +' + fmtNum(ev.pts || 0), centerX(ez) - elat, roadY(ez, elat) + 3.9, ez, 'kill');
+        uiPulseCombo();
+        if (boss) {
+          G.stats.bossDefeated = true;
+          uiBanner('赤龙太子 · 陨落', 'BOSS TAKEDOWN // 夜之城的规矩，今晚改写', 'boss');
+          fxFlash(0.32); fxGlitch(0.8); fxChroma(1.0); fxSlowMo(0.9); fxShake(1.3); fxHitStop(0.18);
+          fxRingAtPlayer(3.2, [1.0, 0.6, 0.2], 0.95, 0.8, 50, me);
+          fxBurst(centerX(ez) - elat, roadY(ez, elat) + 1.5, ez, 38, [1.0, 0.72, 0.25], 24, { life: 1.2, up: 5 });
+          addFeed('赤龙太子陨落  +2,200', 'boss');
+          SFX.bossDown();
+        }
+      } else {
+        if (near) {
+          wreckFxAt(tier, boss, ez, elat);
+          fxShake(tier >= 3 ? 0.25 : 0.15);
+          SFX.takedown(tier, boss);
+          if (ev.credited && ev.pts) addFeed((ev.label || ('击飞 · ' + (ev.name || '对手'))) + '  +' + fmtNum(ev.pts), tier >= 3 ? 'gold' : 'good');
+          else if (!ev.credited) {
+            if (boss) { uiBanner('赤龙太子 · 出局', '首领已被淘汰 · 无人领取悬赏', 'boss'); addFeed('赤龙太子出局 · 悬赏作废', 'gold'); }
+            else addFeed('出局 · ' + (ev.name || '对手'), 'info');
+          }
+        }
+      }
+      break;
+    }
+    case 'crash': {
+      const personal = targetLocal || actorLocal;
+      if (personal || near) {
+        const x = centerX(ez) - elat, y = roadY(ez, elat) + 1.2, wz = ez;
+        fxBurst(x, y, wz, 24, [1.0, 0.45, 0.15], 18, { life: 0.85, up: 3 });
+        fxBurst(x, y, wz, 12, [0.4, 0.85, 1.0], 14, { life: 0.6, up: 2 });
+        fxGlow(x, y, wz, 2.1, [1.0, 0.6, 0.25], 0.72, 0.24, { kind: 3, rotVel: 5 });
+        fxRing(x, y, wz, 1.0, [1.0, 0.5, 0.2], 0.85, 0.45, 34);
+        fxSmoke(x, y, wz, 14, [0.22, 0.16, 0.32], 1.1, 5);
+        worldPop('翻车', x, y + 2.2, wz, 'bigbad');
+        if (personal) {
+          G.fx.damageFlash = 1;
+          fxShake(1.15); fxHitFlash(0.4); fxGlitch(0.42); fxChroma(0.8); fxSlowMo(0.6); fxHitStop(0.06); fxFlash(0.06);
+          SFX.crash();
+          addFeed('翻车 · ' + (ev.reason || ''), 'bad');
+        } else {
+          fxShake(0.25); SFX.crashSmall();
+        }
+      }
+      break;
+    }
+    case 'respawn':
+      if (targetLocal) {
+        fxFlash(0.16); fxInvulnFx(me);
+        uiBanner('重新上车', 'KEEP RIDING // 无敌 2 秒', 'small');
+        addFeed('重新上车 · 继续暴走', 'info'); SFX.respawn();
+      } else if (near) fxInvulnFx({ z: ez, lat: elat });
+      break;
+    case 'over':
+      if (actorLocal) {
+        uiBanner('超频暴走', 'OVERDRIVE // 伤害 ×1.6 · 氮气减半 · 极速提升', 'overdrive');
+        fxFlash(0.22); fxHitFlash(0.2); fxGlitch(0.42); fxChroma(0.75); fxShake(0.48); fxSlowMo(0.35);
+        fxRingAtPlayer(2.7, [1.0, 0.45, 0.1], 0.85, 0.6, 40, me);
+        fxBurstAtPlayer(22, [1.0, 0.55, 0.15], 15, me);
+        SFX.overdrive(); addFeed('超频暴走 · OVERDRIVE', 'gold');
+      } else if (near) {
+        fxRingAtPlayer(2.7, [1.0, 0.45, 0.1], 0.85, 0.6, 40, { z: ez, lat: elat });
+        fxBurstAtPlayer(22, [1.0, 0.55, 0.15], 15, { z: ez, lat: elat });
+      }
+      break;
+    case 'overEnd':
+      if (targetLocal) uiBanner('超频结束', 'OVERDRIVE COOLDOWN // 继续攒能量', 'small');
+      break;
+    case 'sector': {
+      const d = DISTRICTS[(ev.i || 0) + 1];
+      if (d && (targetLocal || actorLocal)) {
+        uiBanner(d.name, '赛段突破 +500 // ' + d.tagline, 'sector', d.index, d.en);
+        fxFlash(0.26); fxGlitch(0.32); fxChroma(0.5);
+        addFeed('赛段突破 · ' + d.name + '  +500', 'good');
+        SFX.sector(ev.i);
+      } else if (d && near) {
+        fxRingAtPlayer(2.4, d.a, 0.75, 0.5, 36, { z: ez, lat: elat });
+      }
+      break;
+    }
+    case 'pickup': {
+      const health = ev.type === 'health';
+      if (targetLocal || near) {
+        const x = centerX(ez) - elat, y = roadY(ez, elat) + 1.2, wz = ez;
+        fxBurst(x, y, wz, 14, health ? [0.3, 1.0, 0.65] : [0.25, 0.8, 1.0], 9, { life: 0.5 });
+        fxGlow(x, y, wz, health ? 2.0 : 2.0, health ? [0.3, 1, 0.6] : [0.25, 0.8, 1.0], 0.9, 0.2, { kind: 3 });
+        fxRing(x, y, wz, 0.6, health ? [0.3, 1, 0.6] : [0.25, 0.8, 1.0], 0.9, 0.32, 22);
+        if (targetLocal) {
+          SFX.pickup(health ? 'health' : 'nitro');
+          worldPop(health ? '+28 生命' : '+31 氮气', x, y + 1.1, wz, health ? 'heal' : 'nitro');
+          addFeed(health ? '维修包 · 生命 +28' : '高能氮气罐 · 氮气 +31', health ? 'heal' : 'cyan');
+        }
+      }
+      break;
+    }
+    case 'near': {
+      const nitroGain = Number(ev.nitro) || 0;
+      const odGain = Number(ev.od) || 0;
+      const newFx = ev.nitro !== undefined || ev.od !== undefined;
+      if (targetLocal || near) {
+        const x = centerX(ez) - elat, y = roadY(ez, elat) + 2.3, wz = ez;
+        fxGlow(x, y - 0.7, wz, 0.8, [0.5, 0.85, 1.0], 0.5, 0.18, { kind: 2, rotVel: 3 });
+        if (!newFx) worldPop(ev.text || ('闪避 +' + (ev.dodge || 85)), x, y, wz, 'dodge');
+        if (newFx) fxSparks(x, y - 0.7, wz, 0, 0.5, -1, 12, [0.38, 0.8, 1.0], 9);
+        if (targetLocal) {
+          SFX.whoosh(newFx ? 1.35 : 1);
+          if (newFx) {
+            uiPulseNearGain(nitroGain > 0, odGain > 0);
+            fxCameraKick(0.26);
+            G.fx.boostVis = Math.max(G.fx.boostVis, 0.6);
+            fxStreamlineAt(G.player);
+          }
+        }
+      }
+      break;
+    }
+    case 'windup':
+      if (targetLocal) {
+        if (ev.heavy) SFX.warn(side, !!ev.urgent); else SFX.enemyWindup(side);
+      }
+      break;
+    case 'boost':
+      if (targetLocal) SFX.nitro(!!ev.a);
+      break;
+  }
+}
+function mpGuestApplyMeta(msg) {
+  if (!MP.active || MP.role !== 'guest' || !msg) return;
+  const hs = msg.hs || [];
+  const mySeat = typeof msg.you === 'number' ? msg.you : MP.seat;
+  if (mySeat >= 0) MP.seat = mySeat;
+  for (let i = 0; i < hs.length; i++) {
+    const r = hs[i];
+    const h = G.humans.find(x => x.seat === r[0]);
+    if (!h) continue;
+    const wasAlive = h.alive;
+    h.alive = !!r[7];
+    if (wasAlive && !h.alive) spawnWreck(h);
+    h.crashTimer = r[8]; h.invuln = r[9]; h.blocking = !!r[10]; h.blockT = r[11]; h.parryLock = r[12]; h.hitFlinch = r[13];
+    h.attackAnim = mpUnpackAnim(h, r[14]);
+    h.combo = r[15]; h.comboTime = r[16]; h.maxCombo = r[17]; h.overdrive = r[18]; h.overdriveT = r[19];
+    h.nitro = r[20]; h.health = r[21]; h.guard = r[22]; h.guardMax = r[23];
+    h.boosting = !!r[24]; h.finished = !!r[25]; h.finishOrder = r[26]; h.finishTime = r[27];
+    h.placement = r[28]; h.rank = r[29]; h.dropped = !!r[30]; h.connected = !h.dropped;
+    if (r[0] === MP.seat) {
+      if (msg.st) h.stats = msg.st;
+      if (msg.sc) h.score = msg.sc;
+      bindStats(h);
+      G.bikeIdx = h.bikeIdx;
+    }
+  }
+  const ais = msg.ais || [];
+  for (let i = 0; i < ais.length && i < G.ais.length; i++) {
+    const r = ais[i], a = G.ais[i];
+    const wasAlive = a.alive;
+    a.alive = !!r[6];
+    if (wasAlive && !a.alive) spawnWreck(a);
+    a.finished = !!r[7]; a.finishTime = r[8]; a.finishOrder = r[9]; a.health = r[10];
+    a.blocking = !!r[11]; a.hitFlinch = r[12];
+    a.attackAnim = mpUnpackAnim(a, r[13]);
+    a.stunT = r[14];
+    if (r[15]) {
+      const def = ATTACK_DEFS[r[15][0]];
+      if (def) a.atk = { key: r[15][0], def, side: r[15][1], t: r[15][2], windupT: r[15][3], dur: r[15][4], hitTimes: [r[15][3]], nextHit: 0, missAwarded: false, target: null };
+      else a.atk = null;
+    } else a.atk = null;
+  }
+  const tr = msg.tr || [];
+  for (let i = 0; i < tr.length && i < G.traffic.length; i++) {
+    const r = tr[i], car = G.traffic[i];
+    car.wobble = r[2]; car.passed = !!r[3];
+  }
+  const pk = msg.pk || [];
+  for (let i = 0; i < pk.length && i < G.pickups.length; i++) G.pickups[i].taken = !!pk[i];
+  if (typeof msg.rt === 'number') G.raceTime = msg.rt;
+  const evs = msg.ev || [];
+  for (let i = 0; i < evs.length; i++) {
+    const ev = evs[i];
+    if (ev) mpGuestHandleEvent(ev);
+  }
+  const own = G.humans.find(x => x.seat === MP.seat);
+  if (own) {
+    G.player = own; own.isPlayer = true;
+    bindStats(own);
+    G.rank = own.rank || 1;
+    if (own.finished && !MP.ownFinishedSeen) {
+      MP.ownFinishedSeen = true;
+      if (G.state === 'race') uiBanner('冲线完成', 'FINISHED // 等待其他车手完赛', 'small');
+    }
+  }
+  MP.metaSnap = msg;
+}
+function mpGuestVisual(now) {
+  const A = MP.snapPrev, B = MP.snapCur;
+  if (!B) return;
+  let k = 1;
+  if (A && A !== B && MP.tCur > MP.tPrev) k = clamp((((now - 50) - MP.tPrev) / (MP.tCur - MP.tPrev)), 0, 1);
+  const hs = B.hs || [];
+  for (let i = 0; i < hs.length; i++) {
+    const rb = hs[i];
+    const h = G.humans.find(x => x.seat === rb[0]);
+    if (!h) continue;
+    const ra = (A && A !== B && A.hs) ? A.hs.find(x => x[0] === rb[0]) : null;
+    const p = ra || rb;
+    h.z = p[1] + (rb[1] - p[1]) * k;
+    h.lat = p[2] + (rb[2] - p[2]) * k;
+    h.speed = p[3] + (rb[3] - p[3]) * k;
+    h.lean = p[4] + (rb[4] - p[4]) * k;
+    h.steerVis = p[5] + (rb[5] - p[5]) * k;
+    h.wheelAngle = p[6] + (rb[6] - p[6]) * k;
+  }
+  const aisB = B.ais || [];
+  const aisA = (A && A !== B) ? A.ais : null;
+  for (let i = 0; i < aisB.length && i < G.ais.length; i++) {
+    const rb = aisB[i], a = G.ais[i];
+    const ra = (aisA && aisA[i]) ? aisA[i] : rb;
+    a.z = ra[0] + (rb[0] - ra[0]) * k;
+    a.lat = ra[1] + (rb[1] - ra[1]) * k;
+    a.speed = ra[2] + (rb[2] - ra[2]) * k;
+    a.lean = ra[3] + (rb[3] - ra[3]) * k;
+    a.steerVis = ra[4] + (rb[4] - ra[4]) * k;
+    a.wheelAngle = ra[5] + (rb[5] - ra[5]) * k;
+  }
+  const trB = B.tr || [];
+  const trA = (A && A !== B) ? A.tr : null;
+  for (let i = 0; i < trB.length && i < G.traffic.length; i++) {
+    const rb = trB[i], car = G.traffic[i];
+    const ra = (trA && trA[i]) ? trA[i] : rb;
+    car.curZ = ra[0] + (rb[0] - ra[0]) * k;
+    car.lat = ra[1] + (rb[1] - ra[1]) * k;
+    car.wobble = ra[2] + (rb[2] - ra[2]) * k;
+  }
+}
+function mpGuestFrame(dtReal) {
+  if (!MP.active || MP.role !== 'guest') return;
+  const now = performance.now();
+  if (MP.snapCur && MP.metaSnap !== MP.snapCur) mpGuestApplyMeta(MP.snapCur);
+  const frozen = G.fx.hitStop > 0;
+  if (MP.snapCur && !frozen) mpGuestVisual(now);
+  if (G.fx.hitStop > 0) G.fx.hitStop = Math.max(0, G.fx.hitStop - dtReal);
+  if (G.fx.slowMo > 0) G.fx.slowMo = Math.max(0, G.fx.slowMo - dtReal);
+  G.time += frozen ? 0 : dtReal;
+  if (!frozen) { updateWrecks(dtReal); updateParticles(dtReal); } else updateParticles(0);
+  SFX.engine(G.player, dtReal);
+  if (MP.leaveOpen || MP.waiting) return;
+  MP.inputAcc += dtReal;
+  if (MP.inputAcc > 0.2) MP.inputAcc = 0.2;
+  if (MP.inputAcc >= 1 / 30) {
+    MP.inputAcc = MP.inputAcc % (1 / 30);
+    if (MP.connDc && MP.connDc.readyState === 'open') {
+      const K = INPUT.keys;
+      const pack = [
+        (K.KeyW || K.ArrowUp) ? 1 : 0,
+        (K.KeyS || K.ArrowDown) ? 1 : 0,
+        (K.KeyA || K.ArrowLeft) ? 1 : 0,
+        (K.KeyD || K.ArrowRight) ? 1 : 0,
+        (K.ShiftLeft || K.ShiftRight) ? 1 : 0,
+        K.Space ? 1 : 0,
+      ];
+      try { MP.connDc.send(JSON.stringify({ t: 'in', k: pack })); } catch (e) { /* ignore */ }
+    }
+  }
+}
+function mpGuestAct(side) {
+  if (!MP.active || MP.role !== 'guest' || MP.leaveOpen || MP.waiting) return;
+  if (G.state !== 'race' || !MP.joined) return;
+  if (G.player && G.player.alive && !G.player.attackAnim && !G.player.blocking) SFX.swing(side < 0 ? 'punch' : 'kick');
+  if (MP.connDc && MP.connDc.readyState === 'open') {
+    try { MP.connDc.send(JSON.stringify({ t: 'act', a: 'atk', side: side < 0 ? -1 : 1 })); } catch (e) { /* ignore */ }
+  }
+}

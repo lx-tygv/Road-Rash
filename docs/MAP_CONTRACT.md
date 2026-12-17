@@ -1,0 +1,206 @@
+# Map module contract
+
+A map is one `defineMap({...})` call in one file:
+
+| id | file | route | brief |
+|---|---|---|---|
+| `yunque` | `src/maps/10-yunque.js` | 9.6 km / 7 sector checks | 云阙 CLOUDSPINE — 东方仙山晨雾，青绿 + 鎏金，弯多路窄、起伏大。车流 0.65×，障碍 1.25×，补给 0.8×。技术高压。 |
+| `chixiu` | `src/maps/20-chixiu.js` | 12.0 km / 6 sector checks | 赤锈 RUSTLAND — 废土荒原黄昏，赭红 + 铁灰，长直道、大半径弯、低起伏。车流 0.55×，障碍 0.5×，补给 1.35×（氮气占比更高）。高速爽快。 |
+| `youchao` | `src/maps/30-youchao.js` | 10.4 km / 8 sector checks | 幽潮 DROWNED TIDE — 鬼海雨夜，墨蓝 + 磷绿，中等弯道、视野压暗。车流 1.3×，障碍 1.15×，补给 1.35×（维修包占比更高），AI 强度/攻击更凶。 |
+
+Only edit your own map file (and optionally add your own test file under
+`test-map-<id>.mjs`). Do not edit engine files, `src/maps/00-neon.js`,
+`src/maps/registry.js`, or another map. If an engine hook is missing, report it
+instead of changing shared code.
+
+## Required fields
+
+```js
+defineMap({
+  id: 'yunque',
+  name: '云阙',                 // shown on title card / selector
+  en: 'CLOUDSPINE',             // latin subtitle
+  length: 9600,                 // metres; FINISH_Z = length; CHUNK_COUNT derives from it
+  startZ: 18,                   // optional
+  roadHalf: 8.4,                // optional; DRIVE_LIMIT defaults to roadHalf - 1.1
+  laneX: [-5.4,-1.8,1.8,5.4],  // optional; keep 4 lanes unless you test alternatives
+  districts: [ /* 5–7 objects */ ],
+  sectors: [ /* exactly 7 / 6 / 8 increasing checkpoint metres */ ],
+  grades: optional,             // omit to reuse NEON_GRADES, or supply 7 {g,min,title,sub}
+  roster: [ /* 12 AI entries, last one boss:true */ ],
+  attackDefs: optional,         // omit to reuse NEON_ATTACK_DEFS
+  stylePools: optional,         // omit to reuse NEON_STYLE_POOLS
+  copy: {...}, theme: {...}, sky: {...}, atmosphere: {...},
+  objects: {...}, world: {...}, music: {...},
+})
+```
+
+### Districts
+
+Each district: `{ key, name, en, start, end, index:'01', tagline, brief,
+a:[r,g,b], b:[r,g,b], fog:[r,g,b], hexA:'#..', hexB:'#..',
+accent:[r,g,b] }`. Cover `0..length` with no gap; last `end === length`.
+The engine blends `a/b/fog` from these colours. `key` may be any string; the
+neon-only geometry branches (`bazaar`, `skyway`, `axis`, `tunnel`, `finale`) are
+skipped when `world.dressChunk` is supplied. Supply 7 sector checkpoints for
+yunque, 6 for chixiu and 8 for youchao; each strictly between 0 and length.
+
+### Roster
+
+Copy the shape from `src/maps/00-neon.js` → `NEON_AI_ROSTER` in
+`src/engine/game.js`: 12 entries, back-to-front, fields
+`name,title,tier,style,weapon,speedMax,healthMax,aggr,dmg,block,preferSide,
+startZ,startLat,pal{primary,accent,visor,suit,scarf2,spikes?,boss?}`.
+`tier` is 0..4 (TIER_DEFS label/colour), `style` is a key in `STYLE_POOLS`,
+`weapon` is a key in the attack animation table if applicable. The last entry
+must drive the finale as the map boss (`boss:true`, `tier:4`). Keep the whole
+roster themed (names + palette); a good spread is 4 rookies, 4 mid, 2 elite,
+1 ace, 1 boss.
+
+`NEON_SECTORS` has 4 checkpoints; `sectors` here are the number of checks in
+the route brief (7/6/8), not the district count. Each crossing awards the
+normal sector bonus and banner.
+
+## Copy
+
+Any omitted key falls back to the existing neon copy (read from the DOM at
+boot). Provide all of these for a full theme:
+
+`pageTitle, eyebrowMain (HTML ok), eyebrowTag, recordLabel, kickerMain,
+kickerEm, subHtml, blurbHtml, feats:[{b,s}...4], marquee:[5 strings],
+startLabel, countdownTopHtml, finishTopHtml, resTitleHtml, resTag,
+resMetaHtml, ringText`.
+
+Keep `resMetaHtml` meaningful: e.g. structured line with track / circuit /
+time placeholders is static text in this game (there are no runtime tokens).
+Do not include scripts. HTML is injected with innerHTML.
+
+## Theme
+
+```js
+theme: {
+  vars: { '--bg':'#..', '--cyan':'#..', '--pink':'#..', '--gold':'#..',
+          '--violet':'#..', '--red':'#..', '--green':'#..', '--orange':'#..' },
+  css: `/* extra CSS, scoped with html[data-map="yunque"] */`
+}
+```
+The vars override `:root`; css is appended as a `<style id="map-theme">`.
+Only change palette and map-specific decorations; do not hide HUD, resize to
+break mobile, or make text unreadable. Title art has its own inline gradients
+in `src/style.css`; override via scoped CSS if needed. Add a subtle map identity
+to HUD (district colours/boss bar/speed tone) without changing layout.
+
+## Sky and atmosphere
+
+`sky` accepts these optional `[r,g,b]` arrays (linear-ish floats, same scale as
+the neon shader):
+`zen, horA, horB, glowA, glowB, cloudDark, cloudLitA, cloudLitB, moon,
+moonHalo`. `SKY_THEME = map.sky`; omitted fields fall back to NEON_SKY.
+
+`atmosphere` (all optional, numbers):
+`skyMix` — number, or `(districtIndex) => 0..1`; replaces the old per-district
+neon sky mix. `fogDensity`, `fogMin`, `fogMax`, `tunnelFog`, `tunnelEdgeA`,
+`tunnelEdgeB` (arrays), `rain1`, `rain2`, `tunnelRain`, `rainColor` (array),
+`speedNorm` (default 63). See `renderFrame` in `src/engine/main.js` for current
+use. `tunnel` is the geometry's tunnelFactor; non-tunnel maps simply get 0.
+
+## World hooks
+
+The engine gives you two hooks; the default neon buildings/dressing are
+otherwise SKIPPED when `world.dressChunk` exists (buildings are skipped only
+when `buildChunkBuildings` exists). Finish gate is default; set
+`world.noFinishGate` if you build your own in `dressChunk`.
+
+```js
+world: {
+  buildChunkBuildings(ctx) {
+    // ctx: { ch, z0, z1, zMid, kind, rng, mkBuilding, fitZ, dc }
+    // mkBuilding(ch, z, side, latAbs, w, h, d, style, lit, seed, accent)
+    // pushes into ch.buildings; upload is automatic
+  },
+  dressChunk(ctx) {
+    // ctx: { gl, ch, z0, z1, zMid, rng, dc, sideB, propsB, signsB,
+    //        boardsB, holoB, accA, accB, edgeX, addEdgeStrip, addBarrier,
+    //        addSignBracket, addBoardFrame, addBladeSign, addGantrySign,
+    //        addBoard, addLanternString, addStreetLamp, addPillarUnderRoad }
+  },
+  noFinishGate: false
+}
+```
+
+`kind` is `zoneKind(zMid)`: if a district supplies `kind`, that is used;
+otherwise the first/last/tunnel special cases from neon. You can set a custom
+`kind` on each district (e.g. `'spire'`) and branch on it in
+`buildChunkBuildings`/`dressChunk`. `sideB/propsB/signsB/boardsB/holoB` are
+MeshBuilder/SignBatch/BillboardBatch/HoloBatch instances declared inside
+`buildChunkDressing`; builders are uploaded after your hook. `ctx` has the
+same helper functions the neon builder uses: read `world.js`
+`buildChunkDressing` (lines ~814–1187) for exact signatures. `world.js`
+exports by lexical scope `MeshBuilder`, `SignBatch`, `BillboardBatch`,
+`HoloBatch`, `RoadBatch`, `centerX`, `centerXd`, `roadY`, `roadPos`,
+`roadBasis`, `edgeX`, `baseElev`, `roadHalfAt`, `zoneKind`, `mulberry32`,
+`clamp`, `lerp`, plus color helpers. Landmarks from neon (`WORLD.koi`,
+`WORLD.trainCar`) are only created when there is no `dressChunk`; build your
+own silhouettes/signage with the builders.
+
+Use the theme's dominant colours and at least 3 distinct district moods.
+Keep geometry legal: do not add invisible collision obstacles (the engine's
+traffic/pickup/hazard arrays are gameplay objects; world dressing is visual
+only). A custom finish arch is welcome in the last chunk if `noFinishGate`.
+
+## Track gameplay objects
+
+`objects` controls the deterministic generator in `initTrackObjects`:
+
+```js
+objects: {
+  seed: 777001,
+  trafficCount: 82, trafficStart: 140, trafficEndMargin: 190,
+  trafficMix: [0.55, 0.315],   // weights for type 0 / type 1; type 2 takes the rest
+  trafficSpeeds: [[12,19],[9,13.5],[12,19]],
+  pickupStart: 240, pickupGap: [255,330], pickupEndMargin: 150,
+  pickupNitroShare: 0.5,       // 0..1; omit for the original strict alternation
+  hazardCount: 24, hazardStart: 330, hazardEndMargin: 230,
+  hazardSkip: [[4060,5130]], hazardPickupGap: 26, hazardMinGap: 42
+}
+```
+
+Use traffic/pickup/hazard ratios from the route brief. Changing `seed`
+re-rolls every placement on that map only. Keep hazards out of the start 300m.
+Use `pickupNitroShare` to change the pickup mix for chixiu (nitro-leaning) or
+youchao (health-leaning). Counts and spacing follow the route briefs.
+
+## Music
+
+```js
+music: {
+  bpm: { title: 108, race: 128, finish: 92, results: 120 },
+  chords: [...], bass: [...], arp: [...], lead: [...]
+}
+```
+Defaults from `src/engine/audio.js` (MUSIC_CHORDS, BASS_PATTERN, ARP_PATTERN,
+LEAD_NOTES). Supplying arrays must match the engine's expected shapes (read
+the top of audio.js). Make each map's pattern clearly different in register /
+interval / rhythm, not just BPM; keep it loop-safe and not fatiguing.
+
+## Build and verification
+
+Work from your branch's repo root:
+
+```powershell
+node build.mjs --only neon,yunque --out "Road Rash.html"
+node --check "$env:TEMP\rr-check.js"   # extract <script> first
+node test-near-miss.mjs
+node test-lan-mp.mjs
+```
+
+To exercise your map, use the map card in the title (debug through
+`window.__game.G` is available) or set localStorage
+`baoli_moto_map_v1` to your id before reload. There is a `test-map-<id>.mjs`
+slot for a smoke test: boot, select map, start race, ensure `buildWorld`/AI
+creation succeeds, no page errors, player can move and `FINISH_Z` is your
+length. Include a screenshot or describe it. Return: files changed, commands
+with exit codes, what was visually verified, known gaps.
+
+Do not commit `Road Rash.html` (built artifact) or temporary logs. Commit only
+your map file and optional test. The lead will rebuild and merge.
