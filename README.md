@@ -60,7 +60,7 @@ Road-Rash/
 
 ## 测试
 
-测试均为独立的无头浏览器脚本（Node 内置 fetch + WebSocket 驱动 CDP，无 npm 依赖），先构建再运行。默认启动 `C:\Program Files\Google\Chrome\Application\chrome.exe`，可用 `CHROME_PATH` 覆盖（`tests/smoke/yunque-smoke.mjs` 使用 `RR_CHROME`；`tests/features/lan-mp.mjs` 路径写死为 Chrome 默认位置）。
+测试均为独立的无头浏览器脚本（Node 内置 fetch + WebSocket 驱动 CDP，无 npm 依赖），先构建再运行。默认启动 `C:\Program Files\Google\Chrome\Application\chrome.exe`，所有测试都可用 `CHROME_PATH` 覆盖（`tests/smoke/yunque-smoke.mjs` 仍兼容旧的 `RR_CHROME`）。
 
 ```bash
 npm run test:smoke      # 地图运行时 + 4 张地图冒烟
@@ -78,9 +78,9 @@ RR_LAN_MAP=chixiu RR_LAN_NEXT_MAP=yunque node tests/features/lan-mp.mjs
 
 常用环境变量：
 
-- `CHROME_PATH`：浏览器可执行文件路径（多数测试支持）
+- `CHROME_PATH`：浏览器可执行文件路径（所有测试支持，未设置时回退到 Chrome 默认安装路径）
 - `RR_*_PORT`：各测试的 CDP 调试端口，避免并行冲突
 - `RR_LAN_MAP` / `RR_LAN_NEXT_MAP`：LAN 测试使用的地图与下一局地图
 - `RR_SHOT` / `RR_SHOT_DIR` / `RR_CHIXIU_SHOTS`：截图开关与输出目录
 
-`artifacts/` 已被 Git 忽略，`tests/features/mobile-layout.mjs` 的截图与校验 JSON 会写入其中 `artifacts/verification/`；其他测试的截图输出由各自环境变量指定，未指定时写到系统临时目录。
+`artifacts/` 已被 Git 忽略：`tests/features/mobile-layout.mjs` 的截图与校验 JSON 写入 `artifacts/verification/`，`tests/features/achievements.mjs` 的截图默认写入 `artifacts/screenshots/achievements/`；其他测试的截图输出由各自环境变量指定，未指定时写到系统临时目录。

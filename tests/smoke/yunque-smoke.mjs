@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const chrome = process.env.RR_CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const chrome = process.env.CHROME_PATH || process.env.RR_CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const fileUrl = new URL('../../Road Rash.html', import.meta.url).href;
 const port = 9377;
 const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rr-yunque-'));

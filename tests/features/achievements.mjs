@@ -2,13 +2,15 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const chrome = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const fileUrl = new URL('../../Road Rash.html', import.meta.url).href;
 const mainPort = Number(process.env.RR_ACH_PORT || 9381);
 const lanHostPort = Number(process.env.RR_ACH_LAN_HOST_PORT || 9387);
 const lanGuestPort = Number(process.env.RR_ACH_LAN_GUEST_PORT || 9389);
-const shotDir = process.env.RR_SHOT_DIR || 'C:\\Users\\Lx\\AppData\\Roaming\\orca\\agy-sessions\\118f5f6cccb887c1629ed1526b5f302d\\brain\\d8a36240-89ac-4f6b-bfd1-7acae3650443\\scratch';
+const shotDir = process.env.RR_SHOT_DIR || path.join(root, 'artifacts', 'screenshots', 'achievements');
 
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
