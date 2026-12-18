@@ -60,7 +60,7 @@ Road-Rash/
 
 ## 测试
 
-测试均为独立的无头浏览器脚本（Node 内置 fetch + WebSocket 驱动 CDP，无 npm 依赖），先构建再运行。默认启动 `C:\Program Files\Google\Chrome\Application\chrome.exe`，所有测试都可用 `CHROME_PATH` 覆盖（`tests/smoke/yunque-smoke.mjs` 仍兼容旧的 `RR_CHROME`）。
+测试均为独立的无头浏览器脚本（Node 内置 fetch + WebSocket 驱动 CDP，无 npm 依赖），先构建再运行。默认启动 `C:\Program Files\Google\Chrome\Application\chrome.exe`，所有测试都可用 `CHROME_PATH` 覆盖。
 
 ```bash
 npm run test:smoke      # 地图运行时 + 4 张地图冒烟

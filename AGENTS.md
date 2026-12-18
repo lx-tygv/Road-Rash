@@ -29,7 +29,7 @@ npm run test:perf              # 性能基准
 node tests/smoke/map-runtime.mjs   # 单个测试（路径同理）
 ```
 
-- 需要 Node.js 22+ 与 Chrome。所有测试默认使用 `C:\Program Files\Google\Chrome\Application\chrome.exe`，并可用 `CHROME_PATH` 覆盖（`tests/smoke/yunque-smoke.mjs` 仍兼容 `RR_CHROME`）。
+- 需要 Node.js 22+ 与 Chrome。所有测试默认使用 `C:\Program Files\Google\Chrome\Application\chrome.exe`，并可用 `CHROME_PATH` 覆盖。
 - 本机没装 Chrome 时，可把 `CHROME_PATH` 指向 Edge 等 Chromium 浏览器再跑测试。
 - 改动涉及截图/输出路径时，统一放进 `artifacts/`（已忽略）。
 
