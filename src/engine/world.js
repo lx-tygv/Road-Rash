@@ -611,24 +611,44 @@ function addHoloDragonHead(mb, x, y, z, scale, color, color2, emis = 2.6, facing
 // World generation
 // ---------------------------------------------------------------------------
 const WORLD = {
-  chunks: [], atlasTex: null,
+  chunks: [], atlasTex: null, builtCount: 0, roadMesh: null,
   koi: null, trainCar: null, pickupMeshes: {}, batMesh: null,
   lightPillars: [],
+};
+
+// Map-independent GPU assets cached across map switches. disposeWorld()
+// intentionally leaves these alive so switching maps never rebuilds pickups,
+// the held bat, the maglev car, the koi holo or the sign atlas texture.
+const WORLD_SHARED = {
+  pickupMeshes: null,
+  batMesh: null,
+  trainCar: null,
+  koi: null,
+  atlasCache: {},
+  roadCache: {},
 };
 
 function disposeWorld(gl) {
   if (!gl) return;
   const seen = new Set();
   for (const ch of WORLD.chunks) {
-    for (const k of ['road', 'city', 'side', 'props', 'signs', 'boards', 'holo']) disposeMesh(gl, ch[k], seen);
-    if (ch.extraHolo) for (const h of ch.extraHolo) disposeMesh(gl, h.mesh, seen);
+    for (const k of ['road', 'city', 'side', 'props', 'staticScene', 'signs', 'boards', 'holo']) {
+      const m = ch[k];
+      if (!m || m.shared) continue;
+      disposeMesh(gl, m, seen);
+    }
+    if (ch.extraHolo) for (const h of ch.extraHolo) disposeMesh(gl, h && h.mesh, seen);
   }
-  if (WORLD.koi) disposeMesh(gl, WORLD.koi.mesh, seen);
-  disposeMesh(gl, WORLD.trainCar, seen);
-  for (const k in WORLD.pickupMeshes) disposeMesh(gl, WORLD.pickupMeshes[k], seen);
-  disposeMesh(gl, WORLD.batMesh, seen);
-  if (WORLD.atlasTex) gl.deleteTexture(WORLD.atlasTex);
-  WORLD.chunks = []; WORLD.atlasTex = null; WORLD.koi = null; WORLD.trainCar = null; WORLD.pickupMeshes = {}; WORLD.batMesh = null;
+  // Road ribbon meshes are cached per map in WORLD_SHARED.roadCache; keep alive.
+  WORLD.roadMesh = null;
+  // WORLD_SHARED meshes and atlas textures persist across maps; never dispose them here.
+  WORLD.chunks = [];
+  WORLD.builtCount = 0;
+  WORLD.atlasTex = null;
+  WORLD.koi = null;
+  WORLD.trainCar = null;
+  WORLD.pickupMeshes = {};
+  WORLD.batMesh = null;
 }
 
 function _chunkForZ(z) {
@@ -636,188 +656,327 @@ function _chunkForZ(z) {
   return clamp(idx, 0, CHUNK_COUNT - 1);
 }
 
+function _pumpViewDist() {
+  if (typeof getQualityPreset === 'function') {
+    const qp = getQualityPreset();
+    if (qp && Number.isFinite(qp.viewDist) && qp.viewDist > 0) return qp.viewDist;
+  }
+  if (typeof VIEW_DIST !== 'undefined' && Number.isFinite(VIEW_DIST)) return VIEW_DIST;
+  if (typeof viewDist !== 'undefined' && Number.isFinite(viewDist)) return viewDist;
+  return 560;
+}
+
+function ensureChunk(gl, idx) {
+  if (!gl || !WORLD.chunks.length) return null;
+  idx = clamp(idx | 0, 0, WORLD.chunks.length - 1);
+  const ch = WORLD.chunks[idx];
+  if (!ch) return null;
+  if (!ch.built) buildSingleChunk(gl, ch);
+  return ch;
+}
+
+function ensureChunkWindow(gl, zMin, zMax) {
+  if (!gl || !WORLD.chunks.length) return;
+  if (zMax < zMin) { const tmp = zMin; zMin = zMax; zMax = tmp; }
+  const c0 = _chunkForZ(zMin);
+  const c1 = _chunkForZ(zMax);
+  for (let c = c0; c <= c1; c++) ensureChunk(gl, c);
+}
+
+function ensureAllChunks(gl) {
+  if (!gl || !WORLD.chunks.length) return WORLD.chunks;
+  for (let c = 0; c < WORLD.chunks.length; c++) ensureChunk(gl, c);
+  return WORLD.chunks;
+}
+
+function pumpChunks(gl, camZ, budgetMs = 1.5, viewDistOverride) {
+  if (!gl || !WORLD.chunks.length) return 0;
+  const viewDist = (Number.isFinite(viewDistOverride) && viewDistOverride > 0) ? viewDistOverride : _pumpViewDist();
+  // Zero pop-in: every chunk in the priority window [camZ - 80, camZ + viewDist + 240] builds immediately.
+  ensureChunkWindow(gl, camZ - 80, camZ + viewDist + 240);
+  const total = WORLD.chunks.length;
+  if (WORLD.builtCount >= total) return 0;
+  // Spend idle frame budget pre-building ahead of the camera first, wrapping
+  // around to quietly finish the rest of the track without frame spikes.
+  const hasPerf = typeof performance !== 'undefined' && !!performance.now;
+  const t0 = hasPerf ? performance.now() : Date.now();
+  const startIdx = _chunkForZ(camZ + viewDist + 240);
+  let built = 0;
+  for (let step = 0; step < total; step++) {
+    if (WORLD.builtCount >= total) break;
+    if ((hasPerf ? performance.now() : Date.now()) - t0 >= budgetMs) break;
+    const idx = (startIdx + step) % total;
+    const ch = WORLD.chunks[idx];
+    if (!ch || ch.built) continue;
+    ensureChunk(gl, idx);
+    built++;
+  }
+  return built;
+}
+
 function buildWorld(gl) {
-  const rng = mulberry32(20991108);
   WORLD.chunks = [];
+  WORLD.builtCount = 0;
   for (let c = 0; c < CHUNK_COUNT; c++) {
     WORLD.chunks.push({
       index: c, z0: CHUNK_MIN + c * CHUNK_LEN, z1: CHUNK_MIN + (c + 1) * CHUNK_LEN,
-      buildings: [], road: null, side: null, props: null, signs: null, boards: null, holo: null,
+      built: false, buildings: [], road: null, city: null, side: null, props: null,
+      staticScene: null, signs: null, boards: null, holo: null, extraHolo: null,
       visibleFrom: 0, visibleTo: 0,
     });
   }
-  const chunkOf = z => WORLD.chunks[_chunkForZ(z)];
 
-  // ---------------- Road strips ----------------
-  for (const ch of WORLD.chunks) {
-    const rb = new RoadBatch();
-    rb.strip(ch.z0, ch.z1, 8, ROAD_HALF);
-    ch.road = rb.build(gl);
+  // Map-independent assets are built once and reused across every map switch.
+  WORLD.pickupMeshes = WORLD_SHARED.pickupMeshes || {};
+  WORLD.batMesh = WORLD_SHARED.batMesh || null;
+  if (!WORLD_SHARED.pickupMeshes) {
+    buildPickupMeshes(gl);
+    WORLD_SHARED.pickupMeshes = WORLD.pickupMeshes;
+    WORLD_SHARED.batMesh = WORLD.batMesh;
   }
 
-  // ---------------- Buildings ----------------
+  // Koi + maglev train belong to the neon default map; cache and reuse them.
+  if (!currentMap().world?.dressChunk) {
+    if (!WORLD_SHARED.trainCar) WORLD_SHARED.trainCar = buildTrainCar(gl);
+    WORLD.trainCar = WORLD_SHARED.trainCar;
+    if (!WORLD_SHARED.koi) WORLD_SHARED.koi = buildKoiMesh(gl);
+    WORLD.koi = WORLD_SHARED.koi;
+  } else {
+    WORLD.koi = null;
+    WORLD.trainCar = null;
+  }
+
+  // Sign atlas: map-independent in the current maps (SIGN_V/SIGN_H live only
+  // here), so paint + upload once and share the texture across every map. If a
+  // future map swaps the sign tables, keep a per-map cache entry instead.
+  const atlasKey = (SIGN_V === NEON_SIGN_V && SIGN_H === NEON_SIGN_H)
+    ? '__shared'
+    : ((typeof activeMapId !== 'undefined' ? activeMapId : 'neon') + ':' + SIGN_V.length + ':' + SIGN_H.length);
+  let atlasTex = WORLD_SHARED.atlasCache[atlasKey];
+  if (!atlasTex) {
+    atlasTex = createCanvasTexture(gl, createSignAtlasCanvas(), true);
+    WORLD_SHARED.atlasCache[atlasKey] = atlasTex;
+  }
+  WORLD.atlasTex = atlasTex;
+
+  // The road ribbon is cheap to generate for the whole track upfront: one
+  // streamed VBO lets every frame draw the visible road slice in 1 call
+  // instead of one draw per chunk. Cached per map so revisits skip generation.
+  _ensureRoadMesh(gl);
+
+  // Only the first few chunks are built synchronously on map switch to keep
+  // the click snappy; pumpChunks() immediately fills the current view window
+  // (zero pop-in) before the first draw and streams the rest on idle frames.
+  ensureChunkWindow(gl, CHUNK_MIN, START_Z + 160);
+  return WORLD;
+}
+
+function _ensureRoadMesh(gl) {
+  const mapKey = (typeof activeMapId !== 'undefined' ? activeMapId : 'neon') + ':' + WORLD.chunks.length + ':' + ROAD_HALF;
+  let entry = WORLD_SHARED.roadCache[mapKey];
+  if (!entry) {
+    const rb = new RoadBatch();
+    const starts = new Int32Array(WORLD.chunks.length);
+    const counts = new Int32Array(WORLD.chunks.length);
+    for (let c = 0; c < WORLD.chunks.length; c++) {
+      const ch = WORLD.chunks[c];
+      const startVert = rb.count;
+      rb.strip(ch.z0, ch.z1, 8, ROAD_HALF);
+      starts[c] = startVert;
+      counts[c] = rb.count - startVert;
+    }
+    entry = { mesh: rb.build(gl), starts, counts };
+    WORLD_SHARED.roadCache[mapKey] = entry;
+  }
+  for (let c = 0; c < WORLD.chunks.length; c++) {
+    const ch = WORLD.chunks[c];
+    ch.roadStart = entry.starts[c];
+    ch.roadCount = entry.counts[c];
+  }
+  WORLD.roadMesh = entry.mesh;
+}
+
+// Precomputed unit-cube face corners (6 faces x 4 corners x xyz), face normals
+// and triangle index order used by the fast building vertex writer.
+const _BLDG_CORNERS = new Float32Array([
+   0.5, -0.5,  0.5,  0.5, -0.5, -0.5,  0.5,  0.5, -0.5,  0.5,  0.5,  0.5,
+  -0.5, -0.5, -0.5, -0.5, -0.5,  0.5, -0.5,  0.5,  0.5, -0.5,  0.5, -0.5,
+  -0.5,  0.5,  0.5,  0.5,  0.5,  0.5,  0.5,  0.5, -0.5, -0.5,  0.5, -0.5,
+  -0.5, -0.5, -0.5,  0.5, -0.5, -0.5,  0.5, -0.5,  0.5, -0.5, -0.5,  0.5,
+  -0.5, -0.5,  0.5,  0.5, -0.5,  0.5,  0.5,  0.5,  0.5, -0.5,  0.5,  0.5,
+   0.5, -0.5, -0.5, -0.5, -0.5, -0.5, -0.5,  0.5, -0.5,  0.5,  0.5, -0.5,
+]);
+const _BLDG_NORMALS = new Float32Array([
+  1, 0, 0,  -1, 0, 0,  0, 1, 0,  0, -1, 0,  0, 0, 1,  0, 0, -1,
+]);
+const _BLDG_TRI_ORDER = [0, 1, 2, 0, 2, 3];
+const _BLDG_COLORS = [
+  [0.025, 0.028, 0.062], [0.035, 0.026, 0.07], [0.022, 0.034, 0.075],
+  [0.036, 0.03, 0.05], [0.028, 0.022, 0.045],
+];
+
+// Keeps every tower strictly inside its own 80m chunk so facades never overlap/z-fight.
+function _fitBuildingZ(zStart, d, z0, z1) {
+  return clamp(zStart + d * 0.5, z0 + d * 0.5 + 0.4, z1 - d * 0.5 - 0.4);
+}
+
+function buildChunkBuildings(gl, ch, rng) {
+  const z0 = ch.z0, z1 = ch.z1, zMid = (z0 + z1) * 0.5;
   const mkBuilding = (ch, z, side, latInner, w, h, d, style, lit, seed, accentIdx, baseOverride) => {
     const cx = centerX(z);
     const x = cx - side * (latInner + w * 0.5);
     const base = baseOverride !== undefined ? baseOverride : -2.5;
     const y = base + h * 0.5;
-    const dc = pick(rng, [[0.025, 0.028, 0.062], [0.035, 0.026, 0.07], [0.022, 0.034, 0.075], [0.036, 0.03, 0.05], [0.028, 0.022, 0.045]]);
+    const dc = pick(rng, _BLDG_COLORS);
     ch.buildings.push({
       x, y, z, w, h, d, color: dc,
       style, lit, seed, accent: accentIdx,
     });
   };
+  const fitZ = _fitBuildingZ;
+  const kind = zoneKind(clamp(zMid, 0, TRACK_LEN));
+  const mapWorld = currentMap().world || {};
 
-  // Keeps every tower strictly inside its own 80m chunk so facades never overlap/z-fight.
-  const fitZ = (zStart, d, z0, z1) => clamp(zStart + d * 0.5, z0 + d * 0.5 + 0.4, z1 - d * 0.5 - 0.4);
-  for (let c = 0; c < CHUNK_COUNT; c++) {
-    const ch = WORLD.chunks[c];
-    const z0 = ch.z0, z1 = ch.z1;
-    const zMid = (z0 + z1) * 0.5;
-    if (zMid < -20 || zMid > FINISH_Z + 140) continue;
-    const kind = zoneKind(clamp(zMid, 0, TRACK_LEN));
-    const mapWorld = currentMap().world || {};
-
-    if (mapWorld.buildChunkBuildings) {
-      mapWorld.buildChunkBuildings({ ch, z0, z1, zMid, kind, rng, mkBuilding, fitZ, dc: DISTRICTS[districtAt(clamp(zMid, 0, TRACK_LEN))] });
-    } else if (kind === 'bazaar') {
-      for (const side of [-1, 1]) {
-        // near row: dense low/mid rise
-        let z = z0 + 0.5 + rng() * 3.5;
-        while (z < z1 - 4) {
-          let d = randRange(rng, 11, 17); { const rem = z1 - z - 0.4; if (rem < d) { if (rem < 8) break; d = rem; } }
-          const w = randRange(rng, 10, 17);
-          const h = rng() < 0.14 ? randRange(rng, 42, 62) : randRange(rng, 13, 34);
-          const latInner = randRange(rng, 12.6, 14.4);
-          mkBuilding(ch, fitZ(z, d, z0, z1), side, latInner, w, h, d, Math.floor(rng() * 3), randRange(rng, 0.3, 0.55), rng() * 100, Math.floor(rng() * 3));
-          z += d + randRange(rng, 1.2, 3.6);
-        }
-        // far row
-        z = z0 + 0.5 + rng() * 5;
-        while (z < z1 - 6) {
-          let d = randRange(rng, 15, 24); { const rem = z1 - z - 0.4; if (rem < d) { if (rem < 8) break; d = rem; } } const w = randRange(rng, 16, 28); const h = randRange(rng, 48, 108);
-          mkBuilding(ch, fitZ(z, d, z0, z1), side, randRange(rng, 42, 62), w, h, d, Math.floor(rng() * 3), randRange(rng, 0.32, 0.55), rng() * 100, Math.floor(rng() * 3));
-          z += d + randRange(rng, 5, 14);
-        }
+  if (mapWorld.buildChunkBuildings) {
+    mapWorld.buildChunkBuildings({ ch, z0, z1, zMid, kind, rng, mkBuilding, fitZ, dc: DISTRICTS[districtAt(clamp(zMid, 0, TRACK_LEN))] });
+  } else if (kind === 'bazaar') {
+    for (const side of [-1, 1]) {
+      // near row: dense low/mid rise
+      let z = z0 + 0.5 + rng() * 3.5;
+      while (z < z1 - 4) {
+        let d = randRange(rng, 11, 17); { const rem = z1 - z - 0.4; if (rem < d) { if (rem < 8) break; d = rem; } }
+        const w = randRange(rng, 10, 17);
+        const h = rng() < 0.14 ? randRange(rng, 42, 62) : randRange(rng, 13, 34);
+        const latInner = randRange(rng, 12.6, 14.4);
+        mkBuilding(ch, fitZ(z, d, z0, z1), side, latInner, w, h, d, Math.floor(rng() * 3), randRange(rng, 0.3, 0.55), rng() * 100, Math.floor(rng() * 3));
+        z += d + randRange(rng, 1.2, 3.6);
       }
-    } else if (kind === 'skyway') {
-      for (const side of [-1, 1]) {
-        // near mid-rise, tops around deck level or above
-        let z = z0 + 0.5 + rng() * 4;
-        while (z < z1 - 5) {
-          let d = randRange(rng, 14, 22); { const rem = z1 - z - 0.4; if (rem < d) { if (rem < 8) break; d = rem; } } const w = randRange(rng, 13, 22); const h = randRange(rng, 34, 64);
-          mkBuilding(ch, fitZ(z, d, z0, z1), side, randRange(rng, 27, 38), w, h, d, Math.floor(rng() * 3), randRange(rng, 0.3, 0.55), rng() * 100, Math.floor(rng() * 3));
-          z += d + randRange(rng, 4, 10);
-        }
-        // far mega towers
-        z = z0 + 0.5 + rng() * 6;
-        while (z < z1 - 8) {
-          let d = randRange(rng, 20, 34); { const rem = z1 - z - 0.4; if (rem < d) { if (rem < 8) break; d = rem; } } const w = randRange(rng, 22, 38); const h = randRange(rng, 80, 170);
-          mkBuilding(ch, fitZ(z, d, z0, z1), side, randRange(rng, 66, 105), w, h, d, Math.floor(rng() * 3), randRange(rng, 0.35, 0.6), rng() * 100, Math.floor(rng() * 3));
-          z += d + randRange(rng, 10, 24);
-        }
+      // far row
+      z = z0 + 0.5 + rng() * 5;
+      while (z < z1 - 6) {
+        let d = randRange(rng, 15, 24); { const rem = z1 - z - 0.4; if (rem < d) { if (rem < 8) break; d = rem; } } const w = randRange(rng, 16, 28); const h = randRange(rng, 48, 108);
+        mkBuilding(ch, fitZ(z, d, z0, z1), side, randRange(rng, 42, 62), w, h, d, Math.floor(rng() * 3), randRange(rng, 0.32, 0.55), rng() * 100, Math.floor(rng() * 3));
+        z += d + randRange(rng, 5, 14);
       }
-    } else if (kind === 'axis') {
-      for (const side of [-1, 1]) {
-        let z = z0 + 0.5 + rng() * 3;
-        while (z < z1 - 5) {
-          let d = randRange(rng, 17, 25); { const rem = z1 - z - 0.4; if (rem < d) { if (rem < 8) break; d = rem; } } const w = randRange(rng, 15, 24); const h = randRange(rng, 62, 140);
-          mkBuilding(ch, fitZ(z, d, z0, z1), side, randRange(rng, 15.5, 19.5), w, h, d, Math.floor(rng() * 3), randRange(rng, 0.35, 0.6), rng() * 100, Math.floor(rng() * 3));
-          z += d + randRange(rng, 2.5, 6);
-        }
-        // far giants
-        z = z0 + 0.5 + rng() * 5;
-        while (z < z1 - 8) {
-          let d = randRange(rng, 22, 34); { const rem = z1 - z - 0.4; if (rem < d) { if (rem < 8) break; d = rem; } } const w = randRange(rng, 24, 40); const h = randRange(rng, 130, 230);
-          mkBuilding(ch, fitZ(z, d, z0, z1), side, randRange(rng, 46, 72), w, h, d, Math.floor(rng() * 3), randRange(rng, 0.35, 0.6), rng() * 100, Math.floor(rng() * 3));
-          z += d + randRange(rng, 14, 30);
-        }
+    }
+  } else if (kind === 'skyway') {
+    for (const side of [-1, 1]) {
+      // near mid-rise, tops around deck level or above
+      let z = z0 + 0.5 + rng() * 4;
+      while (z < z1 - 5) {
+        let d = randRange(rng, 14, 22); { const rem = z1 - z - 0.4; if (rem < d) { if (rem < 8) break; d = rem; } } const w = randRange(rng, 13, 22); const h = randRange(rng, 34, 64);
+        mkBuilding(ch, fitZ(z, d, z0, z1), side, randRange(rng, 27, 38), w, h, d, Math.floor(rng() * 3), randRange(rng, 0.3, 0.55), rng() * 100, Math.floor(rng() * 3));
+        z += d + randRange(rng, 4, 10);
       }
-    } else if (kind === 'finale') {
-      for (const side of [-1, 1]) {
-        let z = z0 + 0.5 + rng() * 3;
-        while (z < z1 - 5) {
-          let d = randRange(rng, 15, 22); { const rem = z1 - z - 0.4; if (rem < d) { if (rem < 8) break; d = rem; } } const w = randRange(rng, 13, 21); const h = rng() < 0.45 ? randRange(rng, 85, 140) : randRange(rng, 38, 80);
-          mkBuilding(ch, fitZ(z, d, z0, z1), side, randRange(rng, 14.5, 18), w, h, d, Math.floor(rng() * 3), randRange(rng, 0.34, 0.58), rng() * 100, Math.floor(rng() * 3));
-          z += d + randRange(rng, 2.4, 5.5);
-        }
-        z = z0 + 0.5 + rng() * 5;
-        while (z < z1 - 8) {
-          let d = randRange(rng, 20, 32); { const rem = z1 - z - 0.4; if (rem < d) { if (rem < 8) break; d = rem; } } const w = randRange(rng, 22, 38); const h = randRange(rng, 110, 200);
-          mkBuilding(ch, fitZ(z, d, z0, z1), side, randRange(rng, 44, 68), w, h, d, Math.floor(rng() * 3), randRange(rng, 0.35, 0.58), rng() * 100, Math.floor(rng() * 3));
-          z += d + randRange(rng, 12, 26);
-        }
+      // far mega towers
+      z = z0 + 0.5 + rng() * 6;
+      while (z < z1 - 8) {
+        let d = randRange(rng, 20, 34); { const rem = z1 - z - 0.4; if (rem < d) { if (rem < 8) break; d = rem; } } const w = randRange(rng, 22, 38); const h = randRange(rng, 80, 170);
+        mkBuilding(ch, fitZ(z, d, z0, z1), side, randRange(rng, 66, 105), w, h, d, Math.floor(rng() * 3), randRange(rng, 0.35, 0.6), rng() * 100, Math.floor(rng() * 3));
+        z += d + randRange(rng, 10, 24);
+      }
+    }
+  } else if (kind === 'axis') {
+    for (const side of [-1, 1]) {
+      let z = z0 + 0.5 + rng() * 3;
+      while (z < z1 - 5) {
+        let d = randRange(rng, 17, 25); { const rem = z1 - z - 0.4; if (rem < d) { if (rem < 8) break; d = rem; } } const w = randRange(rng, 15, 24); const h = randRange(rng, 62, 140);
+        mkBuilding(ch, fitZ(z, d, z0, z1), side, randRange(rng, 15.5, 19.5), w, h, d, Math.floor(rng() * 3), randRange(rng, 0.35, 0.6), rng() * 100, Math.floor(rng() * 3));
+        z += d + randRange(rng, 2.5, 6);
+      }
+      // far giants
+      z = z0 + 0.5 + rng() * 5;
+      while (z < z1 - 8) {
+        let d = randRange(rng, 22, 34); { const rem = z1 - z - 0.4; if (rem < d) { if (rem < 8) break; d = rem; } } const w = randRange(rng, 24, 40); const h = randRange(rng, 130, 230);
+        mkBuilding(ch, fitZ(z, d, z0, z1), side, randRange(rng, 46, 72), w, h, d, Math.floor(rng() * 3), randRange(rng, 0.35, 0.6), rng() * 100, Math.floor(rng() * 3));
+        z += d + randRange(rng, 14, 30);
+      }
+    }
+  } else if (kind === 'finale') {
+    for (const side of [-1, 1]) {
+      let z = z0 + 0.5 + rng() * 3;
+      while (z < z1 - 5) {
+        let d = randRange(rng, 15, 22); { const rem = z1 - z - 0.4; if (rem < d) { if (rem < 8) break; d = rem; } } const w = randRange(rng, 13, 21); const h = rng() < 0.45 ? randRange(rng, 85, 140) : randRange(rng, 38, 80);
+        mkBuilding(ch, fitZ(z, d, z0, z1), side, randRange(rng, 14.5, 18), w, h, d, Math.floor(rng() * 3), randRange(rng, 0.34, 0.58), rng() * 100, Math.floor(rng() * 3));
+        z += d + randRange(rng, 2.4, 5.5);
+      }
+      z = z0 + 0.5 + rng() * 5;
+      while (z < z1 - 8) {
+        let d = randRange(rng, 20, 32); { const rem = z1 - z - 0.4; if (rem < d) { if (rem < 8) break; d = rem; } } const w = randRange(rng, 22, 38); const h = randRange(rng, 110, 200);
+        mkBuilding(ch, fitZ(z, d, z0, z1), side, randRange(rng, 44, 68), w, h, d, Math.floor(rng() * 3), randRange(rng, 0.35, 0.58), rng() * 100, Math.floor(rng() * 3));
+        z += d + randRange(rng, 12, 26);
       }
     }
   }
 
-  // Upload buildings per chunk
-  for (const ch of WORLD.chunks) {
-    if (!ch.buildings.length) { ch.city = null; continue; }
-    const data = [];
-    for (const b of ch.buildings) {
-      // per-instance: iPos3, iSize3, iColor3, iParams4(style,lit,seed,accent) = 13 floats
-      data.push(b.x, b.y, b.z, b.w, b.h, b.d, b.color[0], b.color[1], b.color[2], b.style, b.lit, b.seed, b.accent);
-    }
-    // Use non-instanced expanded geometry to keep things simple & robust: 36 verts per building * 13 attribs.
-    // Far cheaper to build once than juggle instancing. Each vertex: pos3 normal3 color3 params4 = 13 floats.
-    const verts = [];
-    // We let the city shader derive world pos from per-vertex world position + building center/size/color/params.
-    // Layout per vertex: aWorldPos3, aNormal3, aLocal3 (-0.5..0.5), aSize3, aColor3, aParams4 = 19 floats
-    const stride = 19;
-    for (const b of ch.buildings) {
-      const hx = 0.5, hy = 0.5, hz = 0.5;
-      const faces = [
-        [[hx, -hy, hz], [hx, -hy, -hz], [hx, hy, -hz], [hx, hy, hz], [1, 0, 0]],
-        [[-hx, -hy, -hz], [-hx, -hy, hz], [-hx, hy, hz], [-hx, hy, -hz], [-1, 0, 0]],
-        [[-hx, hy, hz], [hx, hy, hz], [hx, hy, -hz], [-hx, hy, -hz], [0, 1, 0]],
-        [[-hx, -hy, -hz], [hx, -hy, -hz], [hx, -hy, hz], [-hx, -hy, hz], [0, -1, 0]],
-        [[-hx, -hy, hz], [hx, -hy, hz], [hx, hy, hz], [-hx, hy, hz], [0, 0, 1]],
-        [[hx, -hy, -hz], [-hx, -hy, -hz], [-hx, hy, -hz], [hx, hy, -hz], [0, 0, -1]],
-      ];
-      const order = [0, 1, 2, 0, 2, 3];
-      for (const f of faces) {
-        for (const k of order) {
-          const l = f[k];
-          verts.push(
-            b.x + l[0] * b.w, b.y + l[1] * b.h, b.z + l[2] * b.d,
-            f[4][0], f[4][1], f[4][2],
-            l[0], l[1], l[2],
-            b.w, b.h, b.d,
-            b.color[0], b.color[1], b.color[2],
-            b.style, b.lit, b.seed, b.accent
-          );
-        }
+  const bCount = ch.buildings.length;
+  if (!bCount) { ch.city = null; return; }
+  // Write the expanded city geometry directly into a pre-sized typed array:
+  // layout per vertex: aWorldPos3, aNormal3, aLocal3, aSize3, aColor3, aParams4 = 19 floats.
+  const stride = 19;
+  const out = new Float32Array(bCount * 36 * stride);
+  let o = 0;
+  for (let bi = 0; bi < bCount; bi++) {
+    const b = ch.buildings[bi];
+    const bx = b.x, by = b.y, bz = b.z, bw = b.w, bh = b.h, bd = b.d;
+    const cR = b.color[0], cG = b.color[1], cB = b.color[2];
+    const style = b.style, lit = b.lit, seed = b.seed, accent = b.accent;
+    for (let fi = 0; fi < 6; fi++) {
+      const nOff = fi * 3;
+      const nx = _BLDG_NORMALS[nOff], ny = _BLDG_NORMALS[nOff + 1], nz = _BLDG_NORMALS[nOff + 2];
+      const fOff = fi * 12;
+      for (let ti = 0; ti < 6; ti++) {
+        const ci = fOff + _BLDG_TRI_ORDER[ti] * 3;
+        const lx = _BLDG_CORNERS[ci], ly = _BLDG_CORNERS[ci + 1], lz = _BLDG_CORNERS[ci + 2];
+        out[o++] = bx + lx * bw;
+        out[o++] = by + ly * bh;
+        out[o++] = bz + lz * bd;
+        out[o++] = nx; out[o++] = ny; out[o++] = nz;
+        out[o++] = lx; out[o++] = ly; out[o++] = lz;
+        out[o++] = bw; out[o++] = bh; out[o++] = bd;
+        out[o++] = cR; out[o++] = cG; out[o++] = cB;
+        out[o++] = style; out[o++] = lit; out[o++] = seed; out[o++] = accent;
       }
     }
-    ch.buildingVerts = new Float32Array(verts);
-    ch.buildingCount = ch.buildings.length;
-    ch.buildingStride = stride;
-    ch.city = makeCityBuffers(gl, ch.buildingVerts, stride);
   }
+  ch.buildingCount = bCount;
+  ch.buildingStride = stride;
+  ch.city = makeCityBuffers(gl, out, stride);
+  // `out` is intentionally discarded: never retain ch.buildingVerts on the JS heap.
+}
 
-  // ---------------- Landmarks & city dressing ----------------
-  // The main per-chunk builders run below by kind.
-  for (let c = 0; c < CHUNK_COUNT; c++) {
-    const ch = WORLD.chunks[c];
-    const z0 = ch.z0, z1 = ch.z1, zMid = (z0 + z1) * 0.5;
-    if (zMid < -10 || zMid > FINISH_Z + 160) continue;
-    buildChunkDressing(gl, ch, z0, z1, zMid, rng);
-  }
+function buildSingleChunk(gl, ch) {
+  if (!ch || ch.built) return ch;
+  // Deterministic per-chunk PRNG: chunk c always yields identical geometry
+  // regardless of the order chunks stream in.
+  const rng = mulberry32((20991108 ^ Math.imul(ch.index + 1, 2654435761)) >>> 0);
+  const z0 = ch.z0, z1 = ch.z1, zMid = (z0 + z1) * 0.5;
+  // 1. Road strip: prebuilt once for the whole track in WORLD.roadMesh.
+  ch.road = null;
+  // 2. Buildings + city shader buffers
+  if (zMid >= -20 && zMid <= FINISH_Z + 140) buildChunkBuildings(gl, ch, rng);
+  // 3. Landmarks & city dressing (merges sideB + propsB into ch.staticScene)
+  if (zMid >= -10 && zMid <= FINISH_Z + 160) buildChunkDressing(gl, ch, z0, z1, zMid, rng);
+  // 4. Neon-only extra holograms (sky/finale/tunnel dragons + dragon heads)
+  if (!currentMap().world?.dressChunk) buildChunkExtraHolo(gl, ch);
+  ch.built = true;
+  WORLD.builtCount++;
+  return ch;
+}
 
-  // ---------------- Special holograms (koi + finish dragon) ----------------
-  WORLD.koi = null;
-  WORLD.trainCar = null;
-  if (!currentMap().world?.dressChunk) {
-    buildSpecialHolo(gl, rng);
-    buildTrainCar(gl);
-  }
-  buildPickupMeshes(gl);
-
-  // atlas texture
-  const atlasCanvas = createSignAtlasCanvas();
-  WORLD.atlasTex = createCanvasTexture(gl, atlasCanvas, true);
-  return WORLD;
+// Single-VBO/VAO opaque scene mesh (pos3 normal3 color3 emis1 metal1).
+function _buildSceneMesh(gl, data, count) {
+  const vao = gl.createVertexArray(), vbo = gl.createBuffer();
+  gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  const stride = 11 * 4;
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, stride, 0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, stride, 12);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, stride, 24);
+  gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, stride, 36);
+  gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 1, gl.FLOAT, false, stride, 40);
+  gl.bindVertexArray(null);
+  return { vao, vbo, count };
 }
 
 function makeCityBuffers(gl, data, strideFloats) {
@@ -1192,8 +1351,22 @@ function buildChunkDressing(gl, ch, z0, z1, zMid, rng) {
   }
 
   // ----- Upload chunk meshes -----
-  if (!sideB.empty) ch.side = sideB.build(gl);
-  if (!propsB.empty) ch.props = propsB.build(gl);
+  // sideB + propsB are merged into one staticScene VBO/VAO (1 draw call);
+  // ch.side / ch.props stay as lightweight metadata so audits & tooling keep
+  // reading vertex counts without touching GPU buffers.
+  const sideCount = sideB.data.length / 11;
+  const propCount = propsB.data.length / 11;
+  ch.side = sideCount > 0 ? { count: sideCount, shared: true } : null;
+  ch.props = propCount > 0 ? { count: propCount, shared: true } : null;
+  if (sideCount + propCount > 0) {
+    const sData = sideB.data, pData = propsB.data;
+    const merged = new Float32Array(sData.length + pData.length);
+    merged.set(sData, 0);
+    merged.set(pData, sData.length);
+    ch.staticScene = _buildSceneMesh(gl, merged, sideCount + propCount);
+  } else {
+    ch.staticScene = null;
+  }
   if (signsB.count) ch.signs = signsB.build(gl);
   if (boardsB.count) ch.boards = boardsB.build(gl);
   if (!holoB.empty) ch.holo = holoB.build(gl);
@@ -1339,8 +1512,8 @@ function buildFinishGate(propsB, holoB, signsB, boardsB, accA, accB, z0, z1) {
   }
 }
 
-// Koi + sky dragon + tunnel dragon holograms built as world-space geometries.
-function buildSpecialHolo(gl, rng) {
+// Koi hologram (built once, cached in WORLD_SHARED.koi across map switches).
+function buildKoiMesh(gl) {
   // ---- giant KOI in Holo Axis ----
   const kb = new MeshBuilder();
   const kc1 = [1.0, 0.28, 0.55], kc2 = [1.0, 0.72, 0.25], kc3 = [0.3, 0.85, 1.0];
@@ -1364,75 +1537,68 @@ function buildSpecialHolo(gl, rng) {
   for (let i = -5; i <= 5; i++) {
     kb.torus(0, 0, i * 1.25, 3.2 - Math.abs(i) * 0.15, 0.1, 'z', mixc(kc1, kc3, 0.5 + i * 0.08), 1.9, 0, 18, 4);
   }
-  WORLD.koi = { mesh: kb.build(gl), data: [] };
+  return { mesh: kb.build(gl), data: [] };
+}
 
+const _NEON_DRAGON1_A = [0.12, 0.85, 1.0], _NEON_DRAGON1_B = [1.0, 0.16, 0.62];
+const _NEON_DRAGON2_A = [1.0, 0.16, 0.12], _NEON_DRAGON2_B = [1.0, 0.72, 0.2];
+const _NEON_DRAGON3_A = [1.0, 0.25, 0.08], _NEON_DRAGON3_B = [0.15, 0.85, 1.0];
+function _neonDragon1Lat(z) { return 12.5 * Math.sin(z * 0.024 + 0.8); }
+function _neonDragon1Y(z) { return baseElev(z) + 26 + 7.0 * Math.sin(z * 0.019 + 0.4); }
+
+// Builds the neon map's per-chunk extra holograms (sky/finale/tunnel dragons +
+// dragon heads) so streaming chunks carries every landmark with it.
+function buildChunkExtraHolo(gl, ch) {
+  const kind = ch.kind;
+  const z0 = ch.z0, z1 = ch.z1;
+  const addExtra = (mesh, k) => {
+    if (!ch.extraHolo) ch.extraHolo = [];
+    ch.extraHolo.push({ mesh, kind: k });
+  };
   // ---- sky dragon along Holo Axis (built in world coords per chunk) ----
-  const d1a = [0.12, 0.85, 1.0], d1b = [1.0, 0.16, 0.62];
-  const path1 = (z, t) => 12.5 * Math.sin(z * 0.024 + 0.8);
-  const y1 = (z, t) => baseElev(z) + 26 + 7.0 * Math.sin(z * 0.019 + 0.4);
-  for (const ch of WORLD.chunks) {
-    if (ch.kind !== 'axis') continue;
+  if (kind === 'axis') {
     const hb = new MeshBuilder();
-    const za = Math.max(ch.z0, 2820), zb = Math.min(ch.z1, 4040);
+    const za = Math.max(z0, 2820), zb = Math.min(z1, 4040);
     if (zb > za) {
-      addHoloDragonPath(hb, za, zb, { step: 6, radius: 1.35, latFn: path1, yFn: y1, colorA: d1a, colorB: d1b, emis: 2.6, head: false, offsetFollow: 0 });
+      addHoloDragonPath(hb, za, zb, { step: 6, radius: 1.35, latFn: _neonDragon1Lat, yFn: _neonDragon1Y, colorA: _NEON_DRAGON1_A, colorB: _NEON_DRAGON1_B, emis: 2.6, head: false, offsetFollow: 0 });
     }
-    // merge into chunk holo mesh (separate draw)
-    if (!hb.empty) {
-      if (!ch.extraHolo) ch.extraHolo = [];
-      ch.extraHolo.push({ mesh: hb.build(gl), kind: 'dragon1' });
-    }
+    if (!hb.empty) addExtra(hb.build(gl), 'dragon1');
   }
-
   // ---- finish dragon (red/gold) wrapping tower and gate ----
-  const d2a = [1.0, 0.16, 0.12], d2b = [1.0, 0.72, 0.2];
-  const path2 = (z, t) => 13.5 * Math.sin((z - 5240) * 0.024) + 1.5 * Math.sin(z * 0.06);
-  const y2 = (z, t) => 16 + 9.0 * Math.sin((z - 5240) * 0.017) + 3.0 * Math.cos(z * 0.03);
-  for (const ch of WORLD.chunks) {
-    if (ch.kind !== 'finale') continue;
+  if (kind === 'finale') {
     const hb = new MeshBuilder();
-    const za = Math.max(ch.z0, 5330), zb = Math.min(ch.z1, FINISH_Z - 8);
+    const za = Math.max(z0, 5330), zb = Math.min(z1, FINISH_Z - 8);
     if (zb > za) {
-      addHoloDragonPath(hb, za, zb, { step: 6, radius: 1.9, latFn: path2, yFn: y2, colorA: d2a, colorB: d2b, emis: 2.7, head: false, offsetFollow: 2.0 });
+      const path2 = (z, t) => 13.5 * Math.sin((z - 5240) * 0.024) + 1.5 * Math.sin(z * 0.06);
+      const y2 = (z, t) => 16 + 9.0 * Math.sin((z - 5240) * 0.017) + 3.0 * Math.cos(z * 0.03);
+      addHoloDragonPath(hb, za, zb, { step: 6, radius: 1.9, latFn: path2, yFn: y2, colorA: _NEON_DRAGON2_A, colorB: _NEON_DRAGON2_B, emis: 2.7, head: false, offsetFollow: 2.0 });
     }
-    if (!hb.empty) {
-      if (!ch.extraHolo) ch.extraHolo = [];
-      ch.extraHolo.push({ mesh: hb.build(gl), kind: 'dragon2' });
-    }
+    if (!hb.empty) addExtra(hb.build(gl), 'dragon2');
   }
-  // dragon heads for axis & finale placed in their ending chunks
-  {
-    const zHead = 4056;
-    const ch = WORLD.chunks[_chunkForZ(zHead)];
-    if (!ch.extraHolo) ch.extraHolo = [];
-    const hb = new MeshBuilder();
-    const lat = path1(zHead, 1);
-    addHoloDragonHead(hb, centerX(zHead) - lat, y1(zHead, 1), zHead, 2.3, d1a, d1b, 2.8);
-    ch.extraHolo.push({ mesh: hb.build(gl), kind: 'dragon1head' });
-  }
-  {
-    const zHead = FINISH_Z + 2;
-    const ch = WORLD.chunks[_chunkForZ(zHead)];
-    if (!ch.extraHolo) ch.extraHolo = [];
-    const hb = new MeshBuilder();
-    // heroic dragon head hovering over the finish gate
-    addHoloDragonHead(hb, centerX(FINISH_Z), 32.8, FINISH_Z - 4.5, 2.8, d2a, d2b, 3.0, true);
-    ch.extraHolo.push({ mesh: hb.build(gl), kind: 'dragon2head' });
-  }
-
   // ---- tunnel ceiling dragon ----
-  const d3a = [1.0, 0.25, 0.08], d3b = [0.15, 0.85, 1.0];
-  for (const ch of WORLD.chunks) {
-    if (ch.kind !== 'tunnel') continue;
+  if (kind === 'tunnel') {
     const hb = new MeshBuilder();
-    const za = Math.max(ch.z0, 4110), zb = Math.min(ch.z1, 5060);
+    const za = Math.max(z0, 4110), zb = Math.min(z1, 5060);
     if (zb > za) {
       const latFn = (z) => 5.4 * Math.sin(z * 0.045);
       const yFn = (z) => 7.6 + 0.5 * Math.cos(z * 0.05);
-      addHoloDragonPath(hb, za, zb, { step: 2.4, radius: 0.4, latFn, yFn, colorA: d3a, colorB: d3b, emis: 2.3, fins: true, legs: false, offsetFollow: 1.2 });
-      if (!ch.extraHolo) ch.extraHolo = [];
-      ch.extraHolo.push({ mesh: hb.build(gl), kind: 'tunnelDragon' });
+      addHoloDragonPath(hb, za, zb, { step: 2.4, radius: 0.4, latFn, yFn, colorA: _NEON_DRAGON3_A, colorB: _NEON_DRAGON3_B, emis: 2.3, fins: true, legs: false, offsetFollow: 1.2 });
+      addExtra(hb.build(gl), 'tunnelDragon');
     }
+  }
+  // dragon heads for axis & finale placed in their ending chunks
+  if (ch.index === _chunkForZ(4056)) {
+    const hb = new MeshBuilder();
+    const zHead = 4056;
+    const lat = _neonDragon1Lat(zHead);
+    addHoloDragonHead(hb, centerX(zHead) - lat, _neonDragon1Y(zHead), zHead, 2.3, _NEON_DRAGON1_A, _NEON_DRAGON1_B, 2.8);
+    addExtra(hb.build(gl), 'dragon1head');
+  }
+  if (ch.index === _chunkForZ(FINISH_Z + 2)) {
+    const hb = new MeshBuilder();
+    // heroic dragon head hovering over the finish gate
+    addHoloDragonHead(hb, centerX(FINISH_Z), 32.8, FINISH_Z - 4.5, 2.8, _NEON_DRAGON2_A, _NEON_DRAGON2_B, 3.0, true);
+    addExtra(hb.build(gl), 'dragon2head');
   }
 }
 
@@ -1464,7 +1630,7 @@ function buildTrainCar(gl) {
   // headlights
   mb.box(-0.9, 1.05, 11.15, 0.6, 0.22, 0.1, [0.9, 0.97, 1.0], 5.0, 0);
   mb.box(0.9, 1.05, 11.15, 0.6, 0.22, 0.1, [0.9, 0.97, 1.0], 5.0, 0);
-  WORLD.trainCar = mb.build(gl);
+  return mb.build(gl);
 }
 function steelDark(k = 1) { return [0.07 * k, 0.075 * k, 0.095 * k]; }
 

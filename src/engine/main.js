@@ -11,6 +11,7 @@ const CAM = {
 const _camUpRoll = [0, 1, 0];
 let _lastNow = 0;
 let _perfAcc = 0, _perfFrames = 0, _perfTimer = 0, _perfSlow = 0, _perfBad = 0, _perfWarm = 0, _perfBase = 0;
+let _perfScaleCd = 0;
 let _simulating = false;
 
 function boot() {
@@ -30,6 +31,7 @@ function boot() {
     _lastNow = performance.now();
     requestAnimationFrame(_frame);
     exposeDebug();
+    if (typeof performance !== 'undefined' && performance.now) window.__bootMs = Math.round(performance.now());
   } catch (err) {
     console.error(err);
     showFatal(err);
@@ -55,6 +57,11 @@ function bindInput() {
     if (t && t.closest('button,a,[role="button"]') && (code === 'Enter' || code === 'NumpadEnter' || code === 'Space')) return;
     if (code === 'Space' || code === 'ArrowUp' || code === 'ArrowDown' || code === 'ArrowLeft' || code === 'ArrowRight') {
       if (e.preventDefault) e.preventDefault();
+    }
+    if (code === 'F3') {
+      if (e.preventDefault) e.preventDefault();
+      if (!e.repeat && typeof uiTogglePerfHud === 'function') uiTogglePerfHud();
+      return;
     }
     if (MP.active && MP.leaveOpen) {
       if (!e.repeat) handleKeyDown(code, e);
@@ -668,18 +675,19 @@ function _shadowQuad(z, lat, w, l) {
   put(-hw, -hl, -1, -1); put(hw, hl, 1, 1); put(-hw, hl, -1, 1);
   R.shadowCount++;
 }
-function collectShadows(cam) {
+function collectShadows(cam, dynCull) {
   R.shadowCount = 0;
   const camZ = cam.pos[2], time = G.time;
+  const aheadZ = (typeof dynCull === 'number' && dynCull > 0) ? dynCull : 235;
   for (let i = 0; i < G.traffic.length; i++) {
     const car = G.traffic[i];
-    if (car.curZ < camZ - 12 || car.curZ > camZ + 200) continue;
+    if (car.curZ < camZ - 12 || car.curZ > camZ + aheadZ) continue;
     const dims = TRAFFIC_DIMS[car.def.type];
     _shadowQuad(car.curZ - 0.2, car.lat, dims.hw * 3.0, dims.hl * 2.6);
   }
   for (let i = 0; i < G.hazards.length; i++) {
     const h = G.hazards[i];
-    if (h.broken || h.z < camZ - 10 || h.z > camZ + 190) continue;
+    if (h.broken || h.z < camZ - 10 || h.z > camZ + aheadZ) continue;
     _shadowQuad(h.z, h.lat, h.w * 1.9, 2.0);
   }
   const p = G.player;
@@ -687,47 +695,48 @@ function collectShadows(cam) {
   for (let i = 0; i < G.humans.length; i++) {
     const h = G.humans[i];
     if (h === p || !h.alive) continue;
-    if (G.state !== 'title' && G.state !== 'countdown' && (h.z < camZ - 12 || h.z > camZ + 190)) continue;
+    if (G.state !== 'title' && G.state !== 'countdown' && (h.z < camZ - 12 || h.z > camZ + aheadZ)) continue;
     _shadowQuad(h.z + 0.1, h.lat, 1.45, 3.2);
   }
   for (let i = 0; i < G.ais.length; i++) {
     const ai = G.ais[i];
     if (!ai.alive) continue;
-    if (G.state !== 'title' && (ai.z < camZ - 12 || ai.z > camZ + 190)) continue;
+    if (G.state !== 'title' && (ai.z < camZ - 12 || ai.z > camZ + aheadZ)) continue;
     _shadowQuad(ai.z + 0.1, ai.lat, 1.45, 3.2);
   }
   for (let i = 0; i < G.wrecks.length; i++) {
     const w = G.wrecks[i];
-    if (w.z < camZ - 20 || w.z > camZ + 190) continue;
+    if (w.z < camZ - 20 || w.z > camZ + aheadZ) continue;
     const latGuess = centerX(w.z) - w.x;
     _shadowQuad(w.z, latGuess, 1.7, 3.4);
   }
 }
 
-function drawDynamicOpaque(cam, fxU, cMin, cMax) {
+function drawDynamicOpaque(cam, fxU, cMin, cMax, dynCull) {
   const gl = R.gl, p = R.programs.scene;
   gl.useProgram(p.program);
   setSceneGlobals(p, cam, fxU);
   u3f(p, 'uTint', [1, 1, 1]); u1f(p, 'uEmisBoost', fxU.emisBoost);
   gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.disable(gl.BLEND); gl.depthMask(true);
   const camZ = cam.pos[2], pz = G.player.z, time = G.time;
+  const aheadZ = (typeof dynCull === 'number' && dynCull > 0) ? dynCull : 235;
   // --- traffic ---
   for (let i = 0; i < G.traffic.length; i++) {
     const car = G.traffic[i];
-    if (car.curZ < camZ - 14 || car.curZ > camZ + 235) continue;
+    if (car.curZ < camZ - 14 || car.curZ > camZ + aheadZ) continue;
     const mesh = TRAFFIC_MESHES[car.def.type][car.def.colorIdx];
     drawTrafficCar(car, mesh, p, fxU, time);
   }
   // --- hazards ---
   for (let i = 0; i < G.hazards.length; i++) {
     const h = G.hazards[i];
-    if (h.broken || h.z < camZ - 12 || h.z > camZ + 240) continue;
+    if (h.broken || h.z < camZ - 12 || h.z > camZ + aheadZ) continue;
     drawObstacle(h, p, fxU, time);
   }
   // --- pickups ---
   for (let i = 0; i < G.pickups.length; i++) {
     const pk = G.pickups[i];
-    if (pk.taken || pk.z < camZ - 8 || pk.z > camZ + 190) continue;
+    if (pk.taken || pk.z < camZ - 8 || pk.z > camZ + aheadZ) continue;
     drawPickup(pk, p, fxU, time);
   }
   // --- maglev train alongside on the skyway ---
@@ -747,19 +756,19 @@ function drawDynamicOpaque(cam, fxU, cMin, cMax) {
   for (let i = 0; i < G.humans.length; i++) {
     const h = G.humans[i];
     if (h === player || !h.alive) continue;
-    if (G.state !== 'title' && G.state !== 'countdown' && (h.z < camZ - 16 || h.z > camZ + 210)) continue;
+    if (G.state !== 'title' && G.state !== 'countdown' && (h.z < camZ - 16 || h.z > camZ + aheadZ)) continue;
     drawRacer(h, p, cam, fxU, time);
   }
   for (let i = 0; i < G.ais.length; i++) {
     const ai = G.ais[i];
     if (!ai.alive) continue;
-    if (G.state !== 'title' && (ai.z < camZ - 16 || ai.z > camZ + 210)) continue;
+    if (G.state !== 'title' && (ai.z < camZ - 16 || ai.z > camZ + aheadZ)) continue;
     drawRacer(ai, p, cam, fxU, time);
   }
   // --- wrecks ---
   for (let i = 0; i < G.wrecks.length; i++) {
     const w = G.wrecks[i];
-    if (w.z < camZ - 25 || w.z > camZ + 190) continue;
+    if (w.z < camZ - 25 || w.z > camZ + aheadZ) continue;
     drawWreck(w, p, fxU, time);
   }
 }
@@ -773,6 +782,13 @@ function stateShowsPlayer() {
 function renderFrame(dtReal, nowMs) {
   R.stats.calls = 0;
   resetScarves();
+  // quality tier drives chunk view distance and dynamic draw cull distance
+  let viewDist = 460;
+  if (typeof getQualityPreset === 'function') {
+    const qp = getQualityPreset();
+    if (qp && typeof qp.viewDist === 'number' && qp.viewDist > 0) viewDist = qp.viewDist;
+  }
+  const dynCull = viewDist <= 360 ? 170 : 235;
   const cam = CAM;
   const p = G.player, state = G.state, f = G.fx;
   const zRef = clamp(p.z, 0, TRACK_LEN - 1);
@@ -806,15 +822,16 @@ function renderFrame(dtReal, nowMs) {
     speed: speedNorm,
   };
   // scene
-  beginScene();
   const camZ = cam.pos[2];
+  if (typeof pumpChunks === 'function') pumpChunks(R.gl, camZ, 1.5, viewDist);
+  beginScene();
   const cMin = clamp(_chunkForZ(camZ - 24), 0, CHUNK_COUNT - 1);
-  const cMax = clamp(_chunkForZ(camZ + 560), 0, CHUNK_COUNT - 1);
+  const cMax = clamp(_chunkForZ(camZ + viewDist), 0, CHUNK_COUNT - 1);
   drawSky(cam, fxU);
   drawWorldOpaque(cam, fxU, cMin, cMax);
-  collectShadows(cam);
+  collectShadows(cam, dynCull);
   drawShadowBatch(cam);
-  drawDynamicOpaque(cam, fxU, cMin, cMax);
+  drawDynamicOpaque(cam, fxU, cMin, cMax, dynCull);
   drawWorldTransparent(cam, fxU, cMin, cMax, 1.0);
   drawScarves(cam, fxU);
   drawParticles(cam);
@@ -848,9 +865,12 @@ function renderFrame(dtReal, nowMs) {
 // ---------------------------------------------------------------------------
 function _frame(nowMs) {
   requestAnimationFrame(_frame);
+  const hasPerf = typeof performance !== 'undefined' && !!performance.now;
+  const jsStart = hasPerf ? performance.now() : 0;
   if (!_lastNow) _lastNow = nowMs;
   let dt = (nowMs - _lastNow) / 1000;
   _lastNow = nowMs;
+  const rawDt = dt > 0 ? dt : 1 / 60;
   if (!(dt > 0)) dt = 1 / 60;
   if (dt > 0.05) dt = 0.05;
   try {
@@ -858,35 +878,55 @@ function _frame(nowMs) {
     buildCamera(G.frozen ? 0 : dt);
     renderFrame(dt, nowMs);
     if (G.state !== 'title') uiUpdateHUD();
-    _updatePerf(dt);
+    _updatePerf(dt, rawDt);
+    if (hasPerf) {
+      const jsMs = performance.now() - jsStart;
+      if (jsMs >= 0 && jsMs < 1000) G._jsMs = G._jsMs > 0 ? (G._jsMs * 0.9 + jsMs * 0.1) : jsMs;
+      G._jsMs = Math.round((G._jsMs || 0) * 100) / 100;
+    }
   } catch (err) {
     console.error(err);
     if (!window.__loopErr) { window.__loopErr = String(err && err.stack || err); }
     showFatal(err);
   }
+  if (typeof uiUpdatePerfHud === 'function') uiUpdatePerfHud(nowMs);
 }
 
-function _updatePerf(dt) {
-  _perfAcc += dt; _perfFrames++; _perfTimer += dt;
-  _perfWarm += dt;
-  if (dt > 0.024) _perfSlow++;
+function _updatePerf(dt, rawDt) {
+  const sample = (typeof rawDt === 'number' && rawDt > 0) ? Math.min(rawDt, 0.5) : dt;
+  // smooth rolling FPS / frame time for the F3 perf monitor
+  if (!(G._ftEma > 0)) G._ftEma = sample * 1000;
+  else G._ftEma += (sample * 1000 - G._ftEma) * 0.12;
+  G._ft = Math.round(G._ftEma * 10) / 10;
+  G._fps = Math.round(1000 / Math.max(0.001, G._ftEma));
+  _perfAcc += sample; _perfFrames++; _perfTimer += sample;
+  _perfWarm += sample;
+  if (sample > 0.024) _perfSlow++;
+  if (_perfScaleCd > 0) _perfScaleCd = Math.max(0, _perfScaleCd - sample);
   if (_perfTimer < 1.5) return;
   const avg = _perfAcc / Math.max(1, _perfFrames);
   const slowRatio = _perfSlow / Math.max(1, _perfFrames);
   const slow = _perfSlow;
-  G._fps = Math.round(1 / Math.max(0.001, avg));
-  G._ft = +(avg * 1000).toFixed(1);
   _perfAcc = 0; _perfFrames = 0; _perfTimer = 0; _perfSlow = 0;
   if (_simulating || _perfWarm < 3.0) return;
   if (!_perfBase) _perfBase = avg;
   else if (R.renderScale >= 1 - 1e-6 && avg > 0.006) _perfBase = Math.min(_perfBase, avg);
   // avoid reacting to tab-switch spikes
   _perfBad = (avg > _perfBase * 1.18 || slowRatio > 0.08) ? _perfBad + 1 : 0;
-  if (_perfBad >= 2 && R.renderScale > 0.55 + 1e-6) {
-    setRenderScale(R.renderScale - 0.1);
+  // stabilized adaptive resolution: sustained slowdown (4 windows = 6s) + 10s cooldown between target rebuilds
+  const floor = (R.quality === 'ultra') ? 0.75 : 0.55;
+  if (R.renderScale < floor - 1e-6 && _perfScaleCd <= 0) {
+    setRenderScale(floor);
     _perfBad = 0;
-  } else if (avg <= _perfBase * 1.08 && slow === 0 && R.renderScale < 1.0) {
-    setRenderScale(R.renderScale + 0.05);
+    _perfScaleCd = 10;
+  } else if (_perfBad >= 4 && _perfScaleCd <= 0 && R.renderScale > floor + 1e-6) {
+    setRenderScale(Math.max(floor, R.renderScale - 0.1));
+    _perfBad = 0;
+    _perfScaleCd = 10;
+  } else if (avg <= _perfBase * 1.08 && slow === 0 && _perfScaleCd <= 0 && R.renderScale < 1.0 - 1e-6) {
+    setRenderScale(Math.min(1.0, Math.max(floor, R.renderScale + 0.05)));
+    _perfBad = 0;
+    _perfScaleCd = 10;
   }
 }
 
@@ -929,6 +969,7 @@ function exposeDebug() {
       while (G.nextSectorIdx < SECTORS.length && SECTORS[G.nextSectorIdx] <= z - 5) G.nextSectorIdx++;
       if (lat !== undefined) { G.camLat = p.lat; }
       G._skyMix = undefined;
+      if (typeof ensureChunkWindow === 'function') ensureChunkWindow(R.gl, z - 80, z + 560);
       return { z: p.z, nextSector: G.nextSectorIdx };
     },
     auto(v) { G.autoPilot = !!v; },
@@ -1009,6 +1050,18 @@ function exposeDebug() {
     interruptAINitro,
     triggerAISummon,
     DIFFICULTY_PRESETS,
+    QUALITY_PRESETS: (typeof QUALITY_PRESETS !== 'undefined' ? QUALITY_PRESETS : null),
+    getQuality: () => (typeof getQualityId === 'function' ? getQualityId() : 'high'),
+    setQuality: (id, opts) => (typeof setQualityTier === 'function' ? setQualityTier(id, opts) : false),
+    ensureAllChunks: () => (typeof ensureAllChunks === 'function' ? ensureAllChunks(R.gl) : 0),
+    togglePerfHud: (v) => (typeof uiTogglePerfHud === 'function' ? uiTogglePerfHud(v) : false),
+    renderOnce: () => renderFrame(1 / 60, performance.now()),
+    perfStats: () => ({ fps: G._fps || 0, ft: G._ft || 0, jsMs: G._jsMs || 0, calls: R.stats.calls || 0, parts: PARTS.count ?? PARTS.list.length, chunksBuilt: WORLD.builtCount ?? WORLD.chunks.length, chunksTotal: WORLD.chunks.length, quality: typeof getQualityId === 'function' ? getQualityId() : 'high', renderScale: R.renderScale, msaa: R.msaaSamples, useMSAA: R.useMSAA }),
+    resetAdaptiveScale: () => {
+      _perfBad = 0; _perfScaleCd = 0; _perfTimer = 0; _perfAcc = 0; _perfFrames = 0; _perfSlow = 0; _perfBase = 0;
+      if (typeof setRenderScale === 'function') setRenderScale(1);
+      return R.renderScale;
+    },
     getDifficulty: getDifficultyId,
     getDifficultyId,
     getDifficultyPreset,

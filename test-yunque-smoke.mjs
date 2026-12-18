@@ -70,6 +70,7 @@ try {
   await sleep(500);
 
   const info = await c.eval(`(() => {
+    __game.ensureAllChunks();
     const v = __game.vl, ch = __game.WORLD.chunks;
     return {
       ds: document.documentElement.dataset.map, title: document.title,

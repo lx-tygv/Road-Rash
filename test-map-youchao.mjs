@@ -168,6 +168,7 @@ try {
   const race = await page.eval(`(() => {
     const dbg = window.__game, G = dbg.G, INPUT = dbg.INPUT, p = G.player;
     const assert = (ok, msg) => { if (!ok) throw new Error('ASSERT: ' + msg); };
+    dbg.ensureAllChunks();
     const w = dbg.WORLD;
     assert(w.chunks.length === 134, 'chunk count ' + w.chunks.length);
     const dressed = w.chunks.filter(c => c.side && c.props && c.holo && c.kind);

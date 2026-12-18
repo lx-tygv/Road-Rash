@@ -163,7 +163,10 @@ function refreshMapSelector() {
     btn.innerHTML = `<span class="mc-name">${m.name}</span><span class="mc-en">${m.en || ''}</span><span class="mc-meta">${(m.length / 1000).toFixed(1)} KM · ${m.segmentCount ?? (m.sectors || []).length} 段</span>`;
     btn.addEventListener('click', () => {
       if (btn.disabled || G.state !== 'title' || MP.active) return;
-      if (switchMap(m.id)) { SFX.init(); SFX.click(); }
+      // Map switching must stay snappy: never block the click on first-time WebAudio
+      // context construction (~200-300ms). Only play the click if audio is already live;
+      // the next start click (or any other audio action) will initialize it on demand.
+      if (switchMap(m.id)) { if (AUDIO.ctx) { SFX.init(); SFX.click(); } }
     });
     el.appendChild(btn);
   }
@@ -189,7 +192,7 @@ function cycleMap(dir) {
   if (list.length < 2 || G.state !== 'title' || MP.active || MP.uiOpen) return;
   const i = list.findIndex(m => m.id === activeMapId);
   const next = list[(i + dir + list.length) % list.length];
-  if (switchMap(next.id)) { SFX.init(); SFX.click(); }
+  if (switchMap(next.id)) { if (AUDIO.ctx) { SFX.init(); SFX.click(); } }
 }
 
 function applyHostMap(id) {

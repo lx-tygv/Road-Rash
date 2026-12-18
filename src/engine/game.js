@@ -710,14 +710,27 @@ function initGame(gl) {
   setupTitleScene();
   return G;
 }
+// Per-map AI mesh cache: map switches reuse rider meshes (neon on revisit,
+// custom maps after first visit) instead of regenerating ~12k vertices each
+// rider synchronously inside the click handler.
+const AI_MESH_CACHE = new Map();
 function rebuildAIs(gl) {
   G.ais = [];
+  const cacheKey = (typeof activeMapId !== 'undefined' ? activeMapId : 'neon') + '|' + AI_ROSTER.length + '|' + AI_ROSTER.map(d => d.name).join(',');
+  let cached = AI_MESH_CACHE.get(cacheKey);
+  if (!cached || cached.length !== AI_ROSTER.length) {
+    cached = AI_ROSTER.map(def => {
+      const pal = makePalette(def.pal);
+      return { pal, parts: buildRacerMeshes(gl, pal) };
+    });
+    AI_MESH_CACHE.set(cacheKey, cached);
+  }
   for (let i = 0; i < AI_ROSTER.length; i++) {
     const def = AI_ROSTER[i];
-    const pal = makePalette(def.pal);
+    const pal = cached[i].pal;
     const ai = {
       id: i, def, name: def.name, title: def.title, tier: def.tier, boss: !!def.boss, style: def.style,
-      weapon: def.weapon, palette: pal, parts: buildRacerMeshes(gl, pal), scarfSlot: 4 + i,
+      weapon: def.weapon, palette: pal, parts: cached[i].parts, scarfSlot: 4 + i,
       speedMax: def.speedMax, healthMax: def.healthMax, aggr: def.aggr, dmgMult: def.dmg, blockChance: def.block,
       preferSide: def.preferSide, startZ: def.startZ, startLat: def.startLat, cruiseLat: def.startLat,
       weaponArc: def.weapon === 'pipe' || def.weapon === 'chain' || def.weapon === 'blade',
@@ -738,11 +751,11 @@ function rebuildAIs(gl) {
 }
 
 function disposeAIMeshes(gl) {
+  // AI rider meshes are owned by the per-map AI_MESH_CACHE and intentionally
+  // persist across map switches (4 maps max). Logical AI state is replaced by
+  // rebuildAIs() on every switch, so there is nothing to delete here.
   if (!gl) return;
-  const seen = new Set();
-  for (const ai of G.ais || []) {
-    for (const k in ai.parts || {}) disposeMesh(gl, ai.parts[k], seen);
-  }
+  G.ais = [];
 }
 
 function humanBike(seat, idx) {
@@ -2150,55 +2163,80 @@ function fxWeaponSlash(rider, side, kind) {
   }
 }
 
+// Reusable scratch buffers for AI lane sensing: collect nearby hazards/traffic
+// once per call instead of rescanning both lists for every candidate lane.
+const _NEAR_B_CAP = 64;
+const _nearB_z = new Float64Array(_NEAR_B_CAP);
+const _nearB_lat = new Float64Array(_NEAR_B_CAP);
+const _nearB_clr = new Float64Array(_NEAR_B_CAP); // base half-width (without pad)
+const _nearB_kind = new Uint8Array(_NEAR_B_CAP); // 0 = hazard, 1 = traffic
+let _nearB_n = 0;
+const _candLats = new Float64Array(11);
+
+function _collectNearBlockers(ai, horizon) {
+  _nearB_n = 0;
+  const zMin = ai.z - 6;
+  const zMax = ai.z + horizon + 2;
+  const hazards = G.hazards, traffic = G.traffic;
+  for (let i = 0; i < hazards.length && _nearB_n < _NEAR_B_CAP; i++) {
+    const h = hazards[i];
+    if (h.broken) continue;
+    if (h.z < zMin || h.z > zMax) continue;
+    const n = _nearB_n;
+    _nearB_z[n] = h.z; _nearB_lat[n] = h.lat; _nearB_clr[n] = h.w * 0.5; _nearB_kind[n] = 0;
+    _nearB_n = n + 1;
+  }
+  for (let i = 0; i < traffic.length && _nearB_n < _NEAR_B_CAP; i++) {
+    const car = traffic[i];
+    if (car.curZ < zMin || car.curZ > zMax) continue;
+    const n = _nearB_n;
+    _nearB_z[n] = car.curZ; _nearB_lat[n] = car.lat; _nearB_clr[n] = TRAFFIC_DIMS[car.def.type].hw; _nearB_kind[n] = 1;
+    _nearB_n = n + 1;
+  }
+  return _nearB_n;
+}
+
 // Distance to the nearest hazard / traffic car in a candidate lane.
 function nearestBlockerDz(ai, candLat, horizon, clearancePad = 1.25) {
+  const n = _collectNearBlockers(ai, horizon);
   let near = 1e9;
-  for (let i = 0; i < G.hazards.length; i++) {
-    const h = G.hazards[i];
-    if (h.broken) continue;
-    const dz = h.z - ai.z;
-    if (dz < -5 || dz > horizon) continue;
-    if (Math.abs(h.lat - candLat) < h.w * 0.5 + clearancePad) near = Math.min(near, Math.max(0.4, dz));
-  }
-  for (let i = 0; i < G.traffic.length; i++) {
-    const car = G.traffic[i];
-    const dz = car.curZ - ai.z;
-    if (dz < -6 || dz > horizon) continue;
-    const dims = TRAFFIC_DIMS[car.def.type];
-    if (Math.abs(car.lat - candLat) < dims.hw + clearancePad) near = Math.min(near, Math.max(0.4, dz));
+  const aiZ = ai.z;
+  for (let i = 0; i < n; i++) {
+    const dz = _nearB_z[i] - aiZ;
+    if (_nearB_kind[i] === 0) { if (dz < -5 || dz > horizon) continue; }
+    else { if (dz < -6 || dz > horizon) continue; }
+    if (Math.abs(_nearB_lat[i] - candLat) < _nearB_clr[i] + clearancePad) {
+      const clamped = dz < 0.4 ? 0.4 : dz;
+      if (clamped < near) near = clamped;
+    }
   }
   return near;
 }
 // Pick the closest lane that is safe for the next `horizon` metres, biased toward desiredLat.
 function pickSafeAILat(ai, desiredLat, horizon) {
   desiredLat = clamp(desiredLat, -6.7, 6.7);
-  const cands = [desiredLat, -6.3, -5.4, -3.6, -1.8, 0, 1.8, 3.6, 5.4, 6.3, clamp(ai.lat, -6.7, 6.7)];
+  const curLat = clamp(ai.lat, -6.7, 6.7);
+  _candLats[0] = desiredLat;
+  _candLats[1] = -6.3; _candLats[2] = -5.4; _candLats[3] = -3.6;
+  _candLats[4] = -1.8; _candLats[5] = 0; _candLats[6] = 1.8;
+  _candLats[7] = 3.6; _candLats[8] = 5.4; _candLats[9] = 6.3;
+  _candLats[10] = curLat;
+  const n = _collectNearBlockers(ai, horizon);
+  const aiZ = ai.z;
   let best = desiredLat, bestScore = 1e9;
-  for (let ci = 0; ci < cands.length; ci++) {
-    const cand = clamp(cands[ci], -6.7, 6.7);
+  for (let ci = 0; ci < 11; ci++) {
+    const cand = clamp(_candLats[ci], -6.7, 6.7);
     let risk = 0;
-    const scan = (lat, z, clearance) => {
-      const dz = z - ai.z;
-      if (dz < -5.5 || dz > horizon) return;
-      const dl = Math.abs(lat - cand);
-      if (dl < clearance) {
-        if (dz < 2.5) { risk += 24; return; }
+    for (let i = 0; i < n; i++) {
+      const dz = _nearB_z[i] - aiZ;
+      if (dz < -5.5 || dz > horizon) continue;
+      if (Math.abs(_nearB_lat[i] - cand) < _nearB_clr[i] + 1.4) {
+        if (dz < 2.5) { risk += 24; continue; }
         const urgency = 1.0 - dz / horizon;
         risk += urgency * urgency * 30 + (dz < 18 ? 22 : 0);
       }
-    };
-    for (let i = 0; i < G.hazards.length; i++) {
-      const h = G.hazards[i];
-      if (h.broken) continue;
-      if (h.z - ai.z > horizon + 2) continue;
-      scan(h.lat, h.z, h.w * 0.5 + 1.4);
     }
-    for (let i = 0; i < G.traffic.length; i++) {
-      const car = G.traffic[i];
-      if (car.curZ - ai.z > horizon + 2) continue;
-      scan(car.lat, car.curZ, TRAFFIC_DIMS[car.def.type].hw + 1.4);
-    }
-    const score = risk * 10 + Math.abs(cand - desiredLat) * 1.0 + Math.abs(cand - ai.lat) * 0.35;
+    const score = risk * 10 + Math.abs(cand - desiredLat) * 1.0 + Math.abs(cand - curLat) * 0.35;
     if (score < bestScore) { bestScore = score; best = cand; }
   }
   return best;
@@ -2479,11 +2517,13 @@ function checkAICollisions(ai) {
   if (ai.envCd > 0) return;
   if (ai.invuln > 0) return;
   const p = G.player;
-  // hazards
+  // hazards (G.hazards is sorted by z: skip behind, stop early once past)
   for (let i = 0; i < G.hazards.length; i++) {
     const h = G.hazards[i];
+    const hdz = h.z - ai.z;
+    if (hdz < -1.5) continue;
+    if (hdz > 1.5) break;
     if (h.broken) continue;
-    if (Math.abs(h.z - ai.z) > 1.5) continue;
     if (Math.abs(h.lat - ai.lat) < h.w * 0.5 + 0.52) {
       wreckAI(ai, 'hazard');
       return;
@@ -2542,9 +2582,11 @@ function wreckAI(ai, cause, creditHuman) {
   knockOffAI(ai, cause, side, ai.hitByHuman);
 }
 
+const _sepAll = [];
 function separateRacers(dt) {
-  // soft collisions among all racers
-  const all = [];
+  // soft collisions among all racers (reuse module-level scratch array: zero alloc)
+  const all = _sepAll;
+  all.length = 0;
   if (G.state === 'race') for (const h of G.humans) if (h.alive && h.crashTimer <= 0 && !h.finished) all.push(h);
   for (const ai of G.ais) if (ai.alive && !ai.finished) all.push(ai);
   for (let i = 0; i < all.length; i++) {
@@ -2868,12 +2910,15 @@ function triggerPurpleLightning(picker) {
 function checkHumanWorld(p, dt) {
   bindStats(p);
   const prevZ = p.z - p.speed * dt;
-  // pickups
+  // pickups (G.pickups is sorted by z: skip behind, stop early once past)
   for (let i = 0; i < G.pickups.length; i++) {
     const pk = G.pickups[i];
+    const pdz = pk.z - p.z;
+    if (pdz <= -2.0) continue;
+    if (pdz >= 2.0) break;
     if (pk.taken) continue;
     if (pk.nodeId != null && p.pickedNodes && p.pickedNodes.has(pk.nodeId)) continue;
-    if (Math.abs(pk.z - p.z) < 2.0 && Math.abs(pk.lat - p.lat) < 1.75) {
+    if (Math.abs(pk.lat - p.lat) < 1.75) {
       pk.taken = true;
       if (pk.nodeId != null) {
         if (!p.pickedNodes) p.pickedNodes = new Set();
@@ -2930,11 +2975,14 @@ function checkHumanWorld(p, dt) {
     }
   }
   // hazards (priority: ram > shield > crash)
+  // G.hazards is sorted by z: skip behind, stop early once past the hit band.
   for (let i = 0; i < G.hazards.length; i++) {
     const h = G.hazards[i];
+    const hdz = h.z - p.z;
+    if (hdz <= -2.8) continue;
+    if (hdz >= 2.8) break;
     if (h.broken) continue;
-    if (Math.abs(h.z - p.z) > 2.8) continue;
-    if (Math.abs(h.z - p.z) < 1.35 && Math.abs(h.lat - p.lat) < h.w * 0.5 + 0.6) {
+    if (hdz > -1.35 && hdz < 1.35 && Math.abs(h.lat - p.lat) < h.w * 0.5 + 0.6) {
       const hx = centerX(h.z) - h.lat, hy = roadY(h.z, h.lat) + 1.2, hz = h.z;
       if (p.ramT > 0) {
         h.broken = true;
@@ -3048,6 +3096,34 @@ function onSectorCrossed(p, idx) {
 // ---------------------------------------------------------------------------
 // Player FX (nitro flames, tire spray, overdrive aura)
 // ---------------------------------------------------------------------------
+// Hoisted constant RGB literals (avoid per-frame/per-particle array allocs).
+const _FX_OVER_A = [1.0, 0.42, 0.08];
+const _FX_OVER_B = [1.0, 0.85, 0.35];
+const _FX_OVER_E = [1.0, 0.7, 0.2];
+const _FX_BOOST_FALLBACK = [[0.25, 0.78, 1.0], [0.9, 0.96, 1.0], [0.55, 0.96, 1.0]];
+const _FX_HELL_CORE = [0.65, 0.04, 0.06];
+const _FX_HELL_TIP = [1, 0.96, 0.72];
+const _FX_SHIELD = [0.25, 0.9, 1.0];
+const _FX_RAM_A = [1.0, 0.3, 0.04];
+const _FX_RAM_B = [1.0, 0.85, 0.3];
+const _FX_WEAPON = [1.0, 0.28, 0.86];
+const _FX_WEAPON_GLOW = [0.6, 0.85, 1.0];
+const _FX_AI_FIERY_A = [1.0, 0.42, 0.06];
+const _FX_AI_FIERY_B = [1.0, 0.86, 0.3];
+const _FX_AI_CYAN_A = [0.2, 0.72, 1.0];
+const _FX_AI_CYAN_B = [0.82, 0.96, 1.0];
+// Reusable scratch color buffers for zero-alloc per-particle FX handoff
+// (fxGlow/fxSmoke copy channels synchronously, so sharing is safe).
+const _fxCol3 = [0, 0, 0];
+const _fxAuraMixA = [0, 0, 0], _fxAuraMixB = [0, 0, 0], _fxAuraMixE = [0, 0, 0];
+// Hoisted default boost ranges (avoid per-frame array literals in pickArr defaults).
+const _FX_DEF_SIZE = [0.15, 0.26];
+const _FX_DEF_LENGTH = [0.25, 0.40];
+const _FX_DEF_LIFE = [0.16, 0.32];
+const _FX_DEF_GROW = [0.8, 1.2];
+const _FX_DEF_EMBER_SIZE = [0.05, 0.08];
+const _FX_DEF_EMBER_LIFE = [0.35, 0.65];
+
 function emitRiderFX(p, dt, isPlayer) {
   if (!p.alive) return;
   const cos = _riderCos(p);
@@ -3062,7 +3138,7 @@ function emitRiderFX(p, dt, isPlayer) {
   while (p._sprayAcc >= 1) {
     p._sprayAcc -= 1;
     const side = (Math.random() - 0.5) * 0.5;
-    pSpawn(fx0 + side, fy0 + 0.32 + Math.random() * 0.15, p.z - 1.0 - Math.random() * 0.5, backX * 4 + side * 3 + (Math.random() - 0.5) * 2, 1.2 + Math.random() * 1.6, backZ * 3 - Math.random() * 2, 0.34 + Math.random() * 0.25, 0.22, 0.32, 0.34, 0.52, 0.85, 0.10 + p.speed * 0.0022, 0, { drag: 1.8, growX: 0.75, growY: 0.75, fadePow: 1.6 });
+    _pSpawnRaw(fx0 + side, fy0 + 0.32 + Math.random() * 0.15, p.z - 1.0 - Math.random() * 0.5, backX * 4 + side * 3 + (Math.random() - 0.5) * 2, 1.2 + Math.random() * 1.6, backZ * 3 - Math.random() * 2, 0.34 + Math.random() * 0.25, 0.22, 0.32, 0.34, 0.52, 0.85, 0.10 + p.speed * 0.0022, 0, 0, 1.8, 0.75, 0.75, 0, 0, 1.6, 1.0);
   }
   // nitro / overdrive flames & embers from exhausts
   if (boosting || over) {
@@ -3075,13 +3151,17 @@ function emitRiderFX(p, dt, isPlayer) {
     const auraCustom = !!(auraId && auraId !== 'aura_default' && auraFx);
     const bCols = (typeof sampleBoostColors === 'function')
       ? sampleBoostColors(boostFx, G.time)
-      : [[0.25, 0.78, 1.0], [0.9, 0.96, 1.0], [0.55, 0.96, 1.0]];
+      : _FX_BOOST_FALLBACK;
     const bA = bCols[0], bB = bCols[1], bEmber = bCols[2];
-    let oA = [1.0, 0.42, 0.08], oB = [1.0, 0.85, 0.35], oE = [1.0, 0.7, 0.2];
+    let oA = _FX_OVER_A, oB = _FX_OVER_B, oE = _FX_OVER_E;
     if (auraCustom && auraFx.rgb) {
-      oA = mixc(oA, auraFx.rgb.a, 0.55);
-      oB = mixc(oB, auraFx.rgb.b, 0.45);
-      oE = mixc(oE, auraFx.rgb.c || auraFx.rgb.a, 0.5);
+      const ar = auraFx.rgb.a, br = auraFx.rgb.b, er = auraFx.rgb.c || ar;
+      for (let k = 0; k < 3; k++) {
+        _fxAuraMixA[k] = oA[k] + (ar[k] - oA[k]) * 0.55;
+        _fxAuraMixB[k] = oB[k] + (br[k] - oB[k]) * 0.45;
+        _fxAuraMixE[k] = oE[k] + (er[k] - oE[k]) * 0.5;
+      }
+      oA = _fxAuraMixA; oB = _fxAuraMixB; oE = _fxAuraMixE;
     }
     const cA = boostActive ? bA : oA;
     const cB = boostActive ? bB : oB;
@@ -3092,18 +3172,18 @@ function emitRiderFX(p, dt, isPlayer) {
     const rate = pickNum('rate', 86);
     const bSpeed = pickNum('speed', 9);
     const spread = pickNum('spread', 2.2);
-    const sizeRange = pickArr('size', [0.15, 0.26]);
-    const lengthRange = pickArr('length', [0.25, 0.40]);
-    const lifeRange = pickArr('life', [0.16, 0.32]);
+    const sizeRange = pickArr('size', _FX_DEF_SIZE);
+    const lengthRange = pickArr('length', _FX_DEF_LENGTH);
+    const lifeRange = pickArr('life', _FX_DEF_LIFE);
     const bDrag = pickNum('drag', 2.6);
-    const grow = pickArr('grow', [0.8, 1.2]);
+    const grow = pickArr('grow', _FX_DEF_GROW);
     const endScale = pickNum('endScale', 1.6);
     const flameAlpha = pickNum('alpha', 0.85);
     const flameShape = pickNum('shape', 5);
     const emberRate = pickNum('emberRate', 0.3);
     const emberSpeed = pickNum('emberSpeed', 11);
-    const emberSizeRange = pickArr('emberSize', [0.05, 0.08]);
-    const emberLifeRange = pickArr('emberLife', [0.35, 0.65]);
+    const emberSizeRange = pickArr('emberSize', _FX_DEF_EMBER_SIZE);
+    const emberLifeRange = pickArr('emberLife', _FX_DEF_EMBER_LIFE);
     const emberGravity = pickNum('emberGravity', 3);
     const isHellfire = boostActive && bStyle === 'hellfire';
     const isArc = boostActive && !!(boostFx && boostFx.arc);
@@ -3112,7 +3192,10 @@ function emitRiderFX(p, dt, isPlayer) {
       p._flameAcc -= 1;
       const side = Math.random() < 0.5 ? -1 : 1;
       const t = Math.random();
-      const col = mixc(cA, cB, t * 0.7);
+      const mixT = t * 0.7;
+      const colR = cA[0] + (cB[0] - cA[0]) * mixT;
+      const colG = cA[1] + (cB[1] - cA[1]) * mixT;
+      const colB = cA[2] + (cB[2] - cA[2]) * mixT;
       const fLife = lerp(lifeRange[0], lifeRange[1], Math.random());
       const fSize = lerp(sizeRange[0], sizeRange[1], Math.random());
       const fLen = lerp(lengthRange[0], lengthRange[1], Math.random());
@@ -3123,37 +3206,61 @@ function emitRiderFX(p, dt, isPlayer) {
       const vz = backZ * bSpeed;
       if (isHellfire) {
         // dense dark-crimson / obsidian core plume
-        const coreCol = mixc(bA, [0.65, 0.04, 0.06], Math.random() * 0.3);
-        pSpawn(fX, fY, fZ, vx, 0.5 + Math.random() * 1.2, vz, fLife * 1.05, fSize * 1.02, fLen * 1.0, coreCol[0], coreCol[1], coreCol[2], Math.min(1, flameAlpha), flameShape, { drag: bDrag, growX: grow[0] * 0.85, growY: grow[1], fadePow: 1.3, endScale });
+        const coreT = Math.random() * 0.3;
+        const coreR = bA[0] + (_FX_HELL_CORE[0] - bA[0]) * coreT;
+        const coreG = bA[1] + (_FX_HELL_CORE[1] - bA[1]) * coreT;
+        const coreBl = bA[2] + (_FX_HELL_CORE[2] - bA[2]) * coreT;
+        _pSpawnRaw(fX, fY, fZ, vx, 0.5 + Math.random() * 1.2, vz, fLife * 1.05, fSize * 1.02, fLen * 1.0, coreR, coreG, coreBl, Math.min(1, flameAlpha), flameShape, 0, bDrag, grow[0] * 0.85, grow[1], 0, 0, 1.3, endScale);
         // molten-gold flame tips
         if (Math.random() < 0.52) {
-          const tipCol = mixc(bB, [1, 0.96, 0.72], Math.random() * 0.35);
-          pSpawn(fX + side * 0.04, fY + 0.03, fZ - 0.04, vx * 1.08, 0.8 + Math.random() * 1.5, vz * 1.08, fLife * 0.6, fSize * 0.52, fLen * 0.66, tipCol[0], tipCol[1], tipCol[2], Math.min(0.7, flameAlpha + 0.08), flameShape, { drag: bDrag * 1.1, growX: grow[0] * 0.65, growY: grow[1], fadePow: 1.2, endScale: endScale * 1.15 });
+          const tipT = Math.random() * 0.35;
+          const tipR = bB[0] + (_FX_HELL_TIP[0] - bB[0]) * tipT;
+          const tipG = bB[1] + (_FX_HELL_TIP[1] - bB[1]) * tipT;
+          const tipBl = bB[2] + (_FX_HELL_TIP[2] - bB[2]) * tipT;
+          _pSpawnRaw(fX + side * 0.04, fY + 0.03, fZ - 0.04, vx * 1.08, 0.8 + Math.random() * 1.5, vz * 1.08, fLife * 0.6, fSize * 0.52, fLen * 0.66, tipR, tipG, tipBl, Math.min(0.7, flameAlpha + 0.08), flameShape, 0, bDrag * 1.1, grow[0] * 0.65, grow[1], 0, 0, 1.2, endScale * 1.15);
         }
         // crackling crimson-gold embers
         if (Math.random() < emberRate * 0.85) {
-          const eCol = mixc(bEmber, bB, Math.random() * 0.5);
+          const emT = Math.random() * 0.5;
+          const emR = bEmber[0] + (bB[0] - bEmber[0]) * emT;
+          const emG = bEmber[1] + (bB[1] - bEmber[1]) * emT;
+          const emBl = bEmber[2] + (bB[2] - bEmber[2]) * emT;
           const es = lerp(emberSizeRange[0], emberSizeRange[1], Math.random());
-          pSpawn(fx0 + side * 0.32, fy0 + 0.86, p.z - 1.15, backX * emberSpeed + (Math.random() - 0.5) * 4.5, 1.5 + Math.random() * 2.2, backZ * emberSpeed, lerp(emberLifeRange[0], emberLifeRange[1], Math.random()), es, 0.30, eCol[0] * 1.8, eCol[1] * 1.8, eCol[2] * 1.8, 1, 1, { drag: 1.8, gravity: emberGravity, fadePow: 1.2 });
+          _pSpawnRaw(fx0 + side * 0.32, fy0 + 0.86, p.z - 1.15, backX * emberSpeed + (Math.random() - 0.5) * 4.5, 1.5 + Math.random() * 2.2, backZ * emberSpeed, lerp(emberLifeRange[0], emberLifeRange[1], Math.random()), es, 0.30, emR * 1.8, emG * 1.8, emBl * 1.8, 1, 1, emberGravity, 1.8, 0, 0, 0, 0, 1.2, 1.0);
         }
       } else {
-        pSpawn(fX, fY, fZ, vx, 0.5 + Math.random() * 1.2, vz, fLife, fSize, fLen, col[0] * 0.9, col[1] * 0.9, col[2] * 0.9, flameAlpha, flameShape, { drag: bDrag, growX: grow[0], growY: grow[1], fadePow: 1.3, endScale });
+        _pSpawnRaw(fX, fY, fZ, vx, 0.5 + Math.random() * 1.2, vz, fLife, fSize, fLen, colR * 0.9, colG * 0.9, colB * 0.9, flameAlpha, flameShape, 0, bDrag, grow[0], grow[1], 0, 0, 1.3, endScale);
         if (Math.random() < emberRate) {
           const es = lerp(emberSizeRange[0], emberSizeRange[1], Math.random());
-          const eCol = boostActive ? mixc(cEmber, cB, Math.random() * 0.4) : col;
-          pSpawn(fx0 + side * 0.32, fy0 + 0.86, p.z - 1.15, backX * emberSpeed + (Math.random() - 0.5) * 5, 1.5 + Math.random() * 2.6, backZ * emberSpeed, lerp(emberLifeRange[0], emberLifeRange[1], Math.random()), es, 0.34, eCol[0] * 1.9, eCol[1] * 1.9, eCol[2] * 1.9, 1, 1, { drag: 1.8, gravity: emberGravity, fadePow: 1.2 });
+          let emR, emG, emBl;
+          if (boostActive) {
+            const emT = Math.random() * 0.4;
+            emR = cEmber[0] + (cB[0] - cEmber[0]) * emT;
+            emG = cEmber[1] + (cB[1] - cEmber[1]) * emT;
+            emBl = cEmber[2] + (cB[2] - cEmber[2]) * emT;
+          } else { emR = colR; emG = colG; emBl = colB; }
+          _pSpawnRaw(fx0 + side * 0.32, fy0 + 0.86, p.z - 1.15, backX * emberSpeed + (Math.random() - 0.5) * 5, 1.5 + Math.random() * 2.6, backZ * emberSpeed, lerp(emberLifeRange[0], emberLifeRange[1], Math.random()), es, 0.34, emR * 1.9, emG * 1.9, emBl * 1.9, 1, 1, emberGravity, 1.8, 0, 0, 0, 0, 1.2, 1.0);
         }
       }
       // void lightning arc: sharp violet-white spark streaks
       if (isArc && Math.random() < 0.32) {
-        const streakCol = Math.random() < 0.5 ? bB : mixc(bA, bB, 0.4);
+        let stR, stG, stB;
+        if (Math.random() < 0.5) { stR = bB[0]; stG = bB[1]; stB = bB[2]; }
+        else {
+          stR = bA[0] + (bB[0] - bA[0]) * 0.4;
+          stG = bA[1] + (bB[1] - bA[1]) * 0.4;
+          stB = bA[2] + (bB[2] - bA[2]) * 0.4;
+        }
         const latJ = (Math.random() - 0.5) * 4.5;
-        pSpawn(fX + (Math.random() - 0.5) * 0.35, fy0 + 0.8 + (Math.random() - 0.5) * 0.45, fZ - 0.1,
+        _pSpawnRaw(fX + (Math.random() - 0.5) * 0.35, fy0 + 0.8 + (Math.random() - 0.5) * 0.45, fZ - 0.1,
           backX * emberSpeed * 1.2 + latJ, (Math.random() - 0.2) * 3.5, backZ * emberSpeed * 1.2,
           0.16 + Math.random() * 0.18, 0.05, 0.75 + Math.random() * 0.55,
-          streakCol[0] * 2.1, streakCol[1] * 2.1, streakCol[2] * 2.1, 1, 1,
-          { drag: 0.9, gravity: 0.5, fadePow: 1.1 });
-        if (Math.random() < 0.35) fxGlow(fX + (Math.random() - 0.5) * 0.5, fy0 + 0.8 + Math.random() * 0.5, fZ, 0.55, streakCol, 0.7, 0.1, { kind: 3, rotVel: 5, endScale: 0.4 });
+          stR * 2.1, stG * 2.1, stB * 2.1, 1, 1,
+          0.5, 0.9, 0, 0, 0, 0, 1.1, 1.0);
+        if (Math.random() < 0.35) {
+          _fxCol3[0] = stR; _fxCol3[1] = stG; _fxCol3[2] = stB;
+          fxGlow(fX + (Math.random() - 0.5) * 0.5, fy0 + 0.8 + Math.random() * 0.5, fZ, 0.55, _fxCol3, 0.7, 0.1, { kind: 3, rotVel: 5, endScale: 0.4 });
+        }
       }
     }
     if (over) {
@@ -3171,29 +3278,29 @@ function emitRiderFX(p, dt, isPlayer) {
         p._auraAcc -= 1;
         if (!auraCustom || !aRgb) {
           // classic overdrive embers (default aura)
-          pSpawn(fx0 + (Math.random() - 0.5) * 1.5, fy0 + 0.5, p.z - 0.3 + (Math.random() - 0.5) * 1.6,
+          _pSpawnRaw(fx0 + (Math.random() - 0.5) * 1.5, fy0 + 0.5, p.z - 0.3 + (Math.random() - 0.5) * 1.6,
             backX * 5 + (Math.random() - 0.5) * 2.5, 2.2 + Math.random() * 2.6, backZ * 5 + (Math.random() - 0.5) * 2,
             0.32 + Math.random() * 0.25, 0.09, 0.28, 2.6, 1.05, 0.2, 0.9, 5,
-            { drag: 1.4, fadePow: 1.4, endScale: 0.3 });
+            0, 1.4, 0, 0, 0, 0, 1.4, 0.3);
           continue;
         }
-        const cols = [aRgb.a, aRgb.b, aRgb.c || aRgb.a, aRgb.a];
-        const pc = cols[Math.floor(Math.random() * cols.length)];
+        const pick = (Math.random() * 4) | 0;
+        const pc = pick === 0 ? aRgb.a : (pick === 1 ? aRgb.b : (pick === 2 ? (aRgb.c || aRgb.a) : aRgb.a));
         const big = Math.random() < 0.26;
         const sz = big ? lerp(emberSizeB[0], emberSizeB[1], Math.random()) : lerp(emberSize[0], emberSize[1], Math.random());
         const sy = big ? sz * 1.45 : sz * 2.3;
         const sp = lerp(emberSp[0], emberSp[1], Math.random());
-        pSpawn(fx0 + (Math.random() - 0.5) * emberSpread * 1.2, fy0 + 0.42 + Math.random() * 0.4, p.z - 0.3 + (Math.random() - 0.5) * emberSpread * 1.1,
+        _pSpawnRaw(fx0 + (Math.random() - 0.5) * emberSpread * 1.2, fy0 + 0.42 + Math.random() * 0.4, p.z - 0.3 + (Math.random() - 0.5) * emberSpread * 1.1,
           backX * sp + (Math.random() - 0.5) * 2.4, sp * (0.5 + Math.random() * 0.5) + rise * 0.35, backZ * sp + (Math.random() - 0.5) * 1.9,
           lerp(emberLife[0], emberLife[1], Math.random()), sz, sy,
           pc[0] * 1.8, pc[1] * 1.8, pc[2] * 1.8, 0.9, aShape,
-          { drag: 1.4, fadePow: 1.4, endScale: 0.3 });
+          0, 1.4, 0, 0, 0, 0, 1.4, 0.3);
         if (auraFx.secondary && Math.random() < 0.28) {
           const pc2 = aRgb.b;
-          pSpawn(fx0 + (Math.random() - 0.5) * 1.25, fy0 + 0.7 + Math.random() * 1.2, p.z + (Math.random() - 0.5) * 1.25,
+          _pSpawnRaw(fx0 + (Math.random() - 0.5) * 1.25, fy0 + 0.7 + Math.random() * 1.2, p.z + (Math.random() - 0.5) * 1.25,
             (Math.random() - 0.5) * 1.8, 1.5 + Math.random() * 2.0, (Math.random() - 0.5) * 1.5,
             0.35 + Math.random() * 0.25, 0.05, 0.24, pc2[0] * 1.9, pc2[1] * 1.9, pc2[2] * 1.9, 0.85, 1,
-            { drag: 1.3, fadePow: 1.3 });
+            0, 1.3, 0, 0, 0, 0, 1.3, 1.0);
         }
       }
       if (auraCustom && auraFx && auraFx.style) {
@@ -3237,9 +3344,9 @@ function emitRiderFX(p, dt, isPlayer) {
                 const oy = fy0 + 0.65 + Math.sin(G.time * 2.2 + oi * 1.7) * 0.32 + (asty === 'hellDomain' ? 0.22 : 0);
                 const oc = (oi % 2 === 0) ? aRgb2.b : (asty === 'hellDomain' ? aRgb2.a : (aRgb2.c || aRgb2.a));
                 const tang = 2.6;
-                pSpawn(ox, oy, oz, -Math.sin(ang) * tang, 0.6 + Math.random() * 0.8, Math.cos(ang) * tang * 1.1,
+                _pSpawnRaw(ox, oy, oz, -Math.sin(ang) * tang, 0.6 + Math.random() * 0.8, Math.cos(ang) * tang * 1.1,
                   0.26 + Math.random() * 0.18, 0.055, 0.072, oc[0] * 1.8, oc[1] * 1.8, oc[2] * 1.8, 0.8,
-                  (oi % 3 === 0) ? 3 : 1, { drag: 1.0, fadePow: 1.2 });
+                  (oi % 3 === 0) ? 3 : 1, 0, 1.0, 0, 0, 0, 0, 1.2, 1.0);
               }
             }
           }
@@ -3258,21 +3365,21 @@ function emitRiderFX(p, dt, isPlayer) {
                 if (asty === 'hellDomain') {
                   // rising dark-gold fire pillars: dark crimson base + muted gold tips
                   const dark = aRgb2.c || [0.35, 0.04, 0.04];
-                  pSpawn(px, py, pz, (Math.random() - 0.5) * 1.2, 4.2 + Math.random() * 2.6, (Math.random() - 0.5) * 1.2,
+                  _pSpawnRaw(px, py, pz, (Math.random() - 0.5) * 1.2, 4.2 + Math.random() * 2.6, (Math.random() - 0.5) * 1.2,
                     0.32 + Math.random() * 0.22, 0.16, 0.66 + Math.random() * 0.38,
                     dark[0] * 1.3, dark[1] * 1.08, dark[2] * 1.08, 0.62, 5,
-                    { drag: 0.8, growX: 0.25, growY: 0.8, fadePow: 1.25, endScale: 1.3 });
+                    0, 0.8, 0.25, 0.8, 0, 0, 1.25, 1.3);
                   const gold = Math.random() < 0.5 ? aRgb2.b : aRgb2.a;
-                  pSpawn(px + (Math.random() - 0.5) * 0.12, py + 0.28, pz, (Math.random() - 0.5) * 1.0, 5.2 + Math.random() * 2.8, (Math.random() - 0.5) * 1.0,
+                  _pSpawnRaw(px + (Math.random() - 0.5) * 0.12, py + 0.28, pz, (Math.random() - 0.5) * 1.0, 5.2 + Math.random() * 2.8, (Math.random() - 0.5) * 1.0,
                     0.24 + Math.random() * 0.18, 0.10, 0.62 + Math.random() * 0.34,
                     gold[0] * 1.8, gold[1] * 1.8, gold[2] * 1.8, 0.7, 5,
-                    { drag: 0.6, growX: 0.15, growY: 0.9, fadePow: 1.15, endScale: 1.5 });
+                    0, 0.6, 0.15, 0.9, 0, 0, 1.15, 1.5);
                 } else {
                   const pc = (pi % 2 === 0) ? aRgb2.b : aRgb2.a;
-                  pSpawn(px, py, pz, (Math.random() - 0.5) * 1.2, 4.4 + Math.random() * 2.6, (Math.random() - 0.5) * 1.2,
+                  _pSpawnRaw(px, py, pz, (Math.random() - 0.5) * 1.2, 4.4 + Math.random() * 2.6, (Math.random() - 0.5) * 1.2,
                     0.3 + Math.random() * 0.2, 0.13, 0.7 + Math.random() * 0.32,
                     pc[0] * 1.65, pc[1] * 1.65, pc[2] * 1.65, 0.7, 5,
-                    { drag: 0.8, growX: 0.2, growY: 0.85, fadePow: 1.2, endScale: 1.4 });
+                    0, 0.8, 0.2, 0.85, 0, 0, 1.2, 1.4);
                 }
               }
             }
@@ -3283,7 +3390,8 @@ function emitRiderFX(p, dt, isPlayer) {
           if (p._auraSmokeT <= 0) {
             p._auraSmokeT = 0.12;
             const sc = aRgb2.c || aRgb2.a;
-            fxSmoke(fx0, fy0 + 0.5, p.z, Math.min(3, auraFx.smokeCount), [sc[0] * 0.8, sc[1] * 0.8, sc[2] * 0.8], asty === 'hellDomain' ? 0.75 : 0.8, asty === 'hellDomain' ? 2.8 : 2.4);
+            _fxCol3[0] = sc[0] * 0.8; _fxCol3[1] = sc[1] * 0.8; _fxCol3[2] = sc[2] * 0.8;
+            fxSmoke(fx0, fy0 + 0.5, p.z, Math.min(3, auraFx.smokeCount), _fxCol3, asty === 'hellDomain' ? 0.75 : 0.8, asty === 'hellDomain' ? 2.8 : 2.4);
           }
         }
       }
@@ -3294,11 +3402,11 @@ function emitRiderFX(p, dt, isPlayer) {
     p._shieldFxT = (p._shieldFxT || 0) - dt;
     if (p._shieldFxT <= 0) {
       p._shieldFxT = 0.085;
-      const sc = [0.25, 0.9, 1.0];
+      const sc = _FX_SHIELD;
       fxGlow(fx0, fy0 + 0.95, p.z, 1.45, sc, 0.34, 0.16, { kind: 2, rotVel: 2.2, endScale: 0.35, growX: 0.25, growY: 0.25 });
       fxRing(fx0, fy0 + 0.85, p.z, 1.25, sc, 0.42, 0.22, 8, 2, { rotVel: 1.6 });
       if (Math.random() < 0.55) {
-        pSpawn(fx0 + (Math.random() - 0.5) * 1.3, fy0 + 0.5 + Math.random() * 0.9, p.z + (Math.random() - 0.5) * 1.4, (Math.random() - 0.5) * 1.8, 1.2 + Math.random() * 1.2, backZ * (2.5 + p.speed * 0.35), 0.34 + Math.random() * 0.2, 0.07, 0.24, sc[0] * 1.8, sc[1] * 1.8, sc[2] * 1.8, 0.85, 1, { drag: 1.6, fadePow: 1.3 });
+        _pSpawnRaw(fx0 + (Math.random() - 0.5) * 1.3, fy0 + 0.5 + Math.random() * 0.9, p.z + (Math.random() - 0.5) * 1.4, (Math.random() - 0.5) * 1.8, 1.2 + Math.random() * 1.2, backZ * (2.5 + p.speed * 0.35), 0.34 + Math.random() * 0.2, 0.07, 0.24, sc[0] * 1.8, sc[1] * 1.8, sc[2] * 1.8, 0.85, 1, 0, 1.6, 0, 0, 0, 0, 1.3, 1.0);
       }
     }
   }
@@ -3307,10 +3415,14 @@ function emitRiderFX(p, dt, isPlayer) {
     p._ramFxT = (p._ramFxT || 0) - dt;
     if (p._ramFxT <= 0) {
       p._ramFxT = 0.032;
-      const rc = mixc([1.0, 0.3, 0.04], [1.0, 0.85, 0.3], Math.random() * 0.65);
-      pSpawn(fx0 + (Math.random() - 0.5) * 1.25, fy0 + 0.5 + Math.random() * 1.05, p.z + 1.55 - Math.random() * 3.1, (Math.random() - 0.5) * 3.4, 1.8 + Math.random() * 2.8, backZ * (7 + p.speed * 0.5), 0.22 + Math.random() * 0.24, 0.08, 0.42, rc[0] * 2.1, rc[1] * 2.1, rc[2] * 2.1, 0.95, 1, { drag: 1.7, gravity: 2, fadePow: 1.25 });
+      const rcT = Math.random() * 0.65;
+      const rcR = _FX_RAM_A[0] + (_FX_RAM_B[0] - _FX_RAM_A[0]) * rcT;
+      const rcG = _FX_RAM_A[1] + (_FX_RAM_B[1] - _FX_RAM_A[1]) * rcT;
+      const rcB = _FX_RAM_A[2] + (_FX_RAM_B[2] - _FX_RAM_A[2]) * rcT;
+      _pSpawnRaw(fx0 + (Math.random() - 0.5) * 1.25, fy0 + 0.5 + Math.random() * 1.05, p.z + 1.55 - Math.random() * 3.1, (Math.random() - 0.5) * 3.4, 1.8 + Math.random() * 2.8, backZ * (7 + p.speed * 0.5), 0.22 + Math.random() * 0.24, 0.08, 0.42, rcR * 2.1, rcG * 2.1, rcB * 2.1, 0.95, 1, 2, 1.7, 0, 0, 0, 0, 1.25, 1.0);
       if (Math.random() < 0.4) {
-        fxGlow(fx0 + (Math.random() - 0.5) * 1.0, fy0 + 0.9 + Math.random() * 0.55, p.z + (Math.random() - 0.5) * 1.6, 0.95, rc, 0.42, 0.16, { kind: 3, rotVel: 4, endScale: 0.5 });
+        _fxCol3[0] = rcR; _fxCol3[1] = rcG; _fxCol3[2] = rcB;
+        fxGlow(fx0 + (Math.random() - 0.5) * 1.0, fy0 + 0.9 + Math.random() * 0.55, p.z + (Math.random() - 0.5) * 1.6, 0.95, _fxCol3, 0.42, 0.16, { kind: 3, rotVel: 4, endScale: 0.5 });
       }
     }
   }
@@ -3319,10 +3431,10 @@ function emitRiderFX(p, dt, isPlayer) {
     p._wpFxT = (p._wpFxT || 0) - dt;
     if (p._wpFxT <= 0) {
       p._wpFxT = 0.07;
-      const wc = [1.0, 0.28, 0.86];
-      pSpawn(fx0 + (Math.random() - 0.5) * 1.5, fy0 + 0.7 + Math.random() * 0.9, p.z + (Math.random() - 0.5) * 1.3, (Math.random() - 0.5) * 3.4, 1.4 + Math.random() * 2.4, backZ * (3 + p.speed * 0.25), 0.18 + Math.random() * 0.16, 0.055, 0.3, wc[0] * 2.0, wc[1] * 2.0, wc[2] * 2.0, 0.85, 1, { drag: 1.9, gravity: 1.5, fadePow: 1.3 });
+      const wc = _FX_WEAPON;
+      _pSpawnRaw(fx0 + (Math.random() - 0.5) * 1.5, fy0 + 0.7 + Math.random() * 0.9, p.z + (Math.random() - 0.5) * 1.3, (Math.random() - 0.5) * 3.4, 1.4 + Math.random() * 2.4, backZ * (3 + p.speed * 0.25), 0.18 + Math.random() * 0.16, 0.055, 0.3, wc[0] * 2.0, wc[1] * 2.0, wc[2] * 2.0, 0.85, 1, 1.5, 1.9, 0, 0, 0, 0, 1.3, 1.0);
       if (Math.random() < 0.35) {
-        fxGlow(fx0 + (Math.random() - 0.5) * 1.4, fy0 + 1.0 + Math.random() * 0.5, p.z + (Math.random() - 0.5) * 1.2, 0.6, [0.6, 0.85, 1.0], 0.4, 0.12, { kind: 2, rotVel: 5, endScale: 0.4 });
+        fxGlow(fx0 + (Math.random() - 0.5) * 1.4, fy0 + 1.0 + Math.random() * 0.5, p.z + (Math.random() - 0.5) * 1.2, 0.6, _FX_WEAPON_GLOW, 0.4, 0.12, { kind: 2, rotVel: 5, endScale: 0.4 });
       }
     }
   }
@@ -3340,7 +3452,7 @@ function emitAIBikeGlow(ai, dt) {
       while (ai._sprayT >= 1) {
         ai._sprayT -= 1;
         const x = centerX(ai.z) - ai.lat, y = roadY(ai.z, ai.lat) + 0.3;
-        pSpawn(x + (Math.random() - 0.5) * 0.4, y, ai.z - 0.9, (Math.random() - 0.5) * 2.5, 1 + Math.random(), -2 - Math.random() * 2.5, 0.3 + Math.random() * 0.2, 0.18, 0.25, 0.34, 0.52, 0.85, 0.07 + ai.speed * 0.0018, 0, { drag: 1.8, growX: 0.65, growY: 0.65, fadePow: 1.6 });
+        _pSpawnRaw(x + (Math.random() - 0.5) * 0.4, y, ai.z - 0.9, (Math.random() - 0.5) * 2.5, 1 + Math.random(), -2 - Math.random() * 2.5, 0.3 + Math.random() * 0.2, 0.18, 0.25, 0.34, 0.52, 0.85, 0.07 + ai.speed * 0.0018, 0, 0, 1.8, 0.65, 0.65, 0, 0, 1.6, 1.0);
       }
     }
   }
@@ -3350,18 +3462,21 @@ function emitAIBikeGlow(ai, dt) {
     const dx = centerXd(ai.z), yaw = Math.atan(dx);
     const backX = -Math.sin(yaw), backZ = -Math.cos(yaw);
     const fiery = ai.boss || ai.nitroKind === 'summon';
-    const cA = fiery ? [1.0, 0.42, 0.06] : [0.2, 0.72, 1.0];
-    const cB = fiery ? [1.0, 0.86, 0.3] : [0.82, 0.96, 1.0];
+    const cA = fiery ? _FX_AI_FIERY_A : _FX_AI_CYAN_A;
+    const cB = fiery ? _FX_AI_FIERY_B : _FX_AI_CYAN_B;
     ai._flameAcc = (ai._flameAcc || 0) + dt * (fiery ? 96 : 76);
     while (ai._flameAcc >= 1) {
       ai._flameAcc -= 1;
       ai._flameFlip = !ai._flameFlip;
       const side = ai._flameFlip ? -1 : 1;
       const t = Math.random();
-      const col = mixc(cA, cB, t * 0.7);
-      pSpawn(fx0 + side * 0.31 + (Math.random() - 0.5) * 0.1, fy0 + 0.86 + (Math.random() - 0.5) * 0.08, ai.z - 1.08, backX * 9 + (Math.random() - 0.5) * 2.2, 0.5 + Math.random() * 1.2, backZ * 9, 0.16 + Math.random() * 0.16, 0.15 + Math.random() * 0.11, 0.25 + Math.random() * 0.15, col[0] * 0.95, col[1] * 0.95, col[2] * 0.95, 0.9, 5, { drag: 2.6, growX: 0.8, growY: 1.2, fadePow: 1.3, endScale: 1.6 });
+      const mixT = t * 0.7;
+      const colR = cA[0] + (cB[0] - cA[0]) * mixT;
+      const colG = cA[1] + (cB[1] - cA[1]) * mixT;
+      const colB = cA[2] + (cB[2] - cA[2]) * mixT;
+      _pSpawnRaw(fx0 + side * 0.31 + (Math.random() - 0.5) * 0.1, fy0 + 0.86 + (Math.random() - 0.5) * 0.08, ai.z - 1.08, backX * 9 + (Math.random() - 0.5) * 2.2, 0.5 + Math.random() * 1.2, backZ * 9, 0.16 + Math.random() * 0.16, 0.15 + Math.random() * 0.11, 0.25 + Math.random() * 0.15, colR * 0.95, colG * 0.95, colB * 0.95, 0.9, 5, 0, 2.6, 0.8, 1.2, 0, 0, 1.3, 1.6);
       if (Math.random() < 0.35) {
-        pSpawn(fx0 + side * 0.32, fy0 + 0.86, ai.z - 1.15, backX * 11 + (Math.random() - 0.5) * 5, 1.5 + Math.random() * 2.6, backZ * 11, 0.35 + Math.random() * 0.3, 0.05, 0.34, col[0] * 1.9, col[1] * 1.9, col[2] * 1.9, 1, 1, { drag: 1.8, gravity: 3, fadePow: 1.2 });
+        _pSpawnRaw(fx0 + side * 0.32, fy0 + 0.86, ai.z - 1.15, backX * 11 + (Math.random() - 0.5) * 5, 1.5 + Math.random() * 2.6, backZ * 11, 0.35 + Math.random() * 0.3, 0.05, 0.34, colR * 1.9, colG * 1.9, colB * 1.9, 1, 1, 3, 1.8, 0, 0, 0, 0, 1.2, 1.0);
       }
     }
   }
@@ -3377,15 +3492,21 @@ function updateTraffic(dt) {
     for (const h of G.humans) if (h && h.z > leadZ) leadZ = h.z;
     if (!isFinite(leadZ)) leadZ = G.player ? G.player.z : 0;
   }
+  const awakeZ = leadZ + 480;
   for (let i = 0; i < G.traffic.length; i++) {
     const car = G.traffic[i];
     car.prevZ = car.curZ;
     if (car.knockedT > 0) car.knockedT = Math.max(0, car.knockedT - dt);
-    if (!car.awake && car.curZ <= leadZ + 480) car.awake = true;
-    if (car.awake) {
-      const spdMult = car.knockedT > 0 ? 0.45 : 1.0;
-      car.curZ = Math.min(car.curZ + car.def.speed * spdMult * dt, FINISH_Z + 190);
+    if (!car.awake) {
+      // Sleeping distant cars (far ahead of every racer) skip all motion work.
+      if (car.curZ > awakeZ) {
+        if (car.wobble > 0.001) car.wobble = damp(car.wobble, 0, 2.5, dt);
+        continue;
+      }
+      car.awake = true;
     }
+    const spdMult = car.knockedT > 0 ? 0.45 : 1.0;
+    car.curZ = Math.min(car.curZ + car.def.speed * spdMult * dt, FINISH_Z + 190);
     if (car.wobble > 0.001) car.wobble = damp(car.wobble, 0, 2.5, dt);
   }
 }
@@ -3568,11 +3689,13 @@ function updateRace(dt) {
   bindStats(G.player);
   G.rank = G.player.rank;
   // pickups ambient sparkles near player (sparse)
+  // G.pickups is sorted by z: skip behind, stop early once past the sparkle window.
   for (let i = 0; i < G.pickups.length; i++) {
     const pk = G.pickups[i];
-    if (pk.taken) continue;
     const dz = pk.z - G.player.z;
-    if (dz < -10 || dz > 160) continue;
+    if (dz < -10) continue;
+    if (dz > 160) break;
+    if (pk.taken) continue;
     pk._fxT = (pk._fxT || 0) - dt;
     if (pk._fxT <= 0) {
       pk._fxT = 0.16;

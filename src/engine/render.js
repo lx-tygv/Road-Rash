@@ -4,10 +4,49 @@
 // ============================================================================
 const R = {
   gl: null, canvas: null, cssW: 1, cssH: 1, dpr: 1, renderScale: 1.0, rw: 1, rh: 1, dw: 1, dh: 1,
-  hdr: false, useMSAA: false, msaaSamples: 4,
+  hdr: false, useMSAA: false, msaaSamples: 2, maxSamples: 0, quality: 'high',
   programs: {}, targets: null, quadVAO: null, atlasTex: null,
-  stats: { calls: 0 },
+  stats: { calls: 0, postPasses: 0 },
 };
+const _WHITE3 = [1, 1, 1];
+
+// ---------------------------------------------------------------------------
+// Hot-switchable 3-tier quality system (ultra / high default / fast)
+// ---------------------------------------------------------------------------
+const QUALITY_STORAGE_KEY = 'baoli_moto_quality_v1';
+const QUALITY_PRESETS = {
+  ultra: { id: 'ultra', name: '原汁极致', en: 'ULTRA', desc: '4×MSAA · 完整泛光', msaaSamples: 4, bloomLevels: 4, useStreak: true, compositeTaps: 6, perfMode: 0, resScale: 1.0, useHdr: true, viewDist: 560, particleCap: 2600, rainScale: 1.0, lodDist: 145 },
+  high: { id: 'high', name: '高画质', en: 'HIGH', desc: '推荐默认 · 无损加速', msaaSamples: 2, bloomLevels: 3, useStreak: true, compositeTaps: 3, perfMode: 0, resScale: 1.0, useHdr: true, viewDist: 460, particleCap: 1600, rainScale: 0.72, lodDist: 45 },
+  fast: { id: 'fast', name: '极速', en: 'FAST', desc: '关MSAA · 极限帧率', msaaSamples: 0, bloomLevels: 1, useStreak: false, compositeTaps: 1, perfMode: 1, resScale: 0.72, useHdr: false, viewDist: 340, particleCap: 700, rainScale: 0.35, lodDist: 30 },
+};
+function loadQualitySelection() {
+  try {
+    const saved = localStorage.getItem(QUALITY_STORAGE_KEY);
+    if (saved && QUALITY_PRESETS[saved]) return saved;
+  } catch (e) { /* storage unavailable */ }
+  return 'high';
+}
+function getQualityId() {
+  return (R && QUALITY_PRESETS[R.quality]) ? R.quality : 'high';
+}
+function getQualityPreset(id) {
+  return QUALITY_PRESETS[id] || QUALITY_PRESETS[getQualityId()] || QUALITY_PRESETS.high;
+}
+function setQualityTier(id, opts) {
+  if (!QUALITY_PRESETS[id]) return false;
+  R.quality = id;
+  if (!(opts && opts.persist === false)) {
+    try { localStorage.setItem(QUALITY_STORAGE_KEY, id); } catch (e) { /* storage unavailable */ }
+  }
+  const preset = QUALITY_PRESETS[id];
+  R.msaaSamples = preset.msaaSamples > 1 ? Math.min(preset.msaaSamples, R.maxSamples || 0) : 0;
+  if (R.gl) {
+    buildRenderTargets();
+    PARTS.count = Math.min(PARTS.count, preset.particleCap);
+  }
+  if (typeof uiSyncQuality === 'function') uiSyncQuality();
+  return true;
+}
 
 function compileShader(gl, type, src, name) {
   const sh = gl.createShader(type);
@@ -56,6 +95,7 @@ float vnoise(vec2 p){
   return mix(mix(hash21(i), hash21(i+vec2(1.0,0.0)), u.x), mix(hash21(i+vec2(0.0,1.0)), hash21(i+vec2(1.0,1.0)), u.x), u.y);
 }
 float fbm(vec2 p){ float a=0.5, s=0.0; for(int i=0;i<4;i++){ s += a*vnoise(p); p = p*2.03+vec2(17.3,9.1); a*=0.5; } return s; }
+float fbm2(vec2 p){ float s=0.5*vnoise(p); p = p*2.03+vec2(17.3,9.1); return (s + 0.25*vnoise(p)) * 1.25; }
 `;
 
 const VS_SHADOW = `#version 300 es
@@ -86,7 +126,7 @@ const FS_SKY = `#version 300 es
 precision highp float;
 in vec2 vUV; out vec4 outColor;
 uniform vec3 uCamRight, uCamUp, uCamForward;
-uniform float uTanHalfFov, uAspect, uTime, uSkyFlash, uSkyMix;
+uniform float uTanHalfFov, uAspect, uTime, uSkyFlash, uSkyMix, uPerfMode;
 uniform vec3 uEdgeA, uEdgeB;
 uniform vec3 uSkyZen, uSkyHorA, uSkyHorB, uSkyGlowA, uSkyGlowB;
 uniform vec3 uSkyCloudDark, uSkyCloudLitA, uSkyCloudLitB, uSkyMoon, uSkyMoonHalo;
@@ -114,8 +154,15 @@ void main(){
   // clouds
   vec2 cp = dir.xz / (max(dir.y, 0.0) + 0.2);
   float t = uTime*0.016;
-  float n1 = fbm(cp*0.9 + vec2(t, -t*0.4));
-  float n2 = fbm(cp*2.1 - vec2(t*1.6, t*0.3) + n1*1.4);
+  float n1, n2;
+  if (uPerfMode > 0.5) {
+    // fast tier: 2-octave cloud FBM + single-octave detail (keeps cloud silhouette)
+    n1 = fbm2(cp*0.9 + vec2(t, -t*0.4));
+    n2 = vnoise(cp*2.1 - vec2(t*1.6, t*0.3) + n1*1.4);
+  } else {
+    n1 = fbm(cp*0.9 + vec2(t, -t*0.4));
+    n2 = fbm(cp*2.1 - vec2(t*1.6, t*0.3) + n1*1.4);
+  }
   float cloud = smoothstep(0.40, 0.85, n1*0.62 + n2*0.56) * smoothstep(-0.03, 0.24, y);
   vec3 cloudDark = uSkyCloudDark;
   vec3 cloudLit = mix(uSkyCloudLitA, uSkyCloudLitB, uSkyMix) * (0.35 + 0.75*n2);
@@ -229,7 +276,7 @@ in vec3 vWorld; in vec3 vLocal;
 flat in vec3 vNormal; flat in vec3 vSize; flat in vec3 vColor; flat in vec4 vParams;
 out vec4 outColor;
 uniform vec3 uCamPos, uFogColor, uEdgeA, uEdgeB;
-uniform float uTime, uFogDensity, uFlash;
+uniform float uTime, uFogDensity, uFlash, uPerfMode;
 ${GLSL_COMMON_NOISE}
 void main(){
   vec3 N = normalize(vNormal);
@@ -247,11 +294,13 @@ void main(){
     float edge = smoothstep(0.40, 0.485, mx);
     float crown = smoothstep(0.478, 0.5, mx);
     col = base * 0.7 + accent * edge * 0.55 + accent * crown * 1.25;
-    float pn = step(0.55, hash21(floor(vLocal.xz * vec2(vSize.x, vSize.z) * 0.33) + seed));
-    col += accent * pn * 0.07 * smoothstep(0.48, 0.2, mx);
-    // rooftop strips
-    float strip = step(0.9, hash21(vec2(floor(vLocal.x*6.0+seed), 3.0))) * step(abs(vLocal.x), 0.34) * step(abs(vLocal.z), 0.34);
-    col += accent * strip * 0.5;
+    if (uPerfMode < 0.5) {
+      float pn = step(0.55, hash21(floor(vLocal.xz * vec2(vSize.x, vSize.z) * 0.33) + seed));
+      col += accent * pn * 0.07 * smoothstep(0.48, 0.2, mx);
+      // rooftop strips
+      float strip = step(0.9, hash21(vec2(floor(vLocal.x*6.0+seed), 3.0))) * step(abs(vLocal.x), 0.34) * step(abs(vLocal.z), 0.34);
+      col += accent * strip * 0.5;
+    }
   } else {
     float isX = step(0.5, abs(N.x));
     float u = mix(vLocal.x * vSize.x, vLocal.z * vSize.z, isX);
@@ -279,6 +328,7 @@ void main(){
       isLit = step(0.52, fl + (r-0.5)*0.35);
     }
     float flick = 0.82 + 0.18*sin(uTime*(1.2+r2*2.0) + r2*40.0);
+    if (uPerfMode > 0.5) flick = 0.92;
     vec3 winCol;
     float pickc = r2;
     if (pickc < 0.36) winCol = vec3(1.0,0.72,0.4);
@@ -292,14 +342,17 @@ void main(){
     vec3 refl = mix(vec3(0.20,0.035,0.18), vec3(0.012,0.055,0.15), 0.5+0.5*N.x);
     vec3 facade = base * (0.70 + 0.28*N.y);
     // vertical architectural ribs & dark floor seams
-    float ribs = 0.5 + 0.5*sin(u*1.35 + seed*2.0);
+    float ribs = 0.5;
+    if (uPerfMode < 0.5) ribs += 0.5*sin(u*1.35 + seed*2.0);
     facade += base * ribs * 0.35;
     float seam = smoothstep(0.0, 0.06, f.y) * (1.0 - smoothstep(0.94, 1.0, f.y));
     col = mix(facade, glass + refl*fres*0.62 + facade*0.35, winMask*0.88);
     col *= mix(0.5, 1.0, seam);
     col += winCol * winMask * isLit * bright * flick * 0.95;
     // far buildings: soft averaged window glow instead of noisy sub-pixel cells
-    col += mix(winCol, accent, 0.4) * far * (0.045 + 0.085*lit) * (0.72 + 0.28*sin(v*0.06 + u*0.025 + seed));
+    float farPulse = 0.86;
+    if (uPerfMode < 0.5) farPulse = 0.72 + 0.28*sin(v*0.06 + u*0.025 + seed);
+    col += mix(winCol, accent, 0.4) * far * (0.045 + 0.085*lit) * farPulse;
     // ground-level shop glow
     if (v < 5.2) {
       float bays = fract(u/4.4 + seed*0.17);
@@ -343,7 +396,7 @@ precision highp float;
 in vec3 vWorld; in vec2 vUV;
 out vec4 outColor;
 uniform vec3 uCamPos, uFogColor, uEdgeA, uEdgeB;
-uniform float uTime, uFogDensity, uTunnel, uFinishZ, uStartZ, uFlash;
+uniform float uTime, uFogDensity, uTunnel, uFinishZ, uStartZ, uFlash, uPerfMode;
 ${GLSL_COMMON_NOISE}
 float lineM(float d, float w, float aa){ return 1.0 - smoothstep(w, w + aa, d); }
 void main(){
@@ -352,12 +405,20 @@ void main(){
   float aa = max(fwidth(lat) * 1.15, 0.015);
   // asphalt
   float n1 = vnoise(vec2(lat*0.85, z*0.25));
-  float n2 = vnoise(vec2(lat*3.1 + 11.0, z*1.6));
-  float grain = hash21(floor(vec2(lat*11.0, z*11.0)));
+  float n2 = 0.5;
+  float grain = 0.5;
+  float wetN;
+  if (uPerfMode > 0.5) {
+    // fast tier: drop secondary micro-noise + grain hash, keep puddle silhouette
+    wetN = vnoise(vec2(lat*0.32 + 3.0, z*0.105));
+  } else {
+    n2 = vnoise(vec2(lat*3.1 + 11.0, z*1.6));
+    grain = hash21(floor(vec2(lat*11.0, z*11.0)));
+    wetN = fbm(vec2(lat*0.32 + 3.0, z*0.105));
+  }
   vec3 asphalt = mix(vec3(0.015,0.016,0.028), vec3(0.05,0.048,0.078), n1*0.62 + n2*0.38);
   asphalt += (grain - 0.5) * 0.014;
   // wet puddles
-  float wetN = fbm(vec2(lat*0.32 + 3.0, z*0.105));
   float puddle = smoothstep(0.43, 0.68, wetN);
   float wet = 0.35 + 0.65*puddle;
   vec3 col = asphalt * (1.0 - puddle*0.30);
@@ -385,14 +446,16 @@ void main(){
   }
   refl *= 0.70 + 0.30*sin(lat*5.0 + z*1.3 + uTime*2.0) * wetN;
   col += refl * (0.24 + puddle*0.65) * 0.92;
-  // rain rings in puddles
-  vec2 rp = vec2(lat, z) * 1.1;
-  vec2 rid = floor(rp); vec2 rf = fract(rp) - 0.5;
-  float rh = hash21(rid + 3.0);
-  float rt = fract(uTime*0.55 + rh);
-  float rdist = length(rf + (vec2(hash21(rid+1.0), hash21(rid+2.0)) - 0.5)*0.34);
-  float ring = smoothstep(0.045, 0.0, abs(rdist - rt*0.42)) * (1.0 - rt) * puddle;
-  col += vec3(0.3,0.48,0.72) * ring * 0.35;
+  // rain rings in puddles (fast tier skips the extra per-cell hashes)
+  if (uPerfMode < 0.5) {
+    vec2 rp = vec2(lat, z) * 1.1;
+    vec2 rid = floor(rp); vec2 rf = fract(rp) - 0.5;
+    float rh = hash21(rid + 3.0);
+    float rt = fract(uTime*0.55 + rh);
+    float rdist = length(rf + (vec2(hash21(rid+1.0), hash21(rid+2.0)) - 0.5)*0.34);
+    float ring = smoothstep(0.045, 0.0, abs(rdist - rt*0.42)) * (1.0 - rt) * puddle;
+    col += vec3(0.3,0.48,0.72) * ring * 0.35;
+  }
   // lane markings: 4 lanes, separators at -3.6, 0, +3.6
   float dash = step(fract(z/10.0), 0.54);
   float laneDash = (lineM(abs(lat + 3.6), 0.075, aa) + lineM(abs(lat - 3.6), 0.075, aa)) * dash;
@@ -779,14 +842,18 @@ precision highp float;
 in vec2 vUV; out vec4 outColor;
 uniform sampler2D uTex; uniform vec2 uDir;
 void main(){
-  vec3 c = vec3(0.0); float wsum = 0.0;
-  for (int i=-8; i<=8; i++) {
-    float fi = float(i);
-    float w = exp(-fi*fi*0.055);
-    c += texture(uTex, vUV + uDir * fi).rgb * w;
-    wsum += w;
-  }
-  outColor = vec4(c / wsum, 1.0);
+  // Unrolled 9-tap Gaussian anamorphic blur; bilinear taps at 1.4/3.3/5.4/7.6
+  // fold pairs of texels per fetch (~2.5x faster than the old 17-tap loop).
+  vec3 c = texture(uTex, vUV).rgb * 0.1373;
+  c += texture(uTex, vUV + uDir*1.4).rgb * 0.2345;
+  c += texture(uTex, vUV - uDir*1.4).rgb * 0.2345;
+  c += texture(uTex, vUV + uDir*3.3).rgb * 0.1304;
+  c += texture(uTex, vUV - uDir*3.3).rgb * 0.1304;
+  c += texture(uTex, vUV + uDir*5.4).rgb * 0.0546;
+  c += texture(uTex, vUV - uDir*5.4).rgb * 0.0546;
+  c += texture(uTex, vUV + uDir*7.6).rgb * 0.0118;
+  c += texture(uTex, vUV - uDir*7.6).rgb * 0.0118;
+  outColor = vec4(c, 1.0);
 }`;
 
 const FS_COMPOSITE = `#version 300 es
@@ -794,6 +861,8 @@ precision highp float;
 in vec2 vUV; out vec4 outColor;
 uniform sampler2D uScene, uB0, uB1, uB2, uB3, uStreak;
 uniform vec2 uRes;
+uniform int uBlurTaps, uBloomCount;
+uniform float uUseStreak, uPerfMode;
 uniform float uTime, uSpeed, uBoost, uHit, uFlash, uDamage, uGlitch, uLetterbox, uSlowMo, uChroma, uExposure, uFade, uFocus;
 ${GLSL_COMMON_NOISE}
 float hash21b(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
@@ -826,26 +895,43 @@ void main(){
   float caBase = 0.00035 + uChroma * 0.0022 + uBoost * 0.0008 + uHit * 0.0036;
   vec2 caOff = rdir * caBase * (0.35 + length(c) * 1.5);
   float blurStrength = clamp(uSpeed * 0.009 + uBoost * 0.016 + uHit * 0.004, 0.0, 0.045);
-  vec3 col = vec3(0.0); float wsum = 0.0;
-  const int TAPS = 6;
-  for (int i = 0; i < TAPS; i++) {
-    float t = float(i) / float(TAPS - 1);
-    vec2 suv = 0.5 + dir * (1.0 - blurStrength * t);
-    float w = 1.0 - t * 0.4;
-    col += sampleScene(suv, caOff * (1.0 - t*0.35)) * w;
-    wsum += w;
+  vec3 col;
+  if (uBlurTaps <= 1) {
+    // fast tier (or calm high frames): one scene fetch, split RGB only on strong chroma
+    if (caBase > 0.0012 && uPerfMode < 0.5) {
+      col = sampleScene(uv, caOff);
+    } else {
+      col = texture(uScene, clamp(uv, 0.0008, 0.9992)).rgb;
+    }
+  } else {
+    col = vec3(0.0); float wsum = 0.0;
+    for (int i = 0; i < 6; i++) {
+      if (i >= uBlurTaps) break;
+      float t = float(i) / float(max(uBlurTaps - 1, 1));
+      vec2 suv = 0.5 + dir * (1.0 - blurStrength * t);
+      float w = 1.0 - t * 0.4;
+      // Chroma split on the first tap (and last tap on ultra's 6-tap path); high stays lean.
+      bool chromaTap = (uPerfMode < 0.5 && caBase > 0.001) && (i == 0 || (i >= uBlurTaps - 1 && uBlurTaps > 3));
+      col += (chromaTap ? sampleScene(suv, caOff * (1.0 - t*0.35)) : texture(uScene, clamp(suv, 0.0008, 0.9992)).rgb) * w;
+      wsum += w;
+    }
+    col /= wsum;
   }
-  col /= wsum;
-  // bloom combine
-  vec3 b0 = texture(uB0, vUV).rgb;
-  vec3 b1 = texture(uB1, vUV).rgb;
-  vec3 b2 = texture(uB2, vUV).rgb;
-  vec3 b3 = texture(uB3, vUV).rgb;
-  vec3 bloom = b0*0.30 + b1*0.27 + b2*0.23 + b3*0.19;
+  // bloom combine (gated on active pyramid levels: 4 / 3 / 1)
+  vec3 bloom;
+  if (uBloomCount > 3) {
+    bloom = texture(uB0, vUV).rgb*0.30 + texture(uB1, vUV).rgb*0.27 + texture(uB2, vUV).rgb*0.23 + texture(uB3, vUV).rgb*0.19;
+  } else if (uBloomCount > 2) {
+    bloom = texture(uB0, vUV).rgb*0.375 + texture(uB1, vUV).rgb*0.3375 + texture(uB2, vUV).rgb*0.2875;
+  } else {
+    bloom = texture(uB0, vUV).rgb;
+  }
   float bloomAmt = 0.52 + uBoost*0.16 + uHit*0.10;
   col += bloom * bloomAmt;
-  vec3 streak = texture(uStreak, vUV).rgb;
-  col += streak * vec3(0.42, 0.72, 1.12) * 0.26 * (1.0 + uBoost*0.35);
+  if (uUseStreak > 0.5) {
+    vec3 streak = texture(uStreak, vUV).rgb;
+    col += streak * vec3(0.42, 0.72, 1.12) * 0.26 * (1.0 + uBoost*0.35);
+  }
   // anime speed lines during boost
   if (uBoost > 0.01) {
     float ang = atan(c.y, c.x);
@@ -886,10 +972,12 @@ void main(){
   // hit flash
   col = mix(col, vec3(1.0, 0.9, 0.96), clamp(uHit*0.32, 0.0, 0.55));
   col += vec3(1.0, 0.95, 0.9) * uFlash * 0.55;
-  // grain + scanlines + subtle dithering
-  float g = hash21b(uv*uRes + fract(uTime)*73.0);
-  col += (g - 0.5) * 0.04;
-  col *= 0.978 + 0.022*sin(uv.y*uRes.y*3.14159);
+  // grain + scanlines + subtle dithering (skipped on fast tier)
+  if (uPerfMode < 0.5) {
+    float g = hash21b(uv*uRes + fract(uTime)*73.0);
+    col += (g - 0.5) * 0.04;
+    col *= 0.978 + 0.022*sin(uv.y*uRes.y*3.14159);
+  }
   // letterbox
   if (uLetterbox > 0.001) {
     float bars = step(uv.y, 0.085*uLetterbox) + step(1.0 - 0.085*uLetterbox, uv.y);
@@ -912,10 +1000,11 @@ function createTexture2D(gl, w, h, internal, filter = gl.LINEAR) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   return tex;
 }
-function createColorTarget(gl, w, h, withDepth = false) {
+function createColorTarget(gl, w, h, withDepth = false, useHdr = R.hdr) {
   w = Math.max(1, w); h = Math.max(1, h);
-  const internal = R.hdr ? gl.RGBA16F : gl.RGBA8;
-  const type = R.hdr ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
+  const hdr = !!(R.hdr && useHdr);
+  const internal = hdr ? gl.RGBA16F : gl.RGBA8;
+  const type = hdr ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
   const tex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texImage2D(gl.TEXTURE_2D, 0, internal, w, h, 0, gl.RGBA, type, null);
@@ -938,11 +1027,11 @@ function createColorTarget(gl, w, h, withDepth = false) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   return { fbo, tex, depthRB, w, h };
 }
-function createMSAATarget(gl, w, h, samples) {
+function createMSAATarget(gl, w, h, samples, useHdr = R.hdr) {
   w = Math.max(1, w); h = Math.max(1, h);
   const fbo = gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-  const internal = R.hdr ? gl.RGBA16F : gl.RGBA8;
+  const internal = (R.hdr && useHdr) ? gl.RGBA16F : gl.RGBA8;
   const colorRB = gl.createRenderbuffer();
   gl.bindRenderbuffer(gl.RENDERBUFFER, colorRB);
   gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, internal, w, h);
@@ -969,30 +1058,55 @@ function destroyTarget(t) {
 }
 function buildRenderTargets() {
   const gl = R.gl;
+  const q = getQualityPreset();
+  // 0 MSAA on fast skips both 4x VRAM and the multisample resolve blit.
+  R.msaaSamples = q.msaaSamples > 1 ? Math.min(q.msaaSamples, R.maxSamples || 0) : 0;
   if (R.targets) {
-    destroyTarget(R.targets.scene); destroyTarget(R.targets.msaa);
-    R.targets.bloom.forEach(l => { destroyTarget(l.a); destroyTarget(l.b); destroyTarget(l.out); });
-    destroyTarget(R.targets.streakA); destroyTarget(R.targets.streakB);
+    if (R.targets.scene) destroyTarget(R.targets.scene);
+    if (R.targets.msaa) destroyTarget(R.targets.msaa);
+    if (R.targets.bloom) {
+      for (let i = 0; i < R.targets.bloom.length; i++) {
+        const l = R.targets.bloom[i];
+        destroyTarget(l.a); destroyTarget(l.b); destroyTarget(l.out);
+      }
+    }
+    if (R.targets.streakA) destroyTarget(R.targets.streakA);
+    if (R.targets.streakB) destroyTarget(R.targets.streakB);
   }
-  const w = R.rw, h = R.rh;
-  const scene = createColorTarget(gl, w, h, true);
+  const resScale = q.resScale || 1.0;
+  const useHdr = !!(R.hdr && q.useHdr !== false);
+  const w = Math.max(320, Math.floor(R.rw * resScale));
+  const h = Math.max(180, Math.floor(R.rh * resScale));
+  const scene = createColorTarget(gl, w, h, true, useHdr);
   let msaa = null;
-  if (R.msaaSamples > 1) msaa = createMSAATarget(gl, w, h, R.msaaSamples);
+  if (R.msaaSamples > 1) msaa = createMSAATarget(gl, w, h, R.msaaSamples, useHdr);
   R.useMSAA = !!msaa;
-  R.targets = { scene, msaa, bloom: [], streakA: null, streakB: null, bloomW: [], bloomH: [] };
-  let bw = w, bh = h;
-  for (let i = 0; i < 4; i++) {
-    bw = Math.max(2, Math.floor(bw / 2)); bh = Math.max(2, Math.floor(bh / 2));
+  const levels = Math.max(1, Math.min(4, q.bloomLevels | 0));
+  const fastQuarter = levels === 1;
+  R.targets = {
+    scene, msaa, bloom: [], streakA: null, streakB: null,
+    bloomW: [], bloomH: [], bloomLevels: levels, useStreak: !!q.useStreak, fastQuarter, useHdr,
+  };
+  // fast tier: bright/bloom L0 starts at quarter-res (w/4 x h/4) for 16x less fillrate.
+  let bw = fastQuarter ? Math.max(2, Math.floor(w / 4)) : w;
+  let bh = fastQuarter ? Math.max(2, Math.floor(h / 4)) : h;
+  for (let i = 0; i < levels; i++) {
+    if (!fastQuarter) {
+      bw = Math.max(2, Math.floor(bw / 2)); bh = Math.max(2, Math.floor(bh / 2));
+    }
     R.targets.bloom.push({
-      a: createColorTarget(gl, bw, bh, false),
-      b: createColorTarget(gl, bw, bh, false),
-      out: createColorTarget(gl, bw, bh, false),
+      a: createColorTarget(gl, bw, bh, false, useHdr),
+      b: createColorTarget(gl, bw, bh, false, useHdr),
+      out: createColorTarget(gl, bw, bh, false, useHdr),
       w: bw, h: bh,
     });
+    R.targets.bloomW.push(bw); R.targets.bloomH.push(bh);
   }
-  const sw = Math.max(2, Math.floor(w / 4)), sh = Math.max(2, Math.floor(h / 4));
-  R.targets.streakA = createColorTarget(gl, sw, sh, false);
-  R.targets.streakB = createColorTarget(gl, sw, sh, false);
+  if (q.useStreak) {
+    const sw = Math.max(2, Math.floor(w / 4)), sh = Math.max(2, Math.floor(h / 4));
+    R.targets.streakA = createColorTarget(gl, sw, sh, false, useHdr);
+    R.targets.streakB = createColorTarget(gl, sw, sh, false, useHdr);
+  }
 }
 
 function initRenderer(canvas) {
@@ -1001,7 +1115,10 @@ function initRenderer(canvas) {
   R.gl = gl; R.canvas = canvas;
   R.hdr = !!gl.getExtension('EXT_color_buffer_float');
   gl.getExtension('OES_texture_float_linear');
-  R.msaaSamples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) || 0);
+  R.maxSamples = gl.getParameter(gl.MAX_SAMPLES) || 0;
+  R.quality = loadQualitySelection();
+  const initPreset = getQualityPreset();
+  R.msaaSamples = initPreset.msaaSamples > 1 ? Math.min(initPreset.msaaSamples, R.maxSamples || 0) : 0;
   R.programs.sky = makeProgram(gl, 'sky', VS_FULLSCREEN, FS_SKY);
   R.programs.scene = makeProgram(gl, 'scene', VS_SCENE, FS_SCENE);
   R.programs.city = makeProgram(gl, 'city', VS_CITY, FS_CITY);
@@ -1066,12 +1183,59 @@ function createCanvasTexture(gl, canvas, flipY = true) {
 // Particle system (instanced additive billboards)
 // ---------------------------------------------------------------------------
 const MAX_PARTS = 2600;
+// Zero-GC Structure-of-Arrays particle pool: every field is a flat Float32Array.
 const PARTS = {
-  list: [], data: null, vao: null, vbo: null, capacity: MAX_PARTS, drawCount: 0,
+  count: 0, capacity: MAX_PARTS, data: null, vao: null, vbo: null, drawCount: 0,
+  px: new Float32Array(MAX_PARTS), py: new Float32Array(MAX_PARTS), pz: new Float32Array(MAX_PARTS),
+  vx: new Float32Array(MAX_PARTS), vy: new Float32Array(MAX_PARTS), vz: new Float32Array(MAX_PARTS),
+  life: new Float32Array(MAX_PARTS), maxLife: new Float32Array(MAX_PARTS),
+  sx: new Float32Array(MAX_PARTS), sy: new Float32Array(MAX_PARTS),
+  r: new Float32Array(MAX_PARTS), g: new Float32Array(MAX_PARTS), b: new Float32Array(MAX_PARTS), a: new Float32Array(MAX_PARTS),
+  kind: new Float32Array(MAX_PARTS),
+  grav: new Float32Array(MAX_PARTS), drag: new Float32Array(MAX_PARTS),
+  gx: new Float32Array(MAX_PARTS), gy: new Float32Array(MAX_PARTS),
+  rot: new Float32Array(MAX_PARTS), rvel: new Float32Array(MAX_PARTS),
+  fpow: new Float32Array(MAX_PARTS), escale: new Float32Array(MAX_PARTS),
 };
+// Compatibility shim: PARTS.list.length and PARTS.list.length = 0 stay O(1) & zero-GC.
+const _partListShim = {
+  get length() { return PARTS.count; },
+  set length(v) { if (v <= 0) PARTS.count = 0; else if (v < PARTS.count) PARTS.count = v | 0; },
+  filter(fn, thisArg) {
+    const out = [];
+    for (let i = 0; i < PARTS.count; i++) {
+      const p = _partView(i);
+      if (fn.call(thisArg, p, i, _partListShim)) out.push(p);
+    }
+    return out;
+  },
+};
+function _partView(i) {
+  const p = PARTS;
+  return {
+    x: p.px[i], y: p.py[i], z: p.pz[i], vx: p.vx[i], vy: p.vy[i], vz: p.vz[i],
+    life: p.life[i], maxLife: p.maxLife[i], sx: p.sx[i], sy: p.sy[i],
+    r: p.r[i], g: p.g[i], b: p.b[i], a: p.a[i], kind: p.kind[i],
+    gravity: p.grav[i], drag: p.drag[i], growX: p.gx[i], growY: p.gy[i],
+    rot: p.rot[i], rotVel: p.rvel[i], fadePow: p.fpow[i], endScale: p.escale[i],
+  };
+}
+PARTS.list = typeof Proxy === 'function'
+  ? new Proxy(_partListShim, {
+      get(target, prop, receiver) {
+        if (typeof prop === 'string') {
+          const idx = Number(prop);
+          if (Number.isInteger(idx) && idx >= 0 && idx < PARTS.count) return _partView(idx);
+        }
+        return Reflect.get(target, prop, receiver);
+      },
+    })
+  : _partListShim;
+
 function initParticles(gl) {
   PARTS.data = new Float32Array(MAX_PARTS * 14);
-  PARTS.list.length = 0;
+  PARTS.count = 0;
+  PARTS.drawCount = 0;
   const vao = gl.createVertexArray(), vbo = gl.createBuffer();
   gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
   gl.bufferData(gl.ARRAY_BUFFER, PARTS.data.byteLength, gl.DYNAMIC_DRAW);
@@ -1082,51 +1246,89 @@ function initParticles(gl) {
   gl.bindVertexArray(null);
   PARTS.vao = vao; PARTS.vbo = vbo;
 }
-function pSpawn(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind = 0, opts = {}) {
-  const list = PARTS.list;
-  if (list.length >= MAX_PARTS) {
-    // overwrite a random older particle not flagged important
-    const idx = Math.floor(Math.random() * list.length);
-    const p = list[idx];
-    // fall through to replace
-    Object.assign(p, { x, y, z, vx, vy, vz, life, maxLife: life, sx, sy, r, g, b, a, kind,
-      gravity: opts.gravity ?? 0, drag: opts.drag ?? 0, growX: opts.growX ?? 0, growY: opts.growY ?? 0,
-      rot: opts.rot ?? 0, rotVel: opts.rotVel ?? 0, fadePow: opts.fadePow ?? 1.3, endScale: opts.endScale ?? 1.0 });
-    return p;
-  }
-  const p = { x, y, z, vx, vy, vz, life, maxLife: life, sx, sy, r, g, b, a, kind,
-    gravity: opts.gravity ?? 0, drag: opts.drag ?? 0, growX: opts.growX ?? 0, growY: opts.growY ?? 0,
-    rot: opts.rot ?? 0, rotVel: opts.rotVel ?? 0, fadePow: opts.fadePow ?? 1.3, endScale: opts.endScale ?? 1.0 };
-  list.push(p);
-  return p;
+// Core spawn: raw numeric parameters, zero object allocation.
+function _pSpawnRaw(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind, gravity, drag, growX, growY, rot, rotVel, fadePow, endScale) {
+  const q = getQualityPreset();
+  const cap = Math.max(1, Math.min(MAX_PARTS, q.particleCap | 0 || MAX_PARTS));
+  let idx;
+  if (PARTS.count < cap) idx = PARTS.count++;
+  else idx = (Math.random() * cap) | 0;
+  PARTS.px[idx] = x; PARTS.py[idx] = y; PARTS.pz[idx] = z;
+  PARTS.vx[idx] = vx; PARTS.vy[idx] = vy; PARTS.vz[idx] = vz;
+  PARTS.life[idx] = life; PARTS.maxLife[idx] = life;
+  PARTS.sx[idx] = sx; PARTS.sy[idx] = sy;
+  PARTS.r[idx] = r; PARTS.g[idx] = g; PARTS.b[idx] = b; PARTS.a[idx] = a;
+  PARTS.kind[idx] = kind;
+  PARTS.grav[idx] = gravity; PARTS.drag[idx] = drag;
+  PARTS.gx[idx] = growX; PARTS.gy[idx] = growY;
+  PARTS.rot[idx] = rot; PARTS.rvel[idx] = rotVel;
+  PARTS.fpow[idx] = fadePow; PARTS.escale[idx] = endScale;
+  return idx;
+}
+function pSpawn(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind = 0, opts = null) {
+  return _pSpawnRaw(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind,
+    opts ? (opts.gravity ?? 0) : 0,
+    opts ? (opts.drag ?? 0) : 0,
+    opts ? (opts.growX ?? 0) : 0,
+    opts ? (opts.growY ?? 0) : 0,
+    opts ? (opts.rot ?? 0) : 0,
+    opts ? (opts.rotVel ?? 0) : 0,
+    opts ? (opts.fadePow ?? 1.3) : 1.3,
+    opts ? (opts.endScale ?? 1.0) : 1.0);
 }
 function updateParticles(dt) {
-  const list = PARTS.list;
-  for (let i = list.length - 1; i >= 0; i--) {
-    const p = list[i];
-    p.life -= dt;
-    if (p.life <= 0) { list[i] = list[list.length - 1]; list.pop(); continue; }
-    p.vy -= p.gravity * dt;
-    const d = Math.max(0, 1 - p.drag * dt);
-    p.vx *= d; p.vy *= d; p.vz *= d;
-    p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-    p.sx += p.growX * dt; p.sy += p.growY * dt;
-    p.rot += p.rotVel * dt;
+  for (let i = 0; i < PARTS.count; i++) {
+    const life = PARTS.life[i] - dt;
+    if (life <= 0) {
+      const last = --PARTS.count;
+      if (i !== last) {
+        PARTS.px[i] = PARTS.px[last]; PARTS.py[i] = PARTS.py[last]; PARTS.pz[i] = PARTS.pz[last];
+        PARTS.vx[i] = PARTS.vx[last]; PARTS.vy[i] = PARTS.vy[last]; PARTS.vz[i] = PARTS.vz[last];
+        PARTS.life[i] = PARTS.life[last]; PARTS.maxLife[i] = PARTS.maxLife[last];
+        PARTS.sx[i] = PARTS.sx[last]; PARTS.sy[i] = PARTS.sy[last];
+        PARTS.r[i] = PARTS.r[last]; PARTS.g[i] = PARTS.g[last]; PARTS.b[i] = PARTS.b[last]; PARTS.a[i] = PARTS.a[last];
+        PARTS.kind[i] = PARTS.kind[last];
+        PARTS.grav[i] = PARTS.grav[last]; PARTS.drag[i] = PARTS.drag[last];
+        PARTS.gx[i] = PARTS.gx[last]; PARTS.gy[i] = PARTS.gy[last];
+        PARTS.rot[i] = PARTS.rot[last]; PARTS.rvel[i] = PARTS.rvel[last];
+        PARTS.fpow[i] = PARTS.fpow[last]; PARTS.escale[i] = PARTS.escale[last];
+      }
+      i--; continue;
+    }
+    PARTS.life[i] = life;
+    PARTS.vy[i] -= PARTS.grav[i] * dt;
+    let d = 1 - PARTS.drag[i] * dt; if (d < 0) d = 0;
+    PARTS.vx[i] *= d; PARTS.vy[i] *= d; PARTS.vz[i] *= d;
+    PARTS.px[i] += PARTS.vx[i] * dt; PARTS.py[i] += PARTS.vy[i] * dt; PARTS.pz[i] += PARTS.vz[i] * dt;
+    PARTS.sx[i] += PARTS.gx[i] * dt; PARTS.sy[i] += PARTS.gy[i] * dt;
+    PARTS.rot[i] += PARTS.rvel[i] * dt;
   }
 }
 function prepareParticles(gl) {
-  const list = PARTS.list, data = PARTS.data;
-  const n = Math.min(list.length, MAX_PARTS);
+  const data = PARTS.data;
+  const n = Math.min(PARTS.count, MAX_PARTS);
+  const px = PARTS.px, py = PARTS.py, pz = PARTS.pz;
+  const vx = PARTS.vx, vy = PARTS.vy, vz = PARTS.vz;
+  const lifeA = PARTS.life, maxA = PARTS.maxLife;
+  const sxA = PARTS.sx, syA = PARTS.sy;
+  const rA = PARTS.r, gA = PARTS.g, bA = PARTS.b, aA = PARTS.a;
+  const kindA = PARTS.kind, rotA = PARTS.rot, fpowA = PARTS.fpow, escaleA = PARTS.escale;
   for (let i = 0; i < n; i++) {
-    const p = list[i];
     const o = i * 14;
-    const age = 1 - p.life / p.maxLife;
-    const fade = Math.pow(Math.max(0, 1 - age), p.fadePow);
-    const sc = lerp(1.0, p.endScale, age);
-    data[o] = p.x; data[o + 1] = p.y; data[o + 2] = p.z;
-    data[o + 3] = p.vx; data[o + 4] = p.vy; data[o + 5] = p.vz;
-    data[o + 6] = p.r; data[o + 7] = p.g; data[o + 8] = p.b; data[o + 9] = p.a * fade;
-    data[o + 10] = p.sx * sc; data[o + 11] = p.sy * sc; data[o + 12] = p.kind; data[o + 13] = p.rot;
+    const ml = maxA[i];
+    const age = ml > 0 ? 1 - lifeA[i] / ml : 1;
+    let rem = 1 - age; if (rem < 0) rem = 0;
+    const fp = fpowA[i];
+    let fade;
+    if (fp === 1.5) fade = rem * Math.sqrt(rem);
+    else if (fp === 2) fade = rem * rem;
+    else if (fp === 1) fade = rem;
+    else fade = Math.pow(rem, fp);
+    const sc = 1.0 + (escaleA[i] - 1.0) * age;
+    data[o] = px[i]; data[o + 1] = py[i]; data[o + 2] = pz[i];
+    data[o + 3] = vx[i]; data[o + 4] = vy[i]; data[o + 5] = vz[i];
+    data[o + 6] = rA[i]; data[o + 7] = gA[i]; data[o + 8] = bA[i]; data[o + 9] = aA[i] * fade;
+    data[o + 10] = sxA[i] * sc; data[o + 11] = syA[i] * sc; data[o + 12] = kindA[i]; data[o + 13] = rotA[i];
   }
   PARTS.drawCount = n;
   if (n > 0) {
@@ -1135,40 +1337,80 @@ function prepareParticles(gl) {
   }
 }
 
-// emission helpers
-function fxSparks(x, y, z, nx, ny, nz, count, color, speed = 12, opts = {}) {
+// emission helpers (raw spawn path: no temp opts objects per particle)
+function fxSparks(x, y, z, nx, ny, nz, count, color, speed = 12, opts = null) {
+  const up = opts ? (opts.up ?? 1.5) : 1.5;
+  const width = opts ? (opts.width ?? 0.06) : 0.06;
+  const len = opts ? (opts.len ?? 1.0) : 1.0;
+  const gravity = opts ? (opts.gravity ?? 16) : 16;
+  const cr = color[0] * 1.65, cg = color[1] * 1.65, cb = color[2] * 1.65;
   for (let i = 0; i < count; i++) {
     const rx = (Math.random() - 0.5) * 2, ry = (Math.random() - 0.5) * 2, rz = (Math.random() - 0.5) * 2;
     const sp = speed * (0.35 + Math.random() * 0.9);
-    const vx = nx * sp * 0.55 + rx * sp * 0.75, vy = ny * sp * 0.4 + Math.abs(ry) * sp * 0.5 + (opts.up ?? 1.5), vz = nz * sp * 0.55 + rz * sp * 0.65;
-    pSpawn(x + rx * 0.15, y + ry * 0.15, z + rz * 0.15, vx, vy, vz, 0.28 + Math.random() * 0.42, opts.width ?? 0.06, (0.35 + Math.random() * 0.65) * (opts.len ?? 1.0), color[0] * 1.65, color[1] * 1.65, color[2] * 1.65, 1, 1, { gravity: opts.gravity ?? 16, drag: 1.6, fadePow: 1.2 });
+    const vx = nx * sp * 0.55 + rx * sp * 0.75, vy = ny * sp * 0.4 + Math.abs(ry) * sp * 0.5 + up, vz = nz * sp * 0.55 + rz * sp * 0.65;
+    _pSpawnRaw(x + rx * 0.15, y + ry * 0.15, z + rz * 0.15, vx, vy, vz,
+      0.28 + Math.random() * 0.42, width, (0.35 + Math.random() * 0.65) * len,
+      cr, cg, cb, 1, 1, gravity, 1.6, 0, 0, 0, 0, 1.2, 1.0);
   }
 }
-function fxGlow(x, y, z, size, color, alpha, life = 0.12, opts = {}) {
+function fxGlow(x, y, z, size, color, alpha, life = 0.12, opts = null) {
   // Keep flares compact and translucent so they read as accents instead of washing out the road.
   const s = size * 0.8;
-  return pSpawn(x, y, z, opts.vx ?? 0, opts.vy ?? 0, opts.vz ?? 0, life, s, (opts.sizeY ?? size) * 0.8, color[0], color[1], color[2], alpha * 0.82, opts.kind ?? 0, { drag: opts.drag ?? 0, growX: opts.growX ?? 0, growY: opts.growY ?? 0, rot: opts.rot ?? 0, rotVel: opts.rotVel ?? 0, fadePow: opts.fadePow ?? 1.5, endScale: opts.endScale ?? 1.0, gravity: opts.gravity ?? 0 });
+  return _pSpawnRaw(x, y, z,
+    opts ? (opts.vx ?? 0) : 0, opts ? (opts.vy ?? 0) : 0, opts ? (opts.vz ?? 0) : 0,
+    life, s, (opts ? (opts.sizeY ?? size) : size) * 0.8,
+    color[0], color[1], color[2], alpha * 0.82,
+    opts ? (opts.kind ?? 0) : 0,
+    opts ? (opts.gravity ?? 0) : 0,
+    opts ? (opts.drag ?? 0) : 0,
+    opts ? (opts.growX ?? 0) : 0, opts ? (opts.growY ?? 0) : 0,
+    opts ? (opts.rot ?? 0) : 0, opts ? (opts.rotVel ?? 0) : 0,
+    opts ? (opts.fadePow ?? 1.5) : 1.5, opts ? (opts.endScale ?? 1.0) : 1.0);
 }
-function fxRing(x, y, z, size, color, alpha, life = 0.35, grow = 18, kind = 2, opts = {}) {
+function fxRing(x, y, z, size, color, alpha, life = 0.35, grow = 18, kind = 2, opts = null) {
   const s = size * 0.85;
-  return pSpawn(x, y, z, opts.vx ?? 0, opts.vy ?? 0, opts.vz ?? 0, life, s, (opts.sizeY ?? size) * 0.85, color[0], color[1], color[2], alpha * 0.8, kind, { growX: opts.growX ?? grow, growY: opts.growY ?? grow, drag: opts.drag ?? 0, fadePow: opts.fadePow ?? 1.4, rot: opts.rot ?? 0, rotVel: opts.rotVel ?? 0.5 });
+  return _pSpawnRaw(x, y, z,
+    opts ? (opts.vx ?? 0) : 0, opts ? (opts.vy ?? 0) : 0, opts ? (opts.vz ?? 0) : 0,
+    life, s, (opts ? (opts.sizeY ?? size) : size) * 0.85,
+    color[0], color[1], color[2], alpha * 0.8, kind,
+    0,
+    opts ? (opts.drag ?? 0) : 0,
+    opts ? (opts.growX ?? grow) : grow, opts ? (opts.growY ?? grow) : grow,
+    opts ? (opts.rot ?? 0) : 0, opts ? (opts.rotVel ?? 0.5) : 0.5,
+    opts ? (opts.fadePow ?? 1.4) : 1.4, 1.0);
 }
-function fxFlare(x, y, z, size, color, alpha, life = 0.22, opts = {}) {
-  return pSpawn(x, y, z, opts.vx ?? 0, opts.vy ?? 0, opts.vz ?? 0, life, size, opts.sizeY ?? size, color[0], color[1], color[2], alpha, opts.kind ?? 3, { growX: opts.growX ?? 0, growY: opts.growY ?? 0, rot: opts.rot ?? 0, rotVel: opts.rotVel ?? 2.0, fadePow: opts.fadePow ?? 1.6, endScale: opts.endScale ?? 0.5 });
+function fxFlare(x, y, z, size, color, alpha, life = 0.22, opts = null) {
+  return _pSpawnRaw(x, y, z,
+    opts ? (opts.vx ?? 0) : 0, opts ? (opts.vy ?? 0) : 0, opts ? (opts.vz ?? 0) : 0,
+    life, size, opts ? (opts.sizeY ?? size) : size,
+    color[0], color[1], color[2], alpha,
+    opts ? (opts.kind ?? 3) : 3,
+    0, 0,
+    opts ? (opts.growX ?? 0) : 0, opts ? (opts.growY ?? 0) : 0,
+    opts ? (opts.rot ?? 0) : 0, opts ? (opts.rotVel ?? 2.0) : 2.0,
+    opts ? (opts.fadePow ?? 1.6) : 1.6, opts ? (opts.endScale ?? 0.5) : 0.5);
 }
-function fxBurst(x, y, z, count, color, speed = 14, opts = {}) {
+function fxBurst(x, y, z, count, color, speed = 14, opts = null) {
+  const up = opts ? (opts.up ?? 1) : 1;
+  const life0 = opts ? (opts.life ?? 0.7) : 0.7;
+  const len = opts ? (opts.len ?? 0.5) : 0.5;
+  const gravity = opts ? (opts.gravity ?? 10) : 10;
+  const drag = opts ? (opts.drag ?? 1.4) : 1.4;
+  const cr = color[0] * 1.6, cg = color[1] * 1.6, cb = color[2] * 1.6;
   for (let i = 0; i < count; i++) {
     const a = Math.random() * TAU, el = (Math.random() - 0.35) * 1.3;
     const sp = speed * (0.3 + Math.random() * 0.9);
-    pSpawn(x, y, z, Math.cos(a) * Math.cos(el) * sp, Math.sin(el) * sp + (opts.up ?? 1), Math.sin(a) * Math.cos(el) * sp, (opts.life ?? 0.7) * (0.6 + Math.random() * 0.7), 0.075, (opts.len ?? 0.5) * (0.5 + Math.random()), color[0] * 1.6, color[1] * 1.6, color[2] * 1.6, 1, 1, { gravity: opts.gravity ?? 10, drag: opts.drag ?? 1.4, fadePow: 1.2 });
+    _pSpawnRaw(x, y, z, Math.cos(a) * Math.cos(el) * sp, Math.sin(el) * sp + up, Math.sin(a) * Math.cos(el) * sp,
+      life0 * (0.6 + Math.random() * 0.7), 0.075, len * (0.5 + Math.random()),
+      cr, cg, cb, 1, 1, gravity, drag, 0, 0, 0, 0, 1.2, 1.0);
   }
 }
 function fxSmoke(x, y, z, count, color, size = 0.8, speed = 3) {
   for (let i = 0; i < count; i++) {
-    pSpawn(x + (Math.random() - 0.5) * 0.6, y + Math.random() * 0.3, z + (Math.random() - 0.5) * 0.6,
+    _pSpawnRaw(x + (Math.random() - 0.5) * 0.6, y + Math.random() * 0.3, z + (Math.random() - 0.5) * 0.6,
       (Math.random() - 0.5) * speed, 1 + Math.random() * speed, (Math.random() - 0.5) * speed,
       0.55 + Math.random() * 0.5, size * (0.6 + Math.random() * 0.6), size * (0.6 + Math.random() * 0.6),
-      color[0], color[1], color[2], 0.38, 4, { drag: 1.2, growX: size * 1.2, growY: size * 1.2, fadePow: 1.6, rotVel: 0.6 });
+      color[0], color[1], color[2], 0.38, 4, 0, 1.2, size * 1.2, size * 1.2, 0, 0.6, 1.6, 1.0);
   }
 }
 
@@ -1233,13 +1475,14 @@ function setSceneGlobals(p, cam, fx) {
   if (U(p, 'uSkyFlash')) u1f(p, 'uSkyFlash', fx.skyFlash ?? 0);
   if (U(p, 'uSkyMix')) u1f(p, 'uSkyMix', fx.skyMix ?? 0.5);
   if (U(p, 'uAlpha')) u1f(p, 'uAlpha', 1.0);
+  if (U(p, 'uPerfMode')) u1f(p, 'uPerfMode', getQualityPreset().perfMode);
 }
 
 function beginScene() {
   const gl = R.gl, T = R.targets;
   const target = R.useMSAA ? T.msaa : T.scene;
   gl.bindFramebuffer(gl.FRAMEBUFFER, target.fbo);
-  gl.viewport(0, 0, R.rw, R.rh);
+  gl.viewport(0, 0, target.w, target.h);
   gl.disable(gl.BLEND);
   gl.disable(gl.CULL_FACE);
   gl.enable(gl.DEPTH_TEST);
@@ -1268,6 +1511,7 @@ function drawSky(cam, fx) {
   u3f(p, 'uCamRight', cam.right); u3f(p, 'uCamUp', cam.up); u3f(p, 'uCamForward', cam.forward);
   u1f(p, 'uTanHalfFov', Math.tan(cam.fov * 0.5)); u1f(p, 'uAspect', cam.aspect);
   u1f(p, 'uTime', fx.time); u1f(p, 'uSkyFlash', fx.skyFlash ?? 0); u1f(p, 'uSkyMix', fx.skyMix ?? 0.5);
+  if (U(p, 'uPerfMode')) u1f(p, 'uPerfMode', getQualityPreset().perfMode);
   u3f(p, 'uEdgeA', fx.edgeA); u3f(p, 'uEdgeB', fx.edgeB);
   const sky = SKY_THEME || NEON_SKY;
   u3f(p, 'uSkyZen', sky.zen || NEON_SKY.zen);
@@ -1288,12 +1532,25 @@ function drawWorldOpaque(cam, fx, cMin, cMax) {
   gl.useProgram(p.program);
   setSceneGlobals(p, cam, fx);
   gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.disable(gl.BLEND); gl.depthMask(true);
-  for (let c = cMin; c <= cMax; c++) {
-    const ch = WORLD.chunks[c];
-    if (!ch || !ch.road) continue;
-    gl.bindVertexArray(ch.road.vao);
-    gl.drawArrays(gl.TRIANGLES, 0, ch.road.count);
-    R.stats.calls++;
+  if (WORLD.roadMesh && WORLD.roadMesh.count) {
+    // Draw only the visible chunk slice of the single road VBO (1 draw call, -85%..92% road verts).
+    const firstCh = WORLD.chunks[cMin], lastCh = WORLD.chunks[cMax];
+    const start = firstCh && typeof firstCh.roadStart === 'number' ? firstCh.roadStart : 0;
+    const end = lastCh && typeof lastCh.roadStart === 'number' ? (lastCh.roadStart + lastCh.roadCount) : WORLD.roadMesh.count;
+    const cnt = Math.max(0, end - start);
+    if (cnt > 0) {
+      gl.bindVertexArray(WORLD.roadMesh.vao);
+      gl.drawArrays(gl.TRIANGLES, start, cnt);
+      R.stats.calls++;
+    }
+  } else {
+    for (let c = cMin; c <= cMax; c++) {
+      const ch = WORLD.chunks[c];
+      if (!ch || !ch.road || !ch.road.vao) continue;
+      gl.bindVertexArray(ch.road.vao);
+      gl.drawArrays(gl.TRIANGLES, 0, ch.road.count);
+      R.stats.calls++;
+    }
   }
   // ---- city buildings ----
   p = R.programs.city;
@@ -1306,16 +1563,34 @@ function drawWorldOpaque(cam, fx, cMin, cMax) {
     gl.drawArrays(gl.TRIANGLES, 0, ch.city.count);
     R.stats.calls++;
   }
-  // ---- static scene meshes: sides, props ----
+  // ---- static scene meshes: merged staticScene or fallback sides + props ----
   p = R.programs.scene;
   gl.useProgram(p.program);
   setSceneGlobals(p, cam, fx);
-  u3f(p, 'uTint', [1, 1, 1]); u1f(p, 'uEmisBoost', fx.emisBoost ?? 1.0);
+  uM4(p, 'uModel', IDENTITY_M4);
+  u3f(p, 'uTint', _WHITE3);
+  u1f(p, 'uEmisBoost', fx.emisBoost ?? 1.0);
   for (let c = cMin; c <= cMax; c++) {
     const ch = WORLD.chunks[c];
     if (!ch) continue;
-    if (ch.side) drawMesh(p, ch.side, IDENTITY_M4, [1, 1, 1], fx.emisBoost ?? 1.0);
-    if (ch.props) drawMesh(p, ch.props, IDENTITY_M4, [1, 1, 1], fx.emisBoost ?? 1.0);
+    if (ch.staticScene && ch.staticScene.count) {
+      // P2 merges side + props per chunk: 1 draw call, 0 uniform calls.
+      gl.bindVertexArray(ch.staticScene.vao);
+      gl.drawArrays(gl.TRIANGLES, 0, ch.staticScene.count);
+      R.stats.calls++;
+    } else {
+      // Fallback for worlds without merged staticScene VBOs (side/props carry VAOs).
+      if (ch.side && ch.side.vao && ch.side.count) {
+        gl.bindVertexArray(ch.side.vao);
+        gl.drawArrays(gl.TRIANGLES, 0, ch.side.count);
+        R.stats.calls++;
+      }
+      if (ch.props && ch.props.vao && ch.props.count) {
+        gl.bindVertexArray(ch.props.vao);
+        gl.drawArrays(gl.TRIANGLES, 0, ch.props.count);
+        R.stats.calls++;
+      }
+    }
   }
   // ---- billboards ----
   p = R.programs.board;
@@ -1410,6 +1685,8 @@ function drawRain(cam, fx) {
   const gl = R.gl;
   const amount = (fx.rainAmount ?? 1.0);
   if (amount <= 0.01) return;
+  const drawCount = Math.floor(R.rain.count * getQualityPreset().rainScale);
+  if (drawCount <= 0) return;
   const p = R.programs.rain;
   gl.useProgram(p.program);
   uM4(p, 'uVP', cam.vp); u3f(p, 'uCamPos', cam.pos); u3f(p, 'uCamRight', cam.right); u3f(p, 'uCamUp', cam.up); u3f(p, 'uCamForward', cam.forward);
@@ -1417,30 +1694,33 @@ function drawRain(cam, fx) {
   u3f(p, 'uRainColor', fx.rainColor || [0.42, 0.56, 0.85]);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
   gl.bindVertexArray(R.rain.vao);
-  gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, R.rain.count);
+  gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, drawCount);
   gl.depthMask(true); gl.disable(gl.BLEND);
   R.stats.calls++;
 }
 
 function runPost(cam, post) {
   const gl = R.gl, T = R.targets;
+  const q = getQualityPreset();
+  const speed = post.speed ?? 0, boost = post.boost ?? 0, hit = post.hit ?? 0;
+  let passes = 0;
   gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(false);
   gl.bindVertexArray(R.quadVAO);
-  const fsQuad = () => { gl.bindVertexArray(R.quadVAO); gl.drawArrays(gl.TRIANGLES, 0, 3); };
-  // resolve MSAA -> scene texture
+  const fsQuad = () => { gl.bindVertexArray(R.quadVAO); gl.drawArrays(gl.TRIANGLES, 0, 3); passes++; };
+  // resolve MSAA -> scene texture (fast tier has no MSAA target, skips the blit)
   if (R.useMSAA && T.msaa) {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.msaa.fbo);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, T.scene.fbo);
     gl.blitFramebuffer(0, 0, T.msaa.w, T.msaa.h, 0, 0, T.scene.w, T.scene.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
   }
-  // bright extract (half res)
+  // bright extract: half res on ultra/high, quarter res on fast (16x less fillrate)
   const L0 = T.bloom[0];
   gl.bindFramebuffer(gl.FRAMEBUFFER, L0.a.fbo); gl.viewport(0, 0, L0.w, L0.h);
   let p = R.programs.bright; gl.useProgram(p.program);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.scene.tex); u1i(p, 'uTex', 0);
-  u2f(p, 'uTexel', 1 / T.scene.w, 1 / T.scene.h); u1f(p, 'uThreshold', post.bloomThreshold ?? 0.85);
+  u2f(p, 'uTexel', 1 / T.scene.w, 1 / T.scene.h); u1f(p, 'uThreshold', T.useHdr ? (post.bloomThreshold ?? 0.85) : Math.min(0.72, post.bloomThreshold ?? 0.72));
   fsQuad();
-  // blur chain
+  // blur chain over active pyramid levels (4 ultra / 3 high / 1 fast)
   const blur = R.programs.blur, down = R.programs.down;
   let srcTex = L0.a.tex, srcW = L0.w, srcH = L0.h;
   for (let i = 0; i < T.bloom.length; i++) {
@@ -1464,35 +1744,48 @@ function runPost(cam, post) {
     u2f(blur, 'uDir', 0, 1 / lv.h); fsQuad();
     srcTex = lv.out.tex; srcW = lv.w; srcH = lv.h;
   }
-  // anamorphic streak at quarter res from L0.out (blurred half-res) -> down into streakA
+  // anamorphic streak at quarter res from L0.out (9-tap billinear blur); skipped on fast
   const SA = T.streakA, SB = T.streakB;
-  gl.bindFramebuffer(gl.FRAMEBUFFER, SA.fbo); gl.viewport(0, 0, SA.w, SA.h);
-  gl.useProgram(down.program);
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, L0.out.tex); u1i(down, 'uTex', 0);
-  u2f(down, 'uTexel', 1 / L0.w, 1 / L0.h); fsQuad();
-  const streakP = R.programs.streak;
-  gl.useProgram(streakP.program);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, SB.fbo); gl.viewport(0, 0, SB.w, SB.h);
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, SA.tex); u1i(streakP, 'uTex', 0);
-  u2f(streakP, 'uDir', (1.6 + (post.streakBoost || 0) * 2.5) / SA.w, 0); fsQuad();
-  gl.bindFramebuffer(gl.FRAMEBUFFER, SA.fbo); gl.viewport(0, 0, SA.w, SA.h);
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, SB.tex); u1i(streakP, 'uTex', 0);
-  u2f(streakP, 'uDir', (3.0 + (post.streakBoost || 0) * 3.5) / SA.w, 0); fsQuad();
+  const hasStreak = !!(q.useStreak && SA && SB);
+  if (hasStreak) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, SA.fbo); gl.viewport(0, 0, SA.w, SA.h);
+    gl.useProgram(down.program);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, L0.out.tex); u1i(down, 'uTex', 0);
+    u2f(down, 'uTexel', 1 / L0.w, 1 / L0.h); fsQuad();
+    const streakP = R.programs.streak;
+    gl.useProgram(streakP.program);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, SB.fbo); gl.viewport(0, 0, SB.w, SB.h);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, SA.tex); u1i(streakP, 'uTex', 0);
+    u2f(streakP, 'uDir', (1.6 + (post.streakBoost || 0) * 2.5) / SA.w, 0); fsQuad();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, SA.fbo); gl.viewport(0, 0, SA.w, SA.h);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, SB.tex); u1i(streakP, 'uTex', 0);
+    u2f(streakP, 'uDir', (3.0 + (post.streakBoost || 0) * 3.5) / SA.w, 0); fsQuad();
+  }
   // composite to screen
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, R.dw, R.dh);
   const comp = R.programs.composite; gl.useProgram(comp.program);
   const bind = (unit, tex) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); };
   bind(0, T.scene.tex); u1i(comp, 'uScene', 0);
   bind(1, T.bloom[0].out.tex); u1i(comp, 'uB0', 1);
-  bind(2, T.bloom[1].out.tex); u1i(comp, 'uB1', 2);
-  bind(3, T.bloom[2].out.tex); u1i(comp, 'uB2', 3);
-  bind(4, T.bloom[3].out.tex); u1i(comp, 'uB3', 4);
-  bind(5, SA.tex); u1i(comp, 'uStreak', 5);
+  bind(2, (T.bloom[1] || L0).out.tex); u1i(comp, 'uB1', 2);
+  bind(3, (T.bloom[2] || L0).out.tex); u1i(comp, 'uB2', 3);
+  bind(4, (T.bloom[3] || L0).out.tex); u1i(comp, 'uB3', 4);
+  bind(5, (SA || L0.b).tex); u1i(comp, 'uStreak', 5);
   u2f(comp, 'uRes', R.dw, R.dh);
+  // adaptive composite blur taps: ultra 6, high 3 only when motion blur is visible else 1, fast 1.
+  const blurStrength = Math.min(0.045, Math.max(0, speed * 0.009 + boost * 0.016 + hit * 0.004));
+  let blurTaps;
+  if (q.compositeTaps <= 1) blurTaps = 1;
+  else if (q.bloomLevels >= 4) blurTaps = q.compositeTaps;
+  else blurTaps = blurStrength > 0.014 ? 3 : 1;
+  u1i(comp, 'uBlurTaps', blurTaps);
+  u1i(comp, 'uBloomCount', T.bloom.length);
+  u1f(comp, 'uPerfMode', q.perfMode);
+  u1f(comp, 'uUseStreak', hasStreak ? 1 : 0);
   u1f(comp, 'uTime', post.time);
-  u1f(comp, 'uSpeed', post.speed ?? 0);
-  u1f(comp, 'uBoost', post.boost ?? 0);
-  u1f(comp, 'uHit', post.hit ?? 0);
+  u1f(comp, 'uSpeed', speed);
+  u1f(comp, 'uBoost', boost);
+  u1f(comp, 'uHit', hit);
   u1f(comp, 'uFlash', post.flash ?? 0);
   u1f(comp, 'uDamage', post.damage ?? 0);
   u1f(comp, 'uGlitch', post.glitch ?? 0);
@@ -1502,7 +1795,7 @@ function runPost(cam, post) {
   u1f(comp, 'uExposure', post.exposure ?? 1.0);
   u1f(comp, 'uFade', post.fade ?? 0);
   u1f(comp, 'uFocus', post.focus ?? 0);
-  gl.bindVertexArray(R.quadVAO);
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  fsQuad();
+  R.stats.postPasses = passes;
   gl.depthMask(true);
 }

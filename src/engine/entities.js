@@ -83,6 +83,8 @@ function buildRacerMeshes(gl, pal) {
     armR: buildArmMesh(gl, pal, 1, pal.weapon),
     legL: buildLegMesh(gl, pal, -1),
     legR: buildLegMesh(gl, pal, 1),
+    // Baked idle pose of all four limbs in bike-root space: 1 draw call instead of 4.
+    limbs: buildLimbsMesh(gl, pal),
     ragdoll: buildRagdoll(gl, pal),
   };
   return P;
@@ -238,8 +240,7 @@ function buildRiderUpper(gl, pal) {
   return mb.build(gl);
 }
 
-function buildArmMesh(gl, pal, sx, weapon) {
-  const mb = new MeshBuilder();
+function appendArmMesh(mb, pal, sx, weapon) {
   const suit = pal.suit, acc = pal.accent, prHi = mulc(pal.primary, 1.32);
   const elbow = [sx * 0.04, -0.235, 0.165];
   const hand = [elbow[0] + sx * 0.05, elbow[1] - 0.165, elbow[2] + 0.235];
@@ -271,11 +272,13 @@ function buildArmMesh(gl, pal, sx, weapon) {
     mb.box(hx + 0.155, hy + 0.33, hz + 1.16, 0.028, 0.075, 1.42, [1.0, 0.86, 0.45], 5.2, 0.1, 0.34, 0, 0);
     mb.box(hx + 0.13, hy + 0.52, hz + 1.8, 0.03, 0.34, 0.18, [1.0, 0.5, 0.12], 2.6, 0, 0.9, 0, 0);
   }
-  return mb.build(gl);
+  return mb;
+}
+function buildArmMesh(gl, pal, sx, weapon) {
+  return appendArmMesh(new MeshBuilder(), pal, sx, weapon).build(gl);
 }
 
-function buildLegMesh(gl, pal, sx) {
-  const mb = new MeshBuilder();
+function appendLegMesh(mb, pal, sx) {
   const suit = pal.suit, acc = pal.accent, prHi = mulc(pal.primary, 1.3);
   const knee = [sx * 0.10, -0.27, 0.32];
   const foot = [knee[0] - sx * 0.02, knee[1] - 0.285, knee[2] - 0.22];
@@ -288,6 +291,23 @@ function buildLegMesh(gl, pal, sx) {
   // boot
   mb.box(foot[0], foot[1] - 0.035, foot[2] + 0.07, 0.16, 0.13, 0.34, [0.025, 0.027, 0.036], 0, 0.4, 0.08, 0, 0);
   mb.box(foot[0], foot[1] - 0.085, foot[2] + 0.07, 0.17, 0.045, 0.30, acc, 2.4, 0, 0.08, 0, 0);
+  return mb;
+}
+function buildLegMesh(gl, pal, sx) {
+  return appendLegMesh(new MeshBuilder(), pal, sx).build(gl);
+}
+// Merge armL/armR/legL/legR at their idle root offsets (arms & legs at rest).
+function buildLimbsMesh(gl, pal) {
+  const mb = new MeshBuilder();
+  mb.ox = -0.27; mb.oy = 1.70; mb.oz = 0.06;
+  appendArmMesh(mb, pal, -1, null);
+  mb.ox = 0.27; mb.oy = 1.70; mb.oz = 0.06;
+  appendArmMesh(mb, pal, 1, pal.weapon);
+  mb.ox = -0.16; mb.oy = 1.13; mb.oz = -0.25;
+  appendLegMesh(mb, pal, -1);
+  mb.ox = 0.16; mb.oy = 1.13; mb.oz = -0.25;
+  appendLegMesh(mb, pal, 1);
+  mb.ox = 0; mb.oy = 0; mb.oz = 0;
   return mb.build(gl);
 }
 
@@ -332,28 +352,49 @@ function buildRagdoll(gl, pal) {
 // Scarf ribbons (dynamic additive holo strips)
 // ---------------------------------------------------------------------------
 const SCARF_SEG = 15;
-const SCARF = { pool: [], active: [] };
+const SCARF_SLOT_VERTS = SCARF_SEG * 6;
+// Single batched dynamic VBO/VAO shared by every scarf ribbon (1 upload + 1 draw per frame).
+const SCARF = {
+  pool: [], active: [], data: null, vao: null, vbo: null,
+  maxSlots: 20, vertCount: 0,
+};
 function initScarves(gl, count = 20) {
+  const slots = Math.max(1, count | 0);
+  SCARF.maxSlots = slots;
   SCARF.pool.length = 0; SCARF.active.length = 0;
-  for (let i = 0; i < count; i++) {
-    const data = new Float32Array(SCARF_SEG * 6 * 11);
-    const vao = gl.createVertexArray(), vbo = gl.createBuffer();
-    gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-    gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
-    const st = 11 * 4;
-    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, st, 0);
-    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, st, 12);
-    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, st, 24);
-    gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, st, 36);
-    gl.bindVertexArray(null);
-    SCARF.pool.push({ vao, vbo, data, count: SCARF_SEG * 6, used: false });
-  }
+  for (let i = 0; i < slots; i++) SCARF.pool.push({ used: false });
+  SCARF.data = new Float32Array(slots * SCARF_SLOT_VERTS * 11);
+  SCARF.vertCount = 0;
+  const vao = gl.createVertexArray(), vbo = gl.createBuffer();
+  gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, SCARF.data.byteLength, gl.DYNAMIC_DRAW);
+  const st = 11 * 4;
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, st, 0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, st, 12);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, st, 24);
+  gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, st, 36);
+  gl.bindVertexArray(null);
+  SCARF.vao = vao; SCARF.vbo = vbo;
 }
-function resetScarves() { for (const s of SCARF.pool) s.used = false; SCARF.active.length = 0; }
+function resetScarves() {
+  SCARF.vertCount = 0;
+  SCARF.active.length = 0;
+  for (let i = 0; i < SCARF.pool.length; i++) SCARF.pool[i].used = false;
+}
 const _scStart = [0, 0, 0, 0];
+function _scPut(data, o, x, y, z, nx, ny, nz, cr, cg, cb, e) {
+  data[o] = x; data[o + 1] = y; data[o + 2] = z;
+  data[o + 3] = nx; data[o + 4] = ny; data[o + 5] = nz;
+  data[o + 6] = cr; data[o + 7] = cg; data[o + 8] = cb;
+  data[o + 9] = e; data[o + 10] = 0;
+  return o + 11;
+}
 function updateScarfFor(r, root, time) {
-  const slot = SCARF.pool[r.scarfSlot];
-  if (!slot || !r.palette) return;
+  const slotIdx = r.scarfSlot | 0;
+  const data = SCARF.data;
+  if (!data || !r.palette) return;
+  if (slotIdx < 0 || slotIdx >= SCARF.maxSlots) return;
+  if (SCARF.vertCount + SCARF_SLOT_VERTS > SCARF.maxSlots * SCARF_SLOT_VERTS) return;
   // start point = rider upper back in world space
   xform4(root, 0, 1.82, -0.22, _scStart);
   const sx = _scStart[0], sy = _scStart[1], sz = _scStart[2];
@@ -363,10 +404,14 @@ function updateScarfFor(r, root, time) {
   const fx = root[8], fy = root[9], fz = root[10];
   const sp = r.speed || 40;
   const wind = 0.65 + sp * 0.012;
-  const data = slot.data;
   const cA = r.palette.accent, cB = r.palette.scarf2 || r.palette.accent;
-  const len = 2.5, step = len / (SCARF_SEG - 1);
-  const pts = [];
+  const aR = cA[0], aG = cA[1], aB = cA[2];
+  const bR = cB[0], bG = cB[1], bB = cB[2];
+  const nx = -rx, ny = -ry, nz = -rz;
+  const len = 2.5;
+  let o = SCARF.vertCount * 11;
+  // Streaming scratch scalars for the previous ribbon sample (zero arrays/objects per frame).
+  let prevLx = 0, prevLy = 0, prevLz = 0, prevRx = 0, prevRy = 0, prevRz = 0, prevR = 0, prevG = 0, prevB = 0;
   for (let i = 0; i < SCARF_SEG; i++) {
     const t = i / (SCARF_SEG - 1);
     const back = t * len * (0.85 + wind * 0.3);
@@ -376,42 +421,45 @@ function updateScarfFor(r, root, time) {
     const py = sy - fy * back + ry * wave + uy * (wave2 - t * 0.25);
     const pz = sz - fz * back + rz * wave + uz * (wave2 - t * 0.25);
     const w = lerp(0.12, 0.025, t);
-    pts.push({ l: [px + ux * w, py + uy * w, pz + uz * w], r: [px - ux * w, py - uy * w, pz - uz * w], col: mixc(cA, cB, t) });
+    const pLx = px + ux * w, pLy = py + uy * w, pLz = pz + uz * w;
+    const pRx = px - ux * w, pRy = py - uy * w, pRz = pz - uz * w;
+    const pR = aR + (bR - aR) * t, pG = aG + (bG - aG) * t, pB = aB + (bB - aB) * t;
+    if (i > 0) {
+      const eA = 1.7 * (1 - ((i - 1) / SCARF_SEG) * 0.6);
+      const eB = 1.7 * (1 - (i / SCARF_SEG) * 0.6);
+      // triangles (l_i, r_i, r_i+1), (l_i, r_i+1, l_i+1)
+      o = _scPut(data, o, prevLx, prevLy, prevLz, nx, ny, nz, prevR, prevG, prevB, eA);
+      o = _scPut(data, o, prevRx, prevRy, prevRz, nx, ny, nz, prevR, prevG, prevB, eA);
+      o = _scPut(data, o, pRx, pRy, pRz, nx, ny, nz, pR, pG, pB, eB);
+      o = _scPut(data, o, prevLx, prevLy, prevLz, nx, ny, nz, prevR, prevG, prevB, eA);
+      o = _scPut(data, o, pRx, pRy, pRz, nx, ny, nz, pR, pG, pB, eB);
+      o = _scPut(data, o, pLx, pLy, pLz, nx, ny, nz, pR, pG, pB, eB);
+    }
+    prevLx = pLx; prevLy = pLy; prevLz = pLz;
+    prevRx = pRx; prevRy = pRy; prevRz = pRz;
+    prevR = pR; prevG = pG; prevB = pB;
   }
-  let o = 0;
-  const put = (p, nx, ny, nz, c, e) => {
-    data[o++] = p[0]; data[o++] = p[1]; data[o++] = p[2];
-    data[o++] = nx; data[o++] = ny; data[o++] = nz;
-    data[o++] = c[0]; data[o++] = c[1]; data[o++] = c[2];
-    data[o++] = e; data[o++] = 0;
-  };
-  for (let i = 0; i < SCARF_SEG - 1; i++) {
-    const a = pts[i], b = pts[i + 1];
-    const eA = 1.7 * (1 - (i / SCARF_SEG) * 0.6), eB = 1.7 * (1 - ((i + 1) / SCARF_SEG) * 0.6);
-    // triangles (l_i, r_i, r_i+1), (l_i, r_i+1, l_i+1)
-    put(a.l, -rx, -ry, -rz, a.col, eA); put(a.r, -rx, -ry, -rz, a.col, eA); put(b.r, -rx, -ry, -rz, b.col, eB);
-    put(a.l, -rx, -ry, -rz, a.col, eA); put(b.r, -rx, -ry, -rz, b.col, eB); put(b.l, -rx, -ry, -rz, b.col, eB);
-  }
-  slot.used = true;
-  SCARF.active.push(slot);
+  SCARF.vertCount = (o / 11) | 0;
+  SCARF.pool[slotIdx].used = true;
+  SCARF.active.push(slotIdx);
 }
 function drawScarves(cam, fx) {
-  if (!SCARF.active.length) return;
+  const n = SCARF.vertCount;
+  if (!n || !SCARF.vao) { SCARF.vertCount = 0; SCARF.active.length = 0; return; }
   const gl = R.gl, p = R.programs.holo;
   gl.useProgram(p.program);
   setSceneGlobals(p, cam, fx);
   u1f(p, 'uHoloBoost', (fx.holoBoost ?? 1.0) * 1.25);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST);
-  for (const slot of SCARF.active) {
-    gl.bindBuffer(gl.ARRAY_BUFFER, slot.vbo);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, slot.data);
-    uM4(p, 'uModel', IDENTITY_M4);
-    gl.bindVertexArray(slot.vao);
-    gl.drawArrays(gl.TRIANGLES, 0, slot.count);
-    R.stats.calls++;
-  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, SCARF.vbo);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, SCARF.data.subarray(0, n * 11));
+  uM4(p, 'uModel', IDENTITY_M4);
+  gl.bindVertexArray(SCARF.vao);
+  gl.drawArrays(gl.TRIANGLES, 0, n);
+  R.stats.calls++;
   gl.depthMask(true); gl.disable(gl.BLEND);
   SCARF.active.length = 0;
+  SCARF.vertCount = 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -441,27 +489,72 @@ const _rmCos1 = m4.create(), _rmCos2 = m4.create(), _rmCos3 = m4.create(), _rmCo
 const _COS_HEAD_PIVOT = [0, 1.05, 0.42];
 const _COS_BACK_SPIN_PIVOT = [0, 0.48, -0.22];
 const _COS_BACK_WINGS_ANCHOR = [0, 0.45, -0.10];
-const _COS_TINT_WHITE = [1, 1, 1];
+const _COS_TINT_WHITE = _WHITE3;
+const _PICK_DIM = [0.45, 0.45, 0.5];
+const _armRotOut = [0, 0, 0];
+// Module-level arm pose helper reuses _armRotOut to avoid allocating per-arm arrays each frame.
+function computeArmRot(isLeft, time, seedPhase, block, kind, side, wind, strike, hasBat, batOnLeft, anim, flinch) {
+  const sx = isLeft ? -1 : 1;
+  let rY = 0, rZ = 0, rX = 0;
+  if (block) {
+    rY = isLeft ? 1.15 : -1.15; rZ = isLeft ? 0.45 : -0.45; rX = -0.25;
+  } else if (kind === 'bat' && side === sx) {
+    rY = sx * (-0.10 * wind - 0.40 * strike);
+    rZ = sx * (0.50 * wind + 1.10 * strike);
+    rX = -(0.25 * wind - 0.30 * strike);
+  } else if (kind === 'punch' && side === sx) {
+    rY = sx * (-0.55 * wind + 1.85 * strike);
+    rZ = sx * (0.25 * wind - 0.55 * strike);
+    rX = -0.15 * wind - 0.25 * strike;
+  } else if (kind === 'weapon' && !isLeft) {
+    rY = 0.95 * wind - 2.25 * strike;
+    rZ = 0.85 * wind + 0.50 * strike;
+    rX = -0.35 * wind - 0.20 * strike;
+  } else if (kind === 'ram') {
+    rY = sx * 0.9 * strike; rZ = sx * (0.25 * wind + 0.65 * strike); rX = -0.3 * strike;
+  } else if (kind === 'slam' && !isLeft) {
+    rY = 0.3 * wind - 0.9 * strike;
+    rZ = 1.25 * wind - 0.65 * strike;
+    rX = -0.5 * wind - 0.5 * strike;
+  } else if (kind === 'boss' && !isLeft) {
+    rY = 1.1 * wind - 2.65 * strike;
+    rZ = 1.0 * wind + 0.35 * strike;
+    rX = -0.4 * wind - 0.25 * strike;
+  } else if (hasBat && !isLeft && !batOnLeft && !anim) {
+    rY = -0.15; rZ = 0.35; rX = -0.12;
+  }
+  rY += Math.sin(time * 3.1 + (isLeft ? 0.5 : 2.1) + seedPhase) * 0.035 + (flinch ? sx * 0.55 * flinch : 0);
+  rZ += (flinch ? 0.35 * flinch : 0);
+  _armRotOut[0] = rX; _armRotOut[1] = rY; _armRotOut[2] = rZ;
+}
 
 function drawRacer(r, p, cam, fx, time) {
   const parts = r.parts;
   if (!parts || !r.alive) return;
   const gl = R.gl;
   const loadout = getRiderLoadout(r);
+  const tint = r.tint || _WHITE3;
+  const emisBoost = fx.emisBoost ?? 1.0;
+  // Distant racer LOD: far AI bikes keep frame/wheels/torso and drop small limbs.
+  const distCam = r.z - cam.pos[2];
+  const lodDist = typeof getQualityPreset === 'function' ? getQualityPreset().lodDist : 95;
+  const farLod = !r.isHuman && distCam > lodDist;
+  const skipLimbs = farLod && !r.attackAnim;
+  const skipScarf = !r.isHuman && distCam > lodDist * 1.15;
   const lean = r.lean || 0;
   const yOff = (r.yOff || 0) + 0.018 * Math.sin(time * 14.0 + r.z * 0.2) * Math.min(1, (r.speed || 0) / 20);
   roadBasis(r.z, r.lat, yOff, lean, _rmRoot);
   // frame
-  drawMesh(p, parts.frame, _rmRoot, r.tint || [1, 1, 1], fx.emisBoost ?? 1.0);
+  drawMesh(p, parts.frame, _rmRoot, tint, emisBoost);
   // wheels
   const wf = r.wheelAngle || 0, steer = (r.steerVis || 0) * 0.14;
   m4.translation(_rmL1, 0, WHEEL_RADIUS, 0.86);
   m4.rotY(_rmL2, steer); m4.mul(_rmL1, _rmL1, _rmL2);
   m4.rotX(_rmL2, -wf); m4.mul(_rmOut, _rmRoot, _rmL1); m4.mul(_rmOut2, _rmOut, _rmL2);
-  drawMesh(p, parts.wheelF, _rmOut2, r.tint || [1, 1, 1], fx.emisBoost ?? 1.0);
+  drawMesh(p, parts.wheelF, _rmOut2, tint, emisBoost);
   m4.translation(_rmL1, 0, WHEEL_RADIUS, -0.86);
   m4.rotX(_rmL2, -wf * 1.03); m4.mul(_rmOut, _rmRoot, _rmL1); m4.mul(_rmOut2, _rmOut, _rmL2);
-  drawMesh(p, parts.wheelR, _rmOut2, r.tint || [1, 1, 1], fx.emisBoost ?? 1.0);
+  drawMesh(p, parts.wheelR, _rmOut2, tint, emisBoost);
 
   // ---- pose values ----
   const anim = r.attackAnim;
@@ -498,11 +591,11 @@ function drawRacer(r, p, cam, fx, time) {
   m4.rotX(_rmL2, leanX); m4.mul(_rmL1, _rmL1, _rmL2);
   m4.rotZ(_rmL2, rollZ); m4.mul(_rmL1, _rmL1, _rmL2);
   m4.mul(_rmOut, _rmRoot, _rmL1);
-  drawMesh(p, parts.upper, _rmOut, r.tint || [1, 1, 1], fx.emisBoost ?? 1.0);
+  drawMesh(p, parts.upper, _rmOut, tint, emisBoost);
 
   // ---- 3D cosmetic attachments anchored to rider upper space ----
-  if (loadout) {
-    const upperEmis = fx.emisBoost ?? 1.0;
+  if (loadout && !skipLimbs) {
+    const upperEmis = emisBoost;
     // head gear (helmet-space mesh, pivot-animated per item)
     if (loadout.head && loadout.head !== 'head_none' && typeof getCosmeticMesh === 'function') {
       const mesh = getCosmeticMesh(gl, loadout.head);
@@ -540,7 +633,7 @@ function drawRacer(r, p, cam, fx, time) {
             mat = _rmCosOut;
           }
         }
-        drawMesh(p, mesh, mat, r.tint || _COS_TINT_WHITE, upperEmis * emisMul * emisScale);
+        drawMesh(p, mesh, mat, tint, upperEmis * emisMul * emisScale);
       }
     }
     // back gear (torso-space mesh)
@@ -587,100 +680,73 @@ function drawRacer(r, p, cam, fx, time) {
             mat = _rmCosOut;
           }
         }
-        drawMesh(p, mesh, mat, r.tint || _COS_TINT_WHITE, upperEmis * emisMul * emisScale);
+        drawMesh(p, mesh, mat, tint, upperEmis * emisMul * emisScale);
       }
     }
   }
 
-  // ---- arms (pivot at shoulder positions in bike space) ----
-  const hasBat = !!(r.isHuman && (r.weaponCharges || 0) > 0 && typeof WORLD !== 'undefined' && WORLD.batMesh);
-  const batOnLeft = hasBat && !!(anim && kind === 'bat' && side < 0);
-  const armRot = (isLeft) => {
-    const sx = isLeft ? -1 : 1;
-    let rY = 0, rZ = 0, rX = 0;
-    if (block) {
-      rY = isLeft ? 1.15 : -1.15; rZ = isLeft ? 0.45 : -0.45; rX = -0.25;
-    } else if (kind === 'bat' && side === sx) {
-      // baseball-bat sweep: cocked over the shoulder, driven outward/forward on the attacking side
-      rY = sx * (-0.10 * wind - 0.40 * strike);
-      rZ = sx * (0.50 * wind + 1.10 * strike);
-      rX = -(0.25 * wind - 0.30 * strike);
-    } else if (kind === 'punch' && side === sx) {
-      rY = sx * (-0.55 * wind + 1.85 * strike);
-      rZ = sx * (0.25 * wind - 0.55 * strike);
-      rX = -0.15 * wind - 0.25 * strike;
-    } else if (kind === 'weapon' && !isLeft) {
-      // horizontal sweeping slash with right arm
-      rY = 0.95 * wind - 2.25 * strike;
-      rZ = 0.85 * wind + 0.50 * strike;
-      rX = -0.35 * wind - 0.20 * strike;
-    } else if (kind === 'ram') {
-      rY = sx * 0.9 * strike; rZ = sx * (0.25 * wind + 0.65 * strike); rX = -0.3 * strike;
-    } else if (kind === 'slam' && !isLeft) {
-      rY = 0.3 * wind - 0.9 * strike;
-      rZ = 1.25 * wind - 0.65 * strike;
-      rX = -0.5 * wind - 0.5 * strike;
-    } else if (kind === 'boss' && !isLeft) {
-      rY = 1.1 * wind - 2.65 * strike;
-      rZ = 1.0 * wind + 0.35 * strike;
-      rX = -0.4 * wind - 0.25 * strike;
-    } else if (hasBat && !isLeft && !batOnLeft && !anim) {
-      // idle ready stance: bat shouldered diagonally outward on the right
-      rY = -0.15; rZ = 0.35; rX = -0.12;
-    }
-    // idle sway + flinch
-    rY += Math.sin(time * 3.1 + (isLeft ? 0.5 : 2.1) + r.seedPhase) * 0.035 + (flinch ? sx * 0.55 * flinch : 0);
-    rZ += (flinch ? 0.35 * flinch : 0) + (block ? 0 : 0);
-    return [rX, rY, rZ];
-  };
-  for (const isLeft of [true, false]) {
-    const sx = isLeft ? -1 : 1;
-    const ro = armRot(isLeft);
-    m4.translation(_rmL1, sx * 0.27, 1.70, 0.06);
-    m4.rotY(_rmL2, ro[1]); m4.mul(_rmL1, _rmL1, _rmL2);
-    m4.rotZ(_rmL2, ro[2]); m4.mul(_rmL1, _rmL1, _rmL2);
-    m4.rotX(_rmL2, ro[0]); m4.mul(_rmL1, _rmL1, _rmL2);
-    m4.mul(_rmOut, _rmRoot, _rmL1);
-    drawMesh(p, isLeft ? parts.armL : parts.armR, _rmOut, r.tint || [1, 1, 1], fx.emisBoost ?? 1.0);
-    if (hasBat && (isLeft === batOnLeft)) {
-      const swinging = !!(anim && kind === 'bat' && side === sx);
-      m4.translation(_rmL1, sx * 0.09, -0.39, 0.40);
-      m4.rotX(_rmL2, swinging ? (-0.20 - 0.30 * strike) : 0.05); m4.mul(_rmL1, _rmL1, _rmL2);
-      m4.rotZ(_rmL2, sx * (swinging ? (-0.80 - 1.30 * strike) : -1.00)); m4.mul(_rmL1, _rmL1, _rmL2);
-      m4.mul(_rmOut3, _rmOut, _rmL1);
-      drawMesh(p, WORLD.batMesh, _rmOut3, r.tint || [1, 1, 1], (fx.emisBoost ?? 1.0) * 1.1);
-    }
-    // weapon cosmetic (right-arm local space, same shoulder pivot as armR);
-    // gameplay bat takes visual priority on the arm that carries it
-    if (!isLeft && !(hasBat && isLeft === batOnLeft) && loadout && loadout.weapon && loadout.weapon !== 'wpn_none' && typeof getCosmeticMesh === 'function') {
-      const wMesh = getCosmeticMesh(gl, loadout.weapon);
-      if (wMesh) {
-        const wItem = typeof getCosmetic === 'function' ? getCosmetic(loadout.weapon) : null;
-        const wEmisScale = (wItem && Number.isFinite(wItem.meshEmis)) ? wItem.meshEmis : 1.0;
-        const wEmis = (fx.emisBoost ?? 1.0) * ((r.attackAnim || r.overdriveT > 0 || r._previewAuraT > 0) ? 1.35 : 1.05) * wEmisScale;
-        drawMesh(p, wMesh, _rmOut, r.tint || _COS_TINT_WHITE, wEmis);
+  // ---- arms & legs (skipped on distant AI LOD unless attacking) ----
+  if (!skipLimbs) {
+    const idleAiLimbs = !r.isHuman && !anim && !block && !(flinch > 0) && parts.limbs;
+    if (idleAiLimbs) {
+      // Idle AI riders: both arms + both legs are at rest relative to the bike root,
+      // so one merged mesh draw replaces 4 limb draws (exact same geometry & pose).
+      drawMesh(p, parts.limbs, _rmRoot, tint, emisBoost);
+    } else {
+    const hasBat = !!(r.isHuman && (r.weaponCharges || 0) > 0 && typeof WORLD !== 'undefined' && WORLD.batMesh);
+    const batOnLeft = hasBat && !!(anim && kind === 'bat' && side < 0);
+    for (let sIdx = 0; sIdx < 2; sIdx++) {
+      const isLeft = sIdx === 0;
+      const sx = isLeft ? -1 : 1;
+      computeArmRot(isLeft, time, r.seedPhase, block, kind, side, wind, strike, hasBat, batOnLeft, anim, flinch);
+      m4.translation(_rmL1, sx * 0.27, 1.70, 0.06);
+      m4.rotY(_rmL2, _armRotOut[1]); m4.mul(_rmL1, _rmL1, _rmL2);
+      m4.rotZ(_rmL2, _armRotOut[2]); m4.mul(_rmL1, _rmL1, _rmL2);
+      m4.rotX(_rmL2, _armRotOut[0]); m4.mul(_rmL1, _rmL1, _rmL2);
+      m4.mul(_rmOut, _rmRoot, _rmL1);
+      drawMesh(p, isLeft ? parts.armL : parts.armR, _rmOut, tint, emisBoost);
+      if (hasBat && (isLeft === batOnLeft)) {
+        const swinging = !!(anim && kind === 'bat' && side === sx);
+        m4.translation(_rmL1, sx * 0.09, -0.39, 0.40);
+        m4.rotX(_rmL2, swinging ? (-0.20 - 0.30 * strike) : 0.05); m4.mul(_rmL1, _rmL1, _rmL2);
+        m4.rotZ(_rmL2, sx * (swinging ? (-0.80 - 1.30 * strike) : -1.00)); m4.mul(_rmL1, _rmL1, _rmL2);
+        m4.mul(_rmOut3, _rmOut, _rmL1);
+        drawMesh(p, WORLD.batMesh, _rmOut3, tint, emisBoost * 1.1);
+      }
+      // weapon cosmetic (right-arm local space, same shoulder pivot as armR);
+      // gameplay bat takes visual priority on the arm that carries it
+      if (!isLeft && !(hasBat && isLeft === batOnLeft) && loadout && loadout.weapon && loadout.weapon !== 'wpn_none' && typeof getCosmeticMesh === 'function') {
+        const wMesh = getCosmeticMesh(gl, loadout.weapon);
+        if (wMesh) {
+          const wItem = typeof getCosmetic === 'function' ? getCosmetic(loadout.weapon) : null;
+          const wEmisScale = (wItem && Number.isFinite(wItem.meshEmis)) ? wItem.meshEmis : 1.0;
+          const wEmis = emisBoost * ((r.attackAnim || r.overdriveT > 0 || r._previewAuraT > 0) ? 1.35 : 1.05) * wEmisScale;
+          drawMesh(p, wMesh, _rmOut, tint, wEmis);
+        }
       }
     }
-  }
-  // ---- legs ----
-  for (const isLeft of [true, false]) {
-    const sx = isLeft ? -1 : 1;
-    let rX = 0, rY = 0, rZ = 0;
-    if (!block && kind === 'kick' && side === sx) {
-      rZ = sx * (0.32 * wind + 0.95 * strike);
-      rY = sx * (0.15 * wind + 0.82 * strike);
-      rX = -0.35 * wind - 0.55 * strike;
+    // ---- legs ----
+    for (let sIdx = 0; sIdx < 2; sIdx++) {
+      const isLeft = sIdx === 0;
+      const sx = isLeft ? -1 : 1;
+      let rX = 0, rY = 0, rZ = 0;
+      if (!block && kind === 'kick' && side === sx) {
+        rZ = sx * (0.32 * wind + 0.95 * strike);
+        rY = sx * (0.15 * wind + 0.82 * strike);
+        rX = -0.35 * wind - 0.55 * strike;
+      }
+      if (flinch) { rZ += sx * 0.22 * flinch; rX += 0.25 * flinch; }
+      m4.translation(_rmL1, sx * 0.16, 1.13, -0.25);
+      m4.rotZ(_rmL2, rZ); m4.mul(_rmL1, _rmL1, _rmL2);
+      m4.rotY(_rmL2, rY); m4.mul(_rmL1, _rmL1, _rmL2);
+      m4.rotX(_rmL2, rX); m4.mul(_rmL1, _rmL1, _rmL2);
+      m4.mul(_rmOut, _rmRoot, _rmL1);
+      drawMesh(p, isLeft ? parts.legL : parts.legR, _rmOut, tint, emisBoost);
     }
-    if (flinch) { rZ += sx * 0.22 * flinch; rX += 0.25 * flinch; }
-    m4.translation(_rmL1, sx * 0.16, 1.13, -0.25);
-    m4.rotZ(_rmL2, rZ); m4.mul(_rmL1, _rmL1, _rmL2);
-    m4.rotY(_rmL2, rY); m4.mul(_rmL1, _rmL1, _rmL2);
-    m4.rotX(_rmL2, rX); m4.mul(_rmL1, _rmL1, _rmL2);
-    m4.mul(_rmOut, _rmRoot, _rmL1);
-    drawMesh(p, isLeft ? parts.legL : parts.legR, _rmOut, r.tint || [1, 1, 1], fx.emisBoost ?? 1.0);
+    }
   }
-  // scarf
-  if (r.scarfSlot !== undefined && r.scarfSlot !== null) {
+  // scarf (tiny faraway AIs skip the ribbon entirely)
+  if (r.scarfSlot !== undefined && r.scarfSlot !== null && !skipScarf) {
     // only when reasonably close to camera
     const dx = (centerX(r.z) - r.lat) - cam.pos[0], dz = r.z - cam.pos[2];
     if (dx * dx + dz * dz < 130 * 130) updateScarfFor(r, _rmRoot, time);
@@ -699,18 +765,18 @@ function drawWreck(w, p, fx, time) {
   m4.rotY(_wkL, w.ry); m4.mul(_wkRoot, _wkRoot, _wkL);
   m4.rotX(_wkL, w.rx); m4.mul(_wkRoot, _wkRoot, _wkL);
   m4.rotZ(_wkL, w.rz); m4.mul(_wkRoot, _wkRoot, _wkL);
-  drawMesh(p, parts.frame, _wkRoot, [1, 1, 1], fx.emisBoost ?? 1.0);
+  drawMesh(p, parts.frame, _wkRoot, _WHITE3, fx.emisBoost ?? 1.0);
   m4.translation(_wkL, 0, WHEEL_RADIUS, 0.86); m4.rotX(_wkOut, w.wheelAngle || 0); m4.mul(_wkL, _wkL, _wkOut); m4.mul(_wkOut2, _wkRoot, _wkL);
-  drawMesh(p, parts.wheelF, _wkOut2, [1, 1, 1], fx.emisBoost ?? 1.0);
+  drawMesh(p, parts.wheelF, _wkOut2, _WHITE3, fx.emisBoost ?? 1.0);
   m4.translation(_wkL, 0, WHEEL_RADIUS, -0.86); m4.mul(_wkL, _wkL, _wkOut); m4.mul(_wkOut2, _wkRoot, _wkL);
-  drawMesh(p, parts.wheelR, _wkOut2, [1, 1, 1], fx.emisBoost ?? 1.0);
+  drawMesh(p, parts.wheelR, _wkOut2, _WHITE3, fx.emisBoost ?? 1.0);
   if (w.riderFly > 0.01) {
     // ragdoll flies independently in world space
     m4.translation(_wkOut2, w.x2, w.y2, w.z2);
     m4.rotX(_wkOut, w.rr1 || 0); m4.mul(_wkOut2, _wkOut2, _wkOut);
     m4.rotZ(_wkOut, w.rr2 || 0); m4.mul(_wkOut2, _wkOut2, _wkOut);
     m4.rotY(_wkOut, (w.rr1 || 0) * 0.5); m4.mul(_wkOut2, _wkOut2, _wkOut);
-    drawMesh(p, parts.ragdoll, _wkOut2, [1, 1, 1], fx.emisBoost ?? 1.0);
+    drawMesh(p, parts.ragdoll, _wkOut2, _WHITE3, fx.emisBoost ?? 1.0);
   }
 }
 
@@ -842,11 +908,11 @@ function drawTrafficCar(carDef, mesh, p, fx, time) {
   const z = carDef.curZ, lat = carDef.lat;
   const yOff = 0.16 + 0.03 * Math.sin(time * 3.0 + carDef.def.id);
   roadBasis(z, lat, yOff, Math.sin(time * 1.7 + carDef.def.id) * 0.012, _trRoot);
-  drawMesh(p, mesh, _trRoot, [1, 1, 1], fx.emisBoost ?? 1.0);
+  drawMesh(p, mesh, _trRoot, _WHITE3, fx.emisBoost ?? 1.0);
 }
 function drawObstacle(o, p, fx, time) {
   roadBasis(o.z, o.lat, 0, 0, _trRoot);
-  drawMesh(p, OBSTACLE_MESHES[o.type], _trRoot, [1, 1, 1], fx.emisBoost ?? 1.0);
+  drawMesh(p, OBSTACLE_MESHES[o.type], _trRoot, _WHITE3, fx.emisBoost ?? 1.0);
 }
 const _pkRoot = m4.create(), _pkL = m4.create(), _pkOut = m4.create();
 function drawPickup(pk, p, fx, time) {
@@ -860,7 +926,7 @@ function drawPickup(pk, p, fx, time) {
   const s0 = 1.55 + 0.08 * Math.sin(time * 5.0 + pk.phase);
   const s = s0 * (nodeClaimed ? 0.78 : 1);
   m4.scale(_pkL, s, s, s); m4.mul(_pkRoot, _pkRoot, _pkL);
-  const tint = nodeClaimed ? [0.45, 0.45, 0.5] : [1, 1, 1];
+  const tint = nodeClaimed ? _PICK_DIM : _WHITE3;
   const emis = (fx.emisBoost ?? 1.0) * 1.15 * (nodeClaimed ? 0.35 : 1);
   drawMesh(p, mesh, _pkRoot, tint, emis);
 }

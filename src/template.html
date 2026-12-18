@@ -124,6 +124,8 @@
       </div>
     </div>
 
+    <div id="perf-hud" class="perf-hud hidden" aria-hidden="true"></div>
+
     <div id="threat-left" class="threat-arrow left"><span>!</span></div>
     <div id="threat-right" class="threat-arrow right"><span>!</span></div>
 
@@ -182,6 +184,10 @@
             <span>成就与装扮</span>
             <span class="wd-entry-meta"><b id="wardrobe-count">0/31</b><i id="wardrobe-dot" class="wd-dot hidden"></i></span>
           </button>
+          <div class="qual-row">
+            <span class="qual-label">画质 <small>QUALITY</small></span>
+            <div id="title-quality" class="qual-pills" role="group" aria-label="画质档位"></div>
+          </div>
           <div class="side-foot"><span>ESC 暂停</span><span>M 静音</span><span id="audio-state">♪ 音频待命</span></div>
         </div>
       </div>
@@ -370,6 +376,10 @@
         <div class="pause-sub">
           <button id="btn-pause-restart" class="ghost-btn">重新开始</button>
           <button id="btn-pause-quit" class="ghost-btn">返回标题</button>
+        </div>
+        <div class="qual-row pause-qual">
+          <span class="qual-label">画质 <small>QUALITY</small></span>
+          <div id="pause-quality" class="qual-pills" role="group" aria-label="画质档位"></div>
         </div>
         <div class="pause-tip">按住 <kbd>SHIFT</kbd> 格挡；在敌人出手命中的一瞬间按下 = <b>完美招架</b>，反震并重创对手。</div>
       </div>

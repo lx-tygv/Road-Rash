@@ -9,6 +9,7 @@ const UI = {
   wardrobeOpen: false, wdTab: 'ach', wdCat: 'all', wdSlot: 'head', wdFocusItem: null,
   wdSaveMode: null, wdPending: null, _wdScrollFocus: false, _wdKeysBound: false,
   achToastQueue: [], achToastActive: 0, achToastTimers: [],
+  el: null, perfOpen: false, perfLast: 0, perf: {}, _qualBound: false, qualityId: '',
 };
 const $id = id => document.getElementById(id);
 const BIKE_ACCENTS = ['#24f0ff', '#ff6a2a', '#b7ff3c'];
@@ -226,6 +227,224 @@ function uiSyncDifficulty() {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Quality tier UI helpers (3-tier: ultra / high / fast)
+// ---------------------------------------------------------------------------
+const QUALITY_ORDER = ['ultra', 'high', 'fast'];
+const QUALITY_FALLBACK = {
+  ultra: { id: 'ultra', name: '原汁极致', en: 'ULTRA', desc: '原汁粒子与最远视距', viewDist: 620 },
+  high: { id: 'high', name: '高画质', en: 'HIGH', desc: '均衡画质 · 推荐体验', viewDist: 460 },
+  fast: { id: 'fast', name: '极速', en: 'FAST', desc: '高帧优先 · 轻量特效', viewDist: 320 },
+};
+function uiQualityIds() {
+  try {
+    if (typeof QUALITY_PRESETS !== 'undefined' && QUALITY_PRESETS) {
+      const known = QUALITY_ORDER.filter(id => QUALITY_PRESETS[id]);
+      if (known.length) return known;
+    }
+  } catch (e) { /* early fallback */ }
+  return QUALITY_ORDER.slice();
+}
+function uiQualityPreset(id) {
+  const key = QUALITY_ORDER.indexOf(id) >= 0 ? id : 'high';
+  try {
+    if (typeof getQualityPreset === 'function') {
+      const p = getQualityPreset(key);
+      if (p && p.name) return p;
+    }
+  } catch (e) { /* early fallback */ }
+  try {
+    if (typeof QUALITY_PRESETS !== 'undefined' && QUALITY_PRESETS && QUALITY_PRESETS[key]) return QUALITY_PRESETS[key];
+  } catch (e) { /* early fallback */ }
+  return QUALITY_FALLBACK[key];
+}
+function uiQualityActiveId() {
+  try {
+    if (typeof getQualityId === 'function') {
+      const id = getQualityId();
+      if (QUALITY_ORDER.indexOf(id) >= 0) return id;
+    }
+  } catch (e) { /* fallback */ }
+  try {
+    if (typeof R !== 'undefined' && R && QUALITY_ORDER.indexOf(R.quality) >= 0) return R.quality;
+  } catch (e) { /* fallback */ }
+  return 'high';
+}
+function uiSyncQuality() {
+  const curId = uiQualityActiveId();
+  UI.qualityId = curId;
+  const ids = uiQualityIds();
+  const sig = ids.join(',');
+  for (const wrapId of ['title-quality', 'pause-quality']) {
+    const wrap = $id(wrapId);
+    if (!wrap) continue;
+    if (wrap._qualKey === curId && wrap._qualSig === sig) continue;
+    wrap._qualKey = curId;
+    wrap._qualSig = sig;
+    let html = '';
+    for (const id of ids) {
+      const p = uiQualityPreset(id);
+      const active = id === curId;
+      html += `<button type="button" class="qual-btn ${id}${active ? ' active' : ''}" data-qual-id="${id}" aria-pressed="${active ? 'true' : 'false'}" title="${p.desc || p.name || ''}"><span>${p.name || id}</span>${p.en ? `<small>${p.en}</small>` : ''}</button>`;
+    }
+    wrap.innerHTML = html;
+  }
+  try {
+    if (typeof document !== 'undefined' && document.documentElement) document.documentElement.dataset.quality = curId;
+  } catch (e) { /* ignore */ }
+}
+function uiApplyQuality(id) {
+  if (QUALITY_ORDER.indexOf(id) < 0) return false;
+  let ok = false;
+  if (typeof setQualityTier === 'function') {
+    try { ok = setQualityTier(id) !== false; } catch (e) { ok = false; }
+  }
+  uiSyncQuality();
+  return ok;
+}
+function uiInitQualityControls() {
+  if (UI._qualBound) return;
+  UI._qualBound = true;
+  for (const wrapId of ['title-quality', 'pause-quality']) {
+    const wrap = $id(wrapId);
+    if (!wrap) continue;
+    wrap.addEventListener('click', (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-qual-id]') : null;
+      if (!btn || !wrap.contains(btn) || btn.disabled) return;
+      if (typeof SFX !== 'undefined' && SFX) { SFX.init(); SFX.click(); }
+      uiApplyQuality(btn.dataset.qualId);
+    });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Cached HUD element refs + Perf monitor overlay (F3)
+// ---------------------------------------------------------------------------
+function uiCacheEls() {
+  const el = UI.el || (UI.el = {});
+  el.posNum = $id('pos-num');
+  el.posOf = $id('pos-of');
+  el.raceTime = $id('race-time');
+  el.scoreNow = $id('score-now');
+  el.districtIdx = $id('district-idx');
+  el.districtName = $id('district-name');
+  el.districtEn = $id('district-en');
+  el.progressPlayer = $id('progress-player');
+  el.distNow = $id('dist-now');
+  el.bossBar = $id('boss-bar');
+  el.bossHpFill = $id('boss-hp-fill');
+  el.bossHpTxt = $id('boss-hp-txt');
+  el.hpFill = $id('hp-fill');
+  el.hpLag = $id('hp-lag');
+  el.hpTxt = $id('hp-txt');
+  el.hpBarParent = el.hpFill ? el.hpFill.parentElement : null;
+  el.guardFill = $id('guard-fill');
+  el.guardVal = $id('guard-val');
+  el.speedNum = $id('speed-num');
+  el.speedArc = $id('speed-arc');
+  el.gear = $id('gear');
+  el.speedo = $id('speedo');
+  el.boostTag = $id('boost-tag');
+  el.nitroWrap = $id('nitro-wrap');
+  el.comboBox = $id('combo-box');
+  el.comboNum = $id('combo-num');
+  el.comboTimeFill = $id('combo-time-fill');
+  el.odBox = $id('overdrive-box');
+  el.odFill = $id('od-fill');
+  el.odPct = $id('od-pct');
+  el.odLabel = $id('od-label');
+  el.hudHint = $id('hud-hint');
+  el.threatL = $id('threat-left');
+  el.threatR = $id('threat-right');
+  el.hudStandings = $id('hud-standings');
+  el.radioBubbles = $id('radio-bubbles');
+  el.perfHud = $id('perf-hud');
+  el.hudItemBtn = $id('hud-item-btn');
+  el.itemSlotIcon = $id('item-slot-icon');
+  el.itemSlotName = $id('item-slot-name');
+  el.hudBuffs = $id('hud-buffs');
+  return el;
+}
+function uiInitPerfHud() {
+  const el = UI.el || uiCacheEls();
+  const hud = el.perfHud;
+  if (!hud) return;
+  if (!hud._perfBuilt) {
+    hud._perfBuilt = true;
+    hud.innerHTML = '<div class="perf-cell"><span class="ph-k">FPS</span><b id="ph-fps">--</b><span class="ph-dim" id="ph-ms">--ms</span></div>'
+      + '<div class="perf-cell"><span class="ph-k">CALLS</span><b id="ph-calls">0</b></div>'
+      + '<div class="perf-cell"><span class="ph-k">PARTS</span><b id="ph-parts">0</b></div>'
+      + '<div class="perf-cell"><span class="ph-k">CHUNKS</span><b id="ph-chunks">0/0</b></div>'
+      + '<div class="perf-cell perf-wide"><span class="ph-k">QUALITY</span><b id="ph-qual">高画质</b><span class="ph-dim ph-scale">SCALE <span id="ph-scale">100%</span></span></div>';
+  }
+  el.perfFps = $id('ph-fps');
+  el.perfMs = $id('ph-ms');
+  el.perfCalls = $id('ph-calls');
+  el.perfParts = $id('ph-parts');
+  el.perfChunks = $id('ph-chunks');
+  el.perfQual = $id('ph-qual');
+  el.perfScale = $id('ph-scale');
+  hud.classList.add('hidden');
+  hud.setAttribute('aria-hidden', 'true');
+  UI.perfOpen = false;
+}
+function uiTogglePerfHud(force) {
+  const next = force === undefined ? !UI.perfOpen : !!force;
+  UI.perfOpen = next;
+  const hud = (UI.el && UI.el.perfHud) || $id('perf-hud');
+  if (hud) {
+    hud.classList.toggle('hidden', !next);
+    hud.setAttribute('aria-hidden', next ? 'false' : 'true');
+  }
+  UI.perfLast = 0;
+  if (next) uiUpdatePerfHud((typeof performance !== 'undefined' && performance.now) ? performance.now() : 0);
+  return next;
+}
+function uiUpdatePerfHud(nowMs) {
+  if (!UI.perfOpen) return;
+  const now = (typeof nowMs === 'number' && nowMs > 0) ? nowMs : ((typeof performance !== 'undefined' && performance.now) ? performance.now() : 0);
+  if (UI.perfLast && now - UI.perfLast < 250) return;
+  UI.perfLast = now;
+  const el = UI.el || {};
+  const cache = UI.perf || (UI.perf = {});
+  const g = (typeof G !== 'undefined' && G) ? G : null;
+  const r = (typeof R !== 'undefined' && R) ? R : null;
+  const fps = Math.round((g && g._fps) || 0);
+  const ft = (g && g._ft) || 0;
+  const calls = (r && r.stats && r.stats.calls) || 0;
+  let parts = 0;
+  if (typeof PARTS !== 'undefined' && PARTS) {
+    parts = (typeof PARTS.count === 'number') ? PARTS.count : ((PARTS.list && PARTS.list.length) || 0);
+  }
+  let built = 0, total = 0;
+  if (typeof WORLD !== 'undefined' && WORLD) {
+    if (WORLD.chunks) total = WORLD.chunks.length || 0;
+    built = (typeof WORLD.builtCount === 'number') ? WORLD.builtCount : total;
+  }
+  const qId = uiQualityActiveId();
+  const qName = uiQualityPreset(qId).name || qId;
+  const scale = Math.round(((r && typeof r.renderScale === 'number') ? r.renderScale : 1) * 100);
+  const fpsStr = fps > 0 ? String(fps) : '--';
+  const msStr = ft > 0 ? ft.toFixed(1) + 'ms' : '--ms';
+  if (cache.fps !== fpsStr && el.perfFps) { cache.fps = fpsStr; el.perfFps.textContent = fpsStr; }
+  if (cache.ms !== msStr && el.perfMs) { cache.ms = msStr; el.perfMs.textContent = msStr; }
+  const cls = fps <= 0 ? '' : (fps >= 55 ? 'good' : (fps >= 35 ? 'mid' : 'bad'));
+  if (cache.fpsCls !== cls && el.perfFps) {
+    cache.fpsCls = cls;
+    el.perfFps.classList.remove('fps-good', 'fps-mid', 'fps-bad');
+    if (cls) el.perfFps.classList.add('fps-' + cls);
+  }
+  const callsStr = String(calls);
+  if (cache.calls !== callsStr && el.perfCalls) { cache.calls = callsStr; el.perfCalls.textContent = callsStr; }
+  const partsStr = String(parts);
+  if (cache.parts !== partsStr && el.perfParts) { cache.parts = partsStr; el.perfParts.textContent = partsStr; }
+  const chunksStr = built + ' / ' + total;
+  if (cache.chunks !== chunksStr && el.perfChunks) { cache.chunks = chunksStr; el.perfChunks.textContent = chunksStr; }
+  if (cache.qual !== qName && el.perfQual) { cache.qual = qName; el.perfQual.textContent = qName; }
+  const scaleStr = scale + '%';
+  if (cache.scale !== scaleStr && el.perfScale) { cache.scale = scaleStr; el.perfScale.textContent = scaleStr; }
+}
+
 function uiInit() {
   // speedo ticks
   const ticks = $id('speed-ticks');
@@ -250,6 +469,9 @@ function uiInit() {
     nc.innerHTML = html;
     UI.nitroCells = Array.from(nc.children);
   }
+  uiCacheEls();
+  uiInitPerfHud();
+  uiInitQualityControls();
   // bike cards
   buildBikeCards();
   uiRebuildRacers();
@@ -279,12 +501,14 @@ function uiInit() {
   refreshMapSelector();
   uiInitDifficultyControls();
   uiSyncDifficulty();
+  uiSyncQuality();
   _wdInitBindings();
   uiRefreshAchBadge();
 }
 
 function uiRebuildRacers() {
   UI.lastDistrict = -1;
+  _hudCache = {};
   // progress markers
   const pm = $id('progress-markers');
   UI.markers = [];
@@ -303,7 +527,7 @@ function uiRebuildRacers() {
   for (const t of UI.tags) t.root.remove();
   for (const t of UI.humanTags || []) t.root.remove();
   for (const el of wu.querySelectorAll('.pop')) el.remove();
-  const radioBubbles = $id('radio-bubbles');
+  const radioBubbles = (UI.el && UI.el.radioBubbles) || $id('radio-bubbles');
   if (radioBubbles) radioBubbles.textContent = '';
   _hudCache.radioKey = '';
   UI.tags = [];
@@ -312,7 +536,7 @@ function uiRebuildRacers() {
     el.className = 'etag tier' + ai.tier + (ai.boss ? ' boss' : '');
     el.innerHTML = `<div class="et-bubble"><span></span></div><div class="et-alert"><b>!</b><em></em></div><div class="et-row"><span class="et-tier" style="--tc:${ai.tierColor}">${ai.tierLabel}</span><span class="et-name">${ai.name}</span></div><div class="et-bar"><i></i></div>`;
     wu.appendChild(el);
-    UI.tags.push({ root: el, bar: el.querySelector('.et-bar i'), em: el.querySelector('.et-alert em'), alert: el.querySelector('.et-alert'), bubble: el.querySelector('.et-bubble'), bubbleSpan: el.querySelector('.et-bubble span'), _tone: '', _bubbleText: '' });
+    UI.tags.push({ root: el, bar: el.querySelector('.et-bar i'), em: el.querySelector('.et-alert em'), alert: el.querySelector('.et-alert'), bubble: el.querySelector('.et-bubble'), bubbleSpan: el.querySelector('.et-bubble span'), _tone: '', _bubbleText: '', _x: -9999, _y: -9999, _hpW: '', _on: false, _windup: false, _heavy: false, _speaking: false, _em: '' });
   }
   // other human riders' name tags
   UI.humanTags = [];
@@ -322,7 +546,7 @@ function uiRebuildRacers() {
     el.style.setProperty('--hc', seatColor(s).css);
     el.innerHTML = '<div class="ht-row"><i class="ht-gem"></i><span class="ht-name"></span></div>';
     wu.appendChild(el);
-    UI.humanTags.push({ root: el, name: el.querySelector('.ht-name') });
+    UI.humanTags.push({ root: el, name: el.querySelector('.ht-name'), _x: -9999, _y: -9999, _name: '', _on: false, _drop: false });
   }
 }
 
@@ -386,6 +610,7 @@ function uiEnterTitle() {
   UI.resultsReady = false;
   clearResultTimers();
   clearCountdownTimers();
+  _hudCache = {};
   $id('title').classList.remove('hidden');
   for (const id of ['countdown', 'hud', 'pause', 'finish-cine', 'results', 'lan', 'mp-wait', 'mp-leave']) { const el = $id(id); if (el) el.classList.add('hidden'); }
   $id('finish-cine').classList.remove('show');
@@ -399,6 +624,7 @@ function uiEnterTitle() {
   uiRefreshBest();
   uiOnBikeChange(G.bikeIdx);
   uiSyncDifficulty();
+  uiSyncQuality();
   uiCloseWardrobe();
   uiRefreshAchBadge();
   if (UI.wdPending) {
@@ -474,6 +700,7 @@ function uiEnterPause() {
   const p = G.player;
   const box = $id('pause-stats');
   box.innerHTML = `<div>当前名次<b>第 ${G.rank} 名 / ${G.ais.length + G.humans.length}</b></div><div>已行驶<b>${fmtNum(clamp(p.z, 0, FINISH_Z))} m</b></div><div>当前得分<b>${fmtNum(G.score.total)}</b></div><div>生命 / 氮气<b>${Math.ceil(p.health)} / ${Math.ceil(p.nitro)}</b></div>`;
+  uiSyncQuality();
   $id('pause').classList.remove('hidden');
   uiHideThreats();
 }
@@ -570,14 +797,18 @@ function uiPulseNearGain(pulseNitro = true, pulseOd = true) {
 function hideAllTags() {
   for (const t of UI.tags) {
     t.root.classList.remove('on', 'windup', 'heavy', 'speaking', 'tone-angry', 'tone-fierce', 'tone-taunt', 'tone-boss', 'tone-reply');
+    t._on = false; t._windup = false; t._heavy = false; t._speaking = false;
     t._tone = '';
     if (t._bubbleText) {
       t._bubbleText = '';
       if (t.bubbleSpan) t.bubbleSpan.textContent = '';
     }
   }
-  for (const t of UI.humanTags) { t.root.classList.remove('on', 'drop'); }
-  const radioBubbles = $id('radio-bubbles');
+  for (const t of UI.humanTags) {
+    t.root.classList.remove('on', 'drop');
+    t._on = false; t._drop = false;
+  }
+  const radioBubbles = (UI.el && UI.el.radioBubbles) || $id('radio-bubbles');
   if (radioBubbles && radioBubbles.firstChild) radioBubbles.textContent = '';
   if (_hudCache) _hudCache.radioKey = '';
   uiClearLiveStandings();
@@ -585,37 +816,53 @@ function hideAllTags() {
 function uiUpdateHumanTags() {
   if (!UI.humanTags || !UI.humanTags.length) return;
   const show = typeof MP !== 'undefined' && MP.active && (G.state === 'countdown' || G.state === 'race');
-  for (const t of UI.humanTags) t.root.classList.remove('on');
   const vp = G.camVP;
-  if (!show || !vp) return;
-  const W = R.cssW, Hh = R.cssH;
-  for (const h of G.humans || []) {
-    if (!h || h === G.player || h.finished) continue;
-    const t = UI.humanTags[h.seat];
-    if (!t) continue;
-    const wx = centerX(h.z) - h.lat, wy = roadY(h.z, h.lat) + 2.95, wz = h.z;
-    const sc = projectToScreen(vp, wx, wy, wz, W, Hh);
-    if (!sc.visible || sc.x < -40 || sc.x > W + 40 || sc.y < 12 || sc.y > Hh - 8) continue;
-    const txt = (h.name || '宾客') + (h.dropped ? ' · 掉线' : '');
-    if (t.name.textContent !== txt) t.name.textContent = txt;
-    t.root.classList.toggle('drop', !!h.dropped);
-    t.root.classList.add('on');
-    t.root.style.transform = `translate3d(${sc.x.toFixed(1)}px, ${sc.y.toFixed(1)}px, 0)`;
+  const active = [];
+  if (show && vp) {
+    const W = R.cssW, Hh = R.cssH;
+    for (const h of G.humans || []) {
+      if (!h || h === G.player || h.finished) continue;
+      const t = UI.humanTags[h.seat];
+      if (!t) continue;
+      const wx = centerX(h.z) - h.lat, wy = roadY(h.z, h.lat) + 2.95, wz = h.z;
+      const sc = projectToScreen(vp, wx, wy, wz, W, Hh);
+      if (!sc.visible || sc.x < -40 || sc.x > W + 40 || sc.y < 12 || sc.y > Hh - 8) continue;
+      active.push(t);
+      const txt = (h.name || '宾客') + (h.dropped ? ' · 掉线' : '');
+      if (t._name !== txt) { t._name = txt; t.name.textContent = txt; }
+      const drop = !!h.dropped;
+      if (t._drop !== drop) { t._drop = drop; t.root.classList.toggle('drop', drop); }
+      if (!t._on) { t._on = true; t.root.classList.add('on'); }
+      const sx = sc.x, sy = sc.y;
+      if (Math.abs(sx - t._x) >= 0.35 || Math.abs(sy - t._y) >= 0.35) {
+        t._x = sx; t._y = sy;
+        t.root.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0)`;
+      }
+    }
+  }
+  for (const t of UI.humanTags) {
+    if (t._on && active.indexOf(t) < 0) {
+      t._on = false;
+      t.root.classList.remove('on');
+    }
   }
 }
 function uiHideThreats() {
-  $id('threat-left').classList.remove('on');
-  $id('threat-right').classList.remove('on');
+  const el = UI.el || {};
+  const tl = el.threatL || $id('threat-left');
+  const tr = el.threatR || $id('threat-right');
+  if (tl && _hudCache.threatL !== false) { _hudCache.threatL = false; tl.classList.remove('on'); }
+  if (tr && _hudCache.threatR !== false) { _hudCache.threatR = false; tr.classList.remove('on'); }
 }
 
 function uiClearLiveStandings() {
-  const box = $id('hud-standings');
+  const box = (UI.el && UI.el.hudStandings) || $id('hud-standings');
   if (box && box.firstChild) box.textContent = '';
   if (_hudCache) _hudCache.standingsKey = '';
 }
 
 function uiUpdateLiveStandings() {
-  const box = $id('hud-standings');
+  const box = (UI.el && UI.el.hudStandings) || $id('hud-standings');
   if (!box) return;
   const p = G.player;
   if (G.state !== 'race' || !p) { uiClearLiveStandings(); return; }
@@ -738,108 +985,137 @@ function uiUpdateLiveStandings() {
 // Per-frame HUD update
 // ---------------------------------------------------------------------------
 let _hudCache = {};
+function _hudTxt(el, key, val) {
+  if (!el) return;
+  if (_hudCache[key] === val) return;
+  _hudCache[key] = val;
+  el.textContent = val;
+}
+function _hudStyle(el, key, prop, val) {
+  if (!el) return;
+  if (_hudCache[key] === val) return;
+  _hudCache[key] = val;
+  el.style[prop] = val;
+}
+function _hudToggle(el, key, cls, on) {
+  if (!el) return;
+  on = !!on;
+  if (_hudCache[key] === on) return;
+  _hudCache[key] = on;
+  el.classList.toggle(cls, on);
+}
 function uiUpdateHUD() {
   const p = G.player, s = G.stats;
   if (!p) return;
   const state = G.state;
   const racing = state === 'race' || state === 'finish' || state === 'results';
-  $id('pos-num').textContent = G.rank;
-  $id('pos-of').textContent = '/ ' + (G.ais.length + G.humans.length);
-  $id('race-time').textContent = fmtTime(s.time, 2);
-  $id('score-now').textContent = fmtNum(G.score.total);
+  const el = UI.el || uiCacheEls();
+  _hudTxt(el.posNum, 'posNum', String(G.rank));
+  _hudTxt(el.posOf, 'posOf', '/ ' + (G.ais.length + G.humans.length));
+  _hudTxt(el.raceTime, 'raceTime', fmtTime(Math.floor((s.time || 0) * 100) / 100, 2));
+  _hudTxt(el.scoreNow, 'scoreNow', fmtNum(G.score.total));
   const di = districtAt(clamp(p.z, 0, TRACK_LEN - 1));
   if (di !== UI.lastDistrict) {
     UI.lastDistrict = di;
     const d = DISTRICTS[di];
-    $id('district-idx').textContent = d.index;
-    $id('district-name').textContent = d.name;
-    $id('district-en').textContent = d.en;
+    _hudTxt(el.districtIdx, 'districtIdx', String(d.index));
+    _hudTxt(el.districtName, 'districtName', d.name);
+    _hudTxt(el.districtEn, 'districtEn', d.en);
     $id('dn')?.remove?.();
   }
   const prog = clamp(p.z / FINISH_Z, 0, 1) * 100;
-  $id('progress-player').style.left = prog.toFixed(2) + '%';
-  $id('dist-now').textContent = fmtNum(clamp(p.z, 0, FINISH_Z)) + ' m';
-  // markers
+  _hudStyle(el.progressPlayer, 'progPlayerLeft', 'left', (Math.round(prog * 5) / 5).toFixed(1) + '%');
+  _hudTxt(el.distNow, 'distNow', fmtNum(clamp(p.z, 0, FINISH_Z)) + ' m');
+  // markers (0.2% quantized left, dirty-checked per marker)
   for (let i = 0; i < UI.markers.length; i++) {
     const ai = G.ais[i], m = UI.markers[i];
     if (!ai) continue;
     const down = !ai.alive && (ai.crashTimer || 0) > 0;
-    if (!ai.alive && !down) {
-      m.style.display = 'none';
-      m.classList.remove('down');
-      continue;
+    const show = ai.alive || down;
+    const disp = show ? '' : 'none';
+    if (_hudCache['mkDisp' + i] !== disp) {
+      _hudCache['mkDisp' + i] = disp;
+      m.style.display = disp;
     }
-    m.style.display = '';
-    m.classList.toggle('down', down);
-    const mp = clamp((ai.finished ? FINISH_Z : ai.z) / FINISH_Z, 0, 1) * 100;
-    m.style.left = mp.toFixed(2) + '%';
+    const dDown = show && down;
+    if (_hudCache['mkDown' + i] !== dDown) {
+      _hudCache['mkDown' + i] = dDown;
+      m.classList.toggle('down', dDown);
+    }
+    if (show) {
+      const mp = clamp((ai.finished ? FINISH_Z : ai.z) / FINISH_Z, 0, 1) * 100;
+      const mpq = (Math.round(mp * 5) / 5).toFixed(1) + '%';
+      if (_hudCache['mkLeft' + i] !== mpq) {
+        _hudCache['mkLeft' + i] = mpq;
+        m.style.left = mpq;
+      }
+    }
   }
   // boss bar
   const boss = G.ais[G.ais.length - 1];
-  const bossBar = $id('boss-bar');
-  const showBoss = racing && state === 'race' && boss.alive && !boss.finished && Math.abs(boss.z - p.z) < 46;
-  bossBar.classList.toggle('hidden', !showBoss);
+  const showBoss = !!(racing && state === 'race' && boss && boss.alive && !boss.finished && Math.abs(boss.z - p.z) < 46);
+  _hudToggle(el.bossBar, 'bossHidden', 'hidden', !showBoss);
   if (showBoss) {
-    $id('boss-hp-fill').style.width = clamp(boss.health / boss.healthMax, 0, 1) * 100 + '%';
-    $id('boss-hp-txt').textContent = Math.max(0, Math.ceil(boss.health)) + ' / ' + boss.healthMax;
+    _hudStyle(el.bossHpFill, 'bossHpW', 'width', (Math.round(clamp(boss.health / boss.healthMax, 0, 1) * 200) / 2).toFixed(1) + '%');
+    _hudTxt(el.bossHpTxt, 'bossHpTxt', Math.max(0, Math.ceil(boss.health)) + ' / ' + boss.healthMax);
   }
   // health
   const hpPct = clamp(p.health / p.maxHealth, 0, 1);
-  const hpFill = $id('hp-fill'), hpLag = $id('hp-lag');
-  hpFill.style.width = (hpPct * 100).toFixed(1) + '%';
-  hpLag.style.width = (hpPct * 100).toFixed(1) + '%';
-  $id('hp-txt').textContent = Math.max(0, Math.ceil(p.health));
-  $id('hp-txt').style.color = hpPct < 0.3 ? '#ff6676' : '#fff';
-  hpFill.parentElement.classList.toggle('low', hpPct < 0.3);
-  $id('guard-fill').style.width = clamp(p.guard / p.guardMax, 0, 1) * 100 + '%';
-  $id('guard-val').textContent = Math.round(p.guard);
+  _hudStyle(el.hpFill, 'hpFillW', 'width', (Math.round(hpPct * 1000) / 10).toFixed(1) + '%');
+  _hudStyle(el.hpLag, 'hpLagW', 'width', (Math.round(hpPct * 200) / 2).toFixed(1) + '%');
+  _hudTxt(el.hpTxt, 'hpTxt', String(Math.max(0, Math.ceil(p.health))));
+  _hudStyle(el.hpTxt, 'hpTxtColor', 'color', hpPct < 0.3 ? '#ff6676' : '#fff');
+  _hudToggle(el.hpBarParent, 'hpLow', 'low', hpPct < 0.3);
+  _hudStyle(el.guardFill, 'guardFillW', 'width', (Math.round(clamp(p.guard / p.guardMax, 0, 1) * 200) / 2).toFixed(1) + '%');
+  _hudTxt(el.guardVal, 'guardVal', String(Math.round(p.guard)));
   // speed
   const kmh = speedToKmh(p.speed);
-  $id('speed-num').textContent = kmh;
+  _hudTxt(el.speedNum, 'speedNum', String(kmh));
   const maxRef = p.spec.speedMax + 19.0 * p.spec.boostPower + 4;
   const ratio = clamp(p.speed / maxRef, 0, 1);
-  const arc = $id('speed-arc');
-  arc.style.strokeDashoffset = (381.2 * (1 - ratio)).toFixed(1);
+  _hudStyle(el.speedArc, 'speedArcOff', 'strokeDashoffset', (381.2 * (1 - ratio)).toFixed(1));
   let gear = 'N';
   if (p.speed > 1) gear = String(clamp(1 + Math.floor(ratio * 6), 1, 6));
-  $id('gear').textContent = gear;
+  _hudTxt(el.gear, 'gear', gear);
   const over = p.overdriveT > 0;
-  $id('speedo').classList.toggle('boosting', p.boosting || over);
-  $id('boost-tag').textContent = over ? 'OVERDRIVE' : 'NITRO';
-  // nitro cells
+  _hudToggle(el.speedo, 'speedoBoost', 'boosting', p.boosting || over);
+  _hudTxt(el.boostTag, 'boostTag', over ? 'OVERDRIVE' : 'NITRO');
+  // nitro cells (dirty bitmask)
   const nFrac = clamp(p.nitro / p.nitroMax, 0, 1);
-  for (let i = 0; i < UI.nitroCells.length; i++) {
-    const on = nFrac * UI.nitroCells.length >= i + 0.55;
-    UI.nitroCells[i].classList.toggle('on', on);
+  let nmask = 0;
+  const nCells = UI.nitroCells;
+  for (let i = 0; i < nCells.length; i++) {
+    if (nFrac * nCells.length >= i + 0.55) nmask |= (1 << i);
   }
-  const nw = $id('nitro-wrap');
-  nw.classList.toggle('boosting', p.boosting);
-  nw.classList.toggle('over', over);
+  if (_hudCache.nitroMask !== nmask) {
+    _hudCache.nitroMask = nmask;
+    for (let i = 0; i < nCells.length; i++) nCells[i].classList.toggle('on', ((nmask >> i) & 1) !== 0);
+  }
+  _hudToggle(el.nitroWrap, 'nitroBoost', 'boosting', p.boosting);
+  _hudToggle(el.nitroWrap, 'nitroOver', 'over', over);
   // combo
   const comboOn = p.combo >= 2 && state === 'race';
-  const comboBox = $id('combo-box');
-  comboBox.classList.toggle('on', comboOn);
+  _hudToggle(el.comboBox, 'comboOn', 'on', comboOn);
   if (comboOn) {
-    $id('combo-num').textContent = p.combo;
-    $id('combo-time-fill').style.width = clamp(p.comboTime / 3.3, 0, 1) * 100 + '%';
+    _hudTxt(el.comboNum, 'comboNum', String(p.combo));
+    _hudStyle(el.comboTimeFill, 'comboTimeW', 'width', (Math.round(clamp(p.comboTime / 3.3, 0, 1) * 200) / 2).toFixed(1) + '%');
   }
   // overdrive
-  const odBox = $id('overdrive-box');
   let odPct, odLabel;
   if (over) { odPct = clamp(p.overdriveT / 7.5, 0, 1) * 100; odLabel = '超频暴走中 <small>OVERDRIVE ACTIVE</small>'; }
   else { odPct = clamp(p.overdrive, 0, 100); odLabel = '暴走能量 <small>OVERDRIVE</small>'; }
-  odBox.classList.toggle('active', over);
-  $id('od-fill').style.width = odPct.toFixed(1) + '%';
-  $id('od-pct').textContent = Math.round(odPct) + '%';
-  if (_hudCache.odLabel !== odLabel) { _hudCache.odLabel = odLabel; $id('od-label').innerHTML = odLabel; }
+  _hudToggle(el.odBox, 'odActive', 'active', over);
+  _hudStyle(el.odFill, 'odFillW', 'width', (Math.round(odPct * 10) / 10).toFixed(1) + '%');
+  _hudTxt(el.odPct, 'odPct', Math.round(odPct) + '%');
+  if (_hudCache.odLabel !== odLabel) { _hudCache.odLabel = odLabel; if (el.odLabel) el.odLabel.innerHTML = odLabel; }
   // active item slot
   const slot = p.itemSlot === 'ram' || p.itemSlot === 'emp' ? p.itemSlot : null;
   const slotKey = slot || 'empty';
   if (_hudCache.itemSlot !== slotKey) {
     _hudCache.itemSlot = slotKey;
-    const itemBtn = $id('hud-item-btn');
+    const itemBtn = el.hudItemBtn;
     if (itemBtn) {
-      const icon = $id('item-slot-icon'), name = $id('item-slot-name');
+      const icon = el.itemSlotIcon, name = el.itemSlotName;
       if (slot === 'ram') { itemBtn.className = 'item-slot ready ram'; if (icon) icon.textContent = '⚡'; if (name) name.textContent = '重装冲撞'; }
       else if (slot === 'emp') { itemBtn.className = 'item-slot ready emp'; if (icon) icon.textContent = '◎'; if (name) name.textContent = '电磁脉冲'; }
       else { itemBtn.className = 'item-slot empty'; if (icon) icon.textContent = '◇'; if (name) name.textContent = '道具槽 空'; }
@@ -859,14 +1135,23 @@ function uiUpdateHUD() {
   const buffHtml = buffs.join('');
   if (_hudCache.buffs !== buffHtml) {
     _hudCache.buffs = buffHtml;
-    const buffsEl = $id('hud-buffs');
+    const buffsEl = el.hudBuffs;
     if (buffsEl) buffsEl.innerHTML = buffHtml;
   }
   // hint
-  $id('hud-hint').classList.toggle('fade', state !== 'race' || G.raceTime > 13);
+  _hudToggle(el.hudHint, 'hintFade', 'fade', state !== 'race' || G.raceTime > 13);
 
-  // enemy tags & threats
-  if (state === 'race') { uiUpdateTags(); uiUpdateLiveStandings(); } else { hideAllTags(); uiHideThreats(); uiClearLiveStandings(); }
+  // enemy tags & threats (only touch DOM on race-mode transitions/hidden races)
+  if (state === 'race') {
+    _hudCache.raceMode = true;
+    uiUpdateTags();
+    uiUpdateLiveStandings();
+  } else if (_hudCache.raceMode !== false) {
+    _hudCache.raceMode = false;
+    hideAllTags();
+    uiHideThreats();
+    uiClearLiveStandings();
+  }
   uiUpdateHumanTags();
 }
 
@@ -895,7 +1180,7 @@ function uiPushOffscreenSpeaker(list, ai, i) {
 }
 
 function uiRenderRadioBubbles(list) {
-  const host = $id('radio-bubbles');
+  const host = (UI.el && UI.el.radioBubbles) || $id('radio-bubbles');
   if (!host) return;
   list.sort((a, b) => ((b.boss ? 1 : 0) - (a.boss ? 1 : 0)) || (b.id - a.id));
   const active = list.slice(0, 2);
@@ -937,11 +1222,21 @@ function uiRenderRadioBubbles(list) {
   }
 }
 
+function _tagSet(t, field, cls, on) {
+  on = !!on;
+  if (t[field] === on) return;
+  t[field] = on;
+  t.root.classList.toggle(cls, on);
+}
+
 function uiUpdateTags() {
   const p = G.player;
   const vp = G.camVP;
   if (!vp) return;
   const W = R.cssW, Hh = R.cssH;
+  const el = UI.el || {};
+  const threatLEl = el.threatL || $id('threat-left');
+  const threatREl = el.threatR || $id('threat-right');
   let threatL = false, threatR = false;
   const offscreenSpeakers = [];
   for (let i = 0; i < G.ais.length; i++) {
@@ -950,7 +1245,10 @@ function uiUpdateTags() {
     const speaking = !!(ai.alive && !ai.finished && (ai.bubbleT || 0) > 0 && ai.bubbleText);
     const dz = ai.z - p.z;
     if (!ai.alive || ai.finished || dz < -14 || dz > 62) {
-      t.root.classList.remove('on', 'windup', 'heavy', 'speaking');
+      _tagSet(t, '_on', 'on', false);
+      _tagSet(t, '_windup', 'windup', false);
+      _tagSet(t, '_heavy', 'heavy', false);
+      _tagSet(t, '_speaking', 'speaking', false);
       uiSetTagTone(t, '');
       if (speaking) uiPushOffscreenSpeaker(offscreenSpeakers, ai, i);
       continue;
@@ -958,19 +1256,27 @@ function uiUpdateTags() {
     const wx = centerX(ai.z) - ai.lat, wy = roadY(ai.z, ai.lat) + 2.85, wz = ai.z;
     const sc = projectToScreen(vp, wx, wy, wz, W, Hh);
     if (!sc.visible || sc.x < -40 || sc.x > W + 40 || sc.y < 40 || sc.y > Hh - 40) {
-      t.root.classList.remove('on', 'windup', 'heavy', 'speaking');
+      _tagSet(t, '_on', 'on', false);
+      _tagSet(t, '_windup', 'windup', false);
+      _tagSet(t, '_heavy', 'heavy', false);
+      _tagSet(t, '_speaking', 'speaking', false);
       uiSetTagTone(t, '');
       if (speaking) uiPushOffscreenSpeaker(offscreenSpeakers, ai, i);
       continue;
     }
-    t.root.classList.add('on');
-    t.root.style.transform = `translate3d(${sc.x.toFixed(1)}px, ${sc.y.toFixed(1)}px, 0)`;
-    t.bar.style.width = clamp(ai.health / ai.healthMax, 0, 1) * 100 + '%';
+    _tagSet(t, '_on', 'on', true);
+    const sx = sc.x, sy = sc.y;
+    if (Math.abs(sx - t._x) >= 0.35 || Math.abs(sy - t._y) >= 0.35) {
+      t._x = sx; t._y = sy;
+      t.root.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0)`;
+    }
+    const hpW = (Math.round(clamp(ai.health / ai.healthMax, 0, 1) * 200) / 2).toFixed(1) + '%';
+    if (t._hpW !== hpW) { t._hpW = hpW; t.bar.style.width = hpW; }
     const windup = !!(ai.atk && ai.atk.t < ai.atk.windupT + 0.05);
     const heavy = !!(windup && (ai.atk.def.dmg >= 15 || ai.atk.def.hyper));
-    t.root.classList.toggle('windup', windup);
-    t.root.classList.toggle('heavy', heavy);
-    t.root.classList.toggle('speaking', speaking);
+    _tagSet(t, '_windup', 'windup', windup);
+    _tagSet(t, '_heavy', 'heavy', heavy);
+    _tagSet(t, '_speaking', 'speaking', speaking);
     if (speaking) {
       uiSetTagTone(t, ai.bubbleTone || 'angry');
       if (t._bubbleText !== ai.bubbleText) {
@@ -982,12 +1288,13 @@ function uiUpdateTags() {
       uiSetTagTone(t, '');
     }
     if (windup) {
-      t.em.textContent = ai.atk.def.label + '!';
+      const emTxt = ai.atk.def.label + '!';
+      if (t._em !== emTxt) { t._em = emTxt; t.em.textContent = emTxt; }
       if (ai.atk.side < 0) threatR = true; else threatL = true;
     }
   }
-  $id('threat-left').classList.toggle('on', threatL);
-  $id('threat-right').classList.toggle('on', threatR);
+  _hudToggle(threatLEl, 'threatL', 'on', threatL);
+  _hudToggle(threatREl, 'threatR', 'on', threatR);
   uiRenderRadioBubbles(offscreenSpeakers);
 }
 

@@ -23,11 +23,13 @@ class MeshBuilder {
     this.data = [];
     this.count = 0;
     this.stride = 11;
+    // Optional vertex translation (used to bake merged geometry at a fixed offset).
+    this.ox = 0; this.oy = 0; this.oz = 0;
   }
   get empty() { return this.count === 0; }
   vert(px, py, pz, nx, ny, nz, c, emis = 0, metal = 0) {
     const d = this.data;
-    d.push(px, py, pz, nx, ny, nz, c[0], c[1], c[2], emis * 0.82, metal);
+    d.push(px + this.ox, py + this.oy, pz + this.oz, nx, ny, nz, c[0], c[1], c[2], emis * 0.82, metal);
     this.count++;
   }
   // Adds triangle with computed face normal. Color per call.

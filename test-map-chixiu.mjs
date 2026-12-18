@@ -110,6 +110,7 @@ try {
     assert(getComputedStyle(document.documentElement).getPropertyValue('--pink').trim().toLowerCase() === '#ff5a36', 'theme --pink');
     assert(G.ais.length === 12, 'G.ais length got ' + G.ais.length);
     assert(G.ais[11].boss === true && G.ais[11].name === '赤锈王', 'G.ais boss');
+    dbg.ensureAllChunks();
     let sideVerts = 0, propVerts = 0, boardVerts = 0, sideChunks = 0, propChunks = 0, boardChunks = 0, cityChunks = 0;
     const noSide = [];
     for (let ci = 0; ci < W.chunks.length; ci++) {
