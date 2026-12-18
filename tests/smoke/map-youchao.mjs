@@ -1,5 +1,5 @@
 // Browser smoke test for the 幽潮 / DROWNED TIDE map.
-// Run: node test-map-youchao.mjs      (RR_SHOT=1 also saves screenshots to the temp dir)
+// Run: node tests/smoke/map-youchao.mjs      (RR_SHOT=1 also saves screenshots to the temp dir)
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import net from 'node:net';
@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 const chrome = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const fileUrl = new URL('./Road Rash.html', import.meta.url).href;
+const fileUrl = new URL('../../Road Rash.html', import.meta.url).href;
 const host = process.env.RR_YOUCHAO_HOST || 'localhost';
 const port = Number(process.env.RR_YOUCHAO_PORT) || await new Promise((resolve, reject) => {
   const srv = net.createServer();

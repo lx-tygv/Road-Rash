@@ -5,12 +5,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const chrome = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const fileUrl = new URL('./Road Rash.html', import.meta.url).href;
+const fileUrl = new URL('../../Road Rash.html', import.meta.url).href;
 const port = Number(process.env.RR_MOBILE_PORT || 9401);
 const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rr-mobile-'));
-const shotsDir = path.join(root, 'verification', 'regression', 'fix', 'shots');
+const outDir = path.join(root, 'artifacts', 'verification', 'regression', 'fix');
+const shotsDir = path.join(outDir, 'shots');
 fs.mkdirSync(shotsDir, { recursive: true });
 const proc = spawn(chrome, [
   '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${userDir}`,
@@ -171,7 +172,7 @@ try {
   assert.equal(guestBottom.garage.hitButton, 'btn-garage', 'guest garage not hit-testable');
   assert.equal(guestBottom.waitText, '等待房主开始下一局', 'guest waiting hint text');
   evidence.errors = page.errors();
-  fs.writeFileSync(path.join(root, 'verification', 'regression', 'fix', 'mobile-layout.json'), JSON.stringify(evidence, null, 2));
+  fs.writeFileSync(path.join(outDir, 'mobile-layout.json'), JSON.stringify(evidence, null, 2));
   console.log(JSON.stringify(evidence, null, 2));
   if (evidence.errors.length) throw new Error('page errors:\n' + evidence.errors.join('\n'));
   console.log('MOBILE LAYOUT CAPTURE OK');

@@ -12,7 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 const chrome = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const fileUrl = new URL('./Road Rash.html', import.meta.url).href;
+const fileUrl = new URL('../../Road Rash.html', import.meta.url).href;
 const port = Number(process.env.RR_PERF_PORT || 9431);
 const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rr-perf-'));
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));

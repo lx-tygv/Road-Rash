@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 const chrome = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const fileUrl = new URL('./Road Rash.html', import.meta.url).href;
+const fileUrl = new URL('../../Road Rash.html', import.meta.url).href;
 const port = Number(process.env.RR_MAP_PORT || 9355);
 const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rr-maps-'));
 const proc = spawn(chrome, [

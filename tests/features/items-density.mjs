@@ -1,13 +1,13 @@
 // End-to-end browser verification for map density, multi-lane heterogeneous
 // pickup nodes, traffic wake-up, anti-snake-sweep and the four new item types.
-// Run: node test-items-density.mjs
+// Run: node tests/features/items-density.mjs
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
 const chrome = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const fileUrl = new URL('./Road Rash.html', import.meta.url).href;
+const fileUrl = new URL('../../Road Rash.html', import.meta.url).href;
 const port = Number(process.env.RR_ITEMS_PORT || 9385);
 const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rr-items-'));
 const proc = spawn(chrome, [

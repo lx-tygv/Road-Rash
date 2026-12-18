@@ -1,13 +1,13 @@
 // Smoke test for the 赤锈 (chixiu) map: switch from neon, validate the custom world,
 // drive a short stretch, finish, and (optionally) save screenshots for visual review.
-//   RR_CHIXIU_SHOTS=<dir> node test-map-chixiu.mjs
+//   RR_CHIXIU_SHOTS=<dir> node tests/smoke/map-chixiu.mjs
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
 const chrome = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const fileUrl = new URL('./Road Rash.html', import.meta.url).href;
+const fileUrl = new URL('../../Road Rash.html', import.meta.url).href;
 const port = Number(process.env.RR_CHIXIU_PORT || 9361);
 const shotDir = process.env.RR_CHIXIU_SHOTS || '';
 const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rr-chixiu-'));

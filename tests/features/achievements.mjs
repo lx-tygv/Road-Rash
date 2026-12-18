@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 const chrome = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const fileUrl = new URL('./Road Rash.html', import.meta.url).href;
+const fileUrl = new URL('../../Road Rash.html', import.meta.url).href;
 const mainPort = Number(process.env.RR_ACH_PORT || 9381);
 const lanHostPort = Number(process.env.RR_ACH_LAN_HOST_PORT || 9387);
 const lanGuestPort = Number(process.env.RR_ACH_LAN_GUEST_PORT || 9389);

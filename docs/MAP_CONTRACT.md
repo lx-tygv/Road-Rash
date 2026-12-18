@@ -9,7 +9,7 @@ A map is one `defineMap({...})` call in one file:
 | `youchao` | `src/maps/30-youchao.js` | 10.4 km / 8 sector checks | 幽潮 DROWNED TIDE — 鬼海雨夜，墨蓝 + 磷绿，中等弯道、视野压暗。车流 1.3×，障碍 1.15×，补给 1.35×（维修包占比更高），AI 强度/攻击更凶。 |
 
 Only edit your own map file (and optionally add your own test file under
-`test-map-<id>.mjs`). Do not edit engine files, `src/maps/00-neon.js`,
+`tests/smoke/map-<id>.mjs`). Do not edit engine files, `src/maps/00-neon.js`,
 `src/maps/registry.js`, or another map. If an engine hook is missing, report it
 instead of changing shared code.
 
@@ -229,14 +229,14 @@ Work from your branch's repo root:
 ```powershell
 node build.mjs --only neon,yunque --out "Road Rash.html"
 node --check "$env:TEMP\rr-check.js"   # extract <script> first
-node test-near-miss.mjs
-node test-lan-mp.mjs
-RR_LAN_MAP=chixiu RR_LAN_NEXT_MAP=yunque node test-lan-mp.mjs
+node tests/features/near-miss.mjs
+node tests/features/lan-mp.mjs
+RR_LAN_MAP=chixiu RR_LAN_NEXT_MAP=yunque node tests/features/lan-mp.mjs
 ```
 
 To exercise your map, use the map card in the title (debug through
 `window.__game.G` is available) or set localStorage
-`baoli_moto_map_v1` to your id before reload. There is a `test-map-<id>.mjs`
+`baoli_moto_map_v1` to your id before reload. There is a `tests/smoke/map-<id>.mjs`
 slot for a smoke test: boot, select map, start race, ensure `buildWorld`/AI
 creation succeeds, no page errors, player can move and `FINISH_Z` is your
 length. Include a screenshot or describe it. Return: files changed, commands
