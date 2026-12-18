@@ -745,7 +745,7 @@ void main(){
   float soft = clamp(lum - uThreshold + knee, 0.0, 2.0*knee);
   soft = soft*soft / (4.0*knee + 1e-4);
   float contrib = max(soft, lum - uThreshold) / max(lum, 1e-4);
-  c = min(c * contrib, vec3(36.0));
+  c = min(c * contrib, vec3(24.0));
   outColor = vec4(c, 1.0);
 }`;
 
@@ -842,10 +842,10 @@ void main(){
   vec3 b2 = texture(uB2, vUV).rgb;
   vec3 b3 = texture(uB3, vUV).rgb;
   vec3 bloom = b0*0.30 + b1*0.27 + b2*0.23 + b3*0.19;
-  float bloomAmt = 0.82 + uBoost*0.32 + uHit*0.22;
+  float bloomAmt = 0.52 + uBoost*0.16 + uHit*0.10;
   col += bloom * bloomAmt;
   vec3 streak = texture(uStreak, vUV).rgb;
-  col += streak * vec3(0.42, 0.72, 1.12) * 0.50 * (1.0 + uBoost*0.6);
+  col += streak * vec3(0.42, 0.72, 1.12) * 0.26 * (1.0 + uBoost*0.35);
   // anime speed lines during boost
   if (uBoost > 0.01) {
     float ang = atan(c.y, c.x);
@@ -857,9 +857,9 @@ void main(){
     float present = step(0.60, h);
     float thin = smoothstep(0.16, 0.0, abs(f - 0.5)) * smoothstep(0.26, 0.5, rad) * smoothstep(0.78, 0.52, rad);
     float flick = 0.5 + 0.5*sin(uTime*33.0 + id*3.0);
-    col += vec3(0.55, 0.82, 1.15) * thin * present * flick * uBoost * 0.55;
+    col += vec3(0.55, 0.82, 1.15) * thin * present * flick * uBoost * 0.32;
   }
-  col *= 1.0 + uBoost * 0.07;
+  col *= 1.0 + uBoost * 0.04;
   col *= uExposure;
   // ACES tonemap
   col = ACES(col);
@@ -884,8 +884,8 @@ void main(){
     col += vec3(0.025, 0.05, 0.1) * uSlowMo * (1.0 - edge);
   }
   // hit flash
-  col = mix(col, vec3(1.0, 0.9, 0.96), clamp(uHit*0.5, 0.0, 0.82));
-  col += vec3(1.0, 0.95, 0.9) * uFlash;
+  col = mix(col, vec3(1.0, 0.9, 0.96), clamp(uHit*0.32, 0.0, 0.55));
+  col += vec3(1.0, 0.95, 0.9) * uFlash * 0.55;
   // grain + scanlines + subtle dithering
   float g = hash21b(uv*uRes + fract(uTime)*73.0);
   col += (g - 0.5) * 0.04;
@@ -1145,10 +1145,13 @@ function fxSparks(x, y, z, nx, ny, nz, count, color, speed = 12, opts = {}) {
   }
 }
 function fxGlow(x, y, z, size, color, alpha, life = 0.12, opts = {}) {
-  return pSpawn(x, y, z, opts.vx ?? 0, opts.vy ?? 0, opts.vz ?? 0, life, size, opts.sizeY ?? size, color[0], color[1], color[2], alpha, opts.kind ?? 0, { drag: opts.drag ?? 0, growX: opts.growX ?? 0, growY: opts.growY ?? 0, rot: opts.rot ?? 0, rotVel: opts.rotVel ?? 0, fadePow: opts.fadePow ?? 1.5, endScale: opts.endScale ?? 1.0, gravity: opts.gravity ?? 0 });
+  // Keep flares compact and translucent so they read as accents instead of washing out the road.
+  const s = size * 0.8;
+  return pSpawn(x, y, z, opts.vx ?? 0, opts.vy ?? 0, opts.vz ?? 0, life, s, (opts.sizeY ?? size) * 0.8, color[0], color[1], color[2], alpha * 0.82, opts.kind ?? 0, { drag: opts.drag ?? 0, growX: opts.growX ?? 0, growY: opts.growY ?? 0, rot: opts.rot ?? 0, rotVel: opts.rotVel ?? 0, fadePow: opts.fadePow ?? 1.5, endScale: opts.endScale ?? 1.0, gravity: opts.gravity ?? 0 });
 }
 function fxRing(x, y, z, size, color, alpha, life = 0.35, grow = 18, kind = 2, opts = {}) {
-  return pSpawn(x, y, z, opts.vx ?? 0, opts.vy ?? 0, opts.vz ?? 0, life, size, opts.sizeY ?? size, color[0], color[1], color[2], alpha, kind, { growX: opts.growX ?? grow, growY: opts.growY ?? grow, drag: opts.drag ?? 0, fadePow: opts.fadePow ?? 1.4, rot: opts.rot ?? 0, rotVel: opts.rotVel ?? 0.5 });
+  const s = size * 0.85;
+  return pSpawn(x, y, z, opts.vx ?? 0, opts.vy ?? 0, opts.vz ?? 0, life, s, (opts.sizeY ?? size) * 0.85, color[0], color[1], color[2], alpha * 0.8, kind, { growX: opts.growX ?? grow, growY: opts.growY ?? grow, drag: opts.drag ?? 0, fadePow: opts.fadePow ?? 1.4, rot: opts.rot ?? 0, rotVel: opts.rotVel ?? 0.5 });
 }
 function fxFlare(x, y, z, size, color, alpha, life = 0.22, opts = {}) {
   return pSpawn(x, y, z, opts.vx ?? 0, opts.vy ?? 0, opts.vz ?? 0, life, size, opts.sizeY ?? size, color[0], color[1], color[2], alpha, opts.kind ?? 3, { growX: opts.growX ?? 0, growY: opts.growY ?? 0, rot: opts.rot ?? 0, rotVel: opts.rotVel ?? 2.0, fadePow: opts.fadePow ?? 1.6, endScale: opts.endScale ?? 0.5 });

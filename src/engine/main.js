@@ -20,6 +20,7 @@ function boot() {
     initRenderer(CANVAS);
     buildWorld(R.gl);
     initEntityAssets(R.gl);
+    if (typeof achInit === 'function') achInit();
     initGame(R.gl);
     uiInit();
     bindInput();
@@ -73,6 +74,9 @@ function bindInput() {
   });
 }
 
+const KONAMI_SEQ = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'KeyB', 'KeyA', 'KeyB', 'KeyA'];
+const _konamiBuf = [];
+
 function handleKeyDown(code) {
   if (_simulating) return;
   const state = G.state;
@@ -89,6 +93,42 @@ function handleKeyDown(code) {
   }
   if (state === 'title') {
     if (MP.active || MP.uiOpen) return;
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    // Title-screen Konami cheat: ↑↑↓↓←→←→BABA
+    _konamiBuf.push(code);
+    if (_konamiBuf.length > KONAMI_SEQ.length) _konamiBuf.shift();
+    if (_konamiBuf.length === KONAMI_SEQ.length && _konamiBuf.every((v, i) => v === KONAMI_SEQ[i])) {
+      _konamiBuf.length = 0;
+      const active = (typeof achToggleCheatUnlockAll === 'function')
+        ? achToggleCheatUnlockAll()
+        : ((typeof achActivateCheatUnlockAll === 'function') ? achActivateCheatUnlockAll() : true);
+      if (active === true) {
+        if (typeof SFX !== 'undefined' && SFX) {
+          SFX.init();
+          if (typeof SFX.achievement === 'function') SFX.achievement(true);
+        }
+        fxFlash(0.45); fxGlitch(0.45);
+        fxBurstAtPlayer(36, [1.0, 0.78, 0.25], 18, G.player);
+        fxRingAtPlayer(2.6, [1.0, 0.35, 0.2], 0.95, 0.7, 44, G.player);
+        if (typeof uiShowAchToast === 'function') uiShowAchToast({ id: '__cheat__', name: '秘籍激活 · 全资源解锁', desc: '全部 31 件装饰与特效已开放装备', hellOnly: true, rewardId: 'back_inferno_wings' });
+      } else {
+        if (typeof SFX !== 'undefined' && SFX) {
+          SFX.init();
+          if (typeof SFX.equip === 'function') SFX.equip();
+        }
+        fxFlash(0.18);
+        fxRingAtPlayer(2.0, [0.35, 0.85, 1.0], 0.8, 0.45, 30, G.player);
+        if (typeof uiShowAchToast === 'function') uiShowAchToast({ id: '__cheat_off__', name: '秘籍已关闭 · 恢复正常解锁', desc: '未真实解锁的装扮已还原，成就与生涯进度保留', hellOnly: false, rewardId: null });
+      }
+      if (typeof uiRefreshWardrobe === 'function') uiRefreshWardrobe();
+      return;
+    }
+    // Wardrobe drawer captures title keys while open
+    if (typeof uiIsWardrobeOpen === 'function' && uiIsWardrobeOpen()) {
+      if (code === 'Escape' && typeof uiCloseWardrobe === 'function') uiCloseWardrobe();
+      return;
+    }
     if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') { SFX.init(); startRace(); }
     else if (code === 'KeyA' || code === 'ArrowLeft') selectBike(G.bikeIdx - 1);
     else if (code === 'KeyD' || code === 'ArrowRight') selectBike(G.bikeIdx + 1);
@@ -332,6 +372,26 @@ function buildCamera(dtReal) {
     lz = tz + 2.5; lx = centerX(tz) - tlat + 0.1; ly = roadY(anchorZ, anchorLat) + 1.25;
     fov = 57;
     roll = 0.015 * Math.sin(a * 0.4);
+    // Smooth Wardrobe showcase close-up: bike sits in the left ~52% beside the drawer.
+    G._wdCamMix = damp(G._wdCamMix || 0, (typeof uiIsWardrobeOpen === 'function' && uiIsWardrobeOpen()) ? 1 : 0, 6.5, dtReal || 0);
+    if (G._wdCamMix > 0.001) {
+      const k = clamp(G._wdCamMix, 0, 1);
+      const wo = t * 0.36;
+      const wcz = anchorZ - 0.7 + 0.22 * Math.cos(wo * 0.5);
+      const wclat = anchorLat + 4.5 + 0.22 * Math.sin(wo * 0.5);
+      const wex = centerX(wcz) - wclat;
+      const wey = roadY(wcz, wclat) + 1.9;
+      const wez = wcz;
+      const wlz = anchorZ + 2.35 + 0.15 * Math.sin(wo);
+      const wllat = anchorLat - 0.2; // side showcase, look target shifted so rider + full blade stay left of drawer
+      const wlx = centerX(wlz) - wllat;
+      const wly = roadY(anchorZ, anchorLat) + 1.1;
+      const wfov = 46;
+      const wroll = 0.012 * Math.sin(wo * 0.6);
+      ex = lerp(ex, wex, k); ey = lerp(ey, wey, k); ez = lerp(ez, wez, k);
+      lx = lerp(lx, wlx, k); ly = lerp(ly, wly, k); lz = lerp(lz, wlz, k);
+      fov = lerp(fov, wfov, k); roll = lerp(roll, wroll, k);
+    }
   } else if (state === 'countdown') {
     const k = clamp(G.countdownT / 2.85, 0, 1);
     const cz = p.z - 6.6 - 0.4 * k;
@@ -567,8 +627,8 @@ function renderFrame(dtReal, nowMs) {
     flash: f.flash * 0.35 + skyFlash * 0.12,
     skyFlash,
     skyMix: G._skyMix,
-    emisBoost: 0.74 + f.overdriveFlash * 0.2 + f.hitFlash * 0.3,
-    holoBoost: 1.0 + f.overdriveFlash * 0.18 + f.boostVis * 0.08,
+    emisBoost: 0.70 + f.overdriveFlash * 0.18 + f.hitFlash * 0.22,
+    holoBoost: 1.0 + f.overdriveFlash * 0.12 + f.boostVis * 0.05,
     rainAmount: (atm.rain ?? 1.0) * (1.0 - tunnel * (atm.tunnelDry ?? 0.93)) * (state === 'paused' ? 0.5 : 1.0),
     rainColor: atm.rainColor || [0.36, 0.48, 0.78],
     speed: speedNorm,
@@ -597,7 +657,7 @@ function renderFrame(dtReal, nowMs) {
     speed: inRun || state === 'countdown' ? speedNorm : 0.22,
     boost: clamp(f.boostVis + f.overdriveFlash * 0.25, 0, 1.25),
     hit: clamp(f.hitFlash + (f.hitStop > 0 ? 0.08 : 0), 0, 1.2),
-    flash: clamp(f.flash * 0.75 + skyFlash * 0.05, 0, 1),
+    flash: clamp(f.flash * 0.55 + skyFlash * 0.04, 0, 1),
     damage: clamp((f.damageFlash * 0.9 + lowHealthPulse + (1 - healthFrac) * 0.15) * (inRun ? 1 : 0), 0, 1.1),
     glitch: clamp(f.glitch + (state === 'title' ? 0.0 : 0), 0, 1),
     letterbox: f.letterbox,
@@ -605,8 +665,8 @@ function renderFrame(dtReal, nowMs) {
     chroma: clamp(f.chroma, 0, 1.2),
     exposure: 0.95,
     fade: f.fade || 0,
-    bloomThreshold: 0.95,
-    streakBoost: f.boostVis * 0.85 + f.overdriveFlash * 0.6,
+    bloomThreshold: 1.08,
+    streakBoost: f.boostVis * 0.55 + f.overdriveFlash * 0.35,
   };
   runPost(cam, post);
 }
@@ -662,6 +722,7 @@ function _updatePerf(dt) {
 function exposeDebug() {
   const dbg = window.__game = {
     G, MP, R, CAM, INPUT, AUDIO, SFX, WORLD, PARTS,
+    ACH, COSMETICS, COSMETIC_SLOTS, COSMETIC_SETS, ACH_DEFS,
     mapInfo() {
       const m = currentMap();
       return { id: m.id, name: m.name, length: m.length, sectors: m.sectors.slice(), districts: DISTRICTS.map(d => d.name), roster: G.ais.map(a => a.name), traffic: G.traffic.length, hazards: G.hazards.length, pickups: G.pickups.length, best: G.best ? { grade: G.best.grade, score: G.best.score, title: G.best.title } : null };
@@ -732,6 +793,31 @@ function exposeDebug() {
     setHP(v) { G.player.health = v; },
     setScore(cat, v) { G.score[cat] = v; G.score.total = G.score.combat + G.score.style + G.score.sector + G.score.finish; },
     attack(side) { playerAttack(G.player, side); },
+    setDifficulty(id) { G.difficulty = (typeof normalizeDifficulty === 'function') ? normalizeDifficulty(id) : 'standard'; return G.difficulty; },
+    getDifficulty() { return (typeof getDifficultyId === 'function') ? getDifficultyId() : (G.difficulty || 'standard'); },
+    unlockAch(id, opts) { return (typeof achUnlock === 'function') ? achUnlock(id, opts) : false; },
+    unlockAllAch() { return (typeof achDebugUnlockAll === 'function') ? achDebugUnlockAll() : 0; },
+    resetAch() { if (typeof achReset === 'function') achReset(); },
+    achGetEquipped() { return (typeof achGetEquipped === 'function') ? achGetEquipped() : null; },
+    achGetEffectiveLoadout() { return (typeof achGetEffectiveLoadout === 'function') ? achGetEffectiveLoadout() : null; },
+    achIsUnlocked(id) { return (typeof achIsUnlocked === 'function') ? achIsUnlocked(id) : false; },
+    achIsItemUnlocked(id) { return (typeof achIsItemUnlocked === 'function') ? achIsItemUnlocked(id) : false; },
+    achExportJson() { return (typeof achExportJson === 'function') ? achExportJson() : '{}'; },
+    achImportJson(text) { return (typeof achImportJson === 'function') ? achImportJson(text) : { ok: false, error: 'unavailable' }; },
+    achReset() { if (typeof achReset === 'function') achReset(); },
+    achSetPreview(slot, id) { return (typeof achSetPreview === 'function') ? achSetPreview(slot, id) : false; },
+    achClearPreview() { if (typeof achClearPreview === 'function') achClearPreview(); },
+    achPreviewSet(setId) { return (typeof achPreviewSet === 'function') ? achPreviewSet(setId) : false; },
+    achRecordEvent(type, payload) { if (typeof achRecordEvent === 'function') achRecordEvent(type, payload); },
+    achSyncRunStats(p) { if (typeof achSyncRunStats === 'function') achSyncRunStats(p || G.player); },
+    clearAchToasts() { if (typeof uiClearAchToasts === 'function') uiClearAchToasts(); },
+    returnToTitle() { returnToTitle(); },
+    equipCosmetic(slot, id) { return (typeof achEquip === 'function') ? achEquip(slot, id) : false; },
+    previewSet(setId) { return (typeof achPreviewSet === 'function') ? achPreviewSet(setId) : false; },
+    openWardrobe(tab, slot) { return (typeof uiOpenWardrobe === 'function') ? uiOpenWardrobe(tab, slot) : false; },
+    closeWardrobe() { return (typeof uiCloseWardrobe === 'function') ? uiCloseWardrobe() : false; },
+    previewRiderFx(kind) { if (typeof previewRiderFx === 'function') previewRiderFx(kind); },
+    previewFx(kind) { if (typeof previewRiderFx === 'function') previewRiderFx(kind); },
     vl(z) { return { cx: centerX(z), y: roadY(z, 0), elev: baseElev(z) }; },
   };
   // dev URL params help screenshots / automated checks
@@ -1042,6 +1128,7 @@ function mpResetToSolo() {
     bindStats(G.player);
   }
   if (G.player) selectHumanBike(G.player, G.player.bikeIdx || 0, true);
+  if (G.player && typeof achGetEquipped === 'function') G.player.cosmetics = achGetEquipped();
   MP.soloPlayer = null;
   for (const pc of oldConns) mpClosePc(pc);
   for (const id of ['mp-wait', 'mp-leave']) { const el = $id(id); if (el) el.classList.add('hidden'); }
@@ -1055,6 +1142,7 @@ function mpNextSeat() {
 function mpRoster() {
   return G.humans.map(h => ({
     seat: h.seat, name: h.name || '宾客', bike: h.bikeIdx || 0, host: h === G.player,
+    cos: (typeof sanitizeLoadout === 'function') ? sanitizeLoadout(h.cosmetics || (h === G.player && typeof achGetEquipped === 'function' ? achGetEquipped() : null)) : null,
     connected: !!h.connected && !h.dropped, dropped: !!h.dropped,
   }));
 }
@@ -1257,6 +1345,7 @@ function mpHostAcceptHello(slot, msg) {
   const bike = clamp(parseInt(msg.bike, 10) || 0, 0, BIKE_SPECS.length - 1);
   const name = mpCleanName(msg.name, '宾客' + (seat + 1));
   const human = makeHuman(seat, name, bike);
+  human.cosmetics = (typeof sanitizeLoadout === 'function') ? sanitizeLoadout(msg.cos) : null;
   human.connected = true; human.dropped = false; human.input = {};
   G.humans.push(human);
   const peer = { slot, pc: slot.pc, dc: slot.dc, human };
@@ -1328,11 +1417,13 @@ function mpHostPrepareStart() {
   });
   MP.hostName = mpCleanName($id('lan-host-name') ? $id('lan-host-name').value : MP.hostName, '房主');
   G.player.isPlayer = true; G.player.seat = 0; G.player.scarfSlot = 0; G.player.name = MP.hostName;
+  G.player.cosmetics = (typeof achGetEquipped === 'function') ? achGetEquipped() : G.player.cosmetics;
   MP.evq = []; MP.snapAcc = 0; MP.hostHidden = false; MP.uiOpen = false;
   const roster = mpRoster();
+  const diff = (typeof getDifficultyId === 'function') ? getDifficultyId() : 'standard';
   for (const p of keepPeers) {
     if (p.dc && p.dc.readyState === 'open') {
-      try { p.dc.send(JSON.stringify({ t: 'start', you: p.human.seat, roster, map: activeMapId })); } catch (e) { /* ignore */ }
+      try { p.dc.send(JSON.stringify({ t: 'start', you: p.human.seat, roster, map: activeMapId, diff })); } catch (e) { /* ignore */ }
     }
   }
   mpRenderHostUI();
@@ -1435,7 +1526,7 @@ function mpGuestAttachChannel(pc, dc) {
   MP.connDc = dc;
   dc.onopen = () => {
     if (MP.conn !== pc || MP.role !== 'guest') return;
-    try { dc.send(JSON.stringify({ t: 'hello', v: 1, name: MP.guestName, bike: MP.guestBike })); } catch (e) { /* ignore */ }
+    try { dc.send(JSON.stringify({ t: 'hello', v: 1, name: MP.guestName, bike: MP.guestBike, cos: (typeof achGetEquipped === 'function') ? achGetEquipped() : null })); } catch (e) { /* ignore */ }
     const m = $id('lan-msg'); if (m) m.textContent = '已连接，等待房主确认…';
   };
   dc.onmessage = (ev) => mpGuestOnMessage(ev.data);
@@ -1553,6 +1644,7 @@ function mpBuildGuestHumans(roster, seat) {
     const bike = clamp(parseInt(row.bike, 10) || 0, 0, BIKE_SPECS.length - 1);
     const h = makeHuman(s, mpCleanName(row.name, '宾客' + (s + 1)), bike);
     h.seat = s; h.scarfSlot = s;
+    h.cosmetics = (typeof sanitizeLoadout === 'function') ? sanitizeLoadout(row.cos || (s === seat && typeof achGetEquipped === 'function' ? achGetEquipped() : null)) : null;
     h.connected = true; h.dropped = !!row.dropped; h.input = null;
     h.isPlayer = false;
     humans.push(h);
@@ -1562,6 +1654,7 @@ function mpBuildGuestHumans(roster, seat) {
   if (!own) {
     own = makeHuman(seat >= 0 ? seat : 1, mpCleanName(MP.guestName, '宾客'), MP.guestBike);
     own.seat = seat >= 0 ? seat : 1; own.scarfSlot = own.seat;
+    own.cosmetics = (typeof sanitizeLoadout === 'function') ? sanitizeLoadout(typeof achGetEquipped === 'function' ? achGetEquipped() : null) : null;
     humans.push(own); humans.sort((a, b) => a.seat - b.seat);
   }
   for (const h of humans) { h.isHuman = true; h.isPlayer = (h === own); }
@@ -1602,6 +1695,7 @@ function mpGuestOnStart(msg) {
   $id('lan').classList.add('hidden');
   MP.uiOpen = false;
   if (!MP.soloPlayer) MP.soloPlayer = G.player;
+  if (msg.diff) G.difficulty = (typeof normalizeDifficulty === 'function') ? normalizeDifficulty(msg.diff) : 'standard';
   applyHostMap(msg.map);
   mpBuildGuestHumans(msg.roster, seat);
   MP.snapPrev = null; MP.snapCur = null; MP.metaSnap = null; MP.tPrev = 0; MP.tCur = 0;
@@ -1625,6 +1719,8 @@ function mpGuestHandleEvent(ev) {
   const me = G.humans.find(x => x.seat === MP.seat) || G.player || { z: 0, lat: 0 };
   const who = typeof ev.who === 'number' ? ev.who : ev.s;
   const tgt = typeof ev.tgt === 'number' ? ev.tgt : -1;
+  const actorH = (who >= 0) ? G.humans.find(x => x.seat === who) : null;
+  const tgtH = (tgt >= 0) ? G.humans.find(x => x.seat === tgt) : null;
   const actorLocal = MP.seat >= 0 && who === MP.seat;
   const targetLocal = MP.seat >= 0 && tgt === MP.seat;
   const ez = typeof ev.z === 'number' ? ev.z : me.z;
@@ -1634,10 +1730,14 @@ function mpGuestHandleEvent(ev) {
   switch (ev.e) {
     case 'hit':
       if (actorLocal) {
-        combatHitFxAt(side, ev.kind, !!ev.over, ez, elat, ev.dmg || 0, true);
+        combatHitFxAt(side, ev.kind, !!ev.over, ez, elat, ev.dmg || 0, true, actorH);
+        if (actorH && typeof fxWeaponSlash === 'function') fxWeaponSlash(actorH, side, ev.kind || 'punch');
         comboMilestone(ev.combo || 0);
         uiPulseCombo();
-      } else if (near) combatHitFxAt(side, ev.kind, !!ev.over, ez, elat, ev.dmg || 0, false);
+      } else if (near) {
+        combatHitFxAt(side, ev.kind, !!ev.over, ez, elat, ev.dmg || 0, false, actorH);
+        if (actorH && typeof fxWeaponSlash === 'function') fxWeaponSlash(actorH, side, ev.kind || 'punch');
+      }
       break;
     case 'hurt':
       if (targetLocal || near) hurtFxAt(side, ez, elat, ev.d || 0, !!ev.heavy, targetLocal);
@@ -1651,13 +1751,18 @@ function mpGuestHandleEvent(ev) {
       if (targetLocal || near) guardFxAt(side, ez, elat, ev.dmg || 0, targetLocal);
       break;
     case 'parry':
-      if (targetLocal || near) parryFxAt(side, ez, elat, ev.pts || 0, ev.name, targetLocal);
+      if (targetLocal || near) parryFxAt(side, ez, elat, ev.pts || 0, ev.name, targetLocal, tgtH);
       break;
     case 'takedown': {
       const tier = ev.tier || 0, boss = !!ev.boss;
       const personal = actorLocal && ev.credited;
       if (personal) {
-        wreckFxAt(tier, boss, ez, elat);
+        wreckFxAt(tier, boss, ez, elat, actorH || me);
+        if (typeof achRecordEvent === 'function') {
+          if (boss) achRecordEvent('boss_ko', { mapId: activeMapId });
+          if (ev.cause === 'parry') achRecordEvent('parry_ko');
+        }
+        if (typeof achSyncRunStats === 'function') achSyncRunStats(me);
         SFX.takedown(tier, boss);
         fxHitStop(tier >= 3 ? 0.14 : 0.09);
         fxShake(tier >= 3 ? 1.0 : 0.7);
@@ -1679,7 +1784,7 @@ function mpGuestHandleEvent(ev) {
         }
       } else {
         if (near) {
-          wreckFxAt(tier, boss, ez, elat);
+          wreckFxAt(tier, boss, ez, elat, actorH);
           fxShake(tier >= 3 ? 0.25 : 0.15);
           SFX.takedown(tier, boss);
           if (ev.credited && ev.pts) addFeed((ev.label || ('击飞 · ' + (ev.name || '对手'))) + '  +' + fmtNum(ev.pts), tier >= 3 ? 'gold' : 'good');
@@ -1723,12 +1828,12 @@ function mpGuestHandleEvent(ev) {
       if (actorLocal) {
         uiBanner('超频暴走', 'OVERDRIVE // 伤害 ×1.6 · 氮气减半 · 极速提升', 'overdrive');
         fxFlash(0.22); fxHitFlash(0.2); fxGlitch(0.42); fxChroma(0.75); fxShake(0.48); fxSlowMo(0.35);
-        fxRingAtPlayer(2.7, [1.0, 0.45, 0.1], 0.85, 0.6, 40, me);
-        fxBurstAtPlayer(22, [1.0, 0.55, 0.15], 15, me);
+        if (typeof _overdriveBurstFx === 'function') _overdriveBurstFx(me.z, me.lat, actorH || me);
+        else { fxRingAtPlayer(2.7, [1.0, 0.45, 0.1], 0.85, 0.6, 40, me); fxBurstAtPlayer(22, [1.0, 0.55, 0.15], 15, me); }
         SFX.overdrive(); addFeed('超频暴走 · OVERDRIVE', 'gold');
       } else if (near) {
-        fxRingAtPlayer(2.7, [1.0, 0.45, 0.1], 0.85, 0.6, 40, { z: ez, lat: elat });
-        fxBurstAtPlayer(22, [1.0, 0.55, 0.15], 15, { z: ez, lat: elat });
+        if (typeof _overdriveBurstFx === 'function') _overdriveBurstFx(ez, elat, actorH);
+        else { fxRingAtPlayer(2.7, [1.0, 0.45, 0.1], 0.85, 0.6, 40, { z: ez, lat: elat }); fxBurstAtPlayer(22, [1.0, 0.55, 0.15], 15, { z: ez, lat: elat }); }
       }
       break;
     case 'overEnd':
@@ -1851,6 +1956,7 @@ function mpGuestApplyMeta(msg) {
     G.player = own; own.isPlayer = true;
     bindStats(own);
     G.rank = own.rank || 1;
+    if (typeof achSyncRunStats === 'function') achSyncRunStats(own);
     if (own.finished && !MP.ownFinishedSeen) {
       MP.ownFinishedSeen = true;
       if (G.state === 'race') uiBanner('冲线完成', 'FINISHED // 等待其他车手完赛', 'small');

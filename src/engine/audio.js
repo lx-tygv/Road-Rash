@@ -431,6 +431,53 @@ const SFX = {
       _noise({ dur: 0.9, vol: 0.16, type: 'highpass', f0: 5200, q: 0.4, when: 0.05 });
     }
   },
+  achievement(isMythic = false) {
+    const A = AUDIO;
+    if (!A.ctx || A.muted) return;
+    if (isMythic) {
+      // deep resonant gong + sub-bass impact
+      _tone({ type: 'sine', f0: 96, f1: 28, dur: 1.35, vol: 0.8, attack: 0.003 });
+      _tone({ type: 'triangle', f0: 196, f1: 92, dur: 1.6, vol: 0.26, attack: 0.008 });
+      _tone({ type: 'sawtooth', f0: 73.42, f1: 41.2, dur: 1.2, vol: 0.16, attack: 0.02 });
+      _noise({ dur: 0.9, vol: 0.38, type: 'lowpass', f0: 1400, f1: 90, q: 0.8, attack: 0.004 });
+      // metallic gong partials ringing out
+      _tone({ type: 'sine', f0: 392, f1: 368, dur: 1.8, vol: 0.1, attack: 0.01, when: 0.01 });
+      _tone({ type: 'sine', f0: 587.33, f1: 550, dur: 1.5, vol: 0.06, attack: 0.01, when: 0.02 });
+      // dramatic minor-heroic 5-note golden fanfare (D minor arpeggio)
+      const notes = [293.66, 349.23, 440.0, 523.25, 587.33];
+      notes.forEach((f, i) => {
+        const t = 0.12 + i * 0.11;
+        _tone({ type: 'sawtooth', f0: f, f1: f, dur: i === 4 ? 0.95 : 0.4, vol: 0.19, attack: 0.012, hold: 0.05, when: t, pan: i % 2 ? 0.18 : -0.18 });
+        _tone({ type: 'triangle', f0: f * 2, f1: f * 2, dur: i === 4 ? 0.9 : 0.34, vol: 0.13, attack: 0.01, when: t + 0.005, pan: i % 2 ? 0.25 : -0.25 });
+      });
+      // golden shimmer chord + airy noise tail
+      [1174.66, 1479.98, 1760.0].forEach((f, i) => _tone({ type: 'triangle', f0: f, f1: f * 1.01, dur: 1.1, vol: 0.09, attack: 0.02, when: 0.62 + i * 0.045 }));
+      _noise({ dur: 1.4, vol: 0.2, type: 'highpass', f0: 4200, f1: 7600, q: 0.4, attack: 0.15, when: 0.42 });
+      _noise({ dur: 0.6, vol: 0.12, type: 'bandpass', f0: 1800, f1: 5200, q: 0.6, attack: 0.08, when: 0.3 });
+    } else {
+      // crisp futuristic 4-note ascending chime arpeggio
+      const notes = [587.33, 739.99, 880.0, 1174.66];
+      notes.forEach((f, i) => {
+        const t = i * 0.075;
+        _tone({ type: 'triangle', f0: f, f1: f * 1.005, dur: 0.34, vol: 0.19, attack: 0.005, when: t, pan: i % 2 ? 0.16 : -0.16 });
+        _tone({ type: 'sine', f0: f * 2, f1: f * 2, dur: 0.3, vol: 0.07, attack: 0.006, when: t + 0.008 });
+      });
+      _tone({ type: 'sine', f0: 1174.66, f1: 1760.0, dur: 0.42, vol: 0.08, attack: 0.01, when: notes.length * 0.075 });
+      // subtle airy highpass sparkle
+      _noise({ dur: 0.38, vol: 0.07, type: 'highpass', f0: 5600, q: 0.5, attack: 0.03, when: 0.03 });
+    }
+  },
+  equip() {
+    const A = AUDIO;
+    if (!A.ctx || A.muted) return;
+    // quick cyber-lock pitch snap + servo settle thunk
+    _tone({ type: 'triangle', f0: 1180, f1: 620, dur: 0.065, vol: 0.16, attack: 0.002 });
+    _tone({ type: 'square', f0: 1480, f1: 880, dur: 0.04, vol: 0.07, attack: 0.001, when: 0.008 });
+    _tone({ type: 'sine', f0: 190, f1: 110, dur: 0.075, vol: 0.14, attack: 0.002 });
+    // short mechanical highpass click (~0.09s total)
+    _noise({ dur: 0.055, vol: 0.16, type: 'highpass', f0: 4200, f1: 2400, q: 0.8, attack: 0.001 });
+    _noise({ dur: 0.03, vol: 0.08, type: 'bandpass', f0: 1800, q: 1.8, when: 0.012 });
+  },
   overdrive() {
     _tone({ type: 'sawtooth', f0: 140, f1: 980, dur: 0.55, vol: 0.24, attack: 0.04 });
     _tone({ type: 'square', f0: 280, f1: 1960, dur: 0.4, vol: 0.08, attack: 0.04, when: 0.03 });

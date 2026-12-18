@@ -133,6 +133,7 @@ const G = {
   fx: { shake: 0, hitStop: 0, slowMo: 0, flash: 0, hitFlash: 0, glitch: 0, chroma: 0, letterbox: 0, fade: 0, damageFlash: 0, lightning: 0, lightningNext: 5, edgeScrapeT: 0, boostVis: 0, overdriveFlash: 0, fireworkT: 0 },
   titleT: 0, pausedFrom: null, rank: 13, autoPilot: false,
   humans: [], statP: null,
+  difficulty: 'standard', newAchievements: [], _achFinishDone: false, _achSyncAcc: 0,
 };
 
 function freshStats() {
@@ -205,6 +206,7 @@ function initGame(gl) {
     stats: freshStats(), score: freshScore(), nextSectorIdx: 0, finished: false, finishOrder: 0, finishTime: 0, placement: 13, rank: 13,
     input: null, connected: true, dropped: false,
   };
+  p.cosmetics = (typeof achGetEquipped === 'function') ? achGetEquipped() : null;
   G.player = p;
   G.humans = [p];
   bindStats(p);
@@ -302,6 +304,7 @@ function resetHumanForStart(p) {
   p.nitro = spec.nitroMax * 0.72; p.health = spec.health; p.maxHealth = spec.health;
   p.boosting = false; p._wasBoost = false; p.nearBoostT = 0; p.nearCd = []; p.tint = [1, 1, 1]; p._wreckSide = 1;
   p.input = null;
+  p._previewBoostT = 0; p._previewAuraT = 0;
   p.stats = freshStats(); p.score = freshScore();
   p.nextSectorIdx = 0; p.finished = false; p.finishOrder = 0; p.finishTime = 0; p.placement = 13; p.rank = 13;
 }
@@ -343,6 +346,9 @@ function startRace() {
   SFX.init();
   if (MP.active && MP.role === 'host') { mpHostApplyNextMap(); mpHostPrepareStart(); }
   if (!MP.active) { G.humans = [G.player]; G.player.isPlayer = true; G.player.seat = 0; G.player.scarfSlot = 0; G.player.name = '房主'; }
+  if (typeof achStartRun === 'function') achStartRun();
+  G._achFinishDone = false; G._achSyncAcc = 0; G.newAchievements = [];
+  if (!MP.active && typeof achGetEquipped === 'function') G.player.cosmetics = achGetEquipped();
   G.state = 'countdown'; G.countdownT = 0; G.countdownStep = 4; G.raceTime = 0;
   G.verdict = null;
   resetRacersForStart(); setupTraffic(); resetFX();
@@ -369,6 +375,7 @@ function playerAttack(p, side) {
     dur: isLeft ? 0.42 : 0.60, windup: isLeft ? 0.055 : 0.10, hitAt: isLeft ? 0.105 : 0.16, hitDone: false,
   };
   p.attackCooldown = 0.05;
+  fxWeaponSlash(p, side, p.attackAnim.kind);
   if (p === G.player) SFX.swing(isLeft ? 'punch' : 'kick');
   // small forward lunge feel for kick
   if (!isLeft) p.speed = Math.min(p.speed + 0.8, 100);
@@ -438,7 +445,8 @@ function hitHuman(attacker, target, side, kind, mult) {
   addOverdrive(kind === 'kick' ? 7.5 : 5.5);
   mpHostEvent(attacker.seat, { e: 'hit', who: attacker.seat, tgt: target.seat, kind, over, side, combo: attacker.combo, pts, dmg: Math.round(dmg), z: target.z, lat: target.lat });
   if (attacker === G.player) {
-    combatHitFxAt(side, kind, over, target.z, target.lat, dmg, true);
+    combatHitFxAt(side, kind, over, target.z, target.lat, dmg, true, attacker);
+    if (typeof achSyncRunStats === 'function') achSyncRunStats(G.player);
     comboMilestone(attacker.combo);
     uiPulseCombo();
   }
@@ -495,21 +503,22 @@ function hitEnemy(attacker, ai, side, kind, mult) {
   addNitro(kind === 'kick' ? 4.8 : 3.6);
   addOverdrive(kind === 'kick' ? 7.5 : 5.5);
   mpHostEvent(p.seat, { e: 'hit', who: p.seat, tgt: -1, kind, over, side, combo: p.combo, pts, dmg: Math.round(dmg), z: ai.z, lat: ai.lat });
-  // FX
+  // FX (cosmetic combat preset modulates colours + adds flair; pure visual)
   const zMid = p.z + 0.8, latMid = p.lat + side * 1.2;
   const wx = centerX(zMid) - latMid, wy = roadY(zMid, latMid) + 1.5, wz = zMid;
-  const hitCol = over ? [1.0, 0.5, 0.12] : (kind === 'kick' ? [1.0, 0.72, 0.3] : [0.35, 0.9, 1.0]);
-  fxSparks(wx, wy, wz, side, 0.3, 0.2, kind === 'kick' ? 24 : 15, hitCol, kind === 'kick' ? 16 : 12.5);
-  fxGlow(wx, wy, wz, kind === 'kick' ? 1.8 : 1.3, hitCol, 0.82, 0.14, { kind: 3, rotVel: 3 });
-  fxRing(wx, wy, wz, 0.65, hitCol, 0.8, 0.26, kind === 'kick' ? 19 : 13);
-  if (over || kind === 'kick') fxBurst(wx, wy, wz, 7, hitCol, 10, { life: 0.45 });
+  const combatCfg = _customCombatFx(p);
+  _emitCombatParticles(wx, wy, wz, side, kind, over, combatCfg);
   if (p === G.player) {
+    const fl = combatCfg ? (combatCfg.flash || 1) : 1;
+    const ck = combatCfg ? (combatCfg.screenKick || 1) : 1;
+    const ch = combatCfg ? (combatCfg.chroma || 1) : 1;
     fxHitStop(kind === 'kick' ? 0.075 : 0.05);
-    fxShake(kind === 'kick' ? 0.55 : 0.38);
-    fxHitFlash(kind === 'kick' ? 0.27 : 0.18);
-    fxChroma(kind === 'kick' ? 0.42 : 0.28);
-    fxCameraKick(kind === 'kick' ? 0.35 : 0.22);
+    fxShake((kind === 'kick' ? 0.55 : 0.38) * Math.min(1.4, ck));
+    fxHitFlash((kind === 'kick' ? 0.27 : 0.18) * fl);
+    fxChroma((kind === 'kick' ? 0.42 : 0.28) * ch);
+    fxCameraKick((kind === 'kick' ? 0.35 : 0.22) * ck);
     SFX.hit(kind === 'kick' ? 'kick' : 'punch', over);
+    if (typeof achSyncRunStats === 'function') achSyncRunStats(G.player);
   }
   worldPop(String(Math.round(dmg)), wx, wy + 1.1, wz, 'dmg' + (kind === 'kick' ? ' kick' : ''));
   if (p === G.player) { comboMilestone(p.combo); uiPulseCombo(); }
@@ -537,10 +546,10 @@ function activateOverdrive(p) {
   p.overdriveT = 7.5; p.overdrive = 100;
   statsAdd('overdrives');
   if (p === G.player) {
+    if (typeof achSyncRunStats === 'function') achSyncRunStats(G.player);
     uiBanner('超频暴走', 'OVERDRIVE // 伤害 ×1.6 · 氮气减半 · 极速提升', 'overdrive');
     fxFlash(0.22); fxHitFlash(0.2); fxGlitch(0.42); fxChroma(0.75); fxShake(0.48); fxSlowMo(0.35);
-    fxRingAtPlayer(2.7, [1.0, 0.45, 0.1], 0.85, 0.6, 40, p);
-    fxBurstAtPlayer(22, [1.0, 0.55, 0.15], 15, p);
+    _overdriveBurstFx(p.z, p.lat, p);
     SFX.overdrive();
     addFeed('超频暴走 · OVERDRIVE', 'gold');
   }
@@ -597,22 +606,267 @@ function fxStreamlineAt(rider) {
   fxGlow(ax, ay, az, 0.34, [0.75, 0.95, 1.0], 0.9, 0.24, { vx, vy, vz: speed, fadePow: 1.6, endScale: 0.6 });
 }
 
+// ---------------------------------------------------------------------------
+// Cosmetic FX helpers (pure visual; never touch physics, hitboxes or stats)
+// ---------------------------------------------------------------------------
+function _riderCos(r) {
+  if (!r) return null;
+  if (typeof getRiderLoadout === 'function') {
+    const ld = getRiderLoadout(r);
+    if (ld) return ld;
+  }
+  return r.cosmetics || null;
+}
+function _customCombatFx(riderOpt) {
+  const cos = _riderCos(riderOpt);
+  if (!cos || !cos.fxCombat || cos.fxCombat === 'combat_default') return null;
+  const fx = (typeof getCosmeticFx === 'function') ? getCosmeticFx('fxCombat', cos.fxCombat) : null;
+  return fx || null;
+}
+function _customAuraFx(riderOpt) {
+  const cos = _riderCos(riderOpt);
+  if (!cos || !cos.fxAura || cos.fxAura === 'aura_default') return null;
+  const fx = (typeof getCosmeticFx === 'function') ? getCosmeticFx('fxAura', cos.fxAura) : null;
+  return fx || null;
+}
+// Signature style flourishes shared by hits, parries, wreck wrecks and previews.
+function _emitCombatFlair(wx, wy, wz, side, cfg, scale) {
+  if (!cfg) return;
+  const s = scale || 1;
+  const style = cfg.style || '';
+  const cA = cfg.rgb.a, cB = cfg.rgb.b, cC = cfg.rgb.c || cfg.rgb.a;
+  if (style === 'thunder') {
+    // electric bolt rings: jagged lightning arcs radiating from the impact
+    const arcs = Math.max(2, Math.min(5, cfg.arcs || 3));
+    for (let a = 0; a < arcs; a++) {
+      const ang = (a / arcs) * TAU + Math.random() * 0.7;
+      const len = (1.2 + Math.random() * 0.8) * s;
+      const steps = 4;
+      let px = wx, py = wy, pz = wz;
+      for (let k = 1; k <= steps; k++) {
+        const t = k / steps;
+        const nx = wx + Math.cos(ang) * len * t + (Math.random() - 0.5) * 0.45;
+        const ny = wy + Math.sin(ang * 1.3) * len * 0.35 * t + (Math.random() - 0.5) * 0.45;
+        const nz = wz + Math.sin(ang) * len * t * 0.75 + (Math.random() - 0.5) * 0.45;
+        const dx = nx - px, dy = ny - py, dz = nz - pz;
+        const segLen = Math.hypot(dx, dy, dz) || 0.01;
+        const col = (k % 2 === 0) ? cB : (a % 2 === 0 ? cA : cC);
+        pSpawn((px + nx) * 0.5, (py + ny) * 0.5, (pz + nz) * 0.5, dx * 1.6, dy * 1.6, dz * 1.6,
+          0.14 + Math.random() * 0.12, 0.06, Math.min(1.5, segLen * 1.1),
+          col[0] * 2.6, col[1] * 2.6, col[2] * 2.6, 1, 1, { drag: 0.8, fadePow: 1.1 });
+        if (k === steps) fxGlow(nx, ny, nz, 0.85 * s, cB, 0.8, 0.16, { kind: 3, rotVel: 5, endScale: 0.5 });
+        px = nx; py = ny; pz = nz;
+      }
+    }
+    fxRing(wx, wy, wz, 0.8 * s, cC, 0.85, 0.26, 22 * s, 2, { rotVel: 5 });
+  } else if (style === 'lotus') {
+    // petal sparks curling outward
+    const petals = Math.max(3, Math.min(8, cfg.petals || 5));
+    for (let p = 0; p < petals; p++) {
+      const ang = (p / petals) * TAU + Math.random() * 0.35;
+      for (let k = 0; k < 2; k++) {
+        const col = k === 0 ? cA : cB;
+        const sp = (7.5 + Math.random() * 5.0) * s;
+        const up = 2.2 + Math.random() * 2.6;
+        pSpawn(wx + Math.cos(ang) * 0.18, wy + Math.sin(ang * 0.9) * 0.15, wz + Math.sin(ang) * 0.18,
+          Math.cos(ang) * sp, up, Math.sin(ang) * sp * 0.85,
+          0.42 + Math.random() * 0.3, 0.16, 0.52 + Math.random() * 0.22,
+          col[0] * 2.3, col[1] * 2.3, col[2] * 2.3, 0.95, 3,
+          { drag: 1.9, gravity: 5.0, fadePow: 1.2, rotVel: randRange(Math.random, -7, 7), endScale: 0.6 });
+      }
+    }
+    fxRing(wx, wy, wz, 0.86 * s, cA, 0.85, 0.38, 27 * s, 2, { rotVel: 1.5 });
+    fxRing(wx, wy, wz, 0.64 * s, cB, 0.8, 0.34, 21 * s, 2, { rotVel: -1.5 });
+  } else if (style === 'goldStamp') {
+    // dazzling gold star burst: radial rays + star flare + sparkles
+    const rays = 8;
+    for (let i = 0; i < rays; i++) {
+      const ang = (i / rays) * TAU;
+      const sp = (9.5 + Math.random() * 4.5) * s;
+      const col = (i % 2 === 0) ? cA : cB;
+      pSpawn(wx, wy, wz, Math.cos(ang) * sp, Math.sin(ang * 1.2) * sp * 0.45 + 1.2, Math.sin(ang) * sp * 0.85,
+        0.3 + Math.random() * 0.24, 0.12, (0.9 + Math.random() * 0.45) * (cfg.sparkLen || 1.2) * s,
+        col[0] * 2.5, col[1] * 2.5, col[2] * 2.5, 1, 1, { drag: 1.4, gravity: 5.0, fadePow: 1.1 });
+    }
+    fxGlow(wx, wy, wz, 2.4 * s, cB, 0.88, 0.24, { kind: 3, rotVel: 4, endScale: 0.5 });
+    fxGlow(wx, wy, wz, 1.3 * s, cA, 0.85, 0.2, { kind: 0, rotVel: 2, endScale: 0.6 });
+    fxRing(wx, wy, wz, 0.82 * s, cB, 0.85, 0.32, 24 * s, 2, { rotVel: 2 });
+    fxRing(wx, wy, wz, 0.5 * s, [1, 0.98, 0.85], 0.7, 0.24, 16 * s, 2, { rotVel: -2 });
+  } else if (style === 'abyssTide') {
+    // teal-indigo vortex rings + orbiting swirl
+    for (let i = 0; i < 3; i++) {
+      const col = i === 0 ? cA : (i === 1 ? cC : cB);
+      const sz = (0.86 - i * 0.16) * s;
+      const dir = i % 2 === 0 ? 1 : -1;
+      fxRing(wx, wy + i * 0.08, wz, sz, col, 0.85 - i * 0.08, 0.34 + i * 0.04, (24 - i * 5) * s, 2, { rotVel: 6.5 * dir });
+    }
+    for (let i = 0; i < 14; i++) {
+      const ang = (i / 14) * TAU + Math.random() * 0.2;
+      const rad = 0.25 + Math.random() * 0.35;
+      const tx = -Math.sin(ang) * (7.0 + Math.random() * 3.5);
+      const tz = Math.cos(ang) * (6.0 + Math.random() * 3.0);
+      const col = (i % 2 === 0) ? cA : cC;
+      pSpawn(wx + Math.cos(ang) * rad, wy + (Math.random() - 0.3) * 0.5, wz + Math.sin(ang) * rad,
+        tx, 1.6 + Math.random() * 2.2, tz,
+        0.32 + Math.random() * 0.22, 0.10, 0.38 + Math.random() * 0.2,
+        col[0] * 2.2, col[1] * 2.2, col[2] * 2.2, 0.95, 1,
+        { drag: 1.1, gravity: 2.2, fadePow: 1.2 });
+    }
+  } else if (style === 'hellShatter') {
+    // dark-crimson shockwaves + molten star-shard rain + dark arcs
+    fxRing(wx, wy, wz, 0.72 * s, cC, 0.68, 0.32, 20 * s, 2, { rotVel: 1.6 });
+    fxRing(wx, wy, wz, 0.58 * s, cA, 0.65, 0.3, 16 * s, 2, { rotVel: -1.6 });
+    fxRing(wx, wy, wz, 0.42 * s, cB, 0.58, 0.26, 12 * s, 2, { rotVel: 2.4 });
+    const shards = Math.max(4, Math.min(10, cfg.shards || 6));
+    for (let i = 0; i < shards; i++) {
+      const ang = Math.random() * TAU;
+      const sp = 5.0 + Math.random() * 5.5;
+      const up = 4.5 + Math.random() * 4.5; // molten shard rain: launch up then fall
+      const col = (i % 3 === 0) ? cC : ((i % 2 === 0) ? cB : cA);
+      pSpawn(wx + Math.cos(ang) * 0.2, wy + 0.1, wz + Math.sin(ang) * 0.2,
+        Math.cos(ang) * sp, up, Math.sin(ang) * sp * 0.8,
+        0.6 + Math.random() * 0.4, 0.095, 0.46 + Math.random() * 0.26,
+        col[0] * 1.9, col[1] * 1.9, col[2] * 1.9, 1, 1,
+        { drag: 1.15, gravity: 17, fadePow: 1.1, rotVel: randRange(Math.random, -8, 8) });
+    }
+    const arcs = Math.max(1, Math.min(4, cfg.arcs || 2));
+    for (let a = 0; a < arcs; a++) {
+      const ang = Math.random() * TAU;
+      let px = wx, py = wy, pz = wz;
+      for (let k = 1; k <= 3; k++) {
+        const t = k / 3;
+        const nx = wx + Math.cos(ang) * 1.6 * t + (Math.random() - 0.5) * 0.4;
+        const ny = wy + Math.sin(ang * 1.5) * 0.5 * t + (Math.random() - 0.5) * 0.4 + t * 0.25;
+        const nz = wz + Math.sin(ang) * 1.4 * t + (Math.random() - 0.5) * 0.4;
+        const dx = nx - px, dy = ny - py, dz = nz - pz;
+        const segLen = Math.hypot(dx, dy, dz) || 0.01;
+        const col = (k % 2 === 0) ? cB : cA;
+        pSpawn((px + nx) * 0.5, (py + ny) * 0.5, (pz + nz) * 0.5, dx * 1.5, dy * 1.5, dz * 1.5,
+          0.15 + Math.random() * 0.1, 0.06, Math.min(1.4, segLen * 1.1),
+          col[0] * 2.6, col[1] * 2.6, col[2] * 2.6, 1, 1, { drag: 0.9, fadePow: 1.1 });
+        px = nx; py = ny; pz = nz;
+      }
+    }
+  }
+}
+function _emitCombatParticles(wx, wy, wz, side, kind, over, cfg) {
+  const isKick = kind === 'kick';
+  if (!cfg) {
+    const hitCol = over ? [1.0, 0.5, 0.12] : (isKick ? [1.0, 0.72, 0.3] : [0.35, 0.9, 1.0]);
+    fxSparks(wx, wy, wz, side, 0.3, 0.2, isKick ? 24 : 15, hitCol, isKick ? 16 : 12.5);
+    fxGlow(wx, wy, wz, isKick ? 1.8 : 1.3, hitCol, 0.82, 0.14, { kind: 3, rotVel: 3 });
+    fxRing(wx, wy, wz, 0.65, hitCol, 0.8, 0.26, isKick ? 19 : 13);
+    if (over || isKick) fxBurst(wx, wy, wz, 7, hitCol, 10, { life: 0.45 });
+    return;
+  }
+  const cA = cfg.rgb.a, cB = cfg.rgb.b, cC = cfg.rgb.c || cfg.rgb.a;
+  const kick = isKick || over;
+  const mainCol = over ? mixc(cA, [1.0, 0.5, 0.12], 0.3) : cA;
+  const sparkCount = kick ? (cfg.sparkCountKick || cfg.sparkCount || 24) : (cfg.sparkCount || 15);
+  const sparkSpeed = kick ? (cfg.sparkSpeedKick || cfg.sparkSpeed || 16) : (cfg.sparkSpeed || 12.5);
+  const sparkLen = cfg.sparkLen || 1.0;
+  fxSparks(wx, wy, wz, side, 0.3, 0.2, sparkCount, mainCol, sparkSpeed, { len: sparkLen, width: cfg.sparkWidth || 0.06 });
+  fxSparks(wx, wy, wz, -side * 0.2, 0.35, 0, Math.max(4, Math.round(sparkCount * 0.35)), cB, sparkSpeed * 0.7, { len: sparkLen * 0.85 });
+  const glowSize = kick ? (cfg.glowSizeKick || cfg.glowSize || 1.8) : (cfg.glowSize || 1.3);
+  fxGlow(wx, wy, wz, glowSize, mainCol, cfg.glowAlpha ?? 0.82, cfg.glowLife || 0.14, { kind: 3, rotVel: 3 });
+  fxGlow(wx, wy, wz, glowSize * 0.6, cB, 0.6, (cfg.glowLife || 0.14) * 0.8, { kind: 0, rotVel: 4, endScale: 0.6 });
+  const ringCount = Math.max(1, Math.min(4, cfg.ringCount || 1));
+  const ringSize = cfg.ringSize || 0.65;
+  const ringLife = cfg.ringLife || 0.26;
+  const ringGrow = kick ? (cfg.ringGrowKick || cfg.ringGrow || 19) : (cfg.ringGrow || 13);
+  const ringCols = [cA, cB, cC, cA];
+  for (let r = 0; r < ringCount; r++) {
+    const sz = r === 0 ? ringSize : Math.max(0.25, (cfg.ring2Size || ringSize * 0.7) * (1 - r * 0.12));
+    const grow = r === 0 ? ringGrow : Math.max(6, (cfg.ring2Grow || ringGrow * 0.7) * (1 - r * 0.08));
+    fxRing(wx, wy, wz, sz, ringCols[r % ringCols.length], (cfg.ringAlpha ?? 0.8) - r * 0.05, ringLife * (1 - r * 0.1), grow, 2, { rotVel: r % 2 === 0 ? 1.5 : -1.5 });
+  }
+  fxBurst(wx, wy, wz, cfg.burstCount || 7, over ? mixc(cB, [1.0, 0.55, 0.15], 0.35) : cB, cfg.burstSpeed || 10, { life: cfg.burstLife || 0.45, up: cfg.burstUp ?? 2.5 });
+  if ((cfg.smokeCount || 0) > 0) {
+    const smCol = mixc([0.16, 0.10, 0.16], cC, 0.5);
+    fxSmoke(wx, wy, wz, cfg.smokeCount, smCol, cfg.smokeSize || 0.9, cfg.smokeSpeed || 3);
+  }
+  if (cfg.swirl) {
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * TAU + Math.random() * 0.3;
+      const rad = 0.35 + Math.random() * 0.25;
+      const sp = 6.5 + Math.random() * 3.5;
+      const col = (i % 2 === 0) ? cA : cC;
+      pSpawn(wx + Math.cos(ang) * rad, wy + (Math.random() - 0.4) * 0.4, wz + Math.sin(ang) * rad,
+        -Math.sin(ang) * sp, 1.5 + Math.random() * 2.0, Math.cos(ang) * sp * 0.85,
+        0.34 + Math.random() * 0.22, 0.10, 0.36, col[0] * 2.2, col[1] * 2.2, col[2] * 2.2, 0.95, 1,
+        { drag: 1.1, gravity: 2.2, fadePow: 1.2 });
+    }
+  }
+  _emitCombatFlair(wx, wy, wz, side, cfg, 1.0);
+}
+function _emitParryParticles(wx, wy, wz, side, cfg) {
+  if (!cfg) {
+    fxSparks(wx, wy, wz, side, 0.4, 0.1, 24, [0.45, 0.95, 1.0], 17);
+    fxSparks(wx, wy, wz, -side * 0.2, 0.5, 0, 10, [1.0, 0.9, 0.6], 13);
+    fxGlow(wx, wy, wz, 1.65, [0.45, 0.9, 1.0], 0.68, 0.16, { kind: 3, rotVel: 4 });
+    fxRing(wx, wy, wz, 0.62, [0.45, 0.9, 1.0], 0.68, 0.3, 21);
+    return;
+  }
+  const cA = cfg.rgb.a, cB = cfg.rgb.b, cC = cfg.rgb.c || cfg.rgb.a;
+  fxSparks(wx, wy, wz, side, 0.4, 0.1, 24, cA, 17);
+  fxSparks(wx, wy, wz, -side * 0.2, 0.5, 0, 10, cB, 13);
+  fxGlow(wx, wy, wz, 1.65 * Math.max(0.85, (cfg.glowSize || 1.3) / 1.3), cA, 0.68, 0.16, { kind: 3, rotVel: 4 });
+  fxGlow(wx, wy, wz, 0.85, cB, 0.55, 0.14, { kind: 0, rotVel: 5, endScale: 0.6 });
+  const rc = Math.max(2, Math.min(4, cfg.ringCount || 2));
+  for (let r = 0; r < rc; r++) {
+    const col = r === 0 ? cA : (r === 1 ? cB : cC);
+    fxRing(wx, wy, wz, 0.62 - r * 0.08, col, 0.68 - r * 0.05, 0.3 - r * 0.04, 21 - r * 4, 2, { rotVel: r % 2 === 0 ? 2 : -2 });
+  }
+  _emitCombatFlair(wx, wy, wz, side, cfg, 0.95);
+}
+function _overdriveBurstFx(z, lat, riderOpt) {
+  const auraFx = _customAuraFx(riderOpt);
+  const riderLike = { z, lat };
+  if (!auraFx) {
+    fxRingAtPlayer(2.7, [1.0, 0.45, 0.1], 0.85, 0.6, 40, riderLike);
+    fxBurstAtPlayer(22, [1.0, 0.55, 0.15], 15, riderLike);
+    return;
+  }
+  const cA = auraFx.rgb.a, cB = auraFx.rgb.b, cC = auraFx.rgb.c || auraFx.rgb.a;
+  const ringSize = Number.isFinite(auraFx.ringSize) ? auraFx.ringSize : 2.8;
+  const ringAlpha = Number.isFinite(auraFx.ringAlpha) ? auraFx.ringAlpha : 0.85;
+  const ringLife = Number.isFinite(auraFx.ringLife) ? auraFx.ringLife : 0.6;
+  const ringGrow = Number.isFinite(auraFx.ringGrow) ? auraFx.ringGrow : 40;
+  const pulses = Math.max(1, Math.min(4, auraFx.ringPulses || 1));
+  const burstCount = Number.isFinite(auraFx.burstCount) ? auraFx.burstCount : 22;
+  const burstSpeed = Number.isFinite(auraFx.burstSpeed) ? auraFx.burstSpeed : 15;
+  const x = centerX(z) - lat, y = roadY(z, lat) + 1.2, zz = z;
+  fxRingAtPlayer(ringSize, cA, ringAlpha, ringLife, ringGrow, riderLike);
+  fxBurstAtPlayer(burstCount, cB, burstSpeed, riderLike);
+  for (let r = 1; r < pulses; r++) {
+    const col = r % 2 === 1 ? cB : cC;
+    fxRing(x, y, zz, ringSize * (0.78 - r * 0.16), col, Math.min(1, ringAlpha + 0.05), ringLife * (0.9 - r * 0.08), ringGrow * (0.72 - r * 0.12), 2, { rotVel: r % 2 === 0 ? 2.2 : -2.2 });
+  }
+  if (auraFx.style === 'hellDomain') {
+    // Mythic HELL DOMAIN: subdued crimson-gold rings + dark shockwave
+    fxRing(x, y, zz, ringSize * 0.92, cC, ringAlpha, ringLife, ringGrow * 0.9, 2, { rotVel: 1.6 });
+    fxRing(x, y, zz, ringSize * 0.72, cB, Math.min(1, ringAlpha + 0.05), ringLife * 0.92, ringGrow * 0.68, 2, { rotVel: -2.6 });
+    fxRing(x, y, zz, ringSize * 0.5, cA, 0.7, ringLife * 0.78, ringGrow * 0.5, 2, { rotVel: 2.6 });
+    fxBurst(x, y, zz, Math.min(14, Math.round(burstCount * 0.45)), cC, burstSpeed * 0.7, { life: 0.55, up: 2.4 });
+  }
+}
+
 // Presentation-only hit feedback shared by the authority (local hits) and guest event handlers.
-function combatHitFxAt(side, kind, over, z, lat, dmg, personal) {
+function combatHitFxAt(side, kind, over, z, lat, dmg, personal, riderOpt) {
   side = side < 0 ? -1 : 1;
   const zMid = z + 0.5, latMid = lat + side * 0.9;
   const wx = centerX(zMid) - latMid, wy = roadY(zMid, latMid) + 1.5, wz = zMid;
-  const hitCol = over ? [1.0, 0.5, 0.12] : (kind === 'kick' ? [1.0, 0.72, 0.3] : [0.35, 0.9, 1.0]);
-  fxSparks(wx, wy, wz, side, 0.3, 0.2, kind === 'kick' ? 24 : 15, hitCol, kind === 'kick' ? 16 : 12.5);
-  fxGlow(wx, wy, wz, kind === 'kick' ? 1.8 : 1.3, hitCol, 0.82, 0.14, { kind: 3, rotVel: 3 });
-  fxRing(wx, wy, wz, 0.65, hitCol, 0.8, 0.26, kind === 'kick' ? 19 : 13);
-  if (over || kind === 'kick') fxBurst(wx, wy, wz, 7, hitCol, 10, { life: 0.45 });
+  const cfg = _customCombatFx(riderOpt);
+  _emitCombatParticles(wx, wy, wz, side, kind, !!over, cfg);
   if (personal) {
+    const fl = cfg ? (cfg.flash || 1) : 1;
+    const ck = cfg ? (cfg.screenKick || 1) : 1;
+    const ch = cfg ? (cfg.chroma || 1) : 1;
     fxHitStop(kind === 'kick' ? 0.075 : 0.05);
-    fxShake(kind === 'kick' ? 0.55 : 0.38);
-    fxHitFlash(kind === 'kick' ? 0.27 : 0.18);
-    fxChroma(kind === 'kick' ? 0.42 : 0.28);
-    fxCameraKick(kind === 'kick' ? 0.35 : 0.22);
+    fxShake((kind === 'kick' ? 0.55 : 0.38) * Math.min(1.4, ck));
+    fxHitFlash((kind === 'kick' ? 0.27 : 0.18) * fl);
+    fxChroma((kind === 'kick' ? 0.42 : 0.28) * ch);
+    fxCameraKick((kind === 'kick' ? 0.35 : 0.22) * ck);
     SFX.hit(kind === 'kick' ? 'kick' : 'punch', !!over);
     worldPop(String(Math.max(1, Math.round(dmg || 0))), wx, wy + 1.1, wz, 'dmg' + (kind === 'kick' ? ' kick' : ''));
   }
@@ -642,31 +896,48 @@ function guardFxAt(side, z, lat, dmg, personal) {
     worldPop('格挡 -' + Math.round(dmg || 0), wx, wy + 1.4, wz, 'block');
   }
 }
-function parryFxAt(side, z, lat, pts, name, personal) {
+function parryFxAt(side, z, lat, pts, name, personal, riderOpt) {
   side = side < 0 ? -1 : 1;
   const wx = centerX(z) - lat, wy = roadY(z, lat) + 1.5, wz = z + 0.5;
-  fxSparks(wx, wy, wz, side, 0.4, 0.1, 28, [0.45, 0.95, 1.0], 17);
-  fxSparks(wx, wy, wz, -side * 0.2, 0.5, 0, 12, [1.0, 0.9, 0.6], 13);
-  fxGlow(wx, wy, wz, 2.1, [0.45, 0.9, 1.0], 0.85, 0.18, { kind: 3, rotVel: 4 });
-  fxRing(wx, wy, wz, 0.75, [0.45, 0.9, 1.0], 0.85, 0.34, 27);
+  const cfg = _customCombatFx(riderOpt);
+  _emitParryParticles(wx, wy, wz, side, cfg);
   if (personal) {
-    fxHitStop(0.10); fxSlowMo(0.22); fxHitFlash(0.32); fxCameraKick(0.3); fxShake(0.48); fxChroma(0.62);
+    const fl = cfg ? (cfg.flash || 1) : 1;
+    const ck = cfg ? (cfg.screenKick || 1) : 1;
+    const ch = cfg ? (cfg.chroma || 1) : 1;
+    fxHitStop(0.10); fxSlowMo(0.22); fxHitFlash(0.32 * fl); fxCameraKick(0.3 * ck); fxShake(0.48 * Math.min(1.4, ck)); fxChroma(0.62 * ch);
     SFX.parry();
     worldPop('完美招架 +' + (pts || 0), wx, wy + 1.7, wz, 'parry');
     addFeed('完美招架 · ' + (name || '对手'), 'cyan');
     uiPulseCombo();
   }
 }
-function wreckFxAt(tier, boss, z, lat) {
+function wreckFxAt(tier, boss, z, lat, riderOpt) {
   const wx = centerX(z) - lat, wy = roadY(z, lat) + 1.5, wz = z;
   const tc = (TIER_DEFS[tier] || TIER_DEFS[0]).rgb;
-  fxSparks(wx, wy, wz, 1, 0.4, 0.2, 34, [1.0, 0.62, 0.25], 18);
-  fxSparks(wx, wy, wz, 0, 0.5, 0, 22, tc, 14);
-  fxGlow(wx, wy, wz, 2.3, mixc([1.0, 0.5, 0.2], tc, 0.4), 0.76, 0.24, { kind: 3, rotVel: 5 });
-  fxRing(wx, wy, wz, 0.95, tc, 0.85, 0.42, 36);
-  fxRing(wx, wy, wz, 0.6, [1, 1, 1], 0.7, 0.3, 26);
-  fxBurst(wx, wy, wz, 20, [1.0, 0.5, 0.2], 16, { life: 0.8, up: 3 });
-  fxSmoke(wx, wy + 0.2, wz, 8, mixc([0.18, 0.14, 0.28], tc, 0.3), 1.1, 5);
+  const cfg = _customCombatFx(riderOpt);
+  if (!cfg) {
+    fxSparks(wx, wy, wz, 1, 0.4, 0.2, 34, [1.0, 0.62, 0.25], 18);
+    fxSparks(wx, wy, wz, 0, 0.5, 0, 22, tc, 14);
+    fxGlow(wx, wy, wz, 2.3, mixc([1.0, 0.5, 0.2], tc, 0.4), 0.76, 0.24, { kind: 3, rotVel: 5 });
+    fxRing(wx, wy, wz, 0.95, tc, 0.85, 0.42, 36);
+    fxRing(wx, wy, wz, 0.6, [1, 1, 1], 0.7, 0.3, 26);
+    fxBurst(wx, wy, wz, 20, [1.0, 0.5, 0.2], 16, { life: 0.8, up: 3 });
+    fxSmoke(wx, wy + 0.2, wz, 8, mixc([0.18, 0.14, 0.28], tc, 0.3), 1.1, 5);
+    return;
+  }
+  const cA = cfg.rgb.a, cB = cfg.rgb.b, cC = cfg.rgb.c || cfg.rgb.a;
+  fxSparks(wx, wy, wz, 1, 0.4, 0.2, 34, cA, 18);
+  fxSparks(wx, wy, wz, 0, 0.5, 0, 22, mixc(cB, tc, 0.35), 14);
+  fxGlow(wx, wy, wz, 2.3 * Math.max(0.9, (cfg.glowSize || 1.3) / 1.3), mixc(cA, tc, 0.3), 0.8, 0.24, { kind: 3, rotVel: 5 });
+  const rc = Math.max(2, Math.min(4, cfg.ringCount || 2));
+  for (let r = 0; r < rc; r++) {
+    const col = r === 0 ? mixc(cA, tc, 0.25) : (r === 1 ? cB : cC);
+    fxRing(wx, wy, wz, 0.95 - r * 0.12, col, 0.85 - r * 0.05, 0.42 - r * 0.04, 36 - r * 6, 2, { rotVel: r % 2 === 0 ? 1.2 : -1.2 });
+  }
+  fxBurst(wx, wy, wz, Math.max(16, Math.min(28, cfg.burstCount ? cfg.burstCount + 8 : 20)), mixc(cB, [1.0, 0.5, 0.2], 0.35), 16, { life: 0.8, up: 3 });
+  fxSmoke(wx, wy + 0.2, wz, Math.max(6, cfg.smokeCount || 8), mixc([0.16, 0.12, 0.22], cC, 0.4), cfg.smokeSize || 1.1, 5);
+  _emitCombatFlair(wx, wy, wz, 1, cfg, 1.15);
 }
 function fxInView(z, lat, maxDepth) {
   if (!G.camVP) return true;
@@ -700,16 +971,18 @@ function damageHuman(target, def, attacker, hit, side) {
       ai.hitFlinch = 1;
       ai.latVel += aSide * 4.5; ai.z -= 0.5;
       ai.health -= 10 + (ai.boss ? 4 : 0) * 1.0;
-      fxSparks(wx, wy, wz, aSide, 0.4, 0.1, 28, [0.45, 0.95, 1.0], 17);
-      fxSparks(wx, wy, wz, -aSide * 0.2, 0.5, 0, 12, [1.0, 0.9, 0.6], 13);
-      fxGlow(wx, wy, wz, 2.1, [0.45, 0.9, 1.0], 0.85, 0.18, { kind: 3, rotVel: 4 });
-      fxRing(wx, wy, wz, 0.75, [0.45, 0.9, 1.0], 0.85, 0.34, 27);
+      const parryCfg = _customCombatFx(p);
+      _emitParryParticles(wx, wy, wz, aSide, parryCfg);
       worldPop('完美招架 +' + pts, wx, wy + 1.7, wz, 'parry');
       if (p === G.player) {
-        fxHitStop(0.10); fxSlowMo(0.22); fxHitFlash(0.32); fxCameraKick(0.3); fxShake(0.48); fxChroma(0.62);
+        const fl = parryCfg ? (parryCfg.flash || 1) : 1;
+        const ck = parryCfg ? (parryCfg.screenKick || 1) : 1;
+        const ch = parryCfg ? (parryCfg.chroma || 1) : 1;
+        fxHitStop(0.10); fxSlowMo(0.22); fxHitFlash(0.32 * fl); fxCameraKick(0.3 * ck); fxShake(0.48 * Math.min(1.4, ck)); fxChroma(0.62 * ch);
         SFX.parry();
         addFeed('完美招架 · ' + ai.name, 'cyan');
         uiPulseCombo();
+        if (typeof achSyncRunStats === 'function') achSyncRunStats(G.player);
       }
       if (ai.isHuman) { if (ai.health <= 0) { ai.health = 0; playerCrash(ai, '招架反震'); } }
       else if (ai.health <= 0) knockOffAI(ai, 'parry', aSide, p);
@@ -903,15 +1176,7 @@ function knockOffAI(ai, cause, side, creditHuman) {
   ai._wreckSide = side || ai.preferSide || 1;
   spawnWreck(ai);
   const wx = centerX(ai.z) - ai.lat, wy = roadY(ai.z, ai.lat) + 1.5, wz = ai.z;
-  const tc = TIER_DEFS[tier].rgb;
-  const col = ai.palette.accent;
-  fxSparks(wx, wy, wz, ai._wreckSide, 0.4, 0.2, 34, [1.0, 0.62, 0.25], 18);
-  fxSparks(wx, wy, wz, 0, 0.5, 0, 22, col, 14);
-  fxGlow(wx, wy, wz, 2.3, mixc([1.0, 0.5, 0.2], col, 0.4), 0.76, 0.24, { kind: 3, rotVel: 5 });
-  fxRing(wx, wy, wz, 0.95, col, 0.85, 0.42, 36);
-  fxRing(wx, wy, wz, 0.6, [1, 1, 1], 0.7, 0.3, 26);
-  fxBurst(wx, wy, wz, 20, [1.0, 0.5, 0.2], 16, { life: 0.8, up: 3 });
-  fxSmoke(wx, wy + 0.2, wz, 8, mixc([0.18, 0.14, 0.28], col, 0.3), 1.1, 5);
+  wreckFxAt(tier, ai.boss, ai.z, ai.lat, creditHuman);
   let credited = false, actor = null;
   if (cause === 'player' || cause === 'parry') { actor = creditHuman || ai.hitByHuman || null; credited = !!actor; }
   else if (ai.hitByHuman && G.raceTime - ai.hitByHumanT < 4.5) { actor = ai.hitByHuman; credited = true; }
@@ -941,7 +1206,7 @@ function knockOffAI(ai, cause, side, creditHuman) {
     if (cause === 'traffic' || cause === 'hazard') { label = '借刀杀人 · ' + ai.name; pts = Math.round(pts * 1.25); }
     addScore('combat', pts);
     addNitro(12); addOverdrive(15);
-    mpHostEvent(p.seat, { e: 'takedown', who: p.seat, tgt: -1, tier, boss: ai.boss, name: ai.name, credited: true, pts, label, combo: p.combo, z: ai.z, lat: ai.lat });
+    mpHostEvent(p.seat, { e: 'takedown', who: p.seat, tgt: -1, tier, boss: ai.boss, name: ai.name, credited: true, cause: cause || 'player', pts, label, combo: p.combo, z: ai.z, lat: ai.lat });
     p.health = Math.min(p.maxHealth, p.health + 4);
     if (actorLocal || nearLocal) addFeed(label + '  +' + fmtNum(pts), tier >= 3 ? 'gold' : 'good');
     worldPop('击飞 +' + fmtNum(pts), wx, wy + 2.4, wz, 'kill');
@@ -969,9 +1234,14 @@ function knockOffAI(ai, cause, side, creditHuman) {
     } else if (nearLocal) {
       addFeed('出局 · ' + ai.name, 'info');
     }
-    mpHostEvent(-1, { e: 'takedown', who: -1, tgt: -1, tier, boss: ai.boss, name: ai.name, credited: false, pts: 0, z: ai.z, lat: ai.lat });
+    mpHostEvent(-1, { e: 'takedown', who: -1, tgt: -1, tier, boss: ai.boss, name: ai.name, credited: false, cause: cause || 'player', pts: 0, z: ai.z, lat: ai.lat });
   }
   if (credited && ai.tier >= 3 && !ai.boss) { bindStats(actor); addOverdrive(4); }
+  if (creditHuman === G.player) {
+    if (ai.boss && typeof achRecordEvent === 'function') achRecordEvent('boss_ko', { mapId: activeMapId });
+    if (cause === 'parry' && typeof achRecordEvent === 'function') achRecordEvent('parry_ko');
+    if (typeof achSyncRunStats === 'function') achSyncRunStats(G.player);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1097,6 +1367,173 @@ function emitAISlashFx(ai, def, side) {
   } else {
     const cx = centerX(ai.z) - ai.lat - side * 1.5, cy = roadY(ai.z, ai.lat) + 1.5, cz = ai.z + 0.3;
     fxGlow(cx, cy, cz, 0.9, col, 0.45, 0.13, { kind: 2, rotVel: 5 });
+  }
+}
+
+// Vivid cosmetic weapon slash arc (pure visual — never affects hitboxes/damage).
+function fxWeaponSlash(rider, side, kind) {
+  if (!rider) return;
+  const cos = _riderCos(rider);
+  if (!cos || !cos.weapon || cos.weapon === 'wpn_none') return;
+  const slashFx = (typeof getCosmeticFx === 'function') ? getCosmeticFx('weapon', cos.weapon) : null;
+  if (!slashFx) return;
+  const s = side < 0 ? -1 : 1;
+  const cz = rider.z;
+  const rgb = slashFx.rgb || { a: [0.25, 0.78, 1.0], b: [1, 1, 1], c: [0.6, 0.96, 1.0] };
+  const cA = rgb.a, cB = rgb.b, cC = rgb.c || rgb.a;
+  const style = slashFx.style || 'fist';
+  const arcs = Math.max(1, Math.min(3, slashFx.arcs || 1));
+  const arcLen = Number.isFinite(slashFx.arcLength) ? slashFx.arcLength : 1.0;
+  const arcW = Number.isFinite(slashFx.arcWidth) ? slashFx.arcWidth : 1.0;
+  const trailLife = Number.isFinite(slashFx.trailLife) ? slashFx.trailLife : 0.28;
+  const glowSize = Number.isFinite(slashFx.glowSize) ? slashFx.glowSize : 1.2;
+  const glowAlpha = Number.isFinite(slashFx.glowAlpha) ? slashFx.glowAlpha : 0.75;
+  const glowLife = Number.isFinite(slashFx.glowLife) ? slashFx.glowLife : 0.14;
+  const sparkBase = Math.max(8, Math.min(14, Math.round((slashFx.sparkCount || 12) * 0.62)));
+  const sparkSpeed = Number.isFinite(slashFx.sparkSpeed) ? slashFx.sparkSpeed : 12;
+  const sparkLen = Number.isFinite(slashFx.sparkLen) ? slashFx.sparkLen : 1.0;
+  const R = 1.9 * arcLen;
+  // primary sweeping arc of glowing streaks (8–14) along the attack side
+  for (let a = 0; a < arcs; a++) {
+    const n = a === 0 ? sparkBase : Math.max(7, sparkBase - 2);
+    for (let i = 0; i < n; i++) {
+      const t = i / Math.max(1, n - 1);
+      const latOff = s * (0.55 + R * (0.32 + 0.68 * Math.sin(clamp(t, 0, 1) * Math.PI * 0.85 + a * 0.2)));
+      const wz = cz + lerp(0.5, 1.6, t) + Math.sin(t * Math.PI) * 0.32 + a * 0.1;
+      const lat = rider.lat + latOff;
+      const wx = centerX(wz) - lat;
+      const wy = roadY(wz, lat) + 1.12 + Math.sin(t * Math.PI) * 0.55 + a * 0.05;
+      const col = (i % 3 === 0) ? cB : (a === 0 ? mixc(cA, cB, t * 0.6) : mixc(cA, cC, 0.45 + t * 0.3));
+      const sp = sparkSpeed * (0.45 + 0.75 * t) * (1 - a * 0.08);
+      pSpawn(wx, wy, wz,
+        s * sp * 0.9 + (Math.random() - 0.5) * 2.5,
+        1.2 + Math.random() * 2.2,
+        -3.0 + (1 - t) * 4.5 + (Math.random() - 0.5) * 2.0,
+        trailLife * (0.85 + Math.random() * 0.35),
+        (0.10 + 0.03 * arcW) * (i % 4 === 0 ? 1.5 : 1.0),
+        (0.65 + 0.35 * Math.random()) * sparkLen * arcW,
+        col[0] * 2.4, col[1] * 2.4, col[2] * 2.4, 0.98, 1,
+        { drag: 2.0, fadePow: 1.1 });
+    }
+  }
+  // glow flare at the arc midpoint
+  const midZ = cz + 1.0;
+  const midLat = rider.lat + s * (0.85 + R * 0.35);
+  const mx = centerX(midZ) - midLat, my = roadY(midZ, midLat) + 1.55, mz = midZ;
+  fxGlow(mx, my, mz, glowSize * 1.25, cA, glowAlpha, glowLife, { kind: 3, rotVel: 4, endScale: 0.6 });
+  fxGlow(mx, my, mz, glowSize * 0.62, cB, Math.min(1, glowAlpha + 0.1), glowLife * 0.85, { kind: 0, rotVel: 2, endScale: 0.5 });
+  if (slashFx.shockwave) {
+    fxRing(mx, my - 0.2, mz, Number.isFinite(slashFx.ringSize) ? slashFx.ringSize : 0.7, cA, 0.8, Math.max(0.22, trailLife), Number.isFinite(slashFx.ringGrow) ? slashFx.ringGrow : 14);
+  }
+  // generic embers for heavy weapons
+  const emberCount = Math.max(0, Math.min(16, slashFx.emberCount || 0));
+  if (emberCount > 0) {
+    const n = Math.max(4, Math.round(emberCount * 0.6));
+    for (let e = 0; e < n; e++) {
+      const t = Math.random();
+      const lat = rider.lat + s * (0.6 + R * (0.3 + 0.7 * t));
+      const wz = cz + lerp(0.5, 1.6, t);
+      const wx = centerX(wz) - lat;
+      const wy = roadY(wz, lat) + 1.1 + Math.random() * 0.7;
+      const ec = Math.random() < 0.5 ? cB : cC;
+      const es = 0.055 + Math.random() * 0.05;
+      pSpawn(wx, wy, wz, s * (2.5 + Math.random() * 4.5), 1.5 + Math.random() * 2.5, -1 + Math.random() * 2.5,
+        0.35 + Math.random() * 0.35, es, 0.34, ec[0] * 2.1, ec[1] * 2.1, ec[2] * 2.1, 1, 1,
+        { drag: 1.8, gravity: 6, fadePow: 1.2 });
+    }
+  }
+  // ---- signature weapon flourishes ----
+  if (style === 'hellGreatsword' || cos.weapon === 'wpn_hell_greatsword') {
+    // secondary molten gold arc + burning embers + dark smoke
+    for (let i = 0; i < 5; i++) {
+      const t = i / 4;
+      const lat = rider.lat + s * (0.65 + R * (0.45 + 0.75 * Math.sin(t * Math.PI * 0.9)));
+      const wz = cz + lerp(0.55, 1.65, t) + 0.16;
+      const wx = centerX(wz) - lat;
+      const wy = roadY(wz, lat) + 1.05 + Math.sin(t * Math.PI) * 0.4;
+      const gold = mixc([1.0, 0.92, 0.55], cB, Math.random() * 0.4);
+      pSpawn(wx, wy, wz, s * (6.0 + 3.5 * t), 1.4 + Math.random() * 1.6, -2.5 + (1 - t) * 4.0,
+        0.28 + Math.random() * 0.14, 0.085, 0.7, gold[0] * 1.9, gold[1] * 1.9, gold[2] * 1.9, 1, 1,
+        { drag: 1.8, fadePow: 1.05, gravity: 4 });
+    }
+    for (let i = 0; i < 4; i++) {
+      const t = Math.random();
+      const lat = rider.lat + s * (0.7 + R * t);
+      const wz = cz + lerp(0.5, 1.7, t);
+      const wx = centerX(wz) - lat;
+      const wy = roadY(wz, lat) + 1.15 + Math.random() * 0.5;
+      const ec = Math.random() < 0.5 ? [1.0, 0.34, 0.12] : [1.0, 0.72, 0.24];
+      pSpawn(wx, wy, wz, s * (3 + Math.random() * 4), 2.2 + Math.random() * 2.4, -2 + Math.random() * 4,
+        0.4 + Math.random() * 0.35, 0.055, 0.32, ec[0] * 1.8, ec[1] * 1.8, ec[2] * 1.8, 1, 1,
+        { drag: 1.6, gravity: 8, fadePow: 1.2 });
+    }
+    fxSmoke(mx, my, mz, 2, [0.16, 0.04, 0.04], 0.7, 2.8);
+    fxRing(mx, my - 0.1, mz, 0.62, cB, 0.55, trailLife * 1.05, 14, 2, { rotVel: 2.5 });
+  } else if (style === 'chain' || cos.weapon === 'wpn_chain') {
+    // jagged lightning bolts weaving across the arc
+    for (let b = 0; b < 3; b++) {
+      const startT = 0.15 + b * 0.25;
+      const baseWz = cz + lerp(0.5, 1.5, startT);
+      const baseLatOff = 0.5 + R * 0.25;
+      let prevLat = rider.lat + s * baseLatOff;
+      let prevX = centerX(baseWz) - prevLat;
+      let prevY = roadY(baseWz, prevLat) + 1.5 + (Math.random() - 0.5) * 0.3;
+      let prevZ = baseWz;
+      const segs = 4;
+      for (let k = 1; k <= segs; k++) {
+        const t = k / segs;
+        const wz = baseWz + lerp(0.15, 0.85, t);
+        const lat = prevLat + s * (R * 0.28 * t) + (Math.random() - 0.5) * 0.35;
+        const wx = centerX(wz) - lat;
+        const wy = roadY(wz, lat) + 1.35 + (Math.random() - 0.5) * 0.55 + t * 0.25;
+        const dx = wx - prevX, dy = wy - prevY, dz = wz - prevZ;
+        const segLen = Math.hypot(dx, dy, dz) || 0.01;
+        const col = k % 2 === 0 ? cB : mixc(cA, cC, 0.35);
+        pSpawn((prevX + wx) * 0.5, (prevY + wy) * 0.5, (prevZ + wz) * 0.5,
+          dx * 1.5, dy * 1.5, dz * 1.5, 0.16 + Math.random() * 0.1,
+          0.055, Math.min(1.4, segLen * 1.15), col[0] * 2.6, col[1] * 2.6, col[2] * 2.6, 1, 1,
+          { drag: 0.8, fadePow: 1.1 });
+        if (k === segs) fxGlow(wx, wy, wz, 0.8, cB, 0.8, 0.14, { kind: 3, rotVel: 5, endScale: 0.5 });
+        prevX = wx; prevY = wy; prevZ = wz; prevLat = lat;
+      }
+    }
+    fxRing(mx, my, mz, 0.72, cC, 0.75, 0.28, 18, 2, { rotVel: 4 });
+  } else if (style === 'yunqueHalberd' || cos.weapon === 'wpn_yunque_halberd') {
+    // frost shards spinning out along the arc
+    for (let i = 0; i < 8; i++) {
+      const t = Math.random();
+      const lat = rider.lat + s * (0.65 + R * (0.25 + 0.65 * t));
+      const wz = cz + lerp(0.5, 1.65, t);
+      const wx = centerX(wz) - lat;
+      const wy = roadY(wz, lat) + 1.15 + Math.random() * 0.55;
+      const iceCol = (i % 2 === 0) ? [0.82, 0.96, 1.0] : cC;
+      const sp = 5 + Math.random() * 6;
+      pSpawn(wx, wy, wz, s * sp, 1.0 + Math.random() * 2.4, -1.5 + Math.random() * 3.5,
+        0.42 + Math.random() * 0.3, 0.07, 0.34 + Math.random() * 0.22,
+        iceCol[0] * 2.2, iceCol[1] * 2.2, iceCol[2] * 2.2, 0.95, 1,
+        { drag: 1.2, gravity: 5, fadePow: 1.15, rotVel: randRange(Math.random, -9, 9) });
+    }
+    fxSmoke(mx, my - 0.15, mz, 3, [0.62, 0.9, 1.0], 0.6, 2.2);
+    fxRing(mx, my - 0.1, mz, 0.8, cC, 0.8, 0.3, 20, 2, { rotVel: 1.5 });
+  } else if (style === 'abyssScythe' || cos.weapon === 'wpn_abyss_scythe') {
+    // crescent tide wave sweeping wide with indigo undertow
+    for (let i = 0; i < 12; i++) {
+      const t = i / 11;
+      const lat = rider.lat + s * (0.55 + R * (0.5 + 0.85 * Math.sin(t * Math.PI)));
+      const wz = cz + lerp(0.45, 1.7, t) + Math.sin(t * Math.PI * 2) * 0.28;
+      const wx = centerX(wz) - lat;
+      const wy = roadY(wz, lat) + 0.85 + Math.sin(t * Math.PI) * 0.85;
+      const waveCol = mixc(cA, cC, 0.35 + 0.5 * Math.sin(t * Math.PI));
+      pSpawn(wx, wy, wz, s * (5.5 + 6.0 * t), 0.9 + Math.sin(t * Math.PI) * 1.8, -2.0 + (1 - t) * 4.5,
+        0.34 + Math.random() * 0.2, 0.14, 0.85 + Math.random() * 0.3,
+        waveCol[0] * 2.5, waveCol[1] * 2.5, waveCol[2] * 2.5, 0.95, 1,
+        { drag: 1.7, fadePow: 1.1 });
+    }
+    fxRing(mx, my, mz, 1.05, cA, 0.85, trailLife * 1.1, 24, 2, { rotVel: 3.2 });
+    fxRing(mx, my, mz, 0.76, cC, 0.75, trailLife * 0.9, 18, 2, { rotVel: -2.4 });
+    fxSmoke(mx, my - 0.2, mz, 4, [0.12, 0.38, 0.55], 0.8, 3.2);
+  } else if (style === 'dragonBlade' || style === 'pipe') {
+    fxGlow(mx, my + 0.15, mz, 0.75, cB, 0.7, 0.16, { kind: 3, rotVel: 3, endScale: 0.5 });
   }
 }
 
@@ -1469,6 +1906,7 @@ function checkHumanWorld(p, dt) {
       p.nearBoostT = 0.4;
       const nitroBefore = p.nitro, odBefore = p.overdrive;
       addScore('style', 85); addNitro(10); addOverdrive(6); statsAdd('nearMisses');
+      if (p === G.player && typeof achSyncRunStats === 'function') achSyncRunStats(G.player);
       const nitroGain = Math.round(p.nitro - nitroBefore), odGain = Math.round(p.overdrive - odBefore);
       p.comboTime = Math.max(p.comboTime, 1.2);
       const nx = centerX(p.z) - (p.lat + car.lat) * 0.5, ny = roadY(p.z, p.lat) + 2.3, nz = p.z;
@@ -1515,8 +1953,9 @@ function onSectorCrossed(p, idx) {
 // ---------------------------------------------------------------------------
 function emitRiderFX(p, dt, isPlayer) {
   if (!p.alive) return;
-  const over = p.overdriveT > 0;
-  const boosting = p.boosting;
+  const cos = _riderCos(p);
+  const boosting = p.boosting || (p._previewBoostT > 0);
+  const over = (p.overdriveT > 0) || (p._previewAuraT > 0);
   p._fxAcc = (p._fxAcc || 0) + dt;
   // tire spray / mist at speed
   p._sprayAcc = (p._sprayAcc || 0) + dt * (10 + p.speed * 0.32);
@@ -1530,25 +1969,226 @@ function emitRiderFX(p, dt, isPlayer) {
   }
   // nitro / overdrive flames & embers from exhausts
   if (boosting || over) {
-    p._flameAcc = (p._flameAcc || 0) + dt * 86;
-    const cA = over ? [1.0, 0.42, 0.08] : [0.25, 0.78, 1.0];
-    const cB = over ? [1.0, 0.85, 0.35] : [0.9, 0.96, 1.0];
+    const boostId = cos && cos.fxBoost;
+    const boostFx = (typeof getCosmeticFx === 'function') ? getCosmeticFx('fxBoost', boostId) : null;
+    const boostCustom = !!(boostId && boostId !== 'boost_default');
+    const boostActive = boosting || boostCustom;
+    const auraId = cos && cos.fxAura;
+    const auraFx = (typeof getCosmeticFx === 'function') ? getCosmeticFx('fxAura', auraId) : null;
+    const auraCustom = !!(auraId && auraId !== 'aura_default' && auraFx);
+    const bCols = (typeof sampleBoostColors === 'function')
+      ? sampleBoostColors(boostFx, G.time)
+      : [[0.25, 0.78, 1.0], [0.9, 0.96, 1.0], [0.55, 0.96, 1.0]];
+    const bA = bCols[0], bB = bCols[1], bEmber = bCols[2];
+    let oA = [1.0, 0.42, 0.08], oB = [1.0, 0.85, 0.35], oE = [1.0, 0.7, 0.2];
+    if (auraCustom && auraFx.rgb) {
+      oA = mixc(oA, auraFx.rgb.a, 0.55);
+      oB = mixc(oB, auraFx.rgb.b, 0.45);
+      oE = mixc(oE, auraFx.rgb.c || auraFx.rgb.a, 0.5);
+    }
+    const cA = boostActive ? bA : oA;
+    const cB = boostActive ? bB : oB;
+    const cEmber = boostActive ? bEmber : oE;
+    const bStyle = (boostFx && boostFx.style) ? boostFx.style : 'cyanFlame';
+    const pickNum = (k, d) => (boostActive && boostFx && Number.isFinite(boostFx[k])) ? boostFx[k] : d;
+    const pickArr = (k, d) => (boostActive && boostFx && Array.isArray(boostFx[k])) ? boostFx[k] : d;
+    const rate = pickNum('rate', 86);
+    const bSpeed = pickNum('speed', 9);
+    const spread = pickNum('spread', 2.2);
+    const sizeRange = pickArr('size', [0.15, 0.26]);
+    const lengthRange = pickArr('length', [0.25, 0.40]);
+    const lifeRange = pickArr('life', [0.16, 0.32]);
+    const bDrag = pickNum('drag', 2.6);
+    const grow = pickArr('grow', [0.8, 1.2]);
+    const endScale = pickNum('endScale', 1.6);
+    const flameAlpha = pickNum('alpha', 0.85);
+    const flameShape = pickNum('shape', 5);
+    const emberRate = pickNum('emberRate', 0.3);
+    const emberSpeed = pickNum('emberSpeed', 11);
+    const emberSizeRange = pickArr('emberSize', [0.05, 0.08]);
+    const emberLifeRange = pickArr('emberLife', [0.35, 0.65]);
+    const emberGravity = pickNum('emberGravity', 3);
+    const isHellfire = boostActive && bStyle === 'hellfire';
+    const isArc = boostActive && !!(boostFx && boostFx.arc);
+    p._flameAcc = (p._flameAcc || 0) + dt * rate;
     while (p._flameAcc >= 1) {
       p._flameAcc -= 1;
       const side = Math.random() < 0.5 ? -1 : 1;
       const t = Math.random();
       const col = mixc(cA, cB, t * 0.7);
-      pSpawn(fx0 + side * 0.31 + (Math.random() - 0.5) * 0.1, fy0 + 0.86 + (Math.random() - 0.5) * 0.08, p.z - 1.08, backX * 9 + (Math.random() - 0.5) * 2.2, 0.5 + Math.random() * 1.2, backZ * 9, 0.16 + Math.random() * 0.16, 0.15 + Math.random() * 0.11, 0.25 + Math.random() * 0.15, col[0] * 0.9, col[1] * 0.9, col[2] * 0.9, 0.85, 5, { drag: 2.6, growX: 0.8, growY: 1.2, fadePow: 1.3, endScale: 1.6 });
-      if (Math.random() < 0.3) {
-        pSpawn(fx0 + side * 0.32, fy0 + 0.86, p.z - 1.15, backX * 11 + (Math.random() - 0.5) * 5, 1.5 + Math.random() * 2.6, backZ * 11, 0.35 + Math.random() * 0.3, 0.05, 0.34, col[0] * 1.9, col[1] * 1.9, col[2] * 1.9, 1, 1, { drag: 1.8, gravity: 3, fadePow: 1.2 });
+      const fLife = lerp(lifeRange[0], lifeRange[1], Math.random());
+      const fSize = lerp(sizeRange[0], sizeRange[1], Math.random());
+      const fLen = lerp(lengthRange[0], lengthRange[1], Math.random());
+      const fX = fx0 + side * 0.31 + (Math.random() - 0.5) * 0.1;
+      const fY = fy0 + 0.86 + (Math.random() - 0.5) * 0.08;
+      const fZ = p.z - 1.08;
+      const vx = backX * bSpeed + (Math.random() - 0.5) * spread;
+      const vz = backZ * bSpeed;
+      if (isHellfire) {
+        // dense dark-crimson / obsidian core plume
+        const coreCol = mixc(bA, [0.65, 0.04, 0.06], Math.random() * 0.3);
+        pSpawn(fX, fY, fZ, vx, 0.5 + Math.random() * 1.2, vz, fLife * 1.05, fSize * 1.02, fLen * 1.0, coreCol[0], coreCol[1], coreCol[2], Math.min(1, flameAlpha), flameShape, { drag: bDrag, growX: grow[0] * 0.85, growY: grow[1], fadePow: 1.3, endScale });
+        // molten-gold flame tips
+        if (Math.random() < 0.52) {
+          const tipCol = mixc(bB, [1, 0.96, 0.72], Math.random() * 0.35);
+          pSpawn(fX + side * 0.04, fY + 0.03, fZ - 0.04, vx * 1.08, 0.8 + Math.random() * 1.5, vz * 1.08, fLife * 0.6, fSize * 0.52, fLen * 0.66, tipCol[0], tipCol[1], tipCol[2], Math.min(0.7, flameAlpha + 0.08), flameShape, { drag: bDrag * 1.1, growX: grow[0] * 0.65, growY: grow[1], fadePow: 1.2, endScale: endScale * 1.15 });
+        }
+        // crackling crimson-gold embers
+        if (Math.random() < emberRate * 0.85) {
+          const eCol = mixc(bEmber, bB, Math.random() * 0.5);
+          const es = lerp(emberSizeRange[0], emberSizeRange[1], Math.random());
+          pSpawn(fx0 + side * 0.32, fy0 + 0.86, p.z - 1.15, backX * emberSpeed + (Math.random() - 0.5) * 4.5, 1.5 + Math.random() * 2.2, backZ * emberSpeed, lerp(emberLifeRange[0], emberLifeRange[1], Math.random()), es, 0.30, eCol[0] * 1.8, eCol[1] * 1.8, eCol[2] * 1.8, 1, 1, { drag: 1.8, gravity: emberGravity, fadePow: 1.2 });
+        }
+      } else {
+        pSpawn(fX, fY, fZ, vx, 0.5 + Math.random() * 1.2, vz, fLife, fSize, fLen, col[0] * 0.9, col[1] * 0.9, col[2] * 0.9, flameAlpha, flameShape, { drag: bDrag, growX: grow[0], growY: grow[1], fadePow: 1.3, endScale });
+        if (Math.random() < emberRate) {
+          const es = lerp(emberSizeRange[0], emberSizeRange[1], Math.random());
+          const eCol = boostActive ? mixc(cEmber, cB, Math.random() * 0.4) : col;
+          pSpawn(fx0 + side * 0.32, fy0 + 0.86, p.z - 1.15, backX * emberSpeed + (Math.random() - 0.5) * 5, 1.5 + Math.random() * 2.6, backZ * emberSpeed, lerp(emberLifeRange[0], emberLifeRange[1], Math.random()), es, 0.34, eCol[0] * 1.9, eCol[1] * 1.9, eCol[2] * 1.9, 1, 1, { drag: 1.8, gravity: emberGravity, fadePow: 1.2 });
+        }
+      }
+      // void lightning arc: sharp violet-white spark streaks
+      if (isArc && Math.random() < 0.32) {
+        const streakCol = Math.random() < 0.5 ? bB : mixc(bA, bB, 0.4);
+        const latJ = (Math.random() - 0.5) * 4.5;
+        pSpawn(fX + (Math.random() - 0.5) * 0.35, fy0 + 0.8 + (Math.random() - 0.5) * 0.45, fZ - 0.1,
+          backX * emberSpeed * 1.2 + latJ, (Math.random() - 0.2) * 3.5, backZ * emberSpeed * 1.2,
+          0.16 + Math.random() * 0.18, 0.05, 0.75 + Math.random() * 0.55,
+          streakCol[0] * 2.1, streakCol[1] * 2.1, streakCol[2] * 2.1, 1, 1,
+          { drag: 0.9, gravity: 0.5, fadePow: 1.1 });
+        if (Math.random() < 0.35) fxGlow(fX + (Math.random() - 0.5) * 0.5, fy0 + 0.8 + Math.random() * 0.5, fZ, 0.55, streakCol, 0.7, 0.1, { kind: 3, rotVel: 5, endScale: 0.4 });
       }
     }
     if (over) {
-      // rising embers around an overdriven rider
-      p._auraT = (p._auraT || 0) - dt;
-      if (p._auraT <= 0) {
-        p._auraT = 0.06;
-        pSpawn(fx0 + (Math.random() - 0.5) * 1.5, fy0 + 0.5, p.z - 0.3 + (Math.random() - 0.5) * 1.6, backX * 5 + (Math.random() - 0.5) * 2.5, 2.2 + Math.random() * 2.6, backZ * 5 + (Math.random() - 0.5) * 2, 0.32 + Math.random() * 0.25, 0.09, 0.28, 2.6, 1.05, 0.2, 0.9, 5, { drag: 1.4, fadePow: 1.4, endScale: 0.3 });
+      const aRgb = (auraCustom && auraFx && auraFx.rgb) ? auraFx.rgb : null;
+      const auraRate = (auraCustom && Number.isFinite(auraFx.emberRate)) ? auraFx.emberRate : 16.67;
+      const emberLife = (auraCustom && Array.isArray(auraFx.emberLife)) ? auraFx.emberLife : [0.32, 0.57];
+      const emberSize = (auraCustom && Array.isArray(auraFx.emberSize)) ? auraFx.emberSize : [0.09, 0.16];
+      const emberSizeB = (auraCustom && Array.isArray(auraFx.emberSizeB)) ? auraFx.emberSizeB : [0.22, 0.34];
+      const emberSp = (auraCustom && Array.isArray(auraFx.emberSpeed)) ? auraFx.emberSpeed : [2.2, 4.8];
+      const emberSpread = (auraCustom && Number.isFinite(auraFx.emberSpread)) ? auraFx.emberSpread : 1.5;
+      const rise = (auraCustom && Number.isFinite(auraFx.rise)) ? auraFx.rise : 2.5;
+      const aShape = (auraCustom && Number.isFinite(auraFx.shape)) ? auraFx.shape : 5;
+      p._auraAcc = (p._auraAcc || 0) + dt * auraRate;
+      while (p._auraAcc >= 1) {
+        p._auraAcc -= 1;
+        if (!auraCustom || !aRgb) {
+          // classic overdrive embers (default aura)
+          pSpawn(fx0 + (Math.random() - 0.5) * 1.5, fy0 + 0.5, p.z - 0.3 + (Math.random() - 0.5) * 1.6,
+            backX * 5 + (Math.random() - 0.5) * 2.5, 2.2 + Math.random() * 2.6, backZ * 5 + (Math.random() - 0.5) * 2,
+            0.32 + Math.random() * 0.25, 0.09, 0.28, 2.6, 1.05, 0.2, 0.9, 5,
+            { drag: 1.4, fadePow: 1.4, endScale: 0.3 });
+          continue;
+        }
+        const cols = [aRgb.a, aRgb.b, aRgb.c || aRgb.a, aRgb.a];
+        const pc = cols[Math.floor(Math.random() * cols.length)];
+        const big = Math.random() < 0.26;
+        const sz = big ? lerp(emberSizeB[0], emberSizeB[1], Math.random()) : lerp(emberSize[0], emberSize[1], Math.random());
+        const sy = big ? sz * 1.45 : sz * 2.3;
+        const sp = lerp(emberSp[0], emberSp[1], Math.random());
+        pSpawn(fx0 + (Math.random() - 0.5) * emberSpread * 1.2, fy0 + 0.42 + Math.random() * 0.4, p.z - 0.3 + (Math.random() - 0.5) * emberSpread * 1.1,
+          backX * sp + (Math.random() - 0.5) * 2.4, sp * (0.5 + Math.random() * 0.5) + rise * 0.35, backZ * sp + (Math.random() - 0.5) * 1.9,
+          lerp(emberLife[0], emberLife[1], Math.random()), sz, sy,
+          pc[0] * 1.8, pc[1] * 1.8, pc[2] * 1.8, 0.9, aShape,
+          { drag: 1.4, fadePow: 1.4, endScale: 0.3 });
+        if (auraFx.secondary && Math.random() < 0.28) {
+          const pc2 = aRgb.b;
+          pSpawn(fx0 + (Math.random() - 0.5) * 1.25, fy0 + 0.7 + Math.random() * 1.2, p.z + (Math.random() - 0.5) * 1.25,
+            (Math.random() - 0.5) * 1.8, 1.5 + Math.random() * 2.0, (Math.random() - 0.5) * 1.5,
+            0.35 + Math.random() * 0.25, 0.05, 0.24, pc2[0] * 1.9, pc2[1] * 1.9, pc2[2] * 1.9, 0.85, 1,
+            { drag: 1.3, fadePow: 1.3 });
+        }
+      }
+      if (auraCustom && auraFx && auraFx.style) {
+        const asty = auraFx.style;
+        const pulsed = (asty === 'matrix' || asty === 'hellDomain' || asty === 'solarFlare' || asty === 'phantomMist');
+        const aRgb2 = auraFx.rgb;
+        if (pulsed) {
+          const pulsePeriod = 1 / Math.max(0.5, Number.isFinite(auraFx.pulseRate) ? auraFx.pulseRate : 2.6);
+          p._auraPulseT = (p._auraPulseT || 0) - dt;
+          if (p._auraPulseT <= 0) {
+            p._auraPulseT = pulsePeriod;
+            const rs = Number.isFinite(auraFx.ringSize) ? auraFx.ringSize : 2.8;
+            const rg = Number.isFinite(auraFx.ringGrow) ? auraFx.ringGrow : 40;
+            const rl = Number.isFinite(auraFx.ringLife) ? auraFx.ringLife : 0.6;
+            const ra = Number.isFinite(auraFx.ringAlpha) ? auraFx.ringAlpha : 0.85;
+            const pulses = Math.max(1, Math.min(4, auraFx.ringPulses || 1));
+            const gy = fy0 + 0.32;
+            if (asty === 'hellDomain') {
+              // Mythic HELL DOMAIN: subdued crimson-gold rotating rings
+              fxRing(fx0, gy, p.z, rs * 0.52, aRgb2.a, ra, rl, rg * 0.72, 2, { rotVel: 2.4 });
+              fxRing(fx0, gy + 0.08, p.z, rs * 0.42, aRgb2.b, Math.min(1, ra + 0.03), rl * 0.95, rg * 0.58, 2, { rotVel: -2.4 });
+              fxRing(fx0, gy + 0.72, p.z, rs * 0.64, aRgb2.c || aRgb2.a, ra * 0.65, rl * 1.02, rg * 0.85, 2, { rotVel: 0.9 });
+            } else {
+              fxRing(fx0, gy, p.z, rs * 0.55, aRgb2.a, ra, rl, rg, 2, { rotVel: 1.4 });
+              fxRing(fx0, gy + 0.85, p.z, rs * 0.68, aRgb2.b, ra * 0.9, rl * 0.85, rg * 0.8, 2, { rotVel: -1.2 });
+              if (pulses > 1) fxRing(fx0, gy + 0.35, p.z, rs * 0.42, aRgb2.c || aRgb2.a, ra * 0.8, rl * 0.75, rg * 0.55, 2, { rotVel: 1.8 });
+              if (pulses > 2) fxRing(fx0, gy + 0.6, p.z, rs * 0.3, aRgb2.a, ra * 0.7, rl * 0.65, rg * 0.42, 2, { rotVel: -1.8 });
+            }
+          }
+          const orbitCount = Math.max(0, Math.min(8, auraFx.orbitCount || 0));
+          if (orbitCount > 0) {
+            p._auraOrbitT = (p._auraOrbitT || 0) - dt;
+            if (p._auraOrbitT <= 0) {
+              p._auraOrbitT = 0.05;
+              const oa = G.time * (asty === 'matrix' ? 3.0 : 2.10);
+              for (let oi = 0; oi < orbitCount; oi++) {
+                const ang = oa + oi * TAU / orbitCount;
+                const rad = 1.05;
+                const ox = fx0 + Math.cos(ang) * rad;
+                const oz = p.z + Math.sin(ang) * rad * 1.2;
+                const oy = fy0 + 0.65 + Math.sin(G.time * 2.2 + oi * 1.7) * 0.32 + (asty === 'hellDomain' ? 0.22 : 0);
+                const oc = (oi % 2 === 0) ? aRgb2.b : (asty === 'hellDomain' ? aRgb2.a : (aRgb2.c || aRgb2.a));
+                const tang = 2.6;
+                pSpawn(ox, oy, oz, -Math.sin(ang) * tang, 0.6 + Math.random() * 0.8, Math.cos(ang) * tang * 1.1,
+                  0.26 + Math.random() * 0.18, 0.055, 0.072, oc[0] * 1.8, oc[1] * 1.8, oc[2] * 1.8, 0.8,
+                  (oi % 3 === 0) ? 3 : 1, { drag: 1.0, fadePow: 1.2 });
+              }
+            }
+          }
+          const pillars = Math.max(0, Math.min(6, auraFx.pillars || 0));
+          if (pillars > 0) {
+            p._auraPillarT = (p._auraPillarT || 0) - dt;
+            if (p._auraPillarT <= 0) {
+              p._auraPillarT = asty === 'hellDomain' ? 0.085 : 0.07;
+              const pillarBase = Math.random() * TAU;
+              for (let pi = 0; pi < pillars; pi++) {
+                const ang = pillarBase + pi * TAU / pillars + G.time * 0.4;
+                const rad = 0.75 + (pi % 2) * 0.35;
+                const px = fx0 + Math.cos(ang) * rad;
+                const pz = p.z - 0.35 + Math.sin(ang) * rad * 0.8;
+                const py = fy0 + 0.35;
+                if (asty === 'hellDomain') {
+                  // rising dark-gold fire pillars: dark crimson base + muted gold tips
+                  const dark = aRgb2.c || [0.35, 0.04, 0.04];
+                  pSpawn(px, py, pz, (Math.random() - 0.5) * 1.2, 4.2 + Math.random() * 2.6, (Math.random() - 0.5) * 1.2,
+                    0.32 + Math.random() * 0.22, 0.16, 0.66 + Math.random() * 0.38,
+                    dark[0] * 1.3, dark[1] * 1.08, dark[2] * 1.08, 0.62, 5,
+                    { drag: 0.8, growX: 0.25, growY: 0.8, fadePow: 1.25, endScale: 1.3 });
+                  const gold = Math.random() < 0.5 ? aRgb2.b : aRgb2.a;
+                  pSpawn(px + (Math.random() - 0.5) * 0.12, py + 0.28, pz, (Math.random() - 0.5) * 1.0, 5.2 + Math.random() * 2.8, (Math.random() - 0.5) * 1.0,
+                    0.24 + Math.random() * 0.18, 0.10, 0.62 + Math.random() * 0.34,
+                    gold[0] * 1.8, gold[1] * 1.8, gold[2] * 1.8, 0.7, 5,
+                    { drag: 0.6, growX: 0.15, growY: 0.9, fadePow: 1.15, endScale: 1.5 });
+                } else {
+                  const pc = (pi % 2 === 0) ? aRgb2.b : aRgb2.a;
+                  pSpawn(px, py, pz, (Math.random() - 0.5) * 1.2, 4.4 + Math.random() * 2.6, (Math.random() - 0.5) * 1.2,
+                    0.3 + Math.random() * 0.2, 0.13, 0.7 + Math.random() * 0.32,
+                    pc[0] * 1.65, pc[1] * 1.65, pc[2] * 1.65, 0.7, 5,
+                    { drag: 0.8, growX: 0.2, growY: 0.85, fadePow: 1.2, endScale: 1.4 });
+                }
+              }
+            }
+          }
+        }
+        if ((auraFx.smokeCount || 0) > 0) {
+          p._auraSmokeT = (p._auraSmokeT || 0) - dt;
+          if (p._auraSmokeT <= 0) {
+            p._auraSmokeT = 0.12;
+            const sc = aRgb2.c || aRgb2.a;
+            fxSmoke(fx0, fy0 + 0.5, p.z, Math.min(3, auraFx.smokeCount), [sc[0] * 0.8, sc[1] * 0.8, sc[2] * 0.8], asty === 'hellDomain' ? 0.75 : 0.8, asty === 'hellDomain' ? 2.8 : 2.4);
+          }
+        }
       }
     }
   }
@@ -1712,6 +2352,11 @@ function updateHuman(p, K, dt) {
 
 function updateRace(dt) {
   G.raceTime += dt;
+  G._achSyncAcc = (G._achSyncAcc || 0) + dt;
+  if (G._achSyncAcc >= 0.2) {
+    G._achSyncAcc = 0;
+    if (typeof achSyncRunStats === 'function') achSyncRunStats(G.player);
+  }
   updateTraffic(dt);
   for (const h of G.humans) {
     if (!h.finished) { bindStats(h); h.stats.time = G.raceTime; }
@@ -1875,14 +2520,47 @@ function updateResults(dtReal) {
   G.rank = computeRank();
 }
 
+function previewRiderFx(kind) {
+  if (G.state !== 'title') return;
+  const p = G.player;
+  if (!p) return;
+  if (kind === 'weapon') {
+    p.attackAnim = { kind: 'punch', side: 1, t: 0, dur: 0.48, windup: 0.12, hitAt: 0.16, hitDone: true };
+    fxWeaponSlash(p, 1, 'punch');
+    if (typeof SFX !== 'undefined' && SFX && typeof SFX.swing === 'function') SFX.swing('punch');
+  } else if (kind === 'boost') {
+    p._previewBoostT = 1.6;
+    if (typeof SFX !== 'undefined' && SFX && typeof SFX.nitro === 'function') SFX.nitro(true);
+  } else if (kind === 'aura') {
+    p._previewAuraT = 2.2;
+    _overdriveBurstFx(p.z, p.lat, p);
+    if (typeof SFX !== 'undefined' && SFX && typeof SFX.overdrive === 'function') SFX.overdrive();
+  } else if (kind === 'combat') {
+    combatHitFxAt(1, 'kick', false, p.z + 0.6, p.lat + 0.7, 25, false, p);
+    wreckFxAt(3, false, p.z + 1.1, p.lat + 1.2, p);
+    if (typeof SFX !== 'undefined' && SFX && typeof SFX.hit === 'function') SFX.hit('kick', false);
+  }
+}
+
 function updateTitle(dtReal) {
   G.time += dtReal; G.titleT += dtReal;
   updateTraffic(dtReal);
+  const p = G.player;
+  // Wardrobe 3D action previews (weapon swing / nitro / aura / combat FX)
+  if (p) {
+    if (p.attackAnim) {
+      p.attackAnim.t += dtReal;
+      if (p.attackAnim.t >= p.attackAnim.dur) p.attackAnim = null;
+    }
+    if (p._previewBoostT > 0) p._previewBoostT = Math.max(0, p._previewBoostT - dtReal);
+    if (p._previewAuraT > 0) p._previewAuraT = Math.max(0, p._previewAuraT - dtReal);
+    if (p._previewBoostT > 0 || p._previewAuraT > 0) emitRiderFX(p, dtReal, true);
+  }
   // sparkles around parked bike
   G._titleFxT = (G._titleFxT || 0) - dtReal;
   if (G._titleFxT <= 0) {
     G._titleFxT = 0.22;
-    const p = G.player;
+    if (!p) return;
     const a = Math.random() * TAU;
     fxGlow(centerX(p.z) - p.lat + Math.cos(a) * 1.4, roadY(p.z, p.lat) + 0.3 + Math.random() * 1.6, p.z + Math.sin(a) * 1.5, 0.35, p.palette.accent, 0.5, 0.5, { kind: 3, vy: 0.7, rotVel: 1, endScale: 0.3 });
   }
@@ -1929,6 +2607,11 @@ function beginFinishSequence() {
   const p = G.player, s = p.stats;
   const placement = p.placement;
   G.verdict = p.verdict || computeVerdict(p);
+  if (G.verdict) G.verdict.difficulty = (typeof getDifficultyId === 'function') ? getDifficultyId() : (G.difficulty || 'standard');
+  if (!G._achFinishDone) {
+    G._achFinishDone = true;
+    G.newAchievements = (typeof achFinishRun === 'function') ? achFinishRun(G.player, G.verdict, activeMapId) : [];
+  }
   G.state = 'finish'; G.finishT = 0; G.finishOrderPlayer = placement;
   SFX.nitro(false); SFX.finish();
   SFX.setMusicMode('finish');

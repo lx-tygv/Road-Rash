@@ -415,14 +415,39 @@ function drawScarves(cam, fx) {
 }
 
 // ---------------------------------------------------------------------------
+// Cosmetic loadout resolution (visual-only; never touches physics/stats)
+// ---------------------------------------------------------------------------
+function getRiderLoadout(r) {
+  if (!r || !r.isHuman) return null;
+  if (typeof G !== 'undefined' && G && r === G.player) {
+    if (G.state === 'title' && typeof achGetEffectiveLoadout === 'function') {
+      const eff = achGetEffectiveLoadout();
+      if (eff) return eff;
+    }
+    if (typeof achGetEquipped === 'function') {
+      const eq = achGetEquipped();
+      if (eq) return eq;
+    }
+  }
+  if (r.cosmetics) return r.cosmetics;
+  return typeof defaultLoadout === 'function' ? defaultLoadout() : null;
+}
+
+// ---------------------------------------------------------------------------
 // Draw a racer (bike + rider) with procedural animation
 // ---------------------------------------------------------------------------
 const _rmRoot = m4.create(), _rmL1 = m4.create(), _rmL2 = m4.create(), _rmL3 = m4.create(), _rmOut = m4.create(), _rmOut2 = m4.create(), _rmOut3 = m4.create();
+const _rmCos1 = m4.create(), _rmCos2 = m4.create(), _rmCos3 = m4.create(), _rmCosOut = m4.create();
+const _COS_HEAD_PIVOT = [0, 1.05, 0.42];
+const _COS_BACK_SPIN_PIVOT = [0, 0.48, -0.22];
+const _COS_BACK_WINGS_ANCHOR = [0, 0.45, -0.10];
+const _COS_TINT_WHITE = [1, 1, 1];
 
 function drawRacer(r, p, cam, fx, time) {
   const parts = r.parts;
   if (!parts || !r.alive) return;
   const gl = R.gl;
+  const loadout = getRiderLoadout(r);
   const lean = r.lean || 0;
   const yOff = (r.yOff || 0) + 0.018 * Math.sin(time * 14.0 + r.z * 0.2) * Math.min(1, (r.speed || 0) / 20);
   roadBasis(r.z, r.lat, yOff, lean, _rmRoot);
@@ -475,6 +500,98 @@ function drawRacer(r, p, cam, fx, time) {
   m4.mul(_rmOut, _rmRoot, _rmL1);
   drawMesh(p, parts.upper, _rmOut, r.tint || [1, 1, 1], fx.emisBoost ?? 1.0);
 
+  // ---- 3D cosmetic attachments anchored to rider upper space ----
+  if (loadout) {
+    const upperEmis = fx.emisBoost ?? 1.0;
+    // head gear (helmet-space mesh, pivot-animated per item)
+    if (loadout.head && loadout.head !== 'head_none' && typeof getCosmeticMesh === 'function') {
+      const mesh = getCosmeticMesh(gl, loadout.head);
+      if (mesh) {
+        const item = typeof getCosmetic === 'function' ? getCosmetic(loadout.head) : null;
+        const anim = item && item.anim;
+        const emisScale = (item && Number.isFinite(item.meshEmis)) ? item.meshEmis : 1.0;
+        let mat = _rmOut;
+        let emisMul = 1.0;
+        if (anim && anim.kind) {
+          const pv = (anim.pivot && anim.pivot.length >= 3) ? anim.pivot : _COS_HEAD_PIVOT;
+          const seed = r.seedPhase || 0;
+          if (anim.kind === 'float') {
+            const bob = Math.sin(time * (anim.speed || 3.2) + seed) * (anim.amp || 0.025);
+            m4.translation(_rmCosOut, 0, bob, 0);
+            m4.mul(_rmCosOut, _rmOut, _rmCosOut);
+            mat = _rmCosOut;
+          } else if (anim.kind === 'spinHalo') {
+            const bob = Math.sin(time * (anim.speed || 3.2) + seed) * (anim.amp || 0.02);
+            const spin = time * (anim.spinSpeed || 1.8);
+            // T(pivot) * bob * rotY(spin) * T(-pivot)
+            m4.translation(_rmCos1, pv[0], pv[1] + bob, pv[2]);
+            m4.rotY(_rmCos2, spin);
+            m4.mul(_rmCos1, _rmCos1, _rmCos2);
+            m4.translation(_rmCos3, -pv[0], -pv[1], -pv[2]);
+            m4.mul(_rmCos1, _rmCos1, _rmCos3);
+            m4.mul(_rmCosOut, _rmOut, _rmCos1);
+            mat = _rmCosOut;
+          } else if (anim.kind === 'pulseCrown') {
+            const bob = Math.sin(time * (anim.speed || 4.5) + seed) * (anim.amp || 0.02);
+            const auraBoost = (r.overdriveT > 0 || r._previewAuraT > 0) ? 0.15 : 0;
+            emisMul = 1 + (anim.emisPulse || 0.35) * (0.5 + 0.5 * Math.sin(time * (anim.speed || 4.5))) + auraBoost;
+            m4.translation(_rmCosOut, 0, bob, 0);
+            m4.mul(_rmCosOut, _rmOut, _rmCosOut);
+            mat = _rmCosOut;
+          }
+        }
+        drawMesh(p, mesh, mat, r.tint || _COS_TINT_WHITE, upperEmis * emisMul * emisScale);
+      }
+    }
+    // back gear (torso-space mesh)
+    if (loadout.back && loadout.back !== 'back_none' && typeof getCosmeticMesh === 'function') {
+      const mesh = getCosmeticMesh(gl, loadout.back);
+      if (mesh) {
+        const item = typeof getCosmetic === 'function' ? getCosmetic(loadout.back) : null;
+        const anim = item && item.anim;
+        const emisScale = (item && Number.isFinite(item.meshEmis)) ? item.meshEmis : 1.0;
+        let mat = _rmOut;
+        let emisMul = 1.0;
+        if (anim && anim.kind) {
+          if (anim.kind === 'spinBack') {
+            const pv = (anim.pivot && anim.pivot.length >= 3) ? anim.pivot : _COS_BACK_SPIN_PIVOT;
+            const spin = time * (anim.spinSpeed || 1.4);
+            // T(pivot) * rotZ(spin) * T(-pivot)
+            m4.translation(_rmCos1, pv[0], pv[1], pv[2]);
+            m4.rotZ(_rmCos2, spin);
+            m4.mul(_rmCos1, _rmCos1, _rmCos2);
+            m4.translation(_rmCos3, -pv[0], -pv[1], -pv[2]);
+            m4.mul(_rmCos1, _rmCos1, _rmCos3);
+            m4.mul(_rmCosOut, _rmOut, _rmCos1);
+            mat = _rmCosOut;
+          } else if (anim.kind === 'wings' || anim.kind === 'infernoWings') {
+            const ap = _COS_BACK_WINGS_ANCHOR;
+            const auraOn = (r.overdriveT > 0 || r._previewAuraT > 0);
+            const sx = 1 + 0.04 * Math.sin(time * 4.2) + speedT * 0.05 + (auraOn ? 0.06 : 0);
+            const sy = 1 + (sx - 1) * 0.45;
+            const seed = r.seedPhase || 0;
+            const tiltZ = 0.03 * Math.sin(time * 3.1 + seed);
+            const tiltX = 0.018 * Math.sin(time * 4.2 + seed * 1.3);
+            emisMul = 1 + (anim.emisPulse || 0.3) * (0.5 + 0.5 * Math.sin(time * 5.0)) + (auraOn ? 0.15 : 0);
+            // T(anchor) * rotZ * rotX * scale * T(-anchor)
+            m4.translation(_rmCos1, ap[0], ap[1], ap[2]);
+            m4.rotZ(_rmCos2, tiltZ);
+            m4.mul(_rmCos1, _rmCos1, _rmCos2);
+            m4.rotX(_rmCos2, tiltX);
+            m4.mul(_rmCos1, _rmCos1, _rmCos2);
+            m4.scale(_rmCos2, sx, sy, sx);
+            m4.mul(_rmCos1, _rmCos1, _rmCos2);
+            m4.translation(_rmCos3, -ap[0], -ap[1], -ap[2]);
+            m4.mul(_rmCos1, _rmCos1, _rmCos3);
+            m4.mul(_rmCosOut, _rmOut, _rmCos1);
+            mat = _rmCosOut;
+          }
+        }
+        drawMesh(p, mesh, mat, r.tint || _COS_TINT_WHITE, upperEmis * emisMul * emisScale);
+      }
+    }
+  }
+
   // ---- arms (pivot at shoulder positions in bike space) ----
   const armRot = (isLeft) => {
     const sx = isLeft ? -1 : 1;
@@ -517,6 +634,16 @@ function drawRacer(r, p, cam, fx, time) {
     m4.rotX(_rmL2, ro[0]); m4.mul(_rmL1, _rmL1, _rmL2);
     m4.mul(_rmOut, _rmRoot, _rmL1);
     drawMesh(p, isLeft ? parts.armL : parts.armR, _rmOut, r.tint || [1, 1, 1], fx.emisBoost ?? 1.0);
+    // weapon cosmetic (right-arm local space, same shoulder pivot as armR)
+    if (!isLeft && loadout && loadout.weapon && loadout.weapon !== 'wpn_none' && typeof getCosmeticMesh === 'function') {
+      const wMesh = getCosmeticMesh(gl, loadout.weapon);
+      if (wMesh) {
+        const wItem = typeof getCosmetic === 'function' ? getCosmetic(loadout.weapon) : null;
+        const wEmisScale = (wItem && Number.isFinite(wItem.meshEmis)) ? wItem.meshEmis : 1.0;
+        const wEmis = (fx.emisBoost ?? 1.0) * ((r.attackAnim || r.overdriveT > 0 || r._previewAuraT > 0) ? 1.35 : 1.05) * wEmisScale;
+        drawMesh(p, wMesh, _rmOut, r.tint || _COS_TINT_WHITE, wEmis);
+      }
+    }
   }
   // ---- legs ----
   for (const isLeft of [true, false]) {
