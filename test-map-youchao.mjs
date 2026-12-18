@@ -214,7 +214,7 @@ try {
         }
       }
     }
-    const typeCounts = { health: 0, nitro: 0, shield: 0, weapon: 0, ram: 0, emp: 0 };
+    const typeCounts = { health: 0, nitro: 0, shield: 0, weapon: 0, ram: 0, emp: 0, lightning: 0 };
     for (const pk of G.pickups) {
       assert(Object.prototype.hasOwnProperty.call(typeCounts, pk.type), 'unknown pickup type ' + pk.type);
       typeCounts[pk.type]++;

@@ -178,6 +178,10 @@
           </div>
           <button id="btn-start" class="cta-btn"><span class="cta-main">开始暴走</span><span class="cta-key">ENTER</span></button>
           <button id="btn-lan" class="ghost-btn">局域网对战 <span class="cta-key">LAN</span></button>
+          <button id="btn-wardrobe" class="ghost-btn wardrobe-entry-btn" type="button">
+            <span>成就与装扮</span>
+            <span class="wd-entry-meta"><b id="wardrobe-count">0/31</b><i id="wardrobe-dot" class="wd-dot hidden"></i></span>
+          </button>
           <div class="side-foot"><span>ESC 暂停</span><span>M 静音</span><span id="audio-state">♪ 音频待命</span></div>
         </div>
       </div>
@@ -268,6 +272,79 @@
       </div>
     </section>
 
+    <!-- ===================== WARDROBE & ACHIEVEMENTS DRAWER ===================== -->
+    <aside id="wardrobe-drawer" class="wardrobe-drawer hidden" aria-label="成就与装扮工坊">
+      <div class="wd-head">
+        <div class="wd-head-top">
+          <div class="wd-eyebrow"><span class="dot"></span> ARCHIVES <i>//</i> 车手档案与装扮工坊</div>
+          <button id="btn-wardrobe-close" class="wd-close-btn" type="button">✕ 返回 · ESC</button>
+        </div>
+        <div class="wd-tabs" role="tablist" aria-label="工坊页签">
+          <button id="wd-tab-btn-ach" class="wd-tab-btn active" type="button" role="tab" aria-selected="true">
+            <span class="wd-tab-cn">成就档案</span><small>ACHIEVEMENTS</small><b id="wd-tab-ach-count">0/31</b>
+          </button>
+          <button id="wd-tab-btn-cos" class="wd-tab-btn" type="button" role="tab" aria-selected="false">
+            <span class="wd-tab-cn">装扮工坊</span><small>COSMETICS</small><b id="wd-tab-cos-count">0/31</b>
+          </button>
+        </div>
+      </div>
+      <div class="wd-body">
+        <div id="wd-panel-ach" class="wd-panel">
+          <div id="wd-ach-summary" class="wd-ach-summary"></div>
+          <div id="wd-ach-cats" class="wd-ach-cats" role="group" aria-label="成就分类"></div>
+          <div id="wd-ach-list" class="wd-ach-list"></div>
+        </div>
+        <div id="wd-panel-cos" class="wd-panel hidden">
+          <div id="wd-hell-banner" class="wd-hell-banner">
+            <div class="wd-hell-copy">
+              <div class="wd-hell-kicker">MYTHIC SET <i>//</i> 炼狱限定</div>
+              <div class="wd-hell-title">「炼狱主宰」神话 6 件套 <small>INFERNO SOVEREIGN</small></div>
+              <div class="wd-hell-desc">集齐地狱暴走 6 项成就，解锁全套狱火魔冠、堕天炼狱翼、焚世魔剑与炼狱特效。</div>
+            </div>
+            <div class="wd-hell-actions">
+              <button id="btn-preview-hell-set" class="wd-hell-btn" type="button">🔥 一键试穿炼狱全套</button>
+              <button id="btn-clear-preview" class="wd-clear-btn hidden" type="button">还原当前装备</button>
+            </div>
+          </div>
+          <div id="wd-cos-slots" class="wd-cos-slots" role="group" aria-label="装扮部位"></div>
+          <div id="wd-fx-bar" class="wd-fx-bar">
+            <span class="wd-fx-label">3D 实时预览 <small>LIVE FX</small></span>
+            <div class="wd-fx-btns">
+              <button class="wd-fx-btn" type="button" data-fx="weapon">试挥武器</button>
+              <button class="wd-fx-btn" type="button" data-fx="boost">试喷氮气</button>
+              <button class="wd-fx-btn" type="button" data-fx="aura">试放暴走</button>
+              <button class="wd-fx-btn" type="button" data-fx="combat">试放击飞</button>
+            </div>
+          </div>
+          <div id="wd-cos-detail" class="wd-cos-detail"></div>
+          <div id="wd-cos-grid" class="wd-cos-grid"></div>
+        </div>
+      </div>
+      <div class="wd-foot">
+        <div class="wd-foot-label">SAVE ARCHIVE <i>//</i> 存档管理</div>
+        <div class="wd-foot-btns">
+          <button id="btn-ach-export" class="wd-save-btn" type="button">导出存档</button>
+          <button id="btn-ach-import" class="wd-save-btn" type="button">导入存档</button>
+          <button id="btn-ach-reset" class="wd-save-btn danger" type="button">重置进度</button>
+        </div>
+      </div>
+      <div id="wd-save-modal" class="wd-save-modal hidden">
+        <div class="wd-save-card">
+          <div class="wd-save-head"><span id="wd-save-title">导出存档</span><small>ARCHIVE TRANSFER</small></div>
+          <div class="wd-save-note" id="wd-save-note"></div>
+          <textarea id="wd-save-text" spellcheck="false" placeholder="存档 JSON ..."></textarea>
+          <div class="wd-save-msg" id="wd-save-msg"></div>
+          <div class="wd-save-actions">
+            <button id="btn-wd-save-copy" class="wd-save-btn hidden" type="button">复制文本</button>
+            <button id="btn-wd-save-apply" class="wd-save-btn primary" type="button">确认</button>
+            <button id="btn-wd-save-cancel" class="wd-save-btn" type="button">取消</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div id="ach-toast-stack" class="ach-toast-stack" aria-live="polite"></div>
+
     <!-- ===================== COUNTDOWN ===================== -->
     <div id="countdown" class="overlay hidden">
       <div class="cd-top" id="cd-top">NEON CITY STREET SERIES <i>//</i> 夜城街头联赛 <span>ROUND 01 · 赤龙风暴</span></div>
@@ -352,6 +429,10 @@
             <div class="breakdown" id="res-breakdown"></div>
             <div class="badges-head">本局高光 <small>HIGHLIGHTS</small></div>
             <div class="badges" id="res-badges"></div>
+            <div id="res-ach-box" class="res-ach-box hidden">
+              <div class="res-ach-head">本局新解锁成就与资源 <small>NEW UNLOCKS</small></div>
+              <div id="res-ach-list" class="res-ach-list"></div>
+            </div>
             <div class="mp-standings hidden" id="mp-standings">
               <div class="mp-standings-head">全员名次 <small>FULL CLASSIFICATION</small></div>
               <div class="mp-standings-list" id="mp-standings-list"></div>
