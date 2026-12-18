@@ -600,6 +600,27 @@ try {
   const camNow = await mainPage.eval(`window.__game.G._wdCamMix`);
   assert(camNow > wdUi.cam0 && camNow > 0.9, 'camera mix did not rise: ' + wdUi.cam0 + ' -> ' + camNow);
 
+  // Wardrobe-open visuals: no dark right-side wash / drawer shadow; orbit hint visible.
+  const wdStyle = await mainPage.eval(`(() => {
+    const title = document.getElementById('title'), drawer = document.getElementById('wardrobe-drawer');
+    const cs = getComputedStyle(title), ds = getComputedStyle(drawer);
+    const hint = document.getElementById('wd-orbit-hint');
+    const orbit = window.__game.G._wdOrbit || null;
+    return {
+      titleBgImage: cs.backgroundImage,
+      titleBgColor: cs.backgroundColor,
+      drawerShadow: ds.boxShadow,
+      drawerLeft: drawer.getBoundingClientRect().left,
+      hint: hint ? hint.textContent.trim() : null,
+      orbit: orbit ? { yaw: orbit.yaw, pitch: orbit.pitch, targetYaw: orbit.targetYaw, targetPitch: orbit.targetPitch, dragging: orbit.dragging, userControlled: orbit.userControlled } : null,
+    };
+  })()`);
+  log('wardrobe style', { titleBgImage: wdStyle.titleBgImage, drawerShadow: wdStyle.drawerShadow, hint: wdStyle.hint, drawerLeft: wdStyle.drawerLeft });
+  assert(wdStyle.titleBgImage === 'none', '#title.wardrobe-open still has background gradient: ' + wdStyle.titleBgImage);
+  assert(!/rgba?\(0,\s*0,\s*0/.test(wdStyle.drawerShadow), 'drawer still casts dark shadow: ' + wdStyle.drawerShadow);
+  assert(wdStyle.hint && wdStyle.hint.includes('拖拽') && wdStyle.hint.includes('旋转'), 'orbit hint missing: ' + wdStyle.hint);
+  assert(wdStyle.orbit && wdStyle.orbit.yaw === 0 && wdStyle.orbit.targetYaw === 0 && wdStyle.orbit.targetPitch === 0 && !wdStyle.orbit.userControlled, 'orbit state not reset on open: ' + JSON.stringify(wdStyle.orbit));
+
   // FX preview buttons
   const glBase = await mainPage.eval(`window.__game.R.gl.getError()`);
   assert(glBase === 0, 'WebGL baseline error: ' + glBase);
@@ -665,13 +686,69 @@ try {
   const shot2 = await mainPage.screenshot('shot-wardrobe-hellset.png');
   log('screenshot 2 saved', shot2);
 
-  // Close via Escape and verify auto-revert
+  // ---- Wardrobe orbit camera: drag showcase, block drawer drags, keys, reset ----
+  const wdBox = await mainPage.eval(`(() => {
+    const r = document.getElementById('wardrobe-drawer').getBoundingClientRect();
+    const o = window.__game.G._wdOrbit;
+    return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, vw: innerWidth, vh: innerHeight, bikeIdx: window.__game.G.bikeIdx, orbit: { yaw: o.yaw, pitch: o.pitch, targetYaw: o.targetYaw, targetPitch: o.targetPitch } };
+  })()`);
+  const sx = Math.round(Math.min(wdBox.left * 0.5, wdBox.vw * 0.28));
+  const sy = Math.round(wdBox.vh * 0.5);
+  assert(sx < wdBox.left - 40, 'showcase drag point is not left of drawer: ' + sx + ' vs ' + wdBox.left);
+  await mainPage.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: sx, y: sy, button: 'left', buttons: 1, clickCount: 1 });
+  await sleep(40);
+  const midDrag = await mainPage.eval(`(() => {
+    const o = window.__game.G._wdOrbit;
+    return { dragging: o.dragging, pointerId: o.pointerId, userControlled: o.userControlled, titleDragging: document.getElementById('title').classList.contains('wd-dragging') };
+  })()`);
+  assert(midDrag.dragging === true && midDrag.pointerId !== null && midDrag.userControlled === true, 'pointerdown on showcase did not start orbit drag: ' + JSON.stringify(midDrag));
+  assert(midDrag.titleDragging === true, 'wd-dragging cursor class missing while dragging');
+  for (let i = 1; i <= 6; i++) {
+    await mainPage.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: sx + i * 24, y: sy - i * 8, button: 'left', buttons: 1 });
+    await sleep(16);
+  }
+  await mainPage.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: sx + 144, y: sy - 48, button: 'left', buttons: 0, clickCount: 1 });
+  await sleep(60);
+  await waitFor(() => mainPage.eval(`Math.abs(window.__game.G._wdOrbit.yaw) > 0.5`), 2500, 'wardrobe orbit yaw damping');
+  const afterDrag = await mainPage.eval(`(() => {
+    const o = window.__game.G._wdOrbit;
+    return { yaw: o.yaw, pitch: o.pitch, targetYaw: o.targetYaw, targetPitch: o.targetPitch, dragging: o.dragging, pointerId: o.pointerId, userControlled: o.userControlled, titleDragging: document.getElementById('title').classList.contains('wd-dragging') };
+  })()`);
+  log('orbit drag', { before: wdBox.orbit, after: { yaw: afterDrag.yaw, pitch: afterDrag.pitch, targetYaw: afterDrag.targetYaw, targetPitch: afterDrag.targetPitch } });
+  assert(Math.abs(afterDrag.targetYaw - 144 * 0.009) < 0.06, 'orbit targetYaw mismatch after drag: ' + afterDrag.targetYaw);
+  assert(afterDrag.yaw > 0.5 && afterDrag.yaw <= afterDrag.targetYaw + 0.01, 'orbit yaw did not damp toward drag target: ' + afterDrag.yaw + ' / ' + afterDrag.targetYaw);
+  assert(afterDrag.targetPitch > 0.2 && afterDrag.targetPitch <= 0.82, 'orbit pitch not updated/clamped after drag: ' + afterDrag.targetPitch);
+  assert(afterDrag.pitch > 0.1 && afterDrag.pitch <= 0.82, 'orbit pitch did not damp/clamp: ' + afterDrag.pitch);
+  assert(afterDrag.dragging === false && afterDrag.pointerId === null && afterDrag.titleDragging === false, 'orbit drag did not end cleanly: ' + JSON.stringify(afterDrag));
+
+  // Dragging that starts inside the drawer must not orbit the camera.
+  const drawerDragX = Math.round(wdBox.left + 6), drawerDragY = Math.round(wdBox.top + Math.min(220, wdBox.vh * 0.35));
+  await mainPage.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: drawerDragX, y: drawerDragY, button: 'left', buttons: 1, clickCount: 1 });
+  await mainPage.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: drawerDragX + 60, y: drawerDragY - 20, button: 'left', buttons: 1 });
+  await mainPage.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: drawerDragX + 60, y: drawerDragY - 20, button: 'left', buttons: 0, clickCount: 1 });
+  await sleep(80);
+  const afterDrawerDrag = await mainPage.eval(`(() => { const o = window.__game.G._wdOrbit; return { targetYaw: o.targetYaw, targetPitch: o.targetPitch, dragging: o.dragging }; })()`);
+  assert(Math.abs(afterDrawerDrag.targetYaw - afterDrag.targetYaw) < 1e-6 && Math.abs(afterDrawerDrag.targetPitch - afterDrag.targetPitch) < 1e-6, 'dragging inside drawer changed orbit target: ' + JSON.stringify(afterDrawerDrag));
+  assert(afterDrawerDrag.dragging === false, 'drawer drag left orbit dragging=true');
+
+  // Arrow keys orbit while wardrobe is open and must not change selected bike.
+  await mainPage.send('Input.dispatchKeyEvent', { type: 'keyDown', code: 'ArrowRight', key: 'ArrowRight', windowsVirtualKeyCode: 39, nativeVirtualKeyCode: 39 });
+  await sleep(260);
+  await mainPage.send('Input.dispatchKeyEvent', { type: 'keyUp', code: 'ArrowRight', key: 'ArrowRight', windowsVirtualKeyCode: 39, nativeVirtualKeyCode: 39 });
+  await sleep(60);
+  const afterKeys = await mainPage.eval(`(() => { const dbg = window.__game, o = dbg.G._wdOrbit; return { targetYaw: o.targetYaw, targetPitch: o.targetPitch, userControlled: o.userControlled, bikeIdx: dbg.G.bikeIdx }; })()`);
+  log('orbit keys', { yawDelta: +(afterKeys.targetYaw - afterDrag.targetYaw).toFixed(3), bikeIdx: afterKeys.bikeIdx });
+  assert(afterKeys.targetYaw > afterDrag.targetYaw + 0.15, 'ArrowRight did not increase orbit yaw: ' + afterKeys.targetYaw);
+  assert(afterKeys.bikeIdx === wdBox.bikeIdx, 'ArrowRight changed bike selection while wardrobe open: ' + afterKeys.bikeIdx);
+
+  // Close via Escape and verify auto-revert + orbit reset
   const wdClose = await mainPage.eval(`(() => {
     const dbg = window.__game;
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true, cancelable: true }));
     const eff = dbg.achGetEffectiveLoadout(), eq = dbg.achGetEquipped();
     const slots = dbg.COSMETIC_SLOTS.map(s => s.id);
     const same = slots.every(id => eff[id] === eq[id]);
+    const o = dbg.G._wdOrbit || {};
     return {
       hidden: document.getElementById('wardrobe-drawer').classList.contains('hidden'),
       titleOpen: document.getElementById('title').classList.contains('wardrobe-open'),
@@ -679,15 +756,26 @@ try {
       preview: dbg.ACH.preview,
       previewSetId: dbg.ACH.previewSetId,
       glErr: dbg.R.gl.getError(),
+      orbit: { yaw: o.yaw, pitch: o.pitch, targetYaw: o.targetYaw, targetPitch: o.targetPitch, dragging: o.dragging, pointerId: o.pointerId, userControlled: o.userControlled, autoBlend: o.autoBlend, titleDragging: document.getElementById('title').classList.contains('wd-dragging') },
     };
   })()`);
-  log('wardrobe close', { hidden: wdClose.hidden, same: wdClose.same, head: wdClose.eff.head, back: wdClose.eff.back });
+  log('wardrobe close', { hidden: wdClose.hidden, same: wdClose.same, head: wdClose.eff.head, back: wdClose.eff.back, orbit: wdClose.orbit });
   assert(wdClose.hidden, 'Escape did not close drawer');
   assert(!wdClose.titleOpen, '#title.wardrobe-open not removed on Escape');
   assert(wdClose.same, 'effective loadout did not revert to equipped: ' + JSON.stringify(wdClose.eff) + ' vs ' + JSON.stringify(wdClose.eq));
   assert(wdClose.eq.head === 'head_none' && wdClose.eq.back === 'back_none', 'equipped unexpectedly altered');
   assert(wdClose.preview === null && wdClose.previewSetId === null, 'preview state not cleared on close');
   assert(wdClose.glErr === 0, 'WebGL error after previews: ' + wdClose.glErr);
+  assert(wdClose.orbit.yaw === 0 && wdClose.orbit.pitch === 0 && wdClose.orbit.targetYaw === 0 && wdClose.orbit.targetPitch === 0 && wdClose.orbit.dragging === false && wdClose.orbit.pointerId === null && wdClose.orbit.userControlled === false && wdClose.orbit.titleDragging === false, 'orbit state not reset on close: ' + JSON.stringify(wdClose.orbit));
+
+  // After closing, dragging where the title controls live must not leak orbit state.
+  await mainPage.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 80, y: sy, button: 'left', buttons: 1, clickCount: 1 });
+  await mainPage.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 180, y: sy, button: 'left', buttons: 1 });
+  await mainPage.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 180, y: sy, button: 'left', buttons: 0, clickCount: 1 });
+  await sleep(60);
+  const closedOrbit = await mainPage.eval(`(() => { const o = window.__game.G._wdOrbit; return { yaw: o.yaw, targetYaw: o.targetYaw, targetPitch: o.targetPitch, dragging: o.dragging }; })()`);
+  assert(closedOrbit.yaw === 0 && closedOrbit.targetYaw === 0 && closedOrbit.targetPitch === 0 && closedOrbit.dragging === false, 'orbit leaked after close: ' + JSON.stringify(closedOrbit));
+  await waitFor(() => mainPage.eval(`(window.__game.G._wdCamMix || 0) < 0.1`), 4000, 'camera reset after wardrobe close');
   const postWdErrors = mainPage.errors();
   assert(postWdErrors.length === 0, 'page errors during wardrobe tests:\n' + postWdErrors.join('\n'));
 

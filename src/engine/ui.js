@@ -1316,6 +1316,7 @@ function uiOpenWardrobe(tab = 'ach', slot = null, focusItemId = null) {
   UI._wdScrollFocus = !!focusItemId;
   const titleEl = $id('title');
   if (titleEl) titleEl.classList.add('wardrobe-open');
+  if (typeof wdOrbitReset === 'function') wdOrbitReset();
   const drawer = $id('wardrobe-drawer');
   if (drawer) drawer.classList.remove('hidden');
   _wdCloseSaveModal();
@@ -1332,6 +1333,7 @@ function uiCloseWardrobe() {
   if (drawer) drawer.classList.add('hidden');
   const titleEl = $id('title');
   if (titleEl) titleEl.classList.remove('wardrobe-open');
+  if (typeof wdOrbitReset === 'function') wdOrbitReset();
   _wdCloseSaveModal();
   UI.wdFocusItem = null;
   UI._wdScrollFocus = false;
@@ -1935,6 +1937,7 @@ function _wdKeyDown(e) {
   }
   if (inField) { stopAll(); return; }
   if (e.code === 'KeyM') return;
+  if (typeof wdOrbitKeyDown === 'function' && wdOrbitKeyDown(e)) { stopAll(); return; }
   stopAll();
 }
 

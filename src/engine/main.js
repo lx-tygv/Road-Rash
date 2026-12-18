@@ -66,6 +66,17 @@ function bindInput() {
   });
   window.addEventListener('keyup', (e) => { INPUT.keys[e.code] = false; });
   window.addEventListener('blur', () => { INPUT.keys = {}; });
+  // Wardrobe showcase orbit: drag on the 3D area left of the drawer.
+  const titleEl = $id('title');
+  if (titleEl) {
+    titleEl.addEventListener('pointerdown', _wdOrbitPointerDown);
+    titleEl.addEventListener('pointermove', _wdOrbitPointerMove);
+    titleEl.addEventListener('pointerup', _wdOrbitPointerEnd);
+    titleEl.addEventListener('pointercancel', _wdOrbitPointerEnd);
+    titleEl.addEventListener('lostpointercapture', _wdOrbitPointerEnd);
+  }
+  window.addEventListener('pointerup', _wdOrbitPointerEnd);
+  window.addEventListener('pointercancel', _wdOrbitPointerEnd);
   document.addEventListener('visibilitychange', () => {
     if (MP.active) {
       if (MP.role === 'guest' && document.hidden) mpGuestStopInput();
@@ -81,6 +92,122 @@ function bindInput() {
 
 const KONAMI_SEQ = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'KeyB', 'KeyA', 'KeyB', 'KeyA'];
 const _konamiBuf = [];
+
+// ---------------------------------------------------------------------------
+// Wardrobe showcase orbit camera state & pointer controls
+// ---------------------------------------------------------------------------
+const WD_ORBIT_YAW_PER_PX = 0.009;
+const WD_ORBIT_PITCH_PER_PX = 0.0065;
+const WD_ORBIT_KEY_YAW_SPEED = 1.8;
+const WD_ORBIT_KEY_PITCH_SPEED = 1.1;
+const WD_ORBIT_PITCH_MIN = -0.12;
+const WD_ORBIT_PITCH_MAX = 0.82;
+
+function _wdOrbitState() {
+  if (!G._wdOrbit) {
+    G._wdOrbit = {
+      yaw: 0, pitch: 0, targetYaw: 0, targetPitch: 0,
+      dragging: false, pointerId: null, lastX: 0, lastY: 0,
+      userControlled: false, autoBlend: 1,
+    };
+  }
+  return G._wdOrbit;
+}
+
+function wdOrbitReset() {
+  if (typeof G === 'undefined' || !G) return;
+  const orbit = _wdOrbitState();
+  if (orbit.pointerId !== null) {
+    const titleEl = $id('title');
+    if (titleEl && titleEl.releasePointerCapture) {
+      try { titleEl.releasePointerCapture(orbit.pointerId); } catch (e) { /* ignore */ }
+    }
+  }
+  orbit.yaw = 0; orbit.pitch = 0; orbit.targetYaw = 0; orbit.targetPitch = 0;
+  orbit.dragging = false; orbit.pointerId = null; orbit.lastX = 0; orbit.lastY = 0;
+  orbit.userControlled = false; orbit.autoBlend = 1;
+  if (typeof INPUT !== 'undefined' && INPUT && INPUT.keys) {
+    for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyA', 'KeyD', 'KeyW', 'KeyS']) INPUT.keys[k] = false;
+  }
+  const titleEl = $id('title');
+  if (titleEl) titleEl.classList.remove('wd-dragging');
+}
+
+function wdOrbitKeyDown(e) {
+  const code = e && e.code;
+  if (!code) return false;
+  if (!(code === 'ArrowLeft' || code === 'ArrowRight' || code === 'ArrowUp' || code === 'ArrowDown' || code === 'KeyA' || code === 'KeyD' || code === 'KeyW' || code === 'KeyS')) return false;
+  if (!_wdOrbitCanDrag()) return false;
+  if (e.preventDefault) e.preventDefault();
+  INPUT.keys[code] = true;
+  return true;
+}
+
+function _wdOrbitCanDrag() {
+  if (typeof G === 'undefined' || !G || G.state !== 'title') return false;
+  if (typeof uiIsWardrobeOpen !== 'function' || !uiIsWardrobeOpen()) return false;
+  if (typeof MP !== 'undefined' && MP && (MP.active || MP.uiOpen)) return false;
+  const modal = $id('wd-save-modal');
+  if (modal && !modal.classList.contains('hidden')) return false;
+  return true;
+}
+
+function _wdOrbitPointerDown(e) {
+  if (!_wdOrbitCanDrag()) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  const target = e.target instanceof Element ? e.target : null;
+  if (target && target.closest('#wardrobe-drawer, button, a, input, textarea, select, [role="button"]')) return;
+  const drawer = $id('wardrobe-drawer');
+  if (drawer) {
+    const r = drawer.getBoundingClientRect();
+    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return;
+  }
+  const orbit = _wdOrbitState();
+  if (orbit.dragging) return;
+  orbit.dragging = true;
+  orbit.pointerId = e.pointerId;
+  orbit.lastX = e.clientX;
+  orbit.lastY = e.clientY;
+  orbit.userControlled = true;
+  const titleEl = $id('title');
+  if (titleEl) {
+    titleEl.classList.add('wd-dragging');
+    if (titleEl.setPointerCapture && e.pointerId !== undefined) {
+      try { titleEl.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    }
+  }
+  if (e.preventDefault) e.preventDefault();
+}
+
+function _wdOrbitPointerMove(e) {
+  if (!_wdOrbitCanDrag()) return;
+  const orbit = _wdOrbitState();
+  if (!orbit.dragging || (orbit.pointerId !== null && e.pointerId !== orbit.pointerId)) return;
+  const dx = e.clientX - orbit.lastX;
+  const dy = e.clientY - orbit.lastY;
+  orbit.lastX = e.clientX;
+  orbit.lastY = e.clientY;
+  if (dx) orbit.targetYaw += dx * WD_ORBIT_YAW_PER_PX;
+  if (dy) orbit.targetPitch = clamp(orbit.targetPitch - dy * WD_ORBIT_PITCH_PER_PX, WD_ORBIT_PITCH_MIN, WD_ORBIT_PITCH_MAX);
+  if (e.preventDefault) e.preventDefault();
+}
+
+function _wdOrbitPointerEnd(e) {
+  if (typeof G === 'undefined' || !G) return;
+  const orbit = G._wdOrbit;
+  if (!orbit || !orbit.dragging) return;
+  if (e && orbit.pointerId !== null && e.pointerId !== undefined && e.pointerId !== orbit.pointerId) return;
+  orbit.dragging = false;
+  if (orbit.pointerId !== null) {
+    const titleEl = $id('title');
+    if (titleEl && titleEl.releasePointerCapture) {
+      try { titleEl.releasePointerCapture(orbit.pointerId); } catch (err) { /* ignore */ }
+    }
+  }
+  orbit.pointerId = null;
+  const titleEl = $id('title');
+  if (titleEl) titleEl.classList.remove('wd-dragging');
+}
 
 function handleKeyDown(code) {
   if (_simulating) return;
@@ -385,18 +512,54 @@ function buildCamera(dtReal) {
     G._wdCamMix = damp(G._wdCamMix || 0, (typeof uiIsWardrobeOpen === 'function' && uiIsWardrobeOpen()) ? 1 : 0, 6.5, dtReal || 0);
     if (G._wdCamMix > 0.001) {
       const k = clamp(G._wdCamMix, 0, 1);
+      const orbit = _wdOrbitState();
+      const odt = Math.max(0, dtReal || 0);
+      if (_wdOrbitCanDrag()) {
+        const K = INPUT.keys || {};
+        const kyaw = (K.ArrowRight || K.KeyD ? 1 : 0) - (K.ArrowLeft || K.KeyA ? 1 : 0);
+        const kpitch = (K.ArrowUp || K.KeyW ? 1 : 0) - (K.ArrowDown || K.KeyS ? 1 : 0);
+        if (kyaw || kpitch) {
+          const kdt = Math.min(odt, 0.05);
+          if (kyaw) { orbit.userControlled = true; orbit.targetYaw += kyaw * WD_ORBIT_KEY_YAW_SPEED * kdt; }
+          if (kpitch) { orbit.userControlled = true; orbit.targetPitch = clamp(orbit.targetPitch + kpitch * WD_ORBIT_KEY_PITCH_SPEED * kdt, WD_ORBIT_PITCH_MIN, WD_ORBIT_PITCH_MAX); }
+        }
+        orbit.yaw = damp(orbit.yaw, orbit.targetYaw, 14, odt);
+        orbit.pitch = clamp(damp(orbit.pitch, orbit.targetPitch, 14, odt), WD_ORBIT_PITCH_MIN, WD_ORBIT_PITCH_MAX);
+        orbit.autoBlend = damp(orbit.autoBlend === undefined ? 1 : orbit.autoBlend, orbit.userControlled ? 0 : 1, 6, odt);
+      }
+      const autoBlend = orbit.autoBlend === undefined ? 1 : orbit.autoBlend;
       const wo = t * 0.36;
-      const wcz = anchorZ - 0.7 + 0.22 * Math.cos(wo * 0.5);
-      const wclat = anchorLat + 4.5 + 0.22 * Math.sin(wo * 0.5);
-      const wex = centerX(wcz) - wclat;
-      const wey = roadY(wcz, wclat) + 1.9;
-      const wez = wcz;
-      const wlz = anchorZ + 2.35 + 0.15 * Math.sin(wo);
+      // Gentle idle showcase sway; fades out once the player takes over the camera.
+      const wcz = anchorZ - 0.7 + 0.22 * autoBlend * Math.cos(wo * 0.5);
+      const wclat = anchorLat + 4.5 + 0.22 * autoBlend * Math.sin(wo * 0.5);
+      const wex0 = centerX(wcz) - wclat;
+      const wey0 = roadY(wcz, wclat) + 1.9;
+      const wez0 = wcz;
+      const wlz0 = anchorZ + 2.35 + 0.15 * autoBlend * Math.sin(wo);
       const wllat = anchorLat - 0.2; // side showcase, look target shifted so rider + full blade stay left of drawer
-      const wlx = centerX(wlz) - wllat;
+      const wlx0 = centerX(wlz0) - wllat;
       const wly = roadY(anchorZ, anchorLat) + 1.1;
+      // Orbit the camera + look rig around the rider/bike pivot. yaw=0/pitch=0
+      // reproduces the default framing; yaw is unbounded (full 360° turntable).
+      const pvX = centerX(anchorZ) - anchorLat;
+      const pvY = roadY(anchorZ, anchorLat) + 1.1;
+      const pvZ = anchorZ;
+      const camOx = wex0 - pvX, camOy = wey0 - pvY, camOz = wez0 - pvZ;
+      const radius = Math.hypot(camOx, camOy, camOz) || 0.001;
+      const baseYaw = Math.atan2(camOx, camOz);
+      const basePitch = Math.asin(clamp(camOy / radius, -1, 1));
+      const yawA = baseYaw + orbit.yaw;
+      const pitchA = clamp(basePitch + orbit.pitch, WD_ORBIT_PITCH_MIN, WD_ORBIT_PITCH_MAX);
+      const horiz = Math.cos(pitchA) * radius;
+      const wex = pvX + Math.sin(yawA) * horiz;
+      const wez = pvZ + Math.cos(yawA) * horiz;
+      const wey = pvY + Math.sin(pitchA) * radius;
+      const cosY = Math.cos(orbit.yaw), sinY = Math.sin(orbit.yaw);
+      const lookOx = wlx0 - pvX, lookOz = wlz0 - pvZ;
+      const wlx = pvX + lookOx * cosY + lookOz * sinY;
+      const wlz = pvZ + lookOz * cosY - lookOx * sinY;
       const wfov = 46;
-      const wroll = 0.012 * Math.sin(wo * 0.6);
+      const wroll = 0.012 * autoBlend * Math.sin(wo * 0.6);
       ex = lerp(ex, wex, k); ey = lerp(ey, wey, k); ez = lerp(ez, wez, k);
       lx = lerp(lx, wlx, k); ly = lerp(ly, wly, k); lz = lerp(lz, wlz, k);
       fov = lerp(fov, wfov, k); roll = lerp(roll, wroll, k);
