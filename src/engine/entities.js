@@ -466,8 +466,8 @@ function drawRacer(r, p, cam, fx, time) {
   // hip pivot in bike space
   m4.translation(_rmL1, 0, 1.16, -0.28);
   // hip rot: Y twist, X forward lean/bob, Z counter lean
-  const twistY = (kind === 'weapon' ? (0.34 * wind - 0.62 * strike) : (kind === 'punch' ? side * (0.22 * wind - 0.36 * strike) : side * (-0.10 * wind + 0.24 * strike)));
-  const leanX = 0.03 * speedT + bob - (kind === 'ram' ? 0.42 * strike : 0) + (kind === 'punch' ? 0.10 * strike : 0) + (block ? -0.10 : 0) + flinch * 0.22;
+  const twistY = (kind === 'bat' ? side * (-0.34 * wind + 0.62 * strike) : (kind === 'weapon' ? (0.34 * wind - 0.62 * strike) : (kind === 'punch' ? side * (0.22 * wind - 0.36 * strike) : side * (-0.10 * wind + 0.24 * strike))));
+  const leanX = 0.03 * speedT + bob - (kind === 'ram' ? 0.42 * strike : 0) + (kind === 'punch' || kind === 'bat' ? 0.10 * strike : 0) + (block ? -0.10 : 0) + flinch * 0.22;
   const rollZ = -lean * 0.55 + (side * (kind === 'kick' ? -0.25 * strike : 0.18 * strike)) + Math.sin(time * 7.0 + r.seedPhase * 2.0) * 0.015 * speedT + (flinch ? Math.sin(time * 42.0) * 0.2 * flinch : 0);
   m4.rotY(_rmL2, twistY); m4.mul(_rmL1, _rmL1, _rmL2);
   m4.rotX(_rmL2, leanX); m4.mul(_rmL1, _rmL1, _rmL2);
@@ -476,11 +476,18 @@ function drawRacer(r, p, cam, fx, time) {
   drawMesh(p, parts.upper, _rmOut, r.tint || [1, 1, 1], fx.emisBoost ?? 1.0);
 
   // ---- arms (pivot at shoulder positions in bike space) ----
+  const hasBat = !!(r.isHuman && (r.weaponCharges || 0) > 0 && typeof WORLD !== 'undefined' && WORLD.batMesh);
+  const batOnLeft = hasBat && !!(anim && kind === 'bat' && side < 0);
   const armRot = (isLeft) => {
     const sx = isLeft ? -1 : 1;
     let rY = 0, rZ = 0, rX = 0;
     if (block) {
       rY = isLeft ? 1.15 : -1.15; rZ = isLeft ? 0.45 : -0.45; rX = -0.25;
+    } else if (kind === 'bat' && side === sx) {
+      // baseball-bat sweep: cocked over the shoulder, driven outward/forward on the attacking side
+      rY = sx * (-0.10 * wind - 0.40 * strike);
+      rZ = sx * (0.50 * wind + 1.10 * strike);
+      rX = -(0.25 * wind - 0.30 * strike);
     } else if (kind === 'punch' && side === sx) {
       rY = sx * (-0.55 * wind + 1.85 * strike);
       rZ = sx * (0.25 * wind - 0.55 * strike);
@@ -500,8 +507,9 @@ function drawRacer(r, p, cam, fx, time) {
       rY = 1.1 * wind - 2.65 * strike;
       rZ = 1.0 * wind + 0.35 * strike;
       rX = -0.4 * wind - 0.25 * strike;
-    } else if (block && isLeft) {
-      // (already covered)
+    } else if (hasBat && !isLeft && !batOnLeft && !anim) {
+      // idle ready stance: bat shouldered diagonally outward on the right
+      rY = -0.15; rZ = 0.35; rX = -0.12;
     }
     // idle sway + flinch
     rY += Math.sin(time * 3.1 + (isLeft ? 0.5 : 2.1) + r.seedPhase) * 0.035 + (flinch ? sx * 0.55 * flinch : 0);
@@ -517,6 +525,14 @@ function drawRacer(r, p, cam, fx, time) {
     m4.rotX(_rmL2, ro[0]); m4.mul(_rmL1, _rmL1, _rmL2);
     m4.mul(_rmOut, _rmRoot, _rmL1);
     drawMesh(p, isLeft ? parts.armL : parts.armR, _rmOut, r.tint || [1, 1, 1], fx.emisBoost ?? 1.0);
+    if (hasBat && (isLeft === batOnLeft)) {
+      const swinging = !!(anim && kind === 'bat' && side === sx);
+      m4.translation(_rmL1, sx * 0.09, -0.39, 0.40);
+      m4.rotX(_rmL2, swinging ? (-0.20 - 0.30 * strike) : 0.05); m4.mul(_rmL1, _rmL1, _rmL2);
+      m4.rotZ(_rmL2, sx * (swinging ? (-0.80 - 1.30 * strike) : -1.00)); m4.mul(_rmL1, _rmL1, _rmL2);
+      m4.mul(_rmOut3, _rmOut, _rmL1);
+      drawMesh(p, WORLD.batMesh, _rmOut3, r.tint || [1, 1, 1], (fx.emisBoost ?? 1.0) * 1.1);
+    }
   }
   // ---- legs ----
   for (const isLeft of [true, false]) {
@@ -707,13 +723,18 @@ function drawObstacle(o, p, fx, time) {
 const _pkRoot = m4.create(), _pkL = m4.create(), _pkOut = m4.create();
 function drawPickup(pk, p, fx, time) {
   const y = roadY(pk.z, pk.lat) + 1.15 + Math.sin(time * 3.0 + pk.phase) * 0.18;
-  const mesh = pk.type === 'health' ? WORLD.pickupMeshes.health : WORLD.pickupMeshes.nitro;
+  const mesh = WORLD.pickupMeshes[pk.type] || WORLD.pickupMeshes.nitro;
+  const nodeClaimed = !!(G.player && G.player.pickedNodes && pk.nodeId != null && G.player.pickedNodes.has(pk.nodeId));
   m4.translation(_pkRoot, centerX(pk.z) - pk.lat, y, pk.z);
   m4.rotY(_pkL, time * 2.4 + pk.phase); m4.mul(_pkRoot, _pkRoot, _pkL);
   m4.rotX(_pkL, 0.3); m4.mul(_pkRoot, _pkRoot, _pkL);
-  const s = 1.55 + 0.08 * Math.sin(time * 5.0 + pk.phase);
+  if (pk.type === 'weapon') { m4.rotZ(_pkL, 0.46); m4.mul(_pkRoot, _pkRoot, _pkL); }
+  const s0 = 1.55 + 0.08 * Math.sin(time * 5.0 + pk.phase);
+  const s = s0 * (nodeClaimed ? 0.78 : 1);
   m4.scale(_pkL, s, s, s); m4.mul(_pkRoot, _pkRoot, _pkL);
-  drawMesh(p, mesh, _pkRoot, [1, 1, 1], (fx.emisBoost ?? 1.0) * 1.15);
+  const tint = nodeClaimed ? [0.45, 0.45, 0.5] : [1, 1, 1];
+  const emis = (fx.emisBoost ?? 1.0) * 1.15 * (nodeClaimed ? 0.35 : 1);
+  drawMesh(p, mesh, _pkRoot, tint, emis);
 }
 
 function initEntityAssets(gl) {

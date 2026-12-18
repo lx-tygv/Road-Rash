@@ -195,13 +195,35 @@ try {
     assert(G.ais.every(a => a.def && a.def.pal && a.def.pal.primary && a.def.pal.accent && a.def.pal.suit), 'AI themed palettes');
     assert(G.ais[0].name === '阿舢' && G.ais[0].title === '翻船水手', 'first AI ' + G.ais[0].name);
 
-    assert(G.traffic.length === 107, '107 traffic objects, got ' + G.traffic.length);
-    assert(G.hazards.length === 28, '28 hazard objects, got ' + G.hazards.length);
+    assert(G.traffic.length === 187, '187 traffic objects, got ' + G.traffic.length);
+    assert(G.hazards.length === 44, '44 hazard objects, got ' + G.hazards.length);
     const pickups = G.pickups.length;
-    assert(pickups >= 40 && pickups <= 52, 'pickup count ' + pickups);
-    const nitro = G.pickups.filter(x => x.type === 'nitro').length;
-    const health = pickups - nitro;
-    assert(health > nitro, 'health-leaning pickups: health=' + health + ' nitro=' + nitro);
+    assert(pickups >= 130 && pickups <= 175, 'pickup count ' + pickups);
+    const nodes = new Map();
+    for (const pk of G.pickups) {
+      if (pk.nodeId == null) throw new Error('ASSERT: pickup missing nodeId');
+      if (!nodes.has(pk.nodeId)) nodes.set(pk.nodeId, []);
+      nodes.get(pk.nodeId).push(pk);
+    }
+    for (const [nodeId, arr] of nodes) {
+      assert(arr.length === 2 || arr.length === 3, 'node ' + nodeId + ' pickup count ' + arr.length);
+      assert(new Set(arr.map(x => x.type)).size === arr.length, 'node ' + nodeId + ' duplicate types: ' + arr.map(x => x.type).join(','));
+      for (let i = 0; i < arr.length; i++) {
+        for (let j = i + 1; j < arr.length; j++) {
+          assert(Math.abs(arr[i].lat - arr[j].lat) > 2.0, 'node ' + nodeId + ' lanes not separated: ' + arr[i].lat + ' vs ' + arr[j].lat);
+        }
+      }
+    }
+    const typeCounts = { health: 0, nitro: 0, shield: 0, weapon: 0, ram: 0, emp: 0 };
+    for (const pk of G.pickups) {
+      assert(Object.prototype.hasOwnProperty.call(typeCounts, pk.type), 'unknown pickup type ' + pk.type);
+      typeCounts[pk.type]++;
+    }
+    for (const t of Object.keys(typeCounts)) assert(typeCounts[t] > 0, 'missing pickup type ' + t);
+    const health = typeCounts.health;
+    const shield = typeCounts.shield;
+    const nitro = typeCounts.nitro;
+    assert(health > nitro && health + shield > nitro, 'defensive-leaning pickups: health=' + health + ' shield=' + shield + ' nitro=' + nitro);
     assert(typeof p.z === 'number' && p.z >= 17, 'player spawned at ' + p.z);
 
     INPUT.keys.KeyW = true;
@@ -214,7 +236,7 @@ try {
     assert(G.state === 'race', 'still race after attacks: ' + G.state);
     return {
       state: G.state, z: +p.z.toFixed(1), speed: +p.speed.toFixed(1), ais: G.ais.length, boss: boss[0].name,
-      avgAggr: +avgAggr.toFixed(2), traffic: G.traffic.length, hazards: G.hazards.length, pickups, nitro, health,
+      avgAggr: +avgAggr.toFixed(2), traffic: G.traffic.length, hazards: G.hazards.length, pickups, nodes: nodes.size, types: typeCounts, nitro, health, shield,
       chunks: w.chunks.length, dressed: dressed.length, kinds, finishBoardZ0: withBoards[0].z0, buildingChunks: built,
     };
   })()`);

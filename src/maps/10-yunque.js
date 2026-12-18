@@ -170,10 +170,10 @@ const YQ_THEME = {
     '--line': 'rgba(255,236,200,.16)'
   },
   css: `
-html[data-map="yunque"] #title { background: radial-gradient(ellipse at 50% 78%, rgba(255,150,80,.22), transparent 55%), linear-gradient(180deg, #071014 0%, #0b1210 45%, #080807 100%); }
+html[data-map="yunque"] #title { background: radial-gradient(ellipse at 50% 78%, rgba(255,150,80,.22), transparent 55%), linear-gradient(90deg, rgba(7,16,20,.92) 0%, rgba(7,16,20,.68) 31%, rgba(11,18,16,.24) 52%, rgba(7,14,16,.48) 76%, rgba(7,14,14,.84) 100%), linear-gradient(180deg, rgba(7,16,20,.78) 0%, rgba(11,18,16,0) 22%, rgba(11,18,16,0) 72%, rgba(8,8,7,.92) 100%); }
 html[data-map="yunque"] #title::before { background-image: linear-gradient(rgba(99,230,196,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(99,230,196,.07) 1px, transparent 1px); }
 html[data-map="yunque"] .eyebrow-tag { border-color: rgba(255,154,94,.55); background: rgba(60,22,12,.42); color: var(--gold); }
-html[data-map="yunque"] .logo-cn { background: linear-gradient(180deg, #ffffff 0%, #fff1d6 32%, #ffd27a 55%, #ff8a4c 78%, #63e6c4 100%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 22px rgba(255,160,90,.45)); }
+html[data-map="yunque"] .logo-cn { background-image: linear-gradient(180deg, #ffffff 0%, #fff1d6 32%, #ffd27a 55%, #ff8a4c 78%, #63e6c4 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 22px rgba(255,160,90,.45)); }
 html[data-map="yunque"] .logo-cn::before, html[data-map="yunque"] .logo-cn::after { text-shadow: 0 0 16px rgba(99,230,196,.35); }
 html[data-map="yunque"] .logo-en { -webkit-text-stroke-color: rgba(99,230,196,.55); }
 html[data-map="yunque"] .title-sub { color: #ffd9a0; text-shadow: 0 0 20px rgba(255,140,80,.35); }
@@ -516,9 +516,11 @@ defineMap({
   atmosphere: YQ_ATMOSPHERE,
   objects: {
     seed: 771955,
-    trafficCount: 53,
-    pickupGap: [320, 410],
-    hazardCount: 30,
+    trafficCount: 101,
+    pickupGap: [245, 320],
+    pickupThreeChance: 0.50,
+    pickupWeights: { health: 0.17, nitro: 0.16, shield: 0.21, weapon: 0.19, ram: 0.10, emp: 0.13, lightning: 0.04 },
+    hazardCount: 42,
     hazardSkip: [],
   },
   geometry: {

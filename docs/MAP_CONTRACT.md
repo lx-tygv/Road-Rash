@@ -158,20 +158,56 @@ only). A custom finish arch is welcome in the last chunk if `noFinishGate`.
 ```js
 objects: {
   seed: 777001,
-  trafficCount: 82, trafficStart: 140, trafficEndMargin: 190,
+  trafficCount: 95, trafficStart: 140, trafficEndMargin: 190,
   trafficMix: [0.55, 0.315],   // weights for type 0 / type 1; type 2 takes the rest
   trafficSpeeds: [[12,19],[9,13.5],[12,19]],
-  pickupStart: 240, pickupGap: [255,330], pickupEndMargin: 150,
-  pickupNitroShare: 0.5,       // 0..1; omit for the original strict alternation
-  hazardCount: 24, hazardStart: 330, hazardEndMargin: 230,
+  pickupStart: 240, pickupGap: [205,265], pickupEndMargin: 150,
+  pickupThreeChance: 0.65,     // chance a pickup node spawns 3 items (else 2), clamped to lane count
+  pickupWeights: { health: 0.22, nitro: 0.24, shield: 0.16, weapon: 0.14, ram: 0.12, emp: 0.12 },
+  hazardCount: 26, hazardStart: 330, hazardEndMargin: 230,
   hazardSkip: [[4060,5130]], hazardPickupGap: 26, hazardMinGap: 42
 }
 ```
 
-Use traffic/pickup/hazard ratios from the route brief. Changing `seed`
-re-rolls every placement on that map only. Keep hazards out of the start 300m.
-Use `pickupNitroShare` to change the pickup mix for chixiu (nitro-leaning) or
-youchao (health-leaning). Counts and spacing follow the route briefs.
+Defaults when a map omits a key: `trafficCount: 95`, `pickupGap: [205, 265]`,
+`pickupThreeChance: 0.65`, `hazardCount: 26`, and the `pickupWeights` above.
+The six valid pickup types are `health`, `nitro`, `shield`, `weapon`, `ram`,
+`emp`; `WORLD.pickupMeshes` builds a distinct glowing mesh for each.
+
+Pickups are generated as **multi-lane heterogeneous nodes**. At every node
+`pz` (`nodeId = 0, 1, 2, ...`) the generator picks `k` items — 3 with
+probability `pickupThreeChance`, otherwise 2 — samples `k` distinct lanes and
+samples `k` **distinct** types without replacement using `pickupWeights`.
+All items spawned at one node share the same `nodeId` and have shape
+`{ z, lat, type, taken: false, phase, nodeId }`. Collecting one item marks the
+`nodeId` in the player's `pickedNodes` set; the remaining items of that row
+render smaller and dimmer for that player while staying bright for other LAN
+racers.
+
+`pickupWeights` takes precedence over the legacy `pickupNitroShare` field. If
+a map sets only `pickupNitroShare` (0..1), the generator keeps the 6-type pool
+and splits the default `health + nitro` weight mass by that share; maps with
+neither use the default 6-type weights above. Use `pickupWeights` to give a
+map its themed mix (chixiu nitro/ram-leaning, youchao health/shield/emp-leaning,
+yunque shield/weapon-leaning).
+
+Hazards are placed after pickups with a `Math.max(500, hazardCount * 28)`
+attempt guard and cleared against every pickup in `PICKUP_DEFS`
+(`hazardPickupGap`, `hazardMinGap`), so dense multi-lane rows are never
+overlapped. Keep hazards out of the start 300m. Changing `seed` re-rolls
+every placement on that map only.
+
+### Map object density
+
+| map | length | trafficCount | hazardCount | pickupGap | pickupThreeChance | pickupWeights lean |
+|---|---|---|---|---|---|---|
+| `neon` | 6320 m | 95 (~15.0/km) | 26 (~4.1/km) | [205, 265] | 0.65 | balanced (nitro 0.24, health 0.22) |
+| `yunque` | 9600 m | 101 (~10.5/km) | 42 (~4.4/km) | [245, 320] | 0.50 | shield 0.22, weapon 0.20 |
+| `chixiu` | 12000 m | 132 (~11.0/km) | 26 (~2.2/km) | [160, 205] | 0.70 | nitro 0.32, ram 0.22 |
+| `youchao` | 10400 m | 187 (~18.0/km) | 44 (~4.2/km) | [155, 200] | 0.65 | health 0.28, shield 0.22, emp 0.16 |
+
+Counts and spacing follow the route briefs; per-km density is the count divided
+by track length in km.
 
 ## Music
 

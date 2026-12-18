@@ -1037,14 +1037,16 @@ function ycDressChunk(ctx) {
 // Track objects
 // ---------------------------------------------------------------------------
 const YC_OBJECTS = {
-  trafficCount: 107,
+  trafficCount: 187,
   trafficStart: 140,
   trafficEndMargin: 190,
   pickupStart: 240,
-  pickupGap: [189, 244],
+  pickupGap: [155, 200],
+  pickupThreeChance: 0.65,
+  pickupWeights: { health: 0.26, nitro: 0.14, shield: 0.21, weapon: 0.12, ram: 0.08, emp: 0.15, lightning: 0.04 },
   pickupEndMargin: 150,
   pickupNitroShare: 0.34,
-  hazardCount: 28,
+  hazardCount: 44,
   hazardStart: 330,
   hazardEndMargin: 230,
   hazardSkip: [],

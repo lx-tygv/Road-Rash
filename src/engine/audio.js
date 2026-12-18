@@ -325,10 +325,23 @@ const SFX = {
   },
   click() { _tone({ type: 'triangle', f0: 720, f1: 1100, dur: 0.07, vol: 0.16, attack: 0.003 }); },
   swing(kind) {
-    if (kind === 'kick') { _noise({ dur: 0.18, vol: 0.22, type: 'bandpass', f0: 320, f1: 1100, q: 1.2 }); _tone({ type: 'sine', f0: 150, f1: 70, dur: 0.12, vol: 0.15 }); }
+    if (kind === 'bat') {
+      _noise({ dur: 0.21, vol: 0.26, type: 'bandpass', f0: 260, f1: 1450, q: 1.5 });
+      _tone({ type: 'triangle', f0: 290, f1: 110, dur: 0.14, vol: 0.14 });
+    } else if (kind === 'kick') { _noise({ dur: 0.18, vol: 0.22, type: 'bandpass', f0: 320, f1: 1100, q: 1.2 }); _tone({ type: 'sine', f0: 150, f1: 70, dur: 0.12, vol: 0.15 }); }
     else _noise({ dur: 0.14, vol: 0.18, type: 'bandpass', f0: 700, f1: 1900, q: 1.4 });
   },
   hit(kind, over) {
+    if (kind === 'bat') {
+      // aluminum cyber-bat metallic CLANG + heavy impact punch
+      _noise({ dur: 0.14, vol: 0.48, type: 'bandpass', f0: 2200, f1: 520, q: 0.9 });
+      _tone({ type: 'sine', f0: 195, f1: 52, dur: 0.22, vol: 0.58, attack: 0.002 });
+      _tone({ type: 'triangle', f0: 980, f1: 920, dur: 0.26, vol: 0.28, attack: 0.002 });
+      _tone({ type: 'sine', f0: 1640, f1: 1560, dur: 0.22, vol: 0.20, attack: 0.002 });
+      _tone({ type: 'sine', f0: 2480, f1: 2320, dur: 0.16, vol: 0.12, attack: 0.002 });
+      if (over) _tone({ type: 'sawtooth', f0: 1380, f1: 720, dur: 0.14, vol: 0.12 });
+      return;
+    }
     const heavy = kind === 'kick' || over;
     _noise({ dur: heavy ? 0.16 : 0.11, vol: heavy ? 0.5 : 0.36, type: 'bandpass', f0: heavy ? 1900 : 1400, f1: 380, q: 0.9 });
     _tone({ type: 'sine', f0: heavy ? 180 : 150, f1: 46, dur: heavy ? 0.2 : 0.15, vol: heavy ? 0.55 : 0.4, attack: 0.002 });
@@ -379,10 +392,126 @@ const SFX = {
     _noise({ dur: 1.2, vol: 0.35, type: 'highpass', f0: 2000, f1: 6000, q: 0.4, when: 0.05 });
   },
   whoosh(gain = 1) { _noise({ dur: 0.24, vol: 0.22 * gain, type: 'bandpass', f0: 450, f1: 2400, q: 1.1, attack: 0.03 }); },
+  radioCall(boss) {
+    // crisp radio squelch burst + dual synth ping (deeper/bolder for boss, restrained volume)
+    _noise({ dur: 0.09, vol: 0.16, type: 'bandpass', f0: 1700, f1: 2700, q: 1.6, attack: 0.003 });
+    _noise({ dur: 0.06, vol: 0.09, type: 'highpass', f0: 3200, q: 0.8, when: 0.075 });
+    const base = boss ? 320 : 440;
+    _tone({ type: 'triangle', f0: base, f1: base * 1.01, dur: 0.17, vol: boss ? 0.2 : 0.15, when: 0.08, attack: 0.004 });
+    _tone({ type: 'square', f0: base * 1.5, f1: base * 1.5, dur: 0.14, vol: boss ? 0.09 : 0.06, when: 0.15, attack: 0.004 });
+    if (boss) _tone({ type: 'sine', f0: 92, f1: 58, dur: 0.24, vol: 0.22, when: 0.08, attack: 0.006 });
+  },
+  aiNitro() {
+    // subtle filtered turbo ignition whoosh, distinct from the player's louder nitro
+    _noise({ dur: 0.34, vol: 0.13, type: 'bandpass', f0: 620, f1: 2350, q: 1.7, attack: 0.05 });
+    _tone({ type: 'sawtooth', f0: 170, f1: 380, dur: 0.24, vol: 0.05, attack: 0.045 });
+    _noise({ dur: 0.18, vol: 0.05, type: 'highpass', f0: 2800, q: 0.7, when: 0.05 });
+  },
   pickup(type) {
-    const base = type === 'health' ? [523, 659, 784] : [659, 880, 1175];
-    base.forEach((f, i) => _tone({ type: 'triangle', f0: f, f1: f * 1.01, dur: 0.14, vol: 0.2, when: i * 0.065, attack: 0.004 }));
-    _noise({ dur: 0.2, vol: 0.08, type: 'highpass', f0: 5000, q: 0.5 });
+    if (type === 'health') {
+      // warm rising major chime
+      [523, 659, 784, 1046].forEach((f, i) => _tone({ type: 'triangle', f0: f, f1: f * 1.01, dur: 0.16, vol: 0.2, when: i * 0.06, attack: 0.004 }));
+      _tone({ type: 'sine', f0: 262, f1: 262, dur: 0.28, vol: 0.1, when: 0.02, attack: 0.01 });
+      _noise({ dur: 0.2, vol: 0.07, type: 'highpass', f0: 5000, q: 0.5 });
+    } else if (type === 'nitro') {
+      // bright quick sparkle with airy whoosh
+      [659, 880, 1175].forEach((f, i) => _tone({ type: 'triangle', f0: f, f1: f * 1.01, dur: 0.14, vol: 0.2, when: i * 0.065, attack: 0.004 }));
+      _tone({ type: 'sine', f0: 140, f1: 460, dur: 0.22, vol: 0.12, when: 0.02, attack: 0.02 });
+      _noise({ dur: 0.3, vol: 0.16, type: 'bandpass', f0: 800, f1: 3600, q: 0.8, attack: 0.03 });
+    } else if (type === 'shield') {
+      // glassy shimmering bell chord
+      [392, 523, 659, 784].forEach((f, i) => _tone({ type: 'sine', f0: f, f1: f * 1.005, dur: 0.24, vol: 0.19, when: i * 0.055, attack: 0.006 }));
+      _tone({ type: 'triangle', f0: 1568, f1: 1568, dur: 0.32, vol: 0.1, when: 0.16, attack: 0.01 });
+      _tone({ type: 'sine', f0: 196, f1: 196, dur: 0.35, vol: 0.13, when: 0.1 });
+      _noise({ dur: 0.28, vol: 0.07, type: 'highpass', f0: 6000, q: 0.4, when: 0.05 });
+    } else if (type === 'weapon') {
+      // gritty saw/square arp with a metallic growl
+      [440, 554, 659, 880].forEach((f, i) => _tone({ type: 'sawtooth', f0: f, f1: f * 1.01, dur: 0.1, vol: 0.09, when: i * 0.055, attack: 0.004 }));
+      [880, 1108, 1318, 1760].forEach((f, i) => _tone({ type: 'square', f0: f, f1: f, dur: 0.08, vol: 0.06, when: i * 0.055, attack: 0.003 }));
+      _tone({ type: 'sawtooth', f0: 1320, f1: 660, dur: 0.16, vol: 0.09, when: 0.16 });
+      _noise({ dur: 0.18, vol: 0.1, type: 'bandpass', f0: 3200, f1: 1200, q: 1.2, when: 0.02 });
+    } else if (type === 'ram') {
+      // low, weighty mechanical fanfare with a thump
+      [196, 247, 294, 392].forEach((f, i) => _tone({ type: 'sawtooth', f0: f, f1: f * 1.02, dur: 0.2, vol: 0.15, when: i * 0.075, attack: 0.008 }));
+      _tone({ type: 'sine', f0: 110, f1: 55, dur: 0.3, vol: 0.28, when: 0.05, attack: 0.004 });
+      _noise({ dur: 0.34, vol: 0.18, type: 'lowpass', f0: 700, f1: 2400, q: 0.7, when: 0.02, attack: 0.02 });
+    } else if (type === 'emp') {
+      // eerie sci-fi arpeggio with electric sweep and sub pulse
+      [784, 988, 1175, 1568].forEach((f, i) => _tone({ type: 'sine', f0: f, f1: f * 1.02, dur: 0.2, vol: 0.16, when: i * 0.055, attack: 0.006 }));
+      _tone({ type: 'square', f0: 1760, f1: 440, dur: 0.28, vol: 0.07, when: 0.06 });
+      _tone({ type: 'sine', f0: 74, f1: 74, dur: 0.36, vol: 0.2, when: 0.02, attack: 0.01 });
+      _noise({ dur: 0.25, vol: 0.09, type: 'bandpass', f0: 2600, f1: 800, q: 2.0, when: 0.04 });
+    } else if (type === 'lightning') {
+      // crisp high-voltage electric spark arpeggio
+      [1046, 1397, 1760, 2349].forEach((f, i) => _tone({ type: 'square', f0: f, f1: f * 1.02, dur: 0.08, vol: 0.08, when: i * 0.045, attack: 0.002 }));
+      [1568, 2093, 2637].forEach((f, i) => _tone({ type: 'triangle', f0: f, f1: f * 1.03, dur: 0.16, vol: 0.16, when: i * 0.05, attack: 0.002 }));
+      _tone({ type: 'sawtooth', f0: 2637, f1: 880, dur: 0.22, vol: 0.08, when: 0.08, attack: 0.002 });
+      _noise({ dur: 0.26, vol: 0.16, type: 'highpass', f0: 3600, f1: 7200, q: 0.5, attack: 0.002 });
+      _tone({ type: 'sine', f0: 110, f1: 58, dur: 0.24, vol: 0.16, when: 0.04, attack: 0.004 });
+    } else {
+      const base = [659, 880, 1175];
+      base.forEach((f, i) => _tone({ type: 'triangle', f0: f, f1: f * 1.01, dur: 0.14, vol: 0.2, when: i * 0.065, attack: 0.004 }));
+      _noise({ dur: 0.2, vol: 0.08, type: 'highpass', f0: 5000, q: 0.5 });
+    }
+  },
+  purpleLightning(near = true) {
+    // crackle + sharp high-voltage snap + deep rolling thunder decay
+    const g = near ? 1.0 : 0.45;
+    _noise({ dur: 0.07, vol: 0.18 * g, type: 'highpass', f0: 5200, f1: 2600, q: 0.8, attack: 0.001 });
+    _noise({ dur: 0.12, vol: 0.3 * g, type: 'highpass', f0: 6000, f1: 3000, q: 0.6, attack: 0.001, when: 0.02 });
+    _tone({ type: 'square', f0: 2800, f1: 180, dur: 0.18, vol: 0.15 * g, attack: 0.001 });
+    _tone({ type: 'sawtooth', f0: 1900, f1: 90, dur: 0.24, vol: 0.13 * g, attack: 0.001, when: 0.01 });
+    _noise({ dur: 0.55, vol: 0.34 * g, type: 'bandpass', f0: 3800, f1: 640, q: 1.2, attack: 0.002 });
+    _tone({ type: 'sine', f0: 84, f1: 24, dur: 1.15, vol: 0.55 * g, when: 0.04, attack: 0.012 });
+    _noise({ dur: 1.25, vol: 0.42 * g, type: 'lowpass', f0: 320, f1: 70, q: 0.7, when: 0.05, attack: 0.02 });
+    _tone({ type: 'sawtooth', f0: 52, f1: 20, dur: 0.9, vol: 0.18 * g, when: 0.08, attack: 0.03 });
+  },
+  lightningTaunt() {
+    // bold cyber-electric chord + short thunder flourish for the #1 leader taunt
+    [220, 330, 440, 660].forEach((f, i) => _tone({ type: 'sawtooth', f0: f, f1: f * 1.01, dur: 0.5, vol: 0.14, when: 0.02 + i * 0.03, attack: 0.006 }));
+    [880, 1320, 1760].forEach((f, i) => _tone({ type: 'triangle', f0: f, f1: f * 1.02, dur: 0.36, vol: 0.15, when: i * 0.045, attack: 0.004 }));
+    _tone({ type: 'square', f0: 2349, f1: 392, dur: 0.24, vol: 0.08, when: 0.06, attack: 0.002 });
+    _noise({ dur: 0.3, vol: 0.2, type: 'highpass', f0: 4200, f1: 1800, q: 0.5, when: 0.03, attack: 0.004 });
+    _tone({ type: 'sine', f0: 96, f1: 34, dur: 0.85, vol: 0.5, when: 0.08, attack: 0.01 });
+    _noise({ dur: 0.9, vol: 0.3, type: 'lowpass', f0: 520, f1: 90, q: 0.7, when: 0.08, attack: 0.02 });
+  },
+  itemUse(type) {
+    if (type === 'ram') {
+      // punchy low-mid turbine roar / ignition thump
+      _noise({ dur: 0.16, vol: 0.42, type: 'lowpass', f0: 1600, f1: 220, q: 0.8 });
+      _tone({ type: 'sine', f0: 130, f1: 42, dur: 0.26, vol: 0.6, attack: 0.003 });
+      _tone({ type: 'sawtooth', f0: 70, f1: 240, dur: 0.5, vol: 0.22, when: 0.02, attack: 0.02 });
+      _tone({ type: 'square', f0: 140, f1: 420, dur: 0.45, vol: 0.1, when: 0.02, attack: 0.02 });
+      _noise({ dur: 0.6, vol: 0.32, type: 'bandpass', f0: 320, f1: 2200, q: 0.8, when: 0.02, attack: 0.04 });
+    } else if (type === 'emp') {
+      // descending electric zap + sub-bass pulse
+      _tone({ type: 'square', f0: 2400, f1: 180, dur: 0.36, vol: 0.16, attack: 0.002 });
+      _tone({ type: 'sawtooth', f0: 1600, f1: 90, dur: 0.42, vol: 0.16, when: 0.02, attack: 0.002 });
+      _tone({ type: 'sine', f0: 90, f1: 32, dur: 0.55, vol: 0.7, when: 0.02, attack: 0.004 });
+      _noise({ dur: 0.55, vol: 0.3, type: 'bandpass', f0: 3600, f1: 500, q: 1.6, attack: 0.004 });
+      _tone({ type: 'triangle', f0: 220, f1: 220, dur: 0.14, vol: 0.12, when: 0.12 });
+      _tone({ type: 'triangle', f0: 220, f1: 220, dur: 0.14, vol: 0.09, when: 0.22 });
+    } else if (type === 'ramSmash') {
+      // metallic crunch + impact punch
+      _noise({ dur: 0.24, vol: 0.55, type: 'bandpass', f0: 2200, f1: 420, q: 1.1 });
+      _tone({ type: 'square', f0: 190, f1: 70, dur: 0.12, vol: 0.22, attack: 0.002 });
+      _tone({ type: 'sine', f0: 150, f1: 40, dur: 0.26, vol: 0.62, attack: 0.002 });
+      _noise({ dur: 0.4, vol: 0.28, type: 'lowpass', f0: 1400, f1: 140, q: 0.8, when: 0.02 });
+    } else if (type === 'empty') {
+      // subtle short low dull click
+      _tone({ type: 'square', f0: 210, f1: 150, dur: 0.05, vol: 0.1, attack: 0.002 });
+      _noise({ dur: 0.04, vol: 0.08, type: 'lowpass', f0: 600, q: 0.8 });
+    } else {
+      _tone({ type: 'triangle', f0: 520, f1: 380, dur: 0.09, vol: 0.1, attack: 0.003 });
+    }
+  },
+  shieldBreak() {
+    // crystalline glass/energy shatter sweep
+    _tone({ type: 'triangle', f0: 1900, f1: 760, dur: 0.34, vol: 0.3, attack: 0.002 });
+    _tone({ type: 'sine', f0: 2600, f1: 1100, dur: 0.3, vol: 0.18, when: 0.02, attack: 0.002 });
+    _tone({ type: 'square', f0: 1400, f1: 280, dur: 0.22, vol: 0.08, when: 0.03, attack: 0.002 });
+    _noise({ dur: 0.38, vol: 0.3, type: 'highpass', f0: 5200, f1: 1200, q: 0.6, attack: 0.002 });
+    _tone({ type: 'sine', f0: 120, f1: 48, dur: 0.28, vol: 0.4, attack: 0.003 });
   },
   sector(idx) {
     const notes = [440, 554, 659, 880];

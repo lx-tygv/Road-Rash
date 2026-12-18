@@ -1,0 +1,223 @@
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const chrome = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const fileUrl = new URL('./Road Rash.html', import.meta.url).href;
+const port = Number(process.env.RR_FIX_PORT || 9391);
+const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rr-fixes-'));
+const proc = spawn(chrome, [
+  '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${userDir}`,
+  '--no-first-run', '--no-default-browser-check',
+  '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows',
+  '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required',
+  '--window-size=1440,900', fileUrl,
+], { stdio: 'ignore' });
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+class CDP {
+  constructor(ws) {
+    this.ws = ws; this.id = 0; this.pending = new Map(); this.ex = []; this.console = [];
+    ws.addEventListener('message', (ev) => {
+      const m = JSON.parse(ev.data);
+      if (m.id) {
+        const p = this.pending.get(m.id);
+        if (!p) return;
+        this.pending.delete(m.id);
+        if (m.error) p.reject(new Error(JSON.stringify(m.error))); else p.resolve(m.result);
+      } else if (m.method === 'Runtime.exceptionThrown') {
+        this.ex.push(m.params.exceptionDetails);
+      } else if (m.method === 'Runtime.consoleAPICalled') {
+        const txt = (m.params.args || []).map(a => a.value ?? a.description ?? '').join(' ');
+        if (m.params.type === 'error') this.console.push(txt);
+      }
+    });
+  }
+  send(method, params = {}) {
+    return new Promise((resolve, reject) => {
+      const id = ++this.id;
+      this.pending.set(id, { resolve, reject });
+      this.ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+  async eval(expression) {
+    const r = await this.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true });
+    if (r.exceptionDetails) throw new Error('EVAL: ' + (r.exceptionDetails.exception?.description || JSON.stringify(r.exceptionDetails)));
+    return r.result?.value;
+  }
+  errors() {
+    return this.ex.map(e => e.exception?.description || e.text).concat(this.console);
+  }
+}
+
+async function waitFor(fn, ms, label) {
+  const t = Date.now();
+  let last;
+  while (Date.now() - t < ms) {
+    try { last = await fn(); if (last) return last; } catch (e) { last = e.message; }
+    await sleep(50);
+  }
+  throw new Error('timeout: ' + label + ' last=' + JSON.stringify(last));
+}
+
+let page;
+try {
+  await waitFor(async () => (await fetch(`http://127.0.0.1:${port}/json/version`)).ok, 10000, 'chrome');
+  const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+  page = new CDP(new WebSocket(list.find(t => t.type === 'page').webSocketDebuggerUrl));
+  await new Promise((res, rej) => { page.ws.addEventListener('open', res, { once: true }); page.ws.addEventListener('error', rej, { once: true }); });
+  await page.send('Runtime.enable');
+  await waitFor(() => page.eval(`!!(window.__game && window.__game.G && window.__game.G.state === 'title')`), 10000, 'game boot');
+
+  // A real browser Enter on a focused map card must activate it, not trigger the global race shortcut.
+  await page.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+  await page.eval(`document.activeElement && document.activeElement.blur(); 'blurred'`);
+  const tab = { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 };
+  await page.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...tab });
+  await page.send('Input.dispatchKeyEvent', { type: 'keyUp', ...tab });
+  await sleep(100);
+  const tabStop = await page.eval(`({ tag: document.activeElement.tagName, id: document.activeElement.id, cls: document.activeElement.className })`);
+  if (!tabStop.tag || tabStop.tag === 'BODY') throw new Error('Tab did not reach a control: ' + JSON.stringify(tabStop));
+  const focused = await page.eval(`(() => { const card = document.querySelector('#map-select .map-card[data-map-id="yunque"]'); card.focus(); return document.activeElement === card; })()`);
+  if (!focused) throw new Error('map card did not receive focus');
+  const key = { key: 'Enter', code: 'Enter', text: '\r', unmodifiedText: '\r', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 };
+  await page.send('Input.dispatchKeyEvent', { type: 'keyDown', ...key });
+  await page.send('Input.dispatchKeyEvent', { type: 'keyUp', ...key });
+  await sleep(200);
+  const keyboard = await page.eval(`({ map: document.documentElement.dataset.map, state: window.__game.G.state })`);
+  if (keyboard.map !== 'yunque' || keyboard.state !== 'title') throw new Error('focused map card Enter failed: ' + JSON.stringify(keyboard));
+
+  const result = await page.eval(`(async () => {
+    const dbg = window.__game, G = dbg.G, MP = dbg.MP, INPUT = dbg.INPUT;
+    const $ = id => document.getElementById(id);
+    const assert = (ok, msg) => { if (!ok) throw new Error('ASSERT: ' + msg); };
+    const checks = {};
+    document.querySelector('#map-select .map-card[data-map-id="neon"]').click();
+    assert(document.documentElement.dataset.map === 'neon', 'click neon');
+
+    // Text fields and focused controls keep their own keyboard defaults; global shortcuts stay out.
+    const input = document.createElement('input');
+    input.type = 'text'; document.body.appendChild(input); input.focus();
+    checks.fieldKeepsDefault = input.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyQ', key: 'q', bubbles: true, cancelable: true }));
+    assert(checks.fieldKeepsDefault === true, 'KeyQ was prevented inside a text field');
+    assert(document.documentElement.dataset.map === 'neon', 'KeyQ switched map from a text field');
+    const start = $('btn-start'); start.focus();
+    for (const [code, key] of [['Enter', 'Enter'], ['Space', ' ']]) {
+      const ev = new KeyboardEvent('keydown', { code, key, bubbles: true, cancelable: true });
+      assert(start.dispatchEvent(ev) === true, code + ' was prevented on a focused button');
+      assert(G.state === 'title', code + ' started a race from the focused title button');
+    }
+    input.remove(); start.blur();
+    checks.focusedControlsKeepDefault = true;
+
+    // Names keep 12 whole characters, lose control characters, and profile storage only keeps known string fields.
+    const hostNameInput = $('lan-host-name'), oldHost = MP.hostName;
+    const profileKey = 'baoli_moto_mp_profile_v1', oldProfile = localStorage.getItem(profileKey);
+    try {
+      localStorage.setItem(profileKey, JSON.stringify({ hostName: 'old', extra: 'must-drop' }));
+      hostNameInput.value = ' A\u0001<' + '😀'.repeat(13) + ' ';
+      hostNameInput.dispatchEvent(new Event('input', { bubbles: true }));
+      assert(MP.hostName === 'A' + '😀'.repeat(11), 'name is not 12 whole code points: ' + MP.hostName);
+      assert(Array.from(MP.hostName).length === 12, 'name code-point count');
+      assert(!/[\u0000-\u001f<>]/.test(MP.hostName), 'name kept forbidden characters');
+      assert(!Object.hasOwn(JSON.parse(localStorage.getItem(profileKey)), 'extra'), 'profile kept an unknown field');
+    } finally {
+      MP.hostName = oldHost; hostNameInput.value = '';
+      if (oldProfile == null) localStorage.removeItem(profileKey); else localStorage.setItem(profileKey, oldProfile);
+    }
+    checks.nameAndProfile = true;
+
+    // Solo results: retry and garage stay usable.
+    dbg.start(0); dbg.skipCountdown(); dbg.finishNow(); dbg.results();
+    assert(G.state === 'results', 'solo results state');
+    assert(!$('btn-retry').classList.contains('hidden') && !$('btn-retry').disabled, 'solo retry hidden/disabled');
+    assert($('res-guest-wait').classList.contains('hidden'), 'solo waiting hint visible');
+    assert($('btn-garage-label').textContent.trim() === '更换座驾', 'solo garage label');
+    $('btn-garage').click();
+    assert(G.state === 'title', 'solo garage did not return to title');
+    checks.soloResults = true;
+
+    // A guest finishing alone cannot retry locally; garage/pause offer leaving the room instead.
+    dbg.start(0); dbg.skipCountdown(); dbg.finishNow();
+    const saved = { active: MP.active, role: MP.role, joined: MP.joined, connDc: MP.connDc, leaveOpen: MP.leaveOpen };
+    try {
+      MP.active = true; MP.role = 'guest'; MP.joined = true; MP.connDc = null; MP.leaveOpen = false;
+      dbg.results();
+      assert($('btn-retry').classList.contains('hidden') && $('btn-retry').disabled, 'guest retry still visible/enabled');
+      assert(!$('res-guest-wait').classList.contains('hidden'), 'guest waiting hint hidden');
+      assert($('btn-garage-label').textContent.includes('离开对局'), 'guest garage label not leave');
+      $('btn-garage').click();
+      assert(!$('mp-leave').classList.contains('hidden'), 'guest garage did not open leave confirmation');
+      assert(G.state === 'results', 'guest garage left results locally');
+    } finally {
+      MP.active = saved.active; MP.role = saved.role; MP.joined = saved.joined; MP.connDc = saved.connDc;
+      if (MP.leaveOpen) { MP.leaveOpen = saved.leaveOpen; $('mp-leave').classList.add('hidden'); }
+    }
+    checks.guestResults = true;
+
+    // Hiding the page sends a neutral input frame and releases locally held keys.
+    const oldKeys = INPUT.keys, oldConn = MP.connDc, oldActive = MP.active, oldRole = MP.role, oldJoined = MP.joined;
+    const sent = [];
+    INPUT.keys = { KeyW: true, Space: true };
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    try {
+      MP.active = true; MP.role = 'guest'; MP.joined = true;
+      MP.connDc = { readyState: 'open', send: s => sent.push(JSON.parse(s)) };
+      document.dispatchEvent(new Event('visibilitychange'));
+    } finally {
+      delete document.hidden; INPUT.keys = oldKeys; MP.connDc = oldConn; MP.active = oldActive; MP.role = oldRole; MP.joined = oldJoined;
+    }
+    assert(sent.length === 1 && sent[0].t === 'in' && sent[0].k.length === 6 && sent[0].k.every(v => v === 0), 'hidden guest did not send neutral inputs: ' + JSON.stringify(sent));
+    assert(Object.keys(INPUT.keys).length === 0, 'hidden guest kept local inputs pressed');
+    checks.hiddenGuestNeutralized = true;
+
+    // Restarting during the old GO-hide animation must not let its inner timer hide the new countdown.
+    dbg.start(0);
+    const until = async (fn, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if (fn()) return true; await new Promise(r => setTimeout(r, 20)); } return false; };
+    assert(await until(() => G.state === 'race' && $('cd-num').textContent === '暴走!', 7000), 'countdown never reached GO');
+    await new Promise(r => setTimeout(r, 470)); // old outer hide fired; its inner hide is still pending
+    dbg.start(0);
+    await new Promise(r => setTimeout(r, 480));
+    assert(G.state === 'countdown', 'restarted race did not stay in countdown');
+    assert(!$('countdown').classList.contains('hidden'), 'old GO hide timer hid the restarted countdown');
+    checks.countdownRestart = true;
+    return { checks, finalState: G.state, map: document.documentElement.dataset.map };
+  })()`);
+  // Corrupt map/profile storage falls back safely, and a host's answer draft survives redraw.
+  await page.eval(`localStorage.setItem('baoli_moto_map_v1', '__proto__'); localStorage.setItem('baoli_moto_mp_profile_v1', '[]'); 'corrupt storage seeded'`);
+  await page.send('Page.reload', { ignoreCache: true });
+  await waitFor(() => page.eval(`!!(window.__game && window.__game.G.state === 'title')`), 10000, 'boot for draft test');
+  const storageRecovery = await page.eval(`(() => {
+    const g = window.__game, i = document.getElementById('lan-host-name');
+    const before = { map: document.documentElement.dataset.map, info: g.mapInfo().id };
+    i.value = '修复验证'; i.dispatchEvent(new Event('input', { bubbles: true }));
+    return { ...before, name: g.MP.hostName, saved: JSON.parse(localStorage.getItem('baoli_moto_mp_profile_v1')) };
+  })()`);
+  if (storageRecovery.map !== 'neon' || storageRecovery.info !== 'neon') throw new Error('bad map id escaped fallback: ' + JSON.stringify(storageRecovery));
+  if (storageRecovery.name !== '修复验证' || storageRecovery.saved.hostName !== '修复验证' || Array.isArray(storageRecovery.saved)) throw new Error('bad profile storage did not recover: ' + JSON.stringify(storageRecovery));
+  await page.eval(`document.getElementById('btn-lan').click(); document.getElementById('btn-lan-host').click(); 'opened'`);
+  await waitFor(() => page.eval(`(() => { const MP = window.__game.MP; return MP.active && MP.role === 'host' && MP.invites.length === 3 && MP.invites.every(s => s.state === 'offer'); })()`), 15000, 'host invitations ready');
+  await page.eval(`document.getElementById('lan-ans-0').focus(); 'focused'`);
+  const draft = 'invalid-answer-DRAFT-keep-me';
+  await page.send('Input.insertText', { text: draft });
+  const enteredDraft = await page.eval(`document.getElementById('lan-ans-0').value`);
+  if (enteredDraft !== draft) throw new Error('draft was not typed: ' + JSON.stringify(enteredDraft));
+  await page.eval(`(() => { const b = [...document.querySelectorAll('#lan-invites .lan-slot')[0].querySelectorAll('button')].find(x => x.textContent === '接受答复'); b.click(); return 'submitted'; })()`);
+  await waitFor(() => page.eval(`window.__game.MP.invites[0].status.startsWith('答复码无效')`), 5000, 'invalid-answer redraw');
+  const draftAfter = await page.eval(`({ value: document.getElementById('lan-ans-0').value, model: window.__game.MP.invites[0].answerDraft })`);
+  if (draftAfter.value !== draft || draftAfter.model !== draft) throw new Error('host answer draft lost on invalid-answer redraw: ' + JSON.stringify(draftAfter));
+  console.log(JSON.stringify({ checks: { ...result.checks, corruptStorageFallback: true, hostAnswerDraft: true } }, null, 2));
+  const errors = page.errors();
+  if (errors.length) throw new Error('page errors:\n' + errors.join('\n'));
+  console.log('REGRESSION FIXES TEST OK');
+} catch (e) {
+  console.error('REGRESSION FIXES TEST FAILED', e);
+  try { if (page) console.error('page errors', page.errors()); } catch {}
+  process.exitCode = 1;
+} finally {
+  try { page?.ws.close(); } catch {}
+  proc.kill();
+  await sleep(300);
+  try { fs.rmSync(userDir, { recursive: true, force: true }); } catch {}
+}

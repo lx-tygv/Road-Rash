@@ -612,7 +612,7 @@ function addHoloDragonHead(mb, x, y, z, scale, color, color2, emis = 2.6, facing
 // ---------------------------------------------------------------------------
 const WORLD = {
   chunks: [], atlasTex: null,
-  koi: null, trainCar: null, pickupMeshes: {},
+  koi: null, trainCar: null, pickupMeshes: {}, batMesh: null,
   lightPillars: [],
 };
 
@@ -626,8 +626,9 @@ function disposeWorld(gl) {
   if (WORLD.koi) disposeMesh(gl, WORLD.koi.mesh, seen);
   disposeMesh(gl, WORLD.trainCar, seen);
   for (const k in WORLD.pickupMeshes) disposeMesh(gl, WORLD.pickupMeshes[k], seen);
+  disposeMesh(gl, WORLD.batMesh, seen);
   if (WORLD.atlasTex) gl.deleteTexture(WORLD.atlasTex);
-  WORLD.chunks = []; WORLD.atlasTex = null; WORLD.koi = null; WORLD.trainCar = null; WORLD.pickupMeshes = {};
+  WORLD.chunks = []; WORLD.atlasTex = null; WORLD.koi = null; WORLD.trainCar = null; WORLD.pickupMeshes = {}; WORLD.batMesh = null;
 }
 
 function _chunkForZ(z) {
@@ -1490,6 +1491,139 @@ function buildPickupMeshes(gl) {
     mb.torus(0, 0.2, 0, 0.36, 0.045, 'y', c2, 3.0, 0, 16, 4);
     WORLD.pickupMeshes.nitro = mb.build(gl);
   }
+  // shield: sky-cyan octahedral energy core inside hexagonal / tilted force-field rings
+  {
+    const mb = new MeshBuilder();
+    const c = [0.25, 0.72, 1.0], c2 = [0.75, 0.96, 1.0];
+    mb.cylinder([0, 0.62, 0], [0, 0, 0], 0.0, 0.44, c, 3.4, 0.35, 6, false);
+    mb.cylinder([0, 0, 0], [0, -0.62, 0], 0.44, 0.0, c, 3.4, 0.35, 6, false);
+    mb.sphere(0, 0, 0, 0.3, 0.3, 0.3, c2, 4.4, 0.1, 8, 4);
+    mb.torus(0, 0, 0, 0.58, 0.06, 'y', c2, 3.6, 0.15, 6, 4);
+    mb.torus(0, 0, 0, 0.74, 0.05, 'x', c, 3.2, 0.15, 20, 4);
+    mb.torus(0, 0, 0, 0.74, 0.05, 'z', c2, 3.0, 0.15, 20, 4);
+    WORLD.pickupMeshes.shield = mb.build(gl);
+  }
+  // helper: cyber-alloy baseball bat oriented along +Y from y0 to y0 + len
+  const addCyberBat = (mb, y0, len, rScale = 1.0) => {
+    const s = len / 1.36;
+    const y = t => y0 + t * len;
+    const r = v => v * rScale * s;
+    const gripCol = [0.045, 0.048, 0.062];
+    const gripWrap = [0.38, 0.07, 0.25];
+    const alloyDark = [0.12, 0.14, 0.19];
+    const alloyMid = [0.25, 0.29, 0.38];
+    const alloyHi = [0.43, 0.49, 0.62];
+    const neon = [0.95, 0.20, 0.58];
+    const neonHi = [1.0, 0.60, 0.84];
+    // pommel knob + subtle neon collar
+    mb.sphere(0, y(0.012), 0, r(0.068), r(0.042), r(0.068), alloyDark, 0.04, 0.9, 10, 5);
+    mb.torus(0, y(0.048), 0, r(0.058), r(0.011), 'y', neon, 1.9, 0.25, 12, 4);
+    // wrapped slim rubber handle grip
+    mb.cylinder([0, y(0.035), 0], [0, y(0.30), 0], r(0.034), r(0.040), gripCol, 0, 0.18, 10, true);
+    for (let k = 0; k < 3; k++) {
+      mb.torus(0, y(0.10 + k * 0.07), 0, r(0.041), r(0.0085), 'y', gripWrap, 0.55, 0.2, 12, 4);
+    }
+    // alloy handle collar with neon ring
+    mb.cylinder([0, y(0.29), 0], [0, y(0.325), 0], r(0.048), r(0.054), alloyDark, 0.03, 0.95, 12, true);
+    mb.torus(0, y(0.307), 0, r(0.055), r(0.013), 'y', neon, 2.0, 0.2, 14, 4);
+    // tapered alloy throat
+    mb.cylinder([0, y(0.32), 0], [0, y(0.56), 0], r(0.046), r(0.086), alloyMid, 0.03, 0.95, 12, false);
+    // thick metallic baseball bat barrel
+    mb.cylinder([0, y(0.55), 0], [0, y(0.92), 0], r(0.093), r(0.100), alloyHi, 0.03, 0.98, 14, true);
+    // glowing cyber-alloy rings at throat and crown of barrel
+    mb.torus(0, y(0.575), 0, r(0.095), r(0.010), 'y', neon, 1.5, 0.25, 16, 4);
+    mb.torus(0, y(0.895), 0, r(0.101), r(0.010), 'y', neon, 1.6, 0.25, 16, 4);
+    // longitudinal energy vents around the barrel (cyber-alloy detail)
+    const ventOff = r(0.096), ventH = len * 0.17, ventW = r(0.028), ventT = r(0.012);
+    mb.box(ventOff, y(0.735), 0, ventT, ventH, ventW, neonHi, 0.9, 0.2);
+    mb.box(-ventOff, y(0.735), 0, ventT, ventH, ventW, neonHi, 0.9, 0.2);
+    mb.box(0, y(0.735), ventOff, ventW, ventH, ventT, neonHi, 0.9, 0.2);
+    mb.box(0, y(0.735), -ventOff, ventW, ventH, ventT, neonHi, 0.9, 0.2);
+    // rounded alloy barrel endcap + neon core
+    mb.sphere(0, y(0.925), 0, r(0.102), r(0.072), r(0.102), alloyHi, 0.02, 0.98, 12, 6);
+    mb.torus(0, y(0.965), 0, r(0.078), r(0.008), 'y', neon, 1.5, 0.25, 14, 4);
+    mb.sphere(0, y(0.992), 0, r(0.044), r(0.026), r(0.044), neonHi, 1.8, 0.1, 8, 4);
+  };
+  // weapon pickup: glowing cyber-alloy baseball bat + orbital neon ring
+  {
+    const mb = new MeshBuilder();
+    const c = [1.0, 0.24, 0.64], c2 = [1.0, 0.74, 0.90];
+    addCyberBat(mb, -0.74, 1.48, 1.45);
+    mb.torus(0, 0.02, 0, 0.58, 0.028, 'y', c, 1.5, 0.15, 20, 4);
+    mb.torus(0, 0.02, 0, 0.58, 0.022, 'x', c2, 1.25, 0.15, 20, 4);
+    WORLD.pickupMeshes.weapon = mb.build(gl);
+  }
+  // standalone held baseball bat mesh (grip centered at origin, barrel along +Y)
+  {
+    const mb = new MeshBuilder();
+    addCyberBat(mb, -0.22, 1.38, 1.12);
+    WORLD.batMesh = mb.build(gl);
+  }
+  // ram: bold orange-gold wedge / chevron bumper armour + twin flame rings
+  {
+    const mb = new MeshBuilder();
+    const c = [1.0, 0.58, 0.12], c2 = [1.0, 0.9, 0.45];
+    mb.box(0, -0.06, 0.1, 1.22, 0.32, 0.72, c, 3.0, 0.5);
+    mb.box(0, 0.14, 0.28, 0.86, 0.18, 0.42, c2, 3.8, 0.35, -0.28, 0, 0);
+    mb.box(-0.34, 0.04, 0.42, 0.42, 0.3, 0.9, c, 3.4, 0.45, 0, -0.5, 0);
+    mb.box(0.34, 0.04, 0.42, 0.42, 0.3, 0.9, c, 3.4, 0.45, 0, 0.5, 0);
+    mb.box(-0.3, -0.16, -0.32, 0.3, 0.26, 0.5, c2, 3.2, 0.4, 0, 0.55, 0);
+    mb.box(0.3, -0.16, -0.32, 0.3, 0.26, 0.5, c2, 3.2, 0.4, 0, -0.55, 0);
+    mb.sphere(0, 0.12, 0, 0.26, 0.26, 0.26, c2, 4.4, 0.1, 8, 5);
+    mb.torus(0, 0, 0, 0.66, 0.06, 'y', c2, 3.6, 0.1, 20, 4);
+    mb.torus(0, 0, 0, 0.8, 0.05, 'x', c, 3.4, 0.1, 20, 4);
+    WORLD.pickupMeshes.ram = mb.build(gl);
+  }
+  // emp: electric violet-white Tesla coil core + dual concentric pulse rings
+  {
+    const mb = new MeshBuilder();
+    const c = [0.72, 0.35, 1.0], c2 = [0.92, 0.82, 1.0];
+    mb.cylinder([0, -0.66, 0], [0, -0.46, 0], 0.3, 0.26, c, 3.2, 0.5, 10, true);
+    mb.cylinder([0, -0.46, 0], [0, 0.02, 0], 0.16, 0.14, c, 3.6, 0.4, 10, true);
+    mb.torus(0, -0.2, 0, 0.28, 0.05, 'y', c2, 3.8, 0.2, 16, 4);
+    mb.torus(0, 0.0, 0, 0.22, 0.05, 'y', c2, 3.8, 0.2, 16, 4);
+    mb.cylinder([0, 0.02, 0], [0, 0.36, 0], 0.1, 0.08, c2, 4.2, 0.2, 8, true);
+    mb.sphere(0, 0.52, 0, 0.24, 0.24, 0.24, c2, 4.8, 0.1, 10, 6);
+    mb.box(0, 0.52, 0, 0.06, 0.5, 0.06, c, 5.2, 0, 0, 0, 0.6);
+    mb.box(0, 0.52, 0, 0.06, 0.5, 0.06, c, 5.2, 0, 0, 0, -0.6);
+    mb.torus(0, 0.15, 0, 0.6, 0.055, 'y', c, 3.6, 0.15, 24, 4);
+    mb.torus(0, 0.15, 0, 0.86, 0.045, 'y', c2, 3.4, 0.15, 24, 4);
+    mb.torus(0, 0, 0, 0.74, 0.045, 'x', c2, 3.2, 0.15, 20, 4);
+    WORLD.pickupMeshes.emp = mb.build(gl);
+  }
+  // lightning: jagged vertical 3-segment Z-bolt in neon purple with a white-lavender core,
+  // framed by twin angled energy halos (distinct silhouette from EMP's Tesla coil)
+  {
+    const mb = new MeshBuilder();
+    const outer = [0.76, 0.22, 1.0], core = [0.96, 0.88, 1.0];
+    const halo = [0.64, 0.18, 1.0], haloHi = [0.92, 0.78, 1.0];
+    const pts = [
+      [0.34, 0.94, 0.12],
+      [-0.36, 0.30, -0.14],
+      [0.32, -0.06, 0.12],
+      [-0.28, -0.94, -0.10],
+    ];
+    const radii = [0.18, 0.15, 0.13];
+    for (let i = 0; i < 3; i++) {
+      const a = pts[i], b = pts[i + 1], r = radii[i];
+      mb.cylinder(a, b, r, r * 0.78, outer, i === 1 ? 4.9 : 4.5, 0.15, 6, true);
+      mb.cylinder(a, b, r * 0.40, r * 0.34, core, 5.2, 0, 6, true);
+      mb.sphere(b[0], b[1], b[2], r * 0.86, r * 0.86, r * 0.86, i === 1 ? core : outer, i === 1 ? 5.0 : 4.6, 0.1, 7, 4);
+    }
+    mb.sphere(pts[0][0], pts[0][1] + 0.04, pts[0][2], 0.16, 0.16, 0.16, core, 5.2, 0, 7, 4);
+    mb.sphere(pts[3][0], pts[3][1] - 0.04, pts[3][2], 0.14, 0.14, 0.14, outer, 4.8, 0, 7, 4);
+    // crisp tilted boxes at the Z-kinks catch the light on bright maps
+    mb.box(pts[1][0] - 0.05, pts[1][1] + 0.03, pts[1][2], 0.30, 0.17, 0.17, outer, 4.4, 0.1, 0, 0, 0.55);
+    mb.box(pts[1][0] - 0.04, pts[1][1] + 0.03, pts[1][2], 0.16, 0.08, 0.16, core, 5.0, 0, 0, 0, 0.55);
+    mb.box(pts[2][0] + 0.05, pts[2][1] - 0.03, pts[2][2], 0.26, 0.16, 0.16, outer, 4.4, 0.1, 0, 0, -0.55);
+    mb.box(pts[2][0] + 0.04, pts[2][1] - 0.03, pts[2][2], 0.14, 0.07, 0.14, core, 5.0, 0, 0, 0, -0.55);
+    // twin angled energy rings/halos flanking the Z-bolt
+    for (const s of [-1, 1]) {
+      mb.torus(s * 0.78, 0, s * 0.10, 0.47, 0.052, 'x', haloHi, 4.7, 0.15, 20, 4);
+      mb.torus(s * 0.72, 0, -s * 0.04, 0.35, 0.034, 'x', halo, 4.3, 0.15, 16, 4);
+    }
+    WORLD.pickupMeshes.lightning = mb.build(gl);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1498,6 +1632,60 @@ function buildPickupMeshes(gl) {
 const TRAFFIC_DEFS = [];
 const PICKUP_DEFS = [];
 const HAZARD_DEFS = [];
+const PICKUP_TYPES = ['health', 'nitro', 'shield', 'weapon', 'ram', 'emp', 'lightning'];
+const DEFAULT_PICKUP_WEIGHTS = { health: 0.21, nitro: 0.24, shield: 0.16, weapon: 0.14, ram: 0.11, emp: 0.10, lightning: 0.04 };
+function resolvePickupWeights(o) {
+  const w = {};
+  if (o.pickupWeights && typeof o.pickupWeights === 'object') {
+    let total = 0;
+    for (const t of PICKUP_TYPES) {
+      const v = Number(o.pickupWeights[t]);
+      w[t] = Number.isFinite(v) && v > 0 ? v : (o.pickupWeights[t] == null ? DEFAULT_PICKUP_WEIGHTS[t] : 0);
+      total += w[t];
+    }
+    if (total > 0) return w;
+  }
+  if (o.pickupNitroShare != null) {
+    // Legacy maps tune only nitro/health; keep the 7-type pool and rebalance the health+nitro mass.
+    const share = clamp(Number(o.pickupNitroShare) || 0, 0, 1);
+    const mass = DEFAULT_PICKUP_WEIGHTS.health + DEFAULT_PICKUP_WEIGHTS.nitro;
+    for (const t of PICKUP_TYPES) w[t] = DEFAULT_PICKUP_WEIGHTS[t];
+    w.nitro = mass * share;
+    w.health = mass * (1 - share);
+    return w;
+  }
+  for (const t of PICKUP_TYPES) w[t] = DEFAULT_PICKUP_WEIGHTS[t];
+  return w;
+}
+function sampleWeightedTypes(rng, weights, count) {
+  const remaining = PICKUP_TYPES.slice();
+  const out = [];
+  for (let n = 0; n < count && remaining.length; n++) {
+    let total = 0;
+    for (const t of remaining) total += weights[t] || 0;
+    let idx = remaining.length - 1;
+    if (total > 0) {
+      let roll = rng() * total;
+      for (let i = 0; i < remaining.length; i++) {
+        roll -= weights[remaining[i]] || 0;
+        if (roll < 0) { idx = i; break; }
+      }
+    } else {
+      idx = Math.min(remaining.length - 1, Math.floor(rng() * remaining.length));
+    }
+    out.push(remaining.splice(idx, 1)[0]);
+  }
+  return out;
+}
+function sampleLanes(rng, k) {
+  const lanes = [];
+  for (let i = 0; i < LANE_X.length; i++) lanes.push(i);
+  for (let i = lanes.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = lanes[i]; lanes[i] = lanes[j]; lanes[j] = tmp;
+  }
+  return lanes.slice(0, Math.min(k, lanes.length));
+}
 function initTrackObjects() {
   TRAFFIC_DEFS.length = 0;
   PICKUP_DEFS.length = 0;
@@ -1505,7 +1693,7 @@ function initTrackObjects() {
   const o = currentMap().objects || {};
   const rng = mulberry32(o.seed ?? 777001);
   // traffic cars spread along the track (clear of the starting grid), moving slowly in lanes
-  const count = o.trafficCount ?? 82;
+  const count = o.trafficCount ?? 95;
   const trafficEndMargin = o.trafficEndMargin ?? 190;
   for (let i = 0; i < count; i++) {
     const start = o.trafficStart ?? 140;
@@ -1522,26 +1710,51 @@ function initTrackObjects() {
     const speed = randRange(rng, speedRange[0], speedRange[1]);
     TRAFFIC_DEFS.push({ z, lane, lat: LANE_X[lane] + randRange(rng, -0.25, 0.25), speed, type, colorIdx: Math.floor(rng() * 8), id: i });
   }
-  // pickups every ~300m, alternating types, distributed across lanes
-  let pz = o.pickupStart ?? 240, pi = 0;
-  const pickupGap = o.pickupGap ?? [255, 330];
+  // pickup nodes every pickupGap metres: 2-3 distinct types on distinct lanes, sharing a nodeId
+  const pickupWeights = resolvePickupWeights(o);
+  const pickupGap = o.pickupGap ?? [205, 265];
+  const pickupThreeChance = clamp(Number(o.pickupThreeChance ?? 0.65), 0, 1);
+  const laneCount = LANE_X.length;
+  const maxK = Math.max(1, Math.min(3, laneCount));
+  const minK = Math.max(1, Math.min(2, laneCount));
+  let pz = o.pickupStart ?? 240, nodeId = 0;
+  let lightningCd = 0;
   while (pz < FINISH_Z - (o.pickupEndMargin ?? 150)) {
-    const type = o.pickupNitroShare == null
-      ? (pi % 2 === 0 ? 'health' : 'nitro')
-      : (rng() < o.pickupNitroShare ? 'nitro' : 'health');
-    const lane = (pi * 3 + 1) % 4;
-    PICKUP_DEFS.push({ z: pz, lat: LANE_X[lane] + randRange(rng, -0.35, 0.35), type, taken: false, phase: rng() * TAU });
+    const k = rng() < pickupThreeChance ? maxK : minK;
+    const lanes = sampleLanes(rng, k);
+    // Purple Lightning node spacing: block it for the 3 nodes after a lightning spawn.
+    let nodeWeights = pickupWeights;
+    if (lightningCd > 0) nodeWeights = Object.assign({}, pickupWeights, { lightning: 0 });
+    const types = sampleWeightedTypes(rng, nodeWeights, k);
+    if (types.includes('lightning')) lightningCd = 3;
+    else if (lightningCd > 0) lightningCd--;
+    for (let j = 0; j < lanes.length && j < types.length; j++) {
+      PICKUP_DEFS.push({
+        z: pz + randRange(rng, -1.8, 1.8),
+        lat: LANE_X[lanes[j]] + randRange(rng, -0.3, 0.3),
+        type: types[j],
+        taken: false,
+        phase: rng() * TAU,
+        nodeId,
+      });
+    }
     pz += randRange(rng, pickupGap[0], pickupGap[1]);
-    pi++;
+    nodeId++;
+  }
+  // Guarantee at least one lightning pickup per map even under unlucky RNG.
+  if (!PICKUP_DEFS.some(pk => pk.type === 'lightning')) {
+    const mid = PICKUP_DEFS[Math.floor(PICKUP_DEFS.length / 2)];
+    if (mid) mid.type = 'lightning';
   }
   // hazards in open districts (barricades / sparking barriers), not blocking pickups
   const hazardZones = [];
   let guardN = 0;
-  const hazardCount = o.hazardCount ?? 24;
+  const hazardCount = o.hazardCount ?? 26;
   const hazardStart = o.hazardStart ?? 330;
   const hazardEndMargin = o.hazardEndMargin ?? 230;
   const hazardSkip = o.hazardSkip ?? [[4060, 5130]];
-  while (hazardZones.length < hazardCount && guardN++ < 200) {
+  const guardLimit = Math.max(500, hazardCount * 28);
+  while (hazardZones.length < hazardCount && guardN++ < guardLimit) {
     const z = randRange(rng, hazardStart, FINISH_Z - hazardEndMargin);
     if (hazardSkip.some(([a, b]) => z > a && z < b)) continue;
     const lat = pick(rng, LANE_X) + randRange(rng, -0.5, 0.5);

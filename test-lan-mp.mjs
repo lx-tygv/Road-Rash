@@ -22,7 +22,7 @@ function launch(port) {
   procs.push(proc);
   return proc;
 }
-const hostPort = 9347, guestPort = 9349;
+const hostPort = Number(process.env.RR_LAN_HOST_PORT || 9347), guestPort = Number(process.env.RR_LAN_GUEST_PORT || 9349);
 const testIp = process.env.RR_TEST_IP || '';
 const lanMap = process.env.RR_LAN_MAP || '';
 const nextLanMap = process.env.RR_LAN_NEXT_MAP || '';
@@ -126,6 +126,18 @@ try {
   await host.eval(`document.getElementById('btn-lan-host').click()`);
   await sleep(1000);
   log('host slots', await host.eval(`({slots: window.__game.MP.invites.map(s=>({state:s.state,status:s.status,len:(s.code||'').length})), dom: document.getElementById('lan-invites').innerText.slice(0,200), taCount: document.querySelectorAll('#lan-invites textarea').length, ta: Array.from(document.querySelectorAll('#lan-invites textarea')).map(t=>({v:(t.value||'').slice(0,6), ro:t.readOnly, attr:t.hasAttribute('readonly')}))})`));
+
+  // host selects hard difficulty in the LAN host lobby before the guest joins (welcome carries it)
+  const hostHardPick = await host.eval(`(()=>{
+    const btn = document.querySelector('#lan-host-diff .diff-pill[data-diff-id="hard"]');
+    if (!btn) return { found: false, html: document.getElementById('lan-host-diff').innerHTML };
+    btn.click();
+    const G = window.__game.G;
+    const active = document.querySelector('#lan-host-diff .diff-pill.active');
+    return { found: true, pillCount: document.querySelectorAll('#lan-host-diff .diff-pill').length, difficulty: G.difficulty, stored: localStorage.getItem('baoli_moto_diff_v1'), active: active && active.dataset.diffId, dataset: document.documentElement.dataset.diff, titleDisabled: !!document.querySelector('#diff-select .diff-card[data-diff-id="hard"]')?.disabled };
+  })()`);
+  log('host hard lobby pick', hostHardPick);
+  if (!hostHardPick.found || hostHardPick.pillCount !== 3 || hostHardPick.difficulty !== 'hard' || hostHardPick.stored !== 'hard' || hostHardPick.active !== 'hard' || hostHardPick.dataset !== 'hard' || !hostHardPick.titleDisabled) throw new Error('host LAN lobby hard pick failed: ' + JSON.stringify(hostHardPick));
   await host.eval(`(()=>{const el=document.getElementById('lan-host-name'); el.value='改名房主'; el.dispatchEvent(new Event('input')); return true;})()`);
   const liveHostName = await host.eval(`({name:window.__game.G.player.name, roster:[...document.querySelectorAll('#lan-host-roster .lan-row')].map(r=>r.textContent)})`);
   log('live host name', liveHostName);
@@ -167,6 +179,23 @@ try {
   log('joined', await guest.eval(`({joined: window.__game.MP && window.__game.MP.joined, seat: window.__game.MP && window.__game.MP.seat, name: window.__game.G.player.name, humans: window.__game.G.humans.length})`),
     await host.eval(`({humans: window.__game.G.humans.length, peers: window.__game.MP && window.__game.MP.peers.length, roster: window.__game.G.humans.map(h=>h.name+':'+h.seat)})`));
 
+  // guest lobby shows host's hard difficulty from welcome, then live-updates on host diff/roster broadcasts
+  const guestWelcomeDiff = await guest.eval(`(()=>{
+    const G = window.__game.G, b = document.getElementById('lan-guest-diff-badge');
+    return { difficulty: G.difficulty, badge: b.textContent, hard: b.classList.contains('hard'), lobbyVisible: !document.getElementById('lan-guest-lobby').classList.contains('hidden') };
+  })()`);
+  log('guest welcome difficulty', guestWelcomeDiff);
+  if (guestWelcomeDiff.difficulty !== 'hard' || guestWelcomeDiff.badge !== '地狱暴走' || !guestWelcomeDiff.hard || !guestWelcomeDiff.lobbyVisible) throw new Error('guest welcome difficulty sync failed: ' + JSON.stringify(guestWelcomeDiff));
+  await host.eval(`document.querySelector('#lan-host-diff .diff-pill[data-diff-id="normal"]').click(); 'normal'`);
+  await waitFor(() => guest.eval(`(()=>{const b=document.getElementById('lan-guest-diff-badge'); return window.__game.G.difficulty === 'normal' && b.textContent === '标准狂飙' && b.classList.contains('normal');})()`), 4000, 'guest live normal lobby badge');
+  await host.eval(`document.querySelector('#lan-host-diff .diff-pill[data-diff-id="hard"]').click(); 'hard'`);
+  await waitFor(() => guest.eval(`(()=>{const b=document.getElementById('lan-guest-diff-badge'); return window.__game.G.difficulty === 'hard' && b.textContent === '地狱暴走' && b.classList.contains('hard');})()`), 4000, 'guest live hard lobby badge');
+  await host.eval(`document.querySelector('#lan-host-diff .diff-pill[data-diff-id="nightmare"]').click(); 'nightmare'`);
+  await waitFor(() => guest.eval(`(()=>{const b=document.getElementById('lan-guest-diff-badge'); return window.__game.G.difficulty === 'nightmare' && b.textContent === '噩梦暴走' && b.classList.contains('nightmare');})()`), 4000, 'guest live nightmare lobby badge');
+  await host.eval(`document.querySelector('#lan-host-diff .diff-pill[data-diff-id="hard"]').click(); 'hard'`);
+  await waitFor(() => guest.eval(`(()=>{const b=document.getElementById('lan-guest-diff-badge'); return window.__game.G.difficulty === 'hard' && b.textContent === '地狱暴走' && b.classList.contains('hard');})()`), 4000, 'guest live hard lobby badge after nightmare');
+  log('guest live lobby difficulty updates ok (normal/hard/nightmare)');
+
   // seat identity: lobby chips and recoloured rider/bike meshes
   const lobbyHost = await host.eval(`[...document.querySelectorAll('#lan-host-roster .lan-row')].map(r=>({text:r.textContent,color:r.querySelector('.seat-chip') && r.querySelector('.seat-chip').style.getPropertyValue('--sc')}))`);
   const lobbyGuest = await guest.eval(`[...document.querySelectorAll('#lan-guest-roster .lan-row')].map(r=>({text:r.textContent,color:r.querySelector('.seat-chip') && r.querySelector('.seat-chip').style.getPropertyValue('--sc')}))`);
@@ -183,6 +212,12 @@ try {
   await host.eval(`document.getElementById('btn-lan-start').click()`);
   await waitFor(() => host.eval(`window.__game.G.state === 'countdown'`), 3000, 'host countdown');
   await waitFor(() => guest.eval(`window.__game.G.state === 'countdown'`), 5000, 'guest countdown');
+  const cdDiffHost = await host.eval(`(()=>{const G=window.__game.G; const c=document.getElementById('cd-diff-badge'), h=document.getElementById('hud-diff-badge'); return {difficulty:G.difficulty, preset:window.__game.getDifficultyPreset().id, cd:c.textContent, cdHard:c.classList.contains('hard'), hud:h.textContent, hudHard:h.classList.contains('hard'), dataset:document.documentElement.dataset.diff};})()`);
+  const cdDiffGuest = await guest.eval(`(()=>{const G=window.__game.G; const c=document.getElementById('cd-diff-badge'), h=document.getElementById('hud-diff-badge'); return {difficulty:G.difficulty, preset:window.__game.getDifficultyPreset().id, cd:c.textContent, cdHard:c.classList.contains('hard'), hud:h.textContent, hudHard:h.classList.contains('hard'), dataset:document.documentElement.dataset.diff};})()`);
+  log('countdown difficulty', { cdDiffHost, cdDiffGuest });
+  for (const [who, d] of [['host', cdDiffHost], ['guest', cdDiffGuest]]) {
+    if (d.difficulty !== 'hard' || d.preset !== 'hard' || !d.cd.includes('地狱暴走') || !d.cd.includes('+25%') || !d.cdHard || d.hud !== '地狱' || !d.hudHard || d.dataset !== 'hard') throw new Error(who + ' countdown hard difficulty mismatch: ' + JSON.stringify(d));
+  }
   const tagsHost = await waitFor(() => host.eval(`(()=>{const a=[...document.querySelectorAll('.htag.on')].map(e=>({name:e.querySelector('.ht-name').textContent,color:e.style.getPropertyValue('--hc')})); return a.length ? a : null;})()`), 3000, 'host human tag');
   const tagsGuest = await waitFor(() => guest.eval(`(()=>{const a=[...document.querySelectorAll('.htag.on')].map(e=>({name:e.querySelector('.ht-name').textContent,color:e.style.getPropertyValue('--hc')})); return a.length ? a : null;})()`), 3000, 'guest human tag');
   log('human tags', { tagsHost, tagsGuest });
@@ -192,6 +227,12 @@ try {
   await guest.eval(`window.__game.skipCountdown(); 'skip'`);
   await waitFor(() => host.eval(`window.__game.G.state === 'race'`), 7000, 'host race');
   await waitFor(() => guest.eval(`window.__game.G.state === 'race'`), 7000, 'guest race');
+  const raceDiffHost = await host.eval(`({difficulty:window.__game.G.difficulty, hud:document.getElementById('hud-diff-badge').textContent, hudHard:document.getElementById('hud-diff-badge').classList.contains('hard'), dataset:document.documentElement.dataset.diff})`);
+  const raceDiffGuest = await guest.eval(`({difficulty:window.__game.G.difficulty, hud:document.getElementById('hud-diff-badge').textContent, hudHard:document.getElementById('hud-diff-badge').classList.contains('hard'), dataset:document.documentElement.dataset.diff})`);
+  log('race difficulty', { raceDiffHost, raceDiffGuest });
+  for (const [who, d] of [['host', raceDiffHost], ['guest', raceDiffGuest]]) {
+    if (d.difficulty !== 'hard' || d.hud !== '地狱' || !d.hudHard || d.dataset !== 'hard') throw new Error(who + ' race hard difficulty mismatch: ' + JSON.stringify(d));
+  }
   if (lanMap) {
     const maps = { host: await host.eval(`window.__game.mapInfo().id`), guest: await guest.eval(`window.__game.mapInfo().id`) };
     log('race maps', maps);
@@ -224,6 +265,12 @@ try {
   log('host results', hostRes);
   log('guest results', guestRes);
   if (!guestRes.visible || !guestRes.verdict) throw new Error('guest results missing');
+  const hardResHost = await host.eval(`(()=>{const v=window.__game.G.verdict; const badge=document.querySelector('#res-badges .badge.hard'); return {difficulty:v&&v.difficulty, name:v&&v.difficultyName, diffBonus:v&&v.diffBonus, score:v&&v.score, badgeHard:!!badge, badgeText:badge?badge.textContent:'', breakdownHas:document.getElementById('res-breakdown').textContent.includes('地狱加成'), rows:document.querySelectorAll('#res-breakdown .bd-row').length, strip:document.getElementById('res-strip').textContent, stripHard:!!document.querySelector('#res-strip .strip-diff.hard')};})()`);
+  const hardResGuest = await guest.eval(`(()=>{const v=window.__game.G.verdict; const badge=document.querySelector('#res-badges .badge.hard'); return {difficulty:v&&v.difficulty, name:v&&v.difficultyName, diffBonus:v&&v.diffBonus, score:v&&v.score, badgeHard:!!badge, badgeText:badge?badge.textContent:'', breakdownHas:document.getElementById('res-breakdown').textContent.includes('地狱加成'), rows:document.querySelectorAll('#res-breakdown .bd-row').length, strip:document.getElementById('res-strip').textContent, stripHard:!!document.querySelector('#res-strip .strip-diff.hard')};})()`);
+  log('hard results', { hardResHost, hardResGuest });
+  for (const [who, r] of [['host', hardResHost], ['guest', hardResGuest]]) {
+    if (r.difficulty !== 'hard' || r.name !== '地狱暴走' || !(r.diffBonus > 0) || !r.badgeHard || !r.badgeText.includes('地狱暴走 ×1.25') || !r.breakdownHas || r.rows !== 5 || !r.strip.includes('地狱暴走') || !r.stripHard) throw new Error(who + ' hard results mismatch: ' + JSON.stringify(r));
+  }
   const tableHost = await host.eval(`(()=>{const box=document.getElementById('mp-standings'); return {hidden:box.classList.contains('hidden'), rows:[...document.querySelectorAll('#mp-standings-list .st-row')].map(r=>({rank:r.querySelector('.st-rank').textContent,name:r.querySelector('.st-name').textContent,ai:r.querySelector('.st-chip').classList.contains('ai'),color:r.querySelector('.st-chip').style.getPropertyValue('--sc')}))};})()`);
   const tableGuest = await guest.eval(`(()=>{const box=document.getElementById('mp-standings'); return {hidden:box.classList.contains('hidden'), rows:[...document.querySelectorAll('#mp-standings-list .st-row')].map(r=>({rank:r.querySelector('.st-rank').textContent,name:r.querySelector('.st-name').textContent,ai:r.querySelector('.st-chip').classList.contains('ai'),color:r.querySelector('.st-chip').style.getPropertyValue('--sc')}))};})()`);
   log('standings', { hostRows: tableHost.rows.length, guestRows: tableGuest.rows.length, hostHead: tableHost.rows.slice(0, 4), guestHead: tableGuest.rows.slice(0, 4) });
@@ -250,9 +297,37 @@ try {
     log('guest result picker buttons', guestPicker);
     if (guestPicker !== 0) throw new Error('guest must not get the results map picker');
   }
+  // host switches next difficulty to normal in results -> guest read-only badge updates live
+  const hostNextDiff = await host.eval(`(()=>{
+    const list = document.getElementById('res-diff-list');
+    const activeBefore = (list.querySelector('.diff-btn.active') || {}).dataset?.diffId;
+    const btn = list.querySelector('.diff-btn[data-diff-id="normal"]');
+    if (!btn) return { found: false, html: list.innerHTML };
+    btn.click();
+    const activeAfter = (list.querySelector('.diff-btn.active') || {}).dataset?.diffId;
+    return { found: true, count: list.querySelectorAll('.diff-btn').length, activeBefore, activeAfter, next: window.__game.MP.nextDifficulty, difficultyNow: window.__game.G.difficulty, stored: localStorage.getItem('baoli_moto_diff_v1') };
+  })()`);
+  log('host next difficulty pick', hostNextDiff);
+  if (!hostNextDiff.found || hostNextDiff.count !== 3 || hostNextDiff.activeBefore !== 'hard' || hostNextDiff.activeAfter !== 'normal' || hostNextDiff.next !== 'normal' || hostNextDiff.difficultyNow !== 'hard' || hostNextDiff.stored !== 'normal') throw new Error('host results next difficulty pick failed: ' + JSON.stringify(hostNextDiff));
+  const guestNextDiff = await waitFor(async () => {
+    const s = await guest.eval(`(()=>{
+      const list = document.getElementById('res-diff-list');
+      const badge = list.querySelector('.diff-badge');
+      return { badgeText: badge ? badge.textContent : '', normalClass: !!list.querySelector('.diff-badge.normal'), buttons: list.querySelectorAll('button').length, readonly: list.classList.contains('diff-readonly'), raceDiff: window.__game.G.difficulty, next: window.__game.MP.nextDifficulty };
+    })()`);
+    return s.badgeText.includes('标准狂飙') && s.normalClass && s.buttons === 0 && s.readonly ? s : null;
+  }, 4000, 'guest live results difficulty badge');
+  log('guest live results difficulty', guestNextDiff);
+  if (guestNextDiff.raceDiff !== 'hard' || guestNextDiff.next !== 'normal') throw new Error('guest next difficulty ack state wrong: ' + JSON.stringify(guestNextDiff));
   await host.eval(`document.getElementById('btn-retry').click()`);
   await waitFor(() => host.eval(`window.__game.G.state === 'countdown'`), 5000, 'host retry countdown');
   await waitFor(() => guest.eval(`window.__game.G.state === 'countdown'`), 8000, 'guest retry countdown');
+  const retryDiffHost = await host.eval(`(()=>{const G=window.__game.G; const c=document.getElementById('cd-diff-badge'), h=document.getElementById('hud-diff-badge'); return {state:G.state, difficulty:G.difficulty, preset:window.__game.getDifficultyPreset().id, cd:c.textContent, cdNormal:c.classList.contains('normal'), hud:h.textContent, hudNormal:h.classList.contains('normal'), dataset:document.documentElement.dataset.diff};})()`);
+  const retryDiffGuest = await guest.eval(`(()=>{const G=window.__game.G; const c=document.getElementById('cd-diff-badge'), h=document.getElementById('hud-diff-badge'); return {state:G.state, difficulty:G.difficulty, preset:window.__game.getDifficultyPreset().id, cd:c.textContent, cdNormal:c.classList.contains('normal'), hud:h.textContent, hudNormal:h.classList.contains('normal'), dataset:document.documentElement.dataset.diff};})()`);
+  log('retry countdown difficulty', { retryDiffHost, retryDiffGuest });
+  for (const [who, d] of [['host', retryDiffHost], ['guest', retryDiffGuest]]) {
+    if (d.state !== 'countdown' || d.difficulty !== 'normal' || d.preset !== 'normal' || d.cd !== '标准狂飙' || !d.cdNormal || d.hud !== '标准' || !d.hudNormal || d.dataset !== 'normal') throw new Error(who + ' retry countdown difficulty mismatch: ' + JSON.stringify(d));
+  }
   const retryTagsHost = await waitFor(() => host.eval(`(()=>{const a=[...document.querySelectorAll('.htag.on')].map(e=>({name:e.querySelector('.ht-name').textContent,color:e.style.getPropertyValue('--hc')})); return a.length ? a : null;})()`), 3000, 'host retry human tag');
   const retryTagsGuest = await waitFor(() => guest.eval(`(()=>{const a=[...document.querySelectorAll('.htag.on')].map(e=>({name:e.querySelector('.ht-name').textContent,color:e.style.getPropertyValue('--hc')})); return a.length ? a : null;})()`), 3000, 'guest retry human tag');
   log('retry tags', { retryTagsHost, retryTagsGuest });
@@ -262,6 +337,12 @@ try {
   await guest.eval(`window.__game.skipCountdown(); 'skip'`);
   await waitFor(() => host.eval(`window.__game.G.state === 'race'`), 5000, 'host retry race');
   await waitFor(() => guest.eval(`window.__game.G.state === 'race'`), 5000, 'guest retry race');
+  const retryRaceDiffHost = await host.eval(`({state:window.__game.G.state, difficulty:window.__game.G.difficulty, hud:document.getElementById('hud-diff-badge').textContent, hudNormal:document.getElementById('hud-diff-badge').classList.contains('normal'), dataset:document.documentElement.dataset.diff})`);
+  const retryRaceDiffGuest = await guest.eval(`({state:window.__game.G.state, difficulty:window.__game.G.difficulty, hud:document.getElementById('hud-diff-badge').textContent, hudNormal:document.getElementById('hud-diff-badge').classList.contains('normal'), dataset:document.documentElement.dataset.diff})`);
+  log('retry race difficulty', { retryRaceDiffHost, retryRaceDiffGuest });
+  for (const [who, d] of [['host', retryRaceDiffHost], ['guest', retryRaceDiffGuest]]) {
+    if (d.state !== 'race' || d.difficulty !== 'normal' || d.hud !== '标准' || !d.hudNormal || d.dataset !== 'normal') throw new Error(who + ' retry race normal difficulty mismatch: ' + JSON.stringify(d));
+  }
   if (nextLanMap) {
     const maps2 = { host: await host.eval(`window.__game.mapInfo().id`), guest: await guest.eval(`window.__game.mapInfo().id`) };
     log('retry maps', maps2);
@@ -344,6 +425,55 @@ try {
   }, 3000, 'guest dodge popup', 25);
   log('guest dodge popup', guestDodge);
   if (guestDodge.nearhit.length) throw new Error('guest traffic near-miss should stay popup-free: ' + JSON.stringify(guestDodge));
+
+  // --- Third race: host picks nightmare in results -> guest live badge, both run on nightmare ---
+  await host.eval(`(()=>{const G=window.__game.G, end=window.__game.mapInfo().length - 4; G.humans.forEach(h=>{h.z=end; h.speed=50; h.invuln=99;}); return G.humans.length;})()`);
+  await waitFor(() => host.eval(`window.__game.G.state === 'finish'`), 8000, 'host finish before nightmare');
+  await waitFor(() => guest.eval(`window.__game.G.state === 'finish'`), 8000, 'guest finish before nightmare');
+  await waitFor(() => host.eval(`window.__game.G.state === 'results'`), 9000, 'host results before nightmare');
+  await waitFor(() => guest.eval(`window.__game.G.state === 'results'`), 9000, 'guest results before nightmare');
+  await waitFor(() => host.eval(`document.getElementById('results').classList.contains('ready')`), 8000, 'host results ready before nightmare');
+  const hostNextNightmare = await host.eval(`(()=>{
+    const list = document.getElementById('res-diff-list');
+    const activeBefore = (list.querySelector('.diff-btn.active') || {}).dataset?.diffId;
+    const btn = list.querySelector('.diff-btn[data-diff-id="nightmare"]');
+    if (!btn) return { found: false, html: list.innerHTML };
+    btn.click();
+    const activeAfter = (list.querySelector('.diff-btn.active') || {}).dataset?.diffId;
+    return { found: true, count: list.querySelectorAll('.diff-btn').length, activeBefore, activeAfter, next: window.__game.MP.nextDifficulty, difficultyNow: window.__game.G.difficulty, stored: localStorage.getItem('baoli_moto_diff_v1') };
+  })()`);
+  log('host next nightmare pick', hostNextNightmare);
+  if (!hostNextNightmare.found || hostNextNightmare.count !== 3 || hostNextNightmare.activeBefore !== 'normal' || hostNextNightmare.activeAfter !== 'nightmare' || hostNextNightmare.next !== 'nightmare' || hostNextNightmare.difficultyNow !== 'normal' || hostNextNightmare.stored !== 'nightmare') throw new Error('host results next nightmare pick failed: ' + JSON.stringify(hostNextNightmare));
+  const guestResNightmare = await waitFor(async () => {
+    const s = await guest.eval(`(()=>{
+      const list = document.getElementById('res-diff-list');
+      const badge = list.querySelector('.diff-badge');
+      return { badgeText: badge ? badge.textContent : '', nightmareClass: !!list.querySelector('.diff-badge.nightmare'), buttons: list.querySelectorAll('button').length, readonly: list.classList.contains('diff-readonly'), raceDiff: window.__game.G.difficulty, next: window.__game.MP.nextDifficulty };
+    })()`);
+    return s.badgeText.includes('噩梦暴走') && s.nightmareClass && s.buttons === 0 && s.readonly ? s : null;
+  }, 4000, 'guest live results nightmare badge');
+  log('guest live results nightmare', guestResNightmare);
+  if (guestResNightmare.raceDiff !== 'normal' || guestResNightmare.next !== 'nightmare') throw new Error('guest nightmare next ack state wrong: ' + JSON.stringify(guestResNightmare));
+  await host.eval(`document.getElementById('btn-retry').click()`);
+  await waitFor(() => host.eval(`window.__game.G.state === 'countdown'`), 5000, 'host nightmare countdown');
+  await waitFor(() => guest.eval(`window.__game.G.state === 'countdown'`), 8000, 'guest nightmare countdown');
+  const nmDiffHost = await host.eval(`(()=>{const G=window.__game.G; const D=window.__game.getDifficultyPreset(); const c=document.getElementById('cd-diff-badge'), h=document.getElementById('hud-diff-badge'); return {state:G.state, difficulty:G.difficulty, preset:D.id, scoreMult:D.scoreMult, speedCap:D.speedCap, cd:c.textContent, cdNightmare:c.classList.contains('nightmare'), hud:h.textContent, hudNightmare:h.classList.contains('nightmare'), dataset:document.documentElement.dataset.diff};})()`);
+  const nmDiffGuest = await guest.eval(`(()=>{const G=window.__game.G; const D=window.__game.getDifficultyPreset(); const c=document.getElementById('cd-diff-badge'), h=document.getElementById('hud-diff-badge'); return {state:G.state, difficulty:G.difficulty, preset:D.id, scoreMult:D.scoreMult, speedCap:D.speedCap, cd:c.textContent, cdNightmare:c.classList.contains('nightmare'), hud:h.textContent, hudNightmare:h.classList.contains('nightmare'), dataset:document.documentElement.dataset.diff};})()`);
+  log('nightmare countdown difficulty', { nmDiffHost, nmDiffGuest });
+  for (const [who, d] of [['host', nmDiffHost], ['guest', nmDiffGuest]]) {
+    if (d.state !== 'countdown' || d.difficulty !== 'nightmare' || d.preset !== 'nightmare' || d.scoreMult !== 1.5 || d.speedCap !== 82 || d.cd !== '噩梦暴走 · +50% 得分' || !d.cdNightmare || d.hud !== '噩梦' || !d.hudNightmare || d.dataset !== 'nightmare') throw new Error(who + ' countdown nightmare difficulty mismatch: ' + JSON.stringify(d));
+  }
+  await host.eval(`window.__game.skipCountdown(); 'skip'`);
+  await guest.eval(`window.__game.skipCountdown(); 'skip'`);
+  await waitFor(() => host.eval(`window.__game.G.state === 'race'`), 5000, 'host nightmare race');
+  await waitFor(() => guest.eval(`window.__game.G.state === 'race'`), 5000, 'guest nightmare race');
+  const nmRaceHost = await host.eval(`(()=>{const G=window.__game.G, D=window.__game.getDifficultyPreset(); return {state:G.state, difficulty:G.difficulty, preset:D.id, speedCap:D.speedCap, scoreMult:D.scoreMult, hud:document.getElementById('hud-diff-badge').textContent, hudNightmare:document.getElementById('hud-diff-badge').classList.contains('nightmare'), dataset:document.documentElement.dataset.diff};})()`);
+  const nmRaceGuest = await guest.eval(`(()=>{const G=window.__game.G, D=window.__game.getDifficultyPreset(); return {state:G.state, difficulty:G.difficulty, preset:D.id, speedCap:D.speedCap, scoreMult:D.scoreMult, hud:document.getElementById('hud-diff-badge').textContent, hudNightmare:document.getElementById('hud-diff-badge').classList.contains('nightmare'), dataset:document.documentElement.dataset.diff};})()`);
+  log('nightmare race difficulty', { nmRaceHost, nmRaceGuest });
+  for (const [who, d] of [['host', nmRaceHost], ['guest', nmRaceGuest]]) {
+    if (d.state !== 'race' || d.difficulty !== 'nightmare' || d.preset !== 'nightmare' || d.speedCap !== 82 || d.scoreMult !== 1.5 || d.hud !== '噩梦' || !d.hudNightmare || d.dataset !== 'nightmare') throw new Error(who + ' race nightmare difficulty mismatch: ' + JSON.stringify(d));
+  }
+  log('nightmare race live sync ok');
 
   // host hidden suspends and shows wait overlay on guest
   await host.eval(`Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); 'hidden'`);

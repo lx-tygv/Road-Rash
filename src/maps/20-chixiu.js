@@ -105,7 +105,8 @@ html[data-map="chixiu"] .eyebrow-tag{border-color:rgba(255,140,60,.55);color:#ff
 html[data-map="chixiu"] .title-record{color:#c7a88c;}
 html[data-map="chixiu"] .title-kicker{color:#e2c7ae;}
 html[data-map="chixiu"] .logo-cn{
-  background:linear-gradient(180deg,#fff6dc 0%,#ffd58a 24%,#ff9a3c 52%,#ff5a2a 76%,#8f2a1a 100%);
+  background-image:linear-gradient(180deg,#fff6dc 0%,#ffd58a 24%,#ff9a3c 52%,#ff5a2a 76%,#8f2a1a 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
   filter:drop-shadow(0 5px 0 rgba(24,8,5,.88)) drop-shadow(0 0 36px rgba(255,120,40,.36)) drop-shadow(11px 12px 0 rgba(255,60,30,.35));
 }
 html[data-map="chixiu"] .logo-cn::before{color:#ff9a4a;text-shadow:0 0 22px rgba(255,120,50,.7);}
@@ -136,7 +137,7 @@ html[data-map="chixiu"] .title-marquee{background:rgba(12,6,7,.75);border-top-co
 html[data-map="chixiu"] .marquee-track{color:#c9b29f;}
 html[data-map="chixiu"] .cta-btn{background:linear-gradient(100deg,#ff6a2a 0%,#ff9a3c 46%,#ffd27a 100%);color:#1b0a05;}
 html[data-map="chixiu"] .hud-tl{background:linear-gradient(90deg,rgba(18,9,8,.72),rgba(18,9,8,.18) 75%,transparent);}
-html[data-map="chixiu"] #pos-num{background:linear-gradient(180deg,#fff6dc 15%,#ffc16a 55%,#ff5a3a 100%);filter:drop-shadow(0 0 16px rgba(255,110,40,.5));}
+html[data-map="chixiu"] #pos-num{background-image:linear-gradient(180deg,#fff6dc 15%,#ffc16a 55%,#ff5a3a 100%);filter:drop-shadow(0 0 16px rgba(255,110,40,.5));}
 html[data-map="chixiu"] .tl-time{text-shadow:0 0 12px rgba(255,120,50,.45);}
 html[data-map="chixiu"] .dn-name{text-shadow:0 0 15px rgba(255,110,40,.6),0 2px 6px #000;}
 html[data-map="chixiu"] .dn-en{color:#e8b58e;}
@@ -170,7 +171,7 @@ html[data-map="chixiu"] #cd-ring{border-color:rgba(255,150,70,.32);box-shadow:0 
 html[data-map="chixiu"] #cd-ring::before{border-color:rgba(255,150,70,.45);}
 html[data-map="chixiu"] #cd-ring::after{border-color:rgba(255,70,40,.35);}
 html[data-map="chixiu"] .cd-label{text-shadow:0 0 18px rgba(255,120,40,.6),0 2px 8px #000;}
-html[data-map="chixiu"] .banner-title{background:linear-gradient(180deg,#fff5dc 5%,#ffc36a 40%,#ff5a2a 96%);filter:drop-shadow(0 5px 0 rgba(18,6,5,.65)) drop-shadow(0 0 34px rgba(255,110,40,.42));}
+html[data-map="chixiu"] .banner-title{background-image:linear-gradient(180deg,#fff5dc 5%,#ffc36a 40%,#ff5a2a 96%);filter:drop-shadow(0 5px 0 rgba(18,6,5,.65)) drop-shadow(0 0 34px rgba(255,110,40,.42));}
 html[data-map="chixiu"] .banner-sub{color:#ffe3c2;text-shadow:0 2px 12px rgba(0,0,0,.95),0 0 14px rgba(255,110,40,.3);}
 html[data-map="chixiu"] #banner.sector .banner-idx{text-shadow:0 0 12px rgba(255,90,40,.5);}
 html[data-map="chixiu"] .res-backdrop{background:linear-gradient(180deg,rgba(10,4,5,.68) 0%,rgba(10,4,5,0) 20%,rgba(10,4,5,0) 74%,rgba(10,4,5,.9) 100%);}
@@ -178,7 +179,7 @@ html[data-map="chixiu"] .res-grid{background-image:linear-gradient(rgba(255,150,
 html[data-map="chixiu"] .res-meta-top{color:#b9a696;}
 html[data-map="chixiu"] .res-eyebrow{color:#e7d3c0;}
 html[data-map="chixiu"] .pause-card{background:linear-gradient(155deg,rgba(28,13,11,.95),rgba(14,7,8,.92));border-color:rgba(255,140,60,.3);}
-html[data-map="chixiu"] .pause-card h2{background:linear-gradient(180deg,#fff4dc,#ffb757 55%,#ff4a2a);filter:drop-shadow(0 0 20px rgba(255,110,40,.35));}
+html[data-map="chixiu"] .pause-card h2{background-image:linear-gradient(180deg,#fff4dc,#ffb757 55%,#ff4a2a);filter:drop-shadow(0 0 20px rgba(255,110,40,.35));}
 html[data-map="chixiu"] .pause-stats div{border-left-color:rgba(255,140,60,.45);color:#c4ac99;}
 html[data-map="chixiu"] .pause-tip{color:#bfa794;}
 html[data-map="chixiu"] .boss-name{font-size:0;}
@@ -187,7 +188,7 @@ html[data-map="chixiu"] .boss-title{font-size:0;}
 html[data-map="chixiu"] .boss-title::after{content:"落日暴君";font-size:10px;}
 html[data-map="chixiu"] .combo-box{background:linear-gradient(135deg,rgba(26,9,8,.82),rgba(10,4,5,.4));border-bottom-color:rgba(255,90,54,.5);}
 html[data-map="chixiu"] .combo-label i{color:#ff7a3a;}
-html[data-map="chixiu"] .combo-num{background:linear-gradient(180deg,#fff 8%,#ffd07a 45%,#ff6a3a 100%);}
+html[data-map="chixiu"] .combo-num{background-image:linear-gradient(180deg,#fff 8%,#ffd07a 45%,#ff6a3a 100%);}
 html[data-map="chixiu"] .combo-time i{background:linear-gradient(90deg,#ffb347,#ff5a36);}
 html[data-map="chixiu"] .overdrive-box{background:linear-gradient(135deg,rgba(24,10,8,.76),rgba(24,10,8,.3));}
 html[data-map="chixiu"] .od-bar i{background:linear-gradient(90deg,#ff7a2a 0%,#ffb347 55%,#ffe4a8 100%);box-shadow:0 0 10px rgba(255,120,40,.55);}
@@ -1117,15 +1118,17 @@ defineMap({
   },
   objects: {
     seed: 486211,
-    trafficCount: 45,
+    trafficCount: 132,
     trafficStart: 140,
     trafficMix: [0.42, 0.33],
     trafficSpeeds: [[13, 20], [9, 14], [10, 17]],
     pickupStart: 240,
-    pickupGap: [195, 240],
+    pickupGap: [160, 205],
+    pickupThreeChance: 0.70,
+    pickupWeights: { health: 0.11, nitro: 0.28, shield: 0.10, weapon: 0.11, ram: 0.24, emp: 0.12, lightning: 0.04 },
     pickupNitroShare: 0.7,
     pickupEndMargin: 150,
-    hazardCount: 12,
+    hazardCount: 26,
     hazardStart: 330,
     hazardEndMargin: 230,
     hazardSkip: [],

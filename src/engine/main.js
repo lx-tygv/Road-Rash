@@ -10,7 +10,7 @@ const CAM = {
 };
 const _camUpRoll = [0, 1, 0];
 let _lastNow = 0;
-let _perfAcc = 0, _perfFrames = 0, _perfTimer = 0, _perfSlow = 0, _perfBad = 0, _perfWarm = 0;
+let _perfAcc = 0, _perfFrames = 0, _perfTimer = 0, _perfSlow = 0, _perfBad = 0, _perfWarm = 0, _perfBase = 0;
 let _simulating = false;
 
 function boot() {
@@ -48,7 +48,11 @@ function showFatal(err) {
 function bindInput() {
   window.addEventListener('keydown', (e) => {
     const code = e.code;
-    if (code === 'Space' || code === 'ArrowUp' || code === 'ArrowDown' || code === 'ArrowLeft' || code === 'ArrowRight' || code === 'Tab') {
+    const t = e.target instanceof Element ? e.target : null;
+    if (t && (t.isContentEditable || t.matches('input,textarea,select'))) return;
+    if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey || code === 'Tab') return;
+    if (t && t.closest('button,a,[role="button"]') && (code === 'Enter' || code === 'NumpadEnter' || code === 'Space')) return;
+    if (code === 'Space' || code === 'ArrowUp' || code === 'ArrowDown' || code === 'ArrowLeft' || code === 'ArrowRight') {
       if (e.preventDefault) e.preventDefault();
     }
     if (MP.active && MP.leaveOpen) {
@@ -63,6 +67,7 @@ function bindInput() {
   window.addEventListener('blur', () => { INPUT.keys = {}; });
   document.addEventListener('visibilitychange', () => {
     if (MP.active) {
+      if (MP.role === 'guest' && document.hidden) mpGuestStopInput();
       if (MP.role === 'host' && (G.state === 'race' || G.state === 'countdown' || G.state === 'finish')) {
         MP.hostHidden = document.hidden;
         mpHostBroadcast({ t: 'wait', on: MP.hostHidden });
@@ -106,6 +111,7 @@ function handleKeyDown(code) {
   if (state === 'race') {
     if (code === 'KeyQ' || code === 'KeyJ') { if (MP.active && MP.role === 'guest') mpGuestAct(-1); else playerAttack(G.player, -1); }
     else if (code === 'KeyE' || code === 'KeyL') { if (MP.active && MP.role === 'guest') mpGuestAct(1); else playerAttack(G.player, 1); }
+    else if (code === 'KeyF') { if (MP.active && MP.role === 'guest') mpGuestUseItem(); else if (typeof useActiveItem === 'function') useActiveItem(G.player); }
     else if (code === 'Escape' || code === 'KeyP') { if (MP.active) mpOpenLeave(); else pauseGame(); }
     return;
   }
@@ -228,9 +234,10 @@ function autoPilotInput(dt) {
   let desired = p.lat * 0.6 + 0.7;
   let bestPk = null, bestDz = 1e9;
   for (const pk of G.pickups) {
-    if (pk.taken) continue;
+    if (pk.taken || (pk.nodeId != null && p.pickedNodes && p.pickedNodes.has(pk.nodeId))) continue;
     const dz = pk.z - p.z;
-    if (dz > 6 && dz < 95 && dz < bestDz && (pk.type === 'nitro' || p.health < p.maxHealth * 0.82)) { bestDz = dz; bestPk = pk; }
+    const wanted = pk.type === 'nitro' || pk.type === 'shield' || pk.type === 'weapon' || pk.type === 'ram' || pk.type === 'emp' || (pk.type === 'health' && p.health < p.maxHealth * 0.82);
+    if (dz > 6 && dz < 95 && dz < bestDz && wanted) { bestDz = dz; bestPk = pk; }
   }
   if (bestPk) desired = bestPk.lat;
   // choose the safest lane for the next horizon metres
@@ -250,6 +257,7 @@ function autoPilotInput(dt) {
     let risk = 0;
     for (let i = 0; i < G.hazards.length; i++) {
       const h = G.hazards[i];
+      if (h.broken) continue;
       if (h.z > p.z + horizon + 2) continue;
       risk += scan(cand, h.lat, h.z, h.w * 0.5 + 1.45);
     }
@@ -270,6 +278,7 @@ function autoPilotInput(dt) {
   let danger = 1e9;
   for (let i = 0; i < G.hazards.length; i++) {
     const h = G.hazards[i]; const dz = h.z - p.z;
+    if (h.broken) continue;
     if (dz > 1.5 && dz < 30 && Math.abs(h.lat - p.lat) < h.w * 0.5 + 1.25) danger = Math.min(danger, dz);
   }
   for (let i = 0; i < G.traffic.length; i++) {
@@ -447,7 +456,7 @@ function collectShadows(cam) {
   }
   for (let i = 0; i < G.hazards.length; i++) {
     const h = G.hazards[i];
-    if (h.z < camZ - 10 || h.z > camZ + 190) continue;
+    if (h.broken || h.z < camZ - 10 || h.z > camZ + 190) continue;
     _shadowQuad(h.z, h.lat, h.w * 1.9, 2.0);
   }
   const p = G.player;
@@ -489,7 +498,7 @@ function drawDynamicOpaque(cam, fxU, cMin, cMax) {
   // --- hazards ---
   for (let i = 0; i < G.hazards.length; i++) {
     const h = G.hazards[i];
-    if (h.z < camZ - 12 || h.z > camZ + 240) continue;
+    if (h.broken || h.z < camZ - 12 || h.z > camZ + 240) continue;
     drawObstacle(h, p, fxU, time);
   }
   // --- pickups ---
@@ -646,12 +655,14 @@ function _updatePerf(dt) {
   G._ft = +(avg * 1000).toFixed(1);
   _perfAcc = 0; _perfFrames = 0; _perfTimer = 0; _perfSlow = 0;
   if (_simulating || _perfWarm < 3.0) return;
+  if (!_perfBase) _perfBase = avg;
+  else if (R.renderScale >= 1 - 1e-6 && avg > 0.006) _perfBase = Math.min(_perfBase, avg);
   // avoid reacting to tab-switch spikes
-  _perfBad = (avg > 0.0185 || slowRatio > 0.05) ? _perfBad + 1 : 0;
-  if (_perfBad >= 2 && R.renderScale > 0.56) {
+  _perfBad = (avg > _perfBase * 1.18 || slowRatio > 0.08) ? _perfBad + 1 : 0;
+  if (_perfBad >= 2 && R.renderScale > 0.55 + 1e-6) {
     setRenderScale(R.renderScale - 0.1);
     _perfBad = 0;
-  } else if (avg < 0.0145 && slow === 0 && R.renderScale < 1.0) {
+  } else if (avg <= _perfBase * 1.08 && slow === 0 && R.renderScale < 1.0) {
     setRenderScale(R.renderScale + 0.05);
   }
 }
@@ -717,7 +728,7 @@ function exposeDebug() {
       }
       AUDIO.muted = prevMuted;
       _simulating = false;
-      return { state: G.state, z: G.player.z, speed: G.player.speed, hp: G.player.health, rank: G.rank, stats: JSON.parse(JSON.stringify(G.stats)), score: JSON.parse(JSON.stringify(G.score)), verdict: G.verdict ? { grade: G.verdict.grade, score: G.verdict.score, title: G.verdict.title, perf: G.verdict.perf } : null, ais: G.ais.map(a => ({ n: a.name, alive: a.alive, fin: a.finished, z: Math.round(a.z), hp: Math.round(a.health) })) };
+      return { state: G.state, z: G.player.z, speed: G.player.speed, hp: G.player.health, rank: G.rank, drafting: !!G.player.drafting, stats: JSON.parse(JSON.stringify(G.stats)), score: JSON.parse(JSON.stringify(G.score)), verdict: G.verdict ? { grade: G.verdict.grade, score: G.verdict.score, title: G.verdict.title, perf: G.verdict.perf } : null, ais: G.ais.map(a => ({ n: a.name, alive: a.alive, fin: a.finished, z: Math.round(a.z), hp: Math.round(a.health), respawns: a.respawns || 0, summonCount: a.summonCount || 0, boosting: !!a.boosting, nitroKind: a.nitroKind || '', drafting: !!a.drafting, bubbleText: a.bubbleText || '', crashTimer: +(a.crashTimer || 0).toFixed(2), eliminated: !!a.eliminated, bossRecallUsed: !!a.bossRecallUsed, lightningRes: a.lightningRes || 0, lightningSlowT: +(a.lightningSlowT || 0).toFixed(2) })) };
     },
     finishNow() {
       if (G.state === 'countdown') this.skipCountdown();
@@ -727,12 +738,37 @@ function exposeDebug() {
       updateRace(0.05);
       return G.state;
     },
-    results() { if (G.state === 'finish') enterResults(); return { state: G.state, verdict: G.verdict && { grade: G.verdict.grade, score: G.verdict.score, title: G.verdict.title } }; },
+    results() { if (G.state === 'finish') enterResults(); return { state: G.state, verdict: G.verdict && { grade: G.verdict.grade, score: G.verdict.score, title: G.verdict.title, difficulty: G.verdict.difficulty, diffBonus: G.verdict.diffBonus, difficultyName: G.verdict.difficultyName } }; },
     setTime(sec) { G.raceTime = sec; },
     setHP(v) { G.player.health = v; },
     setScore(cat, v) { G.score[cat] = v; G.score.total = G.score.combat + G.score.style + G.score.sector + G.score.finish; },
     attack(side) { playerAttack(G.player, side); },
     vl(z) { return { cx: centerX(z), y: roadY(z, 0), elev: baseElev(z) }; },
+    // AI pacing / summon / LAN sync inspection hooks used by test-ai-pacing.mjs
+    maxSummonsForAI,
+    maxRespawnsForAI,
+    triggerPurpleLightning,
+    findRaceLeader,
+    aiAnchorHuman,
+    leadingHuman,
+    pickAIDialogue,
+    aiDialogue: AI_DIALOGUE,
+    mpPackHuman,
+    mpPackAI,
+    mpBuildSnap,
+    mpGuestApplyMeta,
+    mpGuestHandleEvent,
+    mpGuestFrame,
+    interruptAINitro,
+    triggerAISummon,
+    DIFFICULTY_PRESETS,
+    getDifficulty: getDifficultyId,
+    getDifficultyId,
+    getDifficultyPreset,
+    getPendingDifficultyId,
+    setDifficulty,
+    applyHostDifficulty,
+    bestRecordKey,
   };
   // dev URL params help screenshots / automated checks
   try {
@@ -766,12 +802,12 @@ const MP = {
   seat: -1, guestName: '', guestBike: 0, hostName: '房主',
   snapPrev: null, snapCur: null, tPrev: 0, tCur: 0, metaSnap: null,
   inputAcc: 0, snapAcc: 0, waiting: false, hostHidden: false, leaveOpen: false,
-  evq: [], soloPlayer: null, roster: [], ownFinishedSeen: false, nextMapId: null,
+  evq: [], soloPlayer: null, roster: [], ownFinishedSeen: false, nextMapId: null, nextDifficulty: null,
 };
 
 function mpCleanName(v, fallback) {
-  const s = String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12);
-  return s || (fallback || '宾客');
+  const s = String(v == null ? '' : v).replace(/[\uD800-\uDFFF]/gu, '').replace(/[\u0000-\u001f<>]/g, '').trim();
+  return Array.from(s).slice(0, 12).join('') || (fallback || '宾客');
 }
 function mpClosePc(pc) { try { if (pc) pc.close(); } catch (e) { /* ignore */ } }
 function mpWaitIce(pc) {
@@ -903,6 +939,7 @@ function mpUiShowViews(view) {
     const el = $id(id);
     if (el) el.classList.toggle('hidden', name !== view);
   }
+  if (typeof uiSyncDifficulty === 'function') uiSyncDifficulty();
 }
 function mpUiHideLan() {
   for (const id of ['lan', 'mp-wait', 'mp-leave']) {
@@ -912,9 +949,16 @@ function mpUiHideLan() {
 }
 const MP_PROFILE_KEY = 'baoli_moto_mp_profile_v1';
 function mpLoadProfile() {
-  try { return JSON.parse(localStorage.getItem(MP_PROFILE_KEY) || '{}') || {}; } catch (e) { return {}; }
+  try {
+    const p = JSON.parse(localStorage.getItem(MP_PROFILE_KEY) || '{}');
+    if (!p || typeof p !== 'object' || Array.isArray(p)) return {};
+    const out = {};
+    for (const k of ['hostName', 'guestName', 'hostIp', 'guestIp']) if (typeof p[k] === 'string') out[k] = p[k];
+    return out;
+  } catch (e) { return {}; }
 }
 function mpSaveProfileField(key, value) {
+  if (!['hostName', 'guestName', 'hostIp', 'guestIp'].includes(key)) return;
   try { const p = mpLoadProfile(); p[key] = String(value == null ? '' : value); localStorage.setItem(MP_PROFILE_KEY, JSON.stringify(p)); } catch (e) { /* ignore */ }
 }
 function mpUiInit() {
@@ -968,6 +1012,7 @@ function mpOpenLanUI() {
   $id('lan-guest-answer').classList.add('hidden');
   mpUiShowViews('choice');
   refreshMapSelector();
+  if (typeof uiSyncDifficulty === 'function') uiSyncDifficulty();
 }
 function mpCloseLanUi() {
   if (MP.active) { mpLeaveMatch(); return; }
@@ -975,11 +1020,13 @@ function mpCloseLanUi() {
   mpUiHideLan();
   const btn = $id('btn-lan-join'); if (btn) btn.disabled = false;
   refreshMapSelector();
+  if (typeof uiSyncDifficulty === 'function') uiSyncDifficulty();
 }
 function mpShowGuestView() {
   $id('lan-msg').textContent = '';
   $id('lan-guest-answer').classList.add('hidden');
   mpUiShowViews('guest');
+  if (typeof uiSyncDifficulty === 'function') uiSyncDifficulty();
 }
 function mpGuestBackToChoice() {
   if (MP.active && MP.role === 'host') return;
@@ -1002,8 +1049,17 @@ function mpOpenLeave() {
   if (!MP.active || MP.leaveOpen) return;
   MP.leaveOpen = true;
   INPUT.keys = {};
+  mpGuestStopInput();
   $id('mp-leave').classList.remove('hidden');
   SFX.click();
+}
+function mpGuestStopInput() {
+  if (!(MP.active && MP.role === 'guest' && MP.joined)) return;
+  INPUT.keys = {};
+  const dc = MP.connDc;
+  if (dc && dc.readyState === 'open') {
+    try { dc.send(JSON.stringify({ t: 'in', k: [0, 0, 0, 0, 0, 0] })); } catch (e) { /* ignore */ }
+  }
 }
 function mpCloseLeave() {
   if (!MP.leaveOpen) return;
@@ -1032,7 +1088,7 @@ function mpResetToSolo() {
   MP.active = false; MP.role = null; MP.joined = false; MP.seat = -1;
   MP.snapPrev = null; MP.snapCur = null; MP.metaSnap = null; MP.tPrev = 0; MP.tCur = 0;
   MP.inputAcc = 0; MP.snapAcc = 0; MP.waiting = false; MP.hostHidden = false; MP.leaveOpen = false;
-  MP.evq = []; MP.ownFinishedSeen = false; MP.roster = []; MP.nextMapId = null;
+  MP.evq = []; MP.ownFinishedSeen = false; MP.roster = []; MP.nextMapId = null; MP.nextDifficulty = null;
   MP.uiOpen = false;
   if (wasGuest && MP.soloPlayer) {
     G.player = MP.soloPlayer;
@@ -1043,10 +1099,13 @@ function mpResetToSolo() {
   }
   if (G.player) selectHumanBike(G.player, G.player.bikeIdx || 0, true);
   MP.soloPlayer = null;
+  G.difficulty = loadDifficultySelection();
+  G.best = loadBestRecord();
   for (const pc of oldConns) mpClosePc(pc);
   for (const id of ['mp-wait', 'mp-leave']) { const el = $id(id); if (el) el.classList.add('hidden'); }
   const btn = $id('btn-lan-join'); if (btn) btn.disabled = false;
   refreshMapSelector();
+  if (typeof uiSyncDifficulty === 'function') uiSyncDifficulty();
 }
 function mpNextSeat() {
   for (let s = 1; s <= 3; s++) if (!G.humans.some(h => h.seat === s)) return s;
@@ -1083,6 +1142,8 @@ function mpRenderHostUI() {
   mpRenderRoster('lan-host-roster', mpRoster());
   const btn = $id('btn-lan-start');
   if (btn) btn.disabled = !MP.peers.some(p => p.human && p.dc && p.dc.readyState === 'open');
+  const msg = $id('lan-host-msg');
+  if (msg) msg.textContent = btn && btn.disabled ? '至少等待一位宾客加入' : '';
 }
 function mpHostBroadcast(obj) {
   if (!MP.active || MP.role !== 'host') return;
@@ -1092,7 +1153,7 @@ function mpHostBroadcast(obj) {
     if (p.dc && p.dc.readyState === 'open') { try { p.dc.send(s); } catch (e) { /* ignore */ } }
   }
 }
-function mpHostBroadcastRoster() { mpHostBroadcast({ t: 'roster', roster: mpRoster() }); }
+function mpHostBroadcastRoster() { mpHostBroadcast({ t: 'roster', roster: mpRoster(), difficulty: G.difficulty }); }
 function mpHostOpenRoom() {
   if (MP.active || G.state !== 'title') return;
   MP.uiOpen = true; MP.active = true; MP.role = 'host'; MP.joined = true; MP.seat = 0;
@@ -1103,13 +1164,14 @@ function mpHostOpenRoom() {
   G.player.isPlayer = true; G.player.seat = 0; G.player.scarfSlot = 0; G.player.name = MP.hostName;
   G.player.connected = true; G.player.dropped = false;
   selectHumanBike(G.player, G.bikeIdx || 0, true);
-  MP.invites = [0, 1, 2].map(id => ({ id, pc: null, dc: null, code: '', state: 'working', status: '', human: null, peer: null }));
-  MP.peers = []; MP.evq = []; MP.snapAcc = 0; MP.hostHidden = false;
+  MP.invites = [0, 1, 2].map(id => ({ id, pc: null, dc: null, code: '', state: 'working', status: '', human: null, peer: null, answerDraft: '' }));
+  MP.peers = []; MP.evq = []; MP.snapAcc = 0; MP.hostHidden = false; MP.nextDifficulty = null;
   $id('lan-host-msg').textContent = '';
   mpUiShowViews('host');
   $id('lan').classList.remove('hidden');
   mpRenderHostInvites();
   mpRenderHostUI();
+  if (typeof uiSyncDifficulty === 'function') uiSyncDifficulty();
   for (const slot of MP.invites) mpCreateInvite(slot);
 }
 async function mpCreateInvite(slot) {
@@ -1127,6 +1189,7 @@ async function mpCreateInvite(slot) {
     mpClosePc(slot.pc);
   }
   slot.peer = null; slot.human = null; slot.pc = null; slot.dc = null; slot.code = ''; slot.sid = '';
+  slot.answerDraft = '';
   slot.state = 'working'; slot.status = '生成连接码中…';
   mpRenderHostInvites();
   let pc = null;
@@ -1167,6 +1230,10 @@ async function mpCreateInvite(slot) {
 function mpRenderHostInvites() {
   const wrap = $id('lan-invites');
   if (!wrap) return;
+  for (const slot of MP.invites) {
+    const old = $id('lan-ans-' + slot.id);
+    if (old) slot.answerDraft = old.value;
+  }
   wrap.innerHTML = '';
   for (const slot of MP.invites) {
     const box = document.createElement('div');
@@ -1196,6 +1263,8 @@ function mpRenderHostInvites() {
         const ans = document.createElement('textarea');
         ans.className = 'lan-code'; ans.id = 'lan-ans-' + slot.id;
         ans.placeholder = '粘贴宾客回传的答复码';
+        ans.value = slot.answerDraft || '';
+        ans.addEventListener('input', () => { slot.answerDraft = ans.value; });
         box.appendChild(ans);
         const acc = document.createElement('button');
         acc.className = 'ghost-btn'; acc.textContent = '接受答复';
@@ -1262,7 +1331,7 @@ function mpHostAcceptHello(slot, msg) {
   const peer = { slot, pc: slot.pc, dc: slot.dc, human };
   slot.peer = peer; slot.human = human; slot.state = 'connected'; slot.status = '';
   MP.peers.push(peer);
-  try { slot.dc.send(JSON.stringify({ t: 'welcome', v: 1, seat, hostName: G.player.name || '房主', roster: mpRoster() })); } catch (e) { /* ignore */ }
+  try { slot.dc.send(JSON.stringify({ t: 'welcome', v: 1, seat, hostName: G.player.name || '房主', roster: mpRoster(), difficulty: G.difficulty })); } catch (e) { /* ignore */ }
   mpHostBroadcastRoster();
   mpRenderHostUI();
 }
@@ -1332,10 +1401,33 @@ function mpHostPrepareStart() {
   const roster = mpRoster();
   for (const p of keepPeers) {
     if (p.dc && p.dc.readyState === 'open') {
-      try { p.dc.send(JSON.stringify({ t: 'start', you: p.human.seat, roster, map: activeMapId })); } catch (e) { /* ignore */ }
+      try { p.dc.send(JSON.stringify({ t: 'start', you: p.human.seat, roster, map: activeMapId, difficulty: G.difficulty })); } catch (e) { /* ignore */ }
     }
   }
   mpRenderHostUI();
+}
+function mpHostApplyNextDifficulty() {
+  if (!MP.active || MP.role !== 'host' || !MP.nextDifficulty || !DIFFICULTY_PRESETS[MP.nextDifficulty]) return false;
+  G.difficulty = MP.nextDifficulty;
+  MP.nextDifficulty = null;
+  saveDifficultySelection(G.difficulty);
+  G.best = loadBestRecord();
+  if (typeof uiRefreshBest === 'function') uiRefreshBest();
+  if (typeof uiSyncDifficulty === 'function') uiSyncDifficulty();
+  return true;
+}
+function applyHostDifficulty(id, isNext) {
+  if (!DIFFICULTY_PRESETS[id]) return false;
+  if (isNext) {
+    MP.nextDifficulty = id;
+  } else {
+    G.difficulty = id;
+    MP.nextDifficulty = null;
+    G.best = loadBestRecord();
+  }
+  if (typeof uiRefreshBest === 'function') uiRefreshBest();
+  if (typeof uiSyncDifficulty === 'function') uiSyncDifficulty();
+  return true;
 }
 function mpHostStartFromLobby() {
   if (!MP.active || MP.role !== 'host' || G.state !== 'title') return;
@@ -1359,6 +1451,8 @@ function mpHostOnMessage(slot, raw) {
     h.input = { KeyW: !!k[0], KeyS: !!k[1], KeyA: !!k[2], KeyD: !!k[3], ShiftLeft: !!k[4], Space: !!k[5] };
   } else if (msg.t === 'act') {
     if (G.state === 'race' && h.connected && !h.finished && msg.a === 'atk') playerAttack(h, msg.side < 0 ? -1 : 1);
+  } else if (msg.t === 'item') {
+    if (G.state === 'race' && h.connected && !h.finished && typeof useActiveItem === 'function') useActiveItem(h);
   }
 }
 function mpHostEvent(seat, ev) {
@@ -1387,6 +1481,9 @@ function mpPackHuman(h) {
     mpPackAnim(h.attackAnim), h.combo || 0, +(h.comboTime || 0).toFixed(2), h.maxCombo || 0, +(h.overdrive || 0).toFixed(1), +(h.overdriveT || 0).toFixed(2),
     +(h.nitro || 0).toFixed(1), +(h.health || 0).toFixed(1), +(h.guard || 0).toFixed(1), +(h.guardMax || 0).toFixed(1),
     h.boosting ? 1 : 0, h.finished ? 1 : 0, h.finishOrder || 0, +(h.finishTime || 0).toFixed(2), h.placement || 0, h.rank || 0, h.dropped ? 1 : 0,
+    h.itemSlot || '', +(h.shieldT || 0).toFixed(2), +(h.weaponT || 0).toFixed(2), h.weaponCharges || 0, +(h.ramT || 0).toFixed(2), +(h.empSlowT || 0).toFixed(2),
+    (h.drafting || h.draftT > 0) ? 1 : 0,
+    +(h.lightningSlowT || 0).toFixed(2),
   ];
 }
 function mpPackAI(a) {
@@ -1395,6 +1492,12 @@ function mpPackAI(a) {
     a.alive ? 1 : 0, a.finished ? 1 : 0, +(a.finishTime || 0).toFixed(2), a.finishOrder || 0, +(a.health || 0).toFixed(1), a.blocking ? 1 : 0, +(a.hitFlinch || 0).toFixed(2),
     mpPackAnim(a.attackAnim), +(a.stunT || 0).toFixed(2),
     a.atk ? [a.atk.key, a.atk.side, +(a.atk.t || 0).toFixed(2), +(a.atk.windupT || 0).toFixed(2), +(a.atk.dur || 0).toFixed(2)] : null,
+    +(a.crashTimer || 0).toFixed(2),
+    +(a.invuln || 0).toFixed(2),
+    a.boosting ? 1 : 0,
+    a.nitroKind === 'summon' ? 2 : (a.boosting ? 1 : 0),
+    a.eliminated ? 1 : 0,
+    +(a.lightningSlowT || 0).toFixed(2),
   ];
 }
 function mpBuildSnap(forHuman, ev) {
@@ -1404,6 +1507,7 @@ function mpBuildSnap(forHuman, ev) {
     ais: G.ais.map(mpPackAI),
     tr: G.traffic.map(c => [+c.curZ.toFixed(2), +c.lat.toFixed(2), +c.wobble.toFixed(2), c.passed ? 1 : 0]),
     pk: G.pickups.map(p => p.taken ? 1 : 0),
+    hz: G.hazards.map(h => h.broken ? 1 : 0),
     ev: ev || [], st: forHuman.stats, sc: forHuman.score, you: forHuman.seat,
   };
 }
@@ -1527,7 +1631,13 @@ function mpGuestOnMessage(raw) {
   if (msg.t === 'welcome') { mpGuestOnWelcome(msg); return; }
   if (msg.t === 'reject') { if (!MP.joined) mpGuestFail('加入被拒绝：' + (msg.reason || '房间不可用')); return; }
   if (!MP.active || MP.role !== 'guest' || !MP.joined) return;
-  if (msg.t === 'roster') { MP.roster = Array.isArray(msg.roster) ? msg.roster : []; mpGuestRenderRoster(); return; }
+  if (msg.t === 'diff') { applyHostDifficulty(msg.difficulty, !!msg.next); return; }
+  if (msg.t === 'roster') {
+    MP.roster = Array.isArray(msg.roster) ? msg.roster : [];
+    if (msg.difficulty) applyHostDifficulty(msg.difficulty, false);
+    mpGuestRenderRoster();
+    return;
+  }
   if (msg.t === 'start') { mpGuestOnStart(msg); return; }
   if (msg.t === 'snap') { mpGuestOnSnap(msg); return; }
   if (msg.t === 'finishSeq') {
@@ -1539,7 +1649,7 @@ function mpGuestOnMessage(raw) {
     if (G.state === 'race' || G.state === 'countdown' || G.state === 'finish') {
       MP.waiting = !!msg.on;
       const w = $id('mp-wait'); if (w) w.classList.toggle('hidden', !MP.waiting);
-      if (MP.waiting) INPUT.keys = {};
+      if (MP.waiting) mpGuestStopInput();
     }
     return;
   }
@@ -1583,6 +1693,7 @@ function mpGuestOnWelcome(msg) {
   MP.waiting = false; MP.uiOpen = true;
   if (!MP.soloPlayer) MP.soloPlayer = G.player;
   mpBuildGuestHumans(msg.roster, MP.seat);
+  if (msg.difficulty) applyHostDifficulty(msg.difficulty, false);
   setupTitleScene();
   mpUiShowViews('guest-lobby');
   $id('lan').classList.remove('hidden');
@@ -1604,6 +1715,8 @@ function mpGuestOnStart(msg) {
   if (!MP.soloPlayer) MP.soloPlayer = G.player;
   applyHostMap(msg.map);
   mpBuildGuestHumans(msg.roster, seat);
+  MP.nextDifficulty = null;
+  applyHostDifficulty(msg.difficulty || 'normal', false);
   MP.snapPrev = null; MP.snapCur = null; MP.metaSnap = null; MP.tPrev = 0; MP.tCur = 0;
   MP.evq = []; MP.inputAcc = 0; MP.ownFinishedSeen = false;
   G.verdict = null;
@@ -1620,6 +1733,15 @@ function mpGuestOnSnap(msg) {
   MP.metaSnap = null;
   if (G.state === 'race') { mpGuestApplyMeta(msg); mpGuestVisual(now); }
 }
+const MP_PICKUP_FX = {
+  health: { rgb: [0.3, 1.0, 0.65], pop: '+28 生命', cls: 'heal', feed: '维修包 · 生命 +28', kind: 'heal' },
+  nitro: { rgb: [0.25, 0.8, 1.0], pop: '+31 氮气', cls: 'nitro', feed: '高能氮气罐 · 氮气 +31', kind: 'cyan' },
+  shield: { rgb: [0.25, 0.9, 1.0], pop: '能量护盾', cls: 'shield', feed: '能量护盾 · 激活防护', kind: 'cyan' },
+  weapon: { rgb: [1.0, 0.28, 0.72], pop: '棒球棒 ×3', cls: 'weapon', feed: '暴走球棒 · Q/E 双侧挥棒 (3次命中)', kind: 'magenta' },
+  ram: { rgb: [1.0, 0.52, 0.18], pop: '重装冲撞', cls: 'ram', feed: '重装冲撞 · 已就绪', kind: 'gold' },
+  emp: { rgb: [0.68, 0.38, 1.0], pop: '电磁脉冲', cls: 'emp', feed: '电磁脉冲 · 已就绪', kind: 'cyan' },
+  lightning: { rgb: [0.76, 0.22, 1.0], pop: '天罚紫雷', cls: 'lightning', feed: '天罚紫雷 · 锁定榜首', kind: 'gold' },
+};
 function mpGuestHandleEvent(ev) {
   if (!ev) return;
   const me = G.humans.find(x => x.seat === MP.seat) || G.player || { z: 0, lat: 0 };
@@ -1668,7 +1790,7 @@ function mpGuestHandleEvent(ev) {
         addFeed((ev.label || ('击飞 · ' + (ev.name || '对手'))) + (ev.pts ? '  +' + fmtNum(ev.pts) : ''), tier >= 3 ? 'gold' : 'good');
         worldPop('击飞 +' + fmtNum(ev.pts || 0), centerX(ez) - elat, roadY(ez, elat) + 3.9, ez, 'kill');
         uiPulseCombo();
-        if (boss) {
+        if (boss && ev.firstBossDown !== false) {
           G.stats.bossDefeated = true;
           uiBanner((ev.name || mapBossName()) + ' · 陨落', mapBossSub(), 'boss');
           fxFlash(0.32); fxGlitch(0.8); fxChroma(1.0); fxSlowMo(0.9); fxShake(1.3); fxHitStop(0.18);
@@ -1684,7 +1806,7 @@ function mpGuestHandleEvent(ev) {
           SFX.takedown(tier, boss);
           if (ev.credited && ev.pts) addFeed((ev.label || ('击飞 · ' + (ev.name || '对手'))) + '  +' + fmtNum(ev.pts), tier >= 3 ? 'gold' : 'good');
           else if (!ev.credited) {
-            if (boss) { uiBanner((ev.name || mapBossName()) + ' · 出局', '首领已被淘汰 · 无人领取悬赏', 'boss'); addFeed((ev.name || mapBossName()) + '出局 · 悬赏作废', 'gold'); }
+            if (boss) addFeed('翻车 · ' + (ev.name || mapBossName()), 'info');
             else addFeed('出局 · ' + (ev.name || '对手'), 'info');
           }
         }
@@ -1747,17 +1869,106 @@ function mpGuestHandleEvent(ev) {
       break;
     }
     case 'pickup': {
-      const health = ev.type === 'health';
+      const ptype = MP_PICKUP_FX[ev.type] ? ev.type : 'nitro';
+      const pfx = MP_PICKUP_FX[ptype];
       if (targetLocal || near) {
         const x = centerX(ez) - elat, y = roadY(ez, elat) + 1.2, wz = ez;
-        fxBurst(x, y, wz, 14, health ? [0.3, 1.0, 0.65] : [0.25, 0.8, 1.0], 9, { life: 0.5 });
-        fxGlow(x, y, wz, health ? 2.0 : 2.0, health ? [0.3, 1, 0.6] : [0.25, 0.8, 1.0], 0.9, 0.2, { kind: 3 });
-        fxRing(x, y, wz, 0.6, health ? [0.3, 1, 0.6] : [0.25, 0.8, 1.0], 0.9, 0.32, 22);
+        fxBurst(x, y, wz, 14, pfx.rgb, 9, { life: 0.5 });
+        fxGlow(x, y, wz, 2.0, pfx.rgb, 0.9, 0.2, { kind: 3 });
+        fxRing(x, y, wz, 0.6, pfx.rgb, 0.9, 0.32, 22);
         if (targetLocal) {
-          SFX.pickup(health ? 'health' : 'nitro');
-          worldPop(health ? '+28 生命' : '+31 氮气', x, y + 1.1, wz, health ? 'heal' : 'nitro');
-          addFeed(health ? '维修包 · 生命 +28' : '高能氮气罐 · 氮气 +31', health ? 'heal' : 'cyan');
+          SFX.pickup(ev.type);
+          worldPop(pfx.pop, x, y + 1.1, wz, pfx.cls);
+          addFeed(pfx.feed, pfx.kind);
+          const p = G.player;
+          if (p) {
+            if (!p.pickedNodes) p.pickedNodes = new Set();
+            let bestPk = null, bestD = 1e9;
+            for (let i = 0; i < G.pickups.length; i++) {
+              const pk = G.pickups[i];
+              if (pk.nodeId == null || pk.type !== ptype) continue;
+              const dz = pk.z - ez, dl = pk.lat - elat;
+              const d = dz * dz + dl * dl;
+              if (d < bestD) { bestD = d; bestPk = pk; }
+            }
+            if (bestPk && bestD <= 9) p.pickedNodes.add(bestPk.nodeId);
+          }
         }
+      }
+      break;
+    }
+    case 'itemUse': {
+      if (ev.type === 'ram') {
+        if (targetLocal || near) {
+          const x = centerX(ez) - elat, y = roadY(ez, elat) + 1.2, wz = ez;
+          fxBurst(x, y, wz, 26, [1.0, 0.55, 0.18], 18, { life: 0.7, up: 3 });
+          fxRing(x, y, wz, 1.0, [1.0, 0.5, 0.15], 0.85, 0.45, 34);
+          fxGlow(x, y, wz, 2.2, [1.0, 0.55, 0.2], 0.8, 0.24, { kind: 3, rotVel: 4 });
+        }
+        if (targetLocal) {
+          SFX.itemUse('ram');
+          fxShake(0.4);
+          uiBanner('重装冲撞', 'JUGGERNAUT RAM // 无畏撞飞车流与路障 6s', 'small');
+          addFeed('释放重装冲撞 · 6s 无畏冲锋', 'gold');
+        }
+      } else if (ev.type === 'emp') {
+        if (targetLocal || near) {
+          const x = centerX(ez) - elat, y = roadY(ez, elat) + 1.2, wz = ez;
+          fxRing(x, y, wz, 1.2, [0.68, 0.35, 1.0], 0.9, 0.6, 55);
+          fxRing(x, y, wz, 0.8, [0.85, 0.6, 1.0], 0.7, 0.45, 42);
+          fxBurst(x, y, wz, 30, [0.68, 0.35, 1.0], 20, { life: 0.8, up: 2.5 });
+          fxSparks(x, y, wz, 0, 0.6, 0, 24, [0.75, 0.45, 1.0], 16);
+          SFX.itemUse('emp');
+          fxShake(0.4);
+        }
+        if (targetLocal) {
+          fxFlash(0.2);
+          addFeed('释放电磁脉冲 · 清场震晕周围对手', 'cyan');
+        }
+      }
+      break;
+    }
+    case 'shieldBreak': {
+      if (targetLocal || near) {
+        const x = centerX(ez) - elat, y = roadY(ez, elat) + 1.2, wz = ez;
+        fxBurst(x, y, wz, 22, [0.25, 0.9, 1.0], 15, { life: 0.65, up: 2.5 });
+        fxRing(x, y, wz, 0.9, [0.25, 0.9, 1.0], 0.9, 0.45, 30);
+        fxGlow(x, y, wz, 2.0, [0.3, 0.9, 1.0], 0.85, 0.22, { kind: 3, rotVel: 4 });
+      }
+      if (targetLocal) {
+        SFX.shieldBreak();
+        fxShake(0.45);
+        fxFlash(0.14);
+        worldPop('护盾抵挡', centerX(ez) - elat, roadY(ez, elat) + 3.1, ez, 'shield');
+        addFeed('能量护盾 · ' + (ev.reason || '抵挡撞击'), 'cyan');
+      }
+      break;
+    }
+    case 'ramSmash': {
+      if (targetLocal || near) {
+        const x = centerX(ez) - elat, y = roadY(ez, elat) + 1.2, wz = ez;
+        fxSparks(x, y, wz, 0, 0.5, 0, 22, [1.0, 0.55, 0.18], 16);
+        fxBurst(x, y, wz, 20, [1.0, 0.5, 0.15], 16, { life: 0.65, up: 2.5 });
+        fxRing(x, y, wz, 0.8, [1.0, 0.5, 0.15], 0.8, 0.4, 28);
+      }
+      if (targetLocal) {
+        SFX.itemUse('ramSmash');
+        fxShake(0.4);
+        worldPop(ev.kind === 'hazard' ? '冲撞粉碎' : '撞飞目标', centerX(ez) - elat, roadY(ez, elat) + 2.6, ez, 'ram');
+      }
+      break;
+    }
+    case 'empHit': {
+      if (targetLocal || near) {
+        const x = centerX(ez) - elat, y = roadY(ez, elat) + 1.2, wz = ez;
+        fxSparks(x, y, wz, 0, 0.6, 0, 20, [0.7, 0.4, 1.0], 14);
+      }
+      if (targetLocal) {
+        fxGlitch(0.45);
+        fxChroma(0.6);
+        fxShake(0.45);
+        worldPop('EMP 减速', centerX(ez) - elat, roadY(ez, elat) + 2.8, ez, 'emp');
+        addFeed('遭到电磁脉冲干扰 · 减速', 'bad');
       }
       break;
     }
@@ -1790,6 +2001,66 @@ function mpGuestHandleEvent(ev) {
     case 'boost':
       if (targetLocal) SFX.nitro(!!ev.a);
       break;
+    case 'aiRespawn':
+      if (near) fxInvulnFx({ z: ez, lat: elat });
+      break;
+    case 'aiBubble': {
+      const a = G.ais[ev.ai];
+      if (a) {
+        a.bubbleText = ev.text;
+        a.bubbleTone = ev.tone;
+        a.bubbleT = ev.dur || 3.0;
+        a.bubbleMaxT = ev.dur || 3.0;
+        a.bubbleId = ++G.bubbleSeq;
+        if (ev.summon) {
+          SFX.radioCall(!!ev.boss);
+          addFeed(a.name + ' 呼叫支援！', ev.boss ? 'boss' : 'gold');
+        }
+      }
+      break;
+    }
+    case 'aiNitro':
+      if (near) SFX.aiNitro();
+      break;
+    case 'lightningTaunt': {
+      const name = ev.name || '领跑者';
+      const line = ev.text || '';
+      uiBanner(name + '：' + line, '', 'lightning');
+      addFeed('⚡ ' + name + '：' + line, 'gold');
+      SFX.lightningTaunt();
+      if (near) {
+        const x = centerX(ez) - elat, y = roadY(ez, elat) + 1.2, wz = ez;
+        const vcol = [0.76, 0.22, 1.0];
+        fxRing(x, y, wz, 0.9, vcol, 0.9, 0.45, 34);
+        fxRing(x, y, wz, 0.55, [0.96, 0.88, 1.0], 0.75, 0.32, 24);
+        fxGlow(x, y + 1.0, wz, 0.65, vcol, 0.85, 0.5, { sizeY: 3.4, kind: 0, fadePow: 1.4 });
+        fxBurst(x, y, wz, 20, vcol, 12, { life: 0.65, up: 3 });
+        worldPop(line, centerX(ez) - elat, roadY(ez, elat) + 2.4, ez, 'lightning');
+      }
+      break;
+    }
+    case 'lightningStrike': {
+      fxPurpleLightningAt(ez, elat);
+      SFX.purpleLightning(targetLocal || near);
+      const pstacks = Number(ev.prevStacks) || 0;
+      const resTag = pstacks > 0 ? ' (抗性×' + pstacks + ')' : '';
+      const pdmg = Number(ev.dmg) || 0;
+      const tname = ev.targetName || '对手';
+      const px = centerX(ez) - elat, py = roadY(ez, elat) + 2.2;
+      if (ev.shieldBlocked) {
+        addFeed('⚡ 紫色闪电劈碎 ' + tname + ' 护盾！', 'gold');
+        worldPop('紫雷破盾', px, py, ez, 'lightning');
+      } else {
+        addFeed('⚡ 紫色闪电命中榜首 ' + tname + ' -' + pdmg + resTag, 'gold');
+        worldPop('⚡紫雷 -' + pdmg + resTag, px, py, ez, 'lightning');
+      }
+      if (targetLocal && !ev.shieldBlocked) {
+        G.fx.damageFlash = Math.max(G.fx.damageFlash, 0.85);
+        fxGlitch(0.45); fxChroma(0.65); fxShake(0.65);
+      }
+      if (actorLocal) { fxShake(0.35); fxFlash(0.12); }
+      break;
+    }
   }
 }
 function mpGuestApplyMeta(msg) {
@@ -1810,6 +2081,15 @@ function mpGuestApplyMeta(msg) {
     h.nitro = r[20]; h.health = r[21]; h.guard = r[22]; h.guardMax = r[23];
     h.boosting = !!r[24]; h.finished = !!r[25]; h.finishOrder = r[26]; h.finishTime = r[27];
     h.placement = r[28]; h.rank = r[29]; h.dropped = !!r[30]; h.connected = !h.dropped;
+    h.itemSlot = r[31] || null;
+    h.shieldT = r[32] || 0;
+    h.weaponT = r[33] || 0;
+    h.weaponCharges = r[34] || 0;
+    h.ramT = r[35] || 0;
+    h.empSlowT = r[36] || 0;
+    h.drafting = !!r[37];
+    h.draftT = r[37] ? 0.5 : 0;
+    h.lightningSlowT = r[38] || 0;
     if (r[0] === MP.seat) {
       if (msg.st) h.stats = msg.st;
       if (msg.sc) h.score = msg.sc;
@@ -1832,6 +2112,12 @@ function mpGuestApplyMeta(msg) {
       if (def) a.atk = { key: r[15][0], def, side: r[15][1], t: r[15][2], windupT: r[15][3], dur: r[15][4], hitTimes: [r[15][3]], nextHit: 0, missAwarded: false, target: null };
       else a.atk = null;
     } else a.atk = null;
+    a.crashTimer = r[16] || 0;
+    a.invuln = r[17] || 0;
+    a.boosting = !!r[18];
+    a.nitroKind = r[19] === 2 ? 'summon' : (r[19] === 1 ? 'nitro' : '');
+    a.eliminated = !!r[20];
+    a.lightningSlowT = r[21] || 0;
   }
   const tr = msg.tr || [];
   for (let i = 0; i < tr.length && i < G.traffic.length; i++) {
@@ -1840,6 +2126,8 @@ function mpGuestApplyMeta(msg) {
   }
   const pk = msg.pk || [];
   for (let i = 0; i < pk.length && i < G.pickups.length; i++) G.pickups[i].taken = !!pk[i];
+  const hz = msg.hz || [];
+  for (let i = 0; i < hz.length && i < G.hazards.length; i++) G.hazards[i].broken = !!hz[i];
   if (typeof msg.rt === 'number') G.raceTime = msg.rt;
   const evs = msg.ev || [];
   for (let i = 0; i < evs.length; i++) {
@@ -1908,7 +2196,14 @@ function mpGuestFrame(dtReal) {
   if (G.fx.hitStop > 0) G.fx.hitStop = Math.max(0, G.fx.hitStop - dtReal);
   if (G.fx.slowMo > 0) G.fx.slowMo = Math.max(0, G.fx.slowMo - dtReal);
   G.time += frozen ? 0 : dtReal;
-  if (!frozen) { updateWrecks(dtReal); updateParticles(dtReal); } else updateParticles(0);
+  if (!frozen) {
+    updateWrecks(dtReal);
+    updateParticles(dtReal);
+    for (const ai of G.ais) {
+      ai.bubbleT = Math.max(0, (ai.bubbleT || 0) - dtReal);
+      if (ai.alive) emitAIBikeGlow(ai, dtReal);
+    }
+  } else updateParticles(0);
   SFX.engine(G.player, dtReal);
   if (MP.leaveOpen || MP.waiting) return;
   MP.inputAcc += dtReal;
@@ -1932,8 +2227,15 @@ function mpGuestFrame(dtReal) {
 function mpGuestAct(side) {
   if (!MP.active || MP.role !== 'guest' || MP.leaveOpen || MP.waiting) return;
   if (G.state !== 'race' || !MP.joined) return;
-  if (G.player && G.player.alive && !G.player.attackAnim && !G.player.blocking) SFX.swing(side < 0 ? 'punch' : 'kick');
+  if (G.player && G.player.alive && !G.player.attackAnim && !G.player.blocking) SFX.swing((G.player.weaponCharges || 0) > 0 ? 'bat' : (side < 0 ? 'punch' : 'kick'));
   if (MP.connDc && MP.connDc.readyState === 'open') {
     try { MP.connDc.send(JSON.stringify({ t: 'act', a: 'atk', side: side < 0 ? -1 : 1 })); } catch (e) { /* ignore */ }
+  }
+}
+function mpGuestUseItem() {
+  if (!MP.active || MP.role !== 'guest' || MP.leaveOpen || MP.waiting) return;
+  if (G.state !== 'race' || !MP.joined) return;
+  if (MP.connDc && MP.connDc.readyState === 'open') {
+    try { MP.connDc.send(JSON.stringify({ t: 'item' })); } catch (e) { /* ignore */ }
   }
 }

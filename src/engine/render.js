@@ -1042,7 +1042,7 @@ function resizeRenderer(canvas) {
 
 function setRenderScale(s) {
   s = clamp(s, 0.55, 1.2);
-  if (Math.abs(s - R.renderScale) < 0.01) return;
+  if (Math.abs(s - R.renderScale) < 1e-9) return;
   R.renderScale = s;
   resizeRenderer(R.canvas);
   if (WORLD.atlasTex) { /* textures persist */ }

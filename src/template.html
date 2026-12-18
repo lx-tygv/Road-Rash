@@ -15,10 +15,15 @@
     <!-- ===================== HUD ===================== -->
     <div id="hud" class="hidden">
       <div class="hud-tl">
-        <div class="tl-label">POSITION <i>//</i> 名次</div>
+        <div class="tl-label">POSITION <i>//</i> 名次 <span id="hud-diff-badge" class="hud-diff-badge normal">标准狂飙</span></div>
         <div class="tl-pos"><span id="pos-num">13</span><span class="tl-of" id="pos-of">/ 13</span></div>
         <div class="tl-time" id="race-time">00:00.00</div>
         <div class="tl-score">得分 <b id="score-now">0</b></div>
+      </div>
+
+      <div class="hud-left-rail">
+        <div id="hud-standings" class="hud-standings" aria-label="实时排名"></div>
+        <div id="radio-bubbles" class="radio-bubbles" aria-live="polite"></div>
       </div>
 
       <div class="hud-top">
@@ -54,7 +59,7 @@
       </div>
 
       <div class="hud-tr">
-        <button id="btn-pause-hud" class="chip-btn" title="暂停 (ESC)">Ⅱ 暂停</button>
+        <button id="btn-pause-hud" class="chip-btn" title="暂停 (ESC)"><span id="btn-pause-label">Ⅱ 暂停</span></button>
         <button id="btn-mute" class="chip-btn" title="静音 (M)">♪ 音效 开</button>
         <div class="tl-best" id="best-hud">最佳纪录 —</div>
       </div>
@@ -68,6 +73,12 @@
           <div class="guard-bar"><i id="guard-fill"></i></div>
           <span class="guard-val" id="guard-val">100</span>
         </div>
+        <div class="hud-buffs" id="hud-buffs"></div>
+        <button type="button" class="item-slot empty" id="hud-item-btn" title="释放主动道具 (F)">
+          <span class="item-slot-icon" id="item-slot-icon">◇</span>
+          <span class="item-slot-name" id="item-slot-name">道具槽 空</span>
+          <kbd class="item-slot-key">F</kbd>
+        </button>
       </div>
 
       <div class="hud-br">
@@ -108,7 +119,7 @@
           <div class="od-bar"><i id="od-fill"></i><div class="od-segs"></div></div>
         </div>
         <div class="hud-hint" id="hud-hint">
-          <span><kbd>Q</kbd> 左勾拳</span><span><kbd>E</kbd> 右鞭腿</span><span><kbd>SHIFT</kbd> 格挡 / 完美招架</span><span><kbd>SPACE</kbd> 氮气</span>
+          <span><kbd>Q</kbd> 左勾拳</span><span><kbd>E</kbd> 右鞭腿</span><span><kbd>SHIFT</kbd> 格挡 / 完美招架</span><span><kbd>SPACE</kbd> 氮气</span><span><kbd>F</kbd> 道具</span>
         </div>
       </div>
     </div>
@@ -150,6 +161,8 @@
         <div class="title-side">
           <div class="side-title">路线选择 <small>SELECT CIRCUIT · Q/E</small></div>
           <div id="map-select" class="map-select" role="group" aria-label="选择地图路线"></div>
+          <div class="side-title">难度设定 <small>DIFFICULTY</small></div>
+          <div id="diff-select" class="diff-select" role="group" aria-label="选择难度"></div>
           <div class="side-title">出车配置 <small>SELECT YOUR RIDE</small></div>
           <div id="bike-cards" class="bike-cards"></div>
           <div class="bike-desc" id="bike-desc"></div>
@@ -192,6 +205,10 @@
           <div class="lan-sub">最多 4 名真人（房主 + 3 位宾客）。每台电脑先打开同一个 Road Rash.html；把每个邀请码发给一位宾客，宾客粘贴后生成答复码回传，房主接受答复即加入。</div>
           <div class="lan-field"><label>名字</label><input id="lan-host-name" maxlength="12" placeholder="房主"></div>
           <div class="lan-field"><label>本机 IP（可选）</label><input id="lan-host-ip" type="text" inputmode="decimal" maxlength="15" placeholder="连不上时填，如 192.168.1.8"></div>
+          <div class="lan-field lan-diff-field">
+            <label>难度</label>
+            <div id="lan-host-diff" class="diff-pills" role="group" aria-label="房间难度"></div>
+          </div>
           <div class="lan-slots" id="lan-invites"></div>
           <div class="lan-roster" id="lan-host-roster"></div>
           <div class="lan-actions">
@@ -225,6 +242,7 @@
         </div>
         <div id="lan-guest-lobby" class="hidden">
           <h2>已加入房间</h2>
+          <div class="lan-guest-diff">当前房间难度 <span id="lan-guest-diff-badge" class="diff-badge normal">标准狂飙</span></div>
           <div class="lan-roster" id="lan-guest-roster"></div>
           <div class="lan-msg" id="lan-guest-msg">等待房主开始对局…</div>
           <div class="lan-actions"><button id="btn-lan-leave" class="ghost-btn">离开房间</button></div>
@@ -253,6 +271,7 @@
     <!-- ===================== COUNTDOWN ===================== -->
     <div id="countdown" class="overlay hidden">
       <div class="cd-top" id="cd-top">NEON CITY STREET SERIES <i>//</i> 夜城街头联赛 <span>ROUND 01 · 赤龙风暴</span></div>
+      <div class="cd-diff-wrap"><span id="cd-diff-badge" class="diff-badge normal">标准狂飙</span></div>
       <div class="cd-wrap">
         <div class="cd-ring"></div>
         <div class="cd-num" id="cd-num">READY</div>
@@ -342,9 +361,14 @@
               <span class="rmp-label">下一局路线 <small>NEXT CIRCUIT</small></span>
               <div id="res-map-list" class="rmp-list"></div>
             </div>
+            <div id="res-diff-row" class="res-diff-row">
+              <span class="rmp-label">下一局难度 <small>NEXT DIFFICULTY</small></span>
+              <div id="res-diff-list" class="rmp-list"></div>
+            </div>
+            <div id="res-guest-wait" class="res-guest-wait hidden">等待房主开始下一局</div>
             <div class="res-actions">
               <button id="btn-retry" class="cta-btn"><span class="cta-main">再战一局</span><span class="cta-key">ENTER</span></button>
-              <button id="btn-garage" class="ghost-btn">更换座驾 <span class="cta-key">ESC</span></button>
+              <button id="btn-garage" class="ghost-btn"><span id="btn-garage-label">更换座驾</span> <span class="cta-key">ESC</span></button>
             </div>
           </div>
         </div>
