@@ -1,0 +1,4 @@
+# Test screenshots, verification outputs, and logs
+screenshots/
+verification/
+*.log
