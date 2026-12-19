@@ -88,6 +88,7 @@ function normalizePreviewForSnapshot(preview) {
       steps: Array.isArray(preview.steps) ? deepClone(preview.steps) : [],
     };
     if (isPlainObject(preview.stage)) out.stage = deepClone(preview.stage);
+    if (isPlainObject(preview.plate)) out.plate = deepClone(preview.plate);
     return out;
   }
   if (preview.mode === 'image-only') {
@@ -241,7 +242,7 @@ function writeSnapshotAtomic(root, canonicalText) {
 export function syncSnapshot(root) {
   try {
     const catalog = loadCatalog(root);
-    const schema = validateCatalogSchema(catalog);
+    const schema = validateCatalogSchema(catalog, { root });
     if (!schema.ok) {
       return {
         status: 'warning',

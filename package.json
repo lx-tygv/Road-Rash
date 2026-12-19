@@ -9,6 +9,7 @@
     "test:perf": "node tests/perf/perf-bench.mjs",
     "workbench": "node tools/workbench/server.mjs",
     "workbench:shots": "node tools/workbench/lib/shots.mjs",
-    "workbench:check": "node tools/workbench/lib/check.mjs"
+    "workbench:check": "node tools/workbench/lib/check.mjs",
+    "workbench:plates": "node tools/workbench/lib/capture-plates.mjs"
   }
 }

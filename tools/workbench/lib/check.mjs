@@ -4,6 +4,7 @@ import {
   loadCatalog,
   validateCatalogSchema,
   validateStage,
+  validatePlate,
   extractAnchor,
   listCosmeticPresets,
 } from './extract.mjs';
@@ -41,6 +42,7 @@ function emptySummary() {
     cosmeticPresets: { expected: 0, mapped: 0, byGroup: {} },
     mapsAtmosphere: { expected: MAP_ATMOSPHERE_IDS.length, mapped: 0 },
     stages: { live: 0, valid: 0, layers: { post: 0, fx: 0, cosmetic: 0, env: 0, ui: 0 } },
+    plates: { live: 0, valid: 0, layers: { post: 0, fx: 0, cosmetic: 0, env: 0, ui: 0 } },
     snapshot: { exists: false, entries: 0, ok: 0, failed: 0, stale: null },
   };
 }
@@ -58,7 +60,7 @@ export function runCheck(root) {
     return { ok: false, errors: dedupe(errors), warnings: dedupe(warnings), summary };
   }
 
-  const schema = validateCatalogSchema(catalog);
+  const schema = validateCatalogSchema(catalog, { root });
   errors.push(...schema.errors);
   warnings.push(...schema.warnings);
 
@@ -83,6 +85,14 @@ export function runCheck(root) {
         if (Object.prototype.hasOwnProperty.call(summary.stages.layers, entry.layer)) summary.stages.layers[entry.layer]++;
       } else if (!st || typeof st !== 'object' || Array.isArray(st)) {
         errors.push(`stages: live entry '${entry.id || '?'}' is missing valid preview.stage`);
+      }
+      summary.plates.live++;
+      const plResult = validatePlate(entry.preview.plate, entry, entry.id || '?');
+      if (plResult.errors.length === 0) {
+        summary.plates.valid++;
+        if (Object.prototype.hasOwnProperty.call(summary.plates.layers, entry.layer)) summary.plates.layers[entry.layer]++;
+      } else if (!entry.preview.plate || typeof entry.preview.plate !== 'object' || Array.isArray(entry.preview.plate)) {
+        errors.push(`plates: live entry '${entry.id || '?'}' is missing valid preview.plate`);
       }
     }
   }
@@ -244,6 +254,8 @@ function formatSummary(report) {
   lines.push(`maps atmosphere: ${summary.mapsAtmosphere.mapped}/${summary.mapsAtmosphere.expected}`);
   const stageLayerText = LAYERS.map(l => `${l}=${summary.stages.layers[l]}`).join(' ');
   lines.push(`stages: ${summary.stages.valid}/${summary.stages.live} live staged (${stageLayerText})`);
+  const plateLayerText = LAYERS.map(l => `${l}=${summary.plates.layers[l]}`).join(' ');
+  lines.push(`plates: ${summary.plates.valid}/${summary.plates.live} live plated (${plateLayerText})`);
   if (!summary.snapshot.exists) {
     lines.push('snapshot: missing');
   } else {
