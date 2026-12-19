@@ -136,6 +136,14 @@ function tokensFromParams(params) {
   return out;
 }
 
+function plateFileUrl(layer, sceneKey) {
+  return '/api/plates/' + layer + '/' + String(sceneKey).replace(/\./g, '-') + '.webp';
+}
+
+function simFrozenDataset(raw) {
+  return raw === '1' || raw === 'true';
+}
+
 function tweakTextSource(snapshot, fixture) {
   const candidates = [];
   for (const [id, e] of Object.entries(snapshot.entries)) {
@@ -257,6 +265,10 @@ try {
     const srcFile = path.join(root, file);
     if (fs.existsSync(srcFile)) fs.copyFileSync(srcFile, path.join(fixtureRoot, file));
   }
+  const fixturePlatesManifestPath = path.join(fixtureRoot, 'tools', 'workbench', 'data', 'plates.json');
+  const fixturePlatesDir = path.join(fixtureRoot, 'tools', 'workbench', 'data', 'plates');
+  assert(fs.existsSync(fixturePlatesManifestPath), 'fixture plates.json missing after copy');
+  assert(fs.existsSync(fixturePlatesDir), 'fixture data/plates directory missing after copy');
   const snapPath = path.join(fixtureRoot, 'tools', 'workbench', 'data', 'vfx.snapshot.json');
   const catalogPath = path.join(fixtureRoot, 'tools', 'workbench', 'data', 'vfx.catalog.json');
   fs.rmSync(snapPath, { force: true });
@@ -294,7 +306,19 @@ try {
   assert(snap1.entries && Object.keys(snap1.entries).length > 0, 'snapshot entries empty');
   for (const layer of ['post', 'fx', 'cosmetic', 'env', 'ui']) assert(snap1.coverage?.layers?.[layer] > 0, 'snapshot coverage layer ' + layer);
   assert.deepEqual(snap1.coverage?.cosmeticPresets, { expected: 24, mapped: 24 }, 'snapshot cosmeticPresets');
-  for (const [id, e] of Object.entries(snap1.entries)) assert.equal(e.validation?.ok, true, 'snapshot validation failed: ' + id + ' ' + JSON.stringify(e.validation?.warnings));
+  let snapPlatedLive = 0;
+  for (const [id, e] of Object.entries(snap1.entries)) {
+    assert.equal(e.validation?.ok, true, 'snapshot validation failed: ' + id + ' ' + JSON.stringify(e.validation?.warnings));
+    if (e.preview?.mode === 'live') {
+      assert(e.preview.plate && typeof e.preview.plate === 'object' && !Array.isArray(e.preview.plate), 'snapshot live entry missing preview.plate: ' + id);
+      assert(typeof e.preview.plate.default === 'string' && Array.isArray(e.preview.plate.presets) && e.preview.plate.presets.includes(e.preview.plate.default), 'snapshot live entry invalid preview.plate: ' + id + ' ' + JSON.stringify(e.preview.plate));
+      snapPlatedLive++;
+    } else {
+      assert(e.preview?.plate === undefined, 'snapshot image-only entry must not have preview.plate: ' + id);
+    }
+  }
+  assert.equal(snapPlatedLive, 163, 'snapshot live plated count 163: ' + snapPlatedLive);
+  evidence.builds.snapshotPlatedLive = snapPlatedLive;
 
   // 2) Repeat default build does not rewrite snapshot (content + mtime stable).
   const mtimeBefore = fs.statSync(snapPath).mtimeMs;
@@ -363,6 +387,14 @@ try {
   const cleanStatus = git(['status', '--porcelain']);
   assert.equal(cleanStatus, '', 'fixture working tree should be clean: ' + cleanStatus);
 
+  // Fixture strict check: plates manifest/assets must validate with the catalog and snapshot.
+  const fixtureCheck = spawnSync(process.execPath, [path.join(fixtureRoot, 'tools', 'workbench', 'lib', 'check.mjs')], { cwd: fixtureRoot, encoding: 'utf8', timeout: 120000 });
+  assert.equal(fixtureCheck.status, 0, 'fixture workbench:check failed (' + fixtureCheck.status + '): ' + (fixtureCheck.stdout || '') + '\n' + (fixtureCheck.stderr || ''));
+  assert(/plates:\s*163\/163 live plated/.test(fixtureCheck.stdout), 'check summary missing "plates: 163/163 live plated": ' + fixtureCheck.stdout);
+  assert(/stages:\s*163\/163 live staged/.test(fixtureCheck.stdout), 'check summary missing "stages: 163/163 live staged": ' + fixtureCheck.stdout);
+  evidence.builds.check = fixtureCheck.stdout.trim().split('\n').filter(l => /^(plates|stages|snapshot|result):/.test(l));
+  evidence.builds.checkExit = fixtureCheck.status;
+
   evidence.fixture = {
     root: path.relative(root, fixtureRoot).replace(/\\/g, '/'),
     commits: [commit1, commit2],
@@ -412,7 +444,7 @@ try {
   assert((await fetch(base + '/game/nope.html')).status >= 400, '/game/nope.html should fail');
   assert((await fetch(base + '/does-not-exist')).status >= 400, 'unknown static path should fail');
 
-  for (const [method, p] of [['POST', '/api/overview'], ['PUT', '/api/snapshot'], ['DELETE', '/'], ['PATCH', '/api/diff']]) {
+  for (const [method, p] of [['POST', '/api/overview'], ['PUT', '/api/snapshot'], ['DELETE', '/'], ['PATCH', '/api/diff'], ['POST', '/api/plates'], ['PUT', '/api/plates/post/neon-bazaar.webp']]) {
     const res = await getJson(base + p, { method });
     assertJsonError(res, method + ' ' + p, 405);
   }
@@ -480,6 +512,70 @@ try {
     maps: overview.maps.map(m => ({ id: m.id, length: m.length, districts: m.districts, sectors: m.sectors })),
   };
 
+  // /api/plates manifest + static plate assets.
+  const platesRes = await getJson(base + '/api/plates');
+  assert.equal(platesRes.status, 200, '/api/plates status ' + platesRes.status + ' ' + platesRes.text.slice(0, 200));
+  assert((platesRes.headers.get('cache-control') || '').includes('no-store'), '/api/plates cache-control: ' + platesRes.headers.get('cache-control'));
+  const plates = platesRes.json;
+  assert(plates && plates.schemaVersion === 1, '/api/plates schemaVersion: ' + JSON.stringify(plates && plates.schemaVersion));
+  assert(plates.scenes && typeof plates.scenes === 'object' && !Array.isArray(plates.scenes), '/api/plates scenes object');
+  assert(plates.layers && typeof plates.layers === 'object' && !Array.isArray(plates.layers), '/api/plates layers object');
+  const plateSceneKeys = Object.keys(plates.scenes);
+  assert.equal(plateSceneKeys.length, 14, '/api/plates scenes count 14: ' + plateSceneKeys.length);
+  assert.deepEqual(Object.keys(plates.layers).sort(), ['env', 'hud', 'post'], '/api/plates layers keys: ' + JSON.stringify(Object.keys(plates.layers)));
+  const plateSceneKeyRe = /^[a-z0-9]+(\.[a-z0-9-]+)+$/;
+  for (const [key, sc] of Object.entries(plates.scenes)) {
+    assert(plateSceneKeyRe.test(key), '/api/plates scene key regex: ' + key);
+    assert(sc && ['neon', 'yunque', 'chixiu', 'youchao'].includes(sc.map), '/api/plates scene map: ' + key + ' ' + JSON.stringify(sc && sc.map));
+    assert(typeof sc.label === 'string' && sc.label.length > 0, '/api/plates scene label: ' + key);
+    assert(typeof sc.en === 'string' && sc.en.length > 0, '/api/plates scene en: ' + key);
+    assert(Number.isFinite(sc.z) && sc.z >= 0, '/api/plates scene z: ' + key + ' ' + JSON.stringify(sc.z));
+  }
+  assert.deepEqual([...plates.layers.post].sort(), ['neon.axis', 'neon.bazaar', 'neon.finale', 'neon.skyway', 'neon.tunnel'], '/api/plates post scenes');
+  assert.deepEqual([...plates.layers.hud].sort(), ['neon.axis', 'neon.bazaar', 'neon.finale', 'neon.skyway', 'neon.tunnel'], '/api/plates hud scenes');
+  assert.equal(plates.layers.env.length, 14, '/api/plates env scenes count: ' + plates.layers.env.length);
+  for (const layer of ['post', 'env', 'hud']) {
+    assert(Array.isArray(plates.layers[layer]), '/api/plates layer array ' + layer);
+    assert(plates.layers[layer].length > 0, '/api/plates layer empty ' + layer);
+    for (const key of plates.layers[layer]) assert(plates.scenes[key], '/api/plates layer unknown scene ' + layer + ': ' + key);
+  }
+  const platesEvidence = { scenes: plateSceneKeys.length, layers: { post: plates.layers.post.length, env: plates.layers.env.length, hud: plates.layers.hud.length }, files: [], badPaths: 0 };
+  for (const layer of ['post', 'env', 'hud']) {
+    for (const key of plates.layers[layer]) {
+      const u = plateFileUrl(layer, key);
+      const r = await fetch(base + u);
+      assert.equal(r.status, 200, 'plate fetch ' + u + ' status ' + r.status);
+      assert((r.headers.get('content-type') || '').toLowerCase().includes('image/webp'), 'plate content-type ' + u + ': ' + r.headers.get('content-type'));
+      const buf = Buffer.from(await r.arrayBuffer());
+      assert(buf.length > 500, 'plate file too small ' + u + ': ' + buf.length);
+      assert.equal(buf.subarray(0, 4).toString('latin1'), 'RIFF', 'plate RIFF ' + u);
+      assert.equal(buf.subarray(8, 12).toString('latin1'), 'WEBP', 'plate WEBP ' + u);
+      platesEvidence.files.push({ url: u, bytes: buf.length });
+    }
+  }
+  assert.equal(platesEvidence.files.length, 24, 'plate files served count 24: ' + platesEvidence.files.length);
+  const plateBadPaths = [
+    '/api/plates/post/neon-nope.webp',
+    '/api/plates/hud/yunque-cloud.webp',
+    '/api/plates/post/yunque-cloud.webp',
+    '/api/plates/hud/yunque-lighthouse.webp',
+    '/api/plates/bogus/neon-bazaar.webp',
+    '/api/plates/env/neon-bazaar.png',
+    '/api/plates/env/Neon-Bazaar.webp',
+    '/api/plates/env/..%2f..%2fpackage.json',
+    '/api/plates/..%2fplates.json',
+    '/api/plates/env/..%2fpost%2fneon-bazaar.webp',
+    '/api/plates/env/neon-bazaar.webp%00',
+  ];
+  for (const p of plateBadPaths) {
+    const r = await fetch(base + p);
+    const body = await r.text();
+    assert(r.status === 400 || r.status === 404, 'plate invalid path status ' + p + ' -> ' + r.status);
+    assert(!body.includes('"test:smoke"') && !body.includes('"schemaVersion"') && !body.includes('<canvas id="gl">'), 'plate invalid path leaked content: ' + p);
+    platesEvidence.badPaths++;
+  }
+  apiEvidence.plates = platesEvidence;
+
   // /api/catalog
   const catalogRes = await getJson(base + '/api/catalog');
   assert.equal(catalogRes.status, 200, '/api/catalog status ' + catalogRes.text.slice(0, 200));
@@ -531,8 +627,21 @@ try {
       } else {
         assert(st.context === undefined && st.targetSelector === undefined && st.contextSelector === undefined, 'non-ui stage ui fields ' + e.id);
       }
+      const plate = e.preview.plate;
+      assert(plate && typeof plate === 'object' && !Array.isArray(plate), 'live preview.plate missing ' + e.id);
+      assert(Array.isArray(plate.presets) && plate.presets.length >= 3 && plate.presets.length <= 5, 'preview.plate.presets length 3..5 ' + e.id + ': ' + JSON.stringify(plate.presets));
+      assert.equal(new Set(plate.presets).size, plate.presets.length, 'preview.plate.presets not unique ' + e.id + ': ' + JSON.stringify(plate.presets));
+      assert(typeof plate.default === 'string' && plate.presets.includes(plate.default), 'preview.plate.default not in presets ' + e.id + ': ' + JSON.stringify(plate));
+      const layerPlateSet = e.layer === 'post' ? 'post' : e.layer === 'ui' ? 'hud' : 'env';
+      const allowedPlateScenes = new Set(plates.layers[layerPlateSet] || []);
+      assert(allowedPlateScenes.size > 0, 'plates manifest layer empty for ' + e.id + ': ' + layerPlateSet);
+      for (const key of plate.presets) {
+        assert(plates.scenes[key], 'preview.plate preset unknown scene ' + e.id + ': ' + key);
+        assert(allowedPlateScenes.has(key), 'preview.plate preset not allowed in ' + layerPlateSet + ' for ' + e.id + ': ' + key);
+      }
     } else {
       assert(e.preview.stage === undefined, 'image-only preview.stage must be absent ' + e.id);
+      assert(e.preview.plate === undefined, 'image-only preview.plate must be absent ' + e.id);
     }
     assert(e.extracted && e.extracted.params && typeof e.extracted.params === 'object', 'extracted.params ' + e.id);
     assert(Array.isArray(e.extracted.sources) && e.extracted.sources.length > 0, 'extracted.sources ' + e.id);
@@ -568,10 +677,38 @@ try {
   assert(targetEntry && targetEntry.summary.includes(summaryMarker), 'catalog overlay missing modified summary for ' + targetEntryId);
   const stageCounts = { post: 0, fx: 0, cosmetic: 0, env: 0, ui: 0 };
   const stageKinds = { discrete: 0, continuous: 0 };
+  const plateLayerCounts = { post: 0, env: 0, hud: 0 };
   for (const e of catalogPayload.entries) {
     if (e.preview.mode !== 'live') continue;
     stageCounts[e.layer]++;
     stageKinds[e.preview.stage.kind]++;
+    plateLayerCounts[e.layer === 'post' ? 'post' : e.layer === 'ui' ? 'hud' : 'env']++;
+  }
+  const plateExpect = [
+    ['post.bloom', 'neon.bazaar', 4],
+    ['post.streak', 'neon.tunnel', 4],
+    ['post.letterbox', 'neon.finale', 4],
+    ['cos.boost.boost_hellfire', 'neon.axis', 4],
+    ['fx.combat.hit', 'neon.bazaar', 4],
+    ['fx.nitro.flame-plume', 'neon.bazaar', 4],
+    ['env.neon.atmosphere', 'neon.bazaar', 4],
+    ['env.neon.maglev-train', 'neon.skyway', 4],
+    ['env.neon.tunnel', 'neon.tunnel', 4],
+    ['env.yunque.cloud-sea', 'yunque.cloud', 3],
+    ['env.chixiu.pumpjacks', 'chixiu.tarwells', 3],
+    ['env.chixiu.bone-ribs', 'chixiu.sunfall', 3],
+    ['env.youchao.lighthouse', 'youchao.lighthouse', 3],
+    ['env.youchao.shipwrecks', 'youchao.dock', 3],
+    ['ui.banner.show', 'neon.bazaar', 4],
+    ['ui.finish.rank-reveal', 'neon.finale', 4],
+    ['ui.results.grade-slam', 'neon.finale', 4],
+    ['ui.wardrobe.slide-in', 'neon.bazaar', 4],
+  ];
+  for (const [id, expectedDefault, expectedLen] of plateExpect) {
+    const pe = byId.get(id);
+    assert(pe && pe.preview && pe.preview.plate, 'plate expectation entry missing: ' + id);
+    assert.equal(pe.preview.plate.default, expectedDefault, 'preview.plate.default mismatch for ' + id + ': ' + pe.preview.plate.default);
+    assert.equal(pe.preview.plate.presets.length, expectedLen, 'preview.plate.presets length mismatch for ' + id + ': ' + JSON.stringify(pe.preview.plate.presets));
   }
   const liveCount = catalogPayload.entries.filter(e => e.preview.mode === 'live').length;
   const imageOnlyCount = catalogPayload.entries.filter(e => e.preview.mode === 'image-only').length;
@@ -586,6 +723,7 @@ try {
     live: liveCount,
     imageOnly: imageOnlyCount,
     stages: { live: liveCount, layers: stageCounts, kinds: stageKinds },
+    plates: { live: liveCount, layers: plateLayerCounts },
   };
 
   // /api/history
@@ -618,6 +756,7 @@ try {
   assert.equal(snapHead.fingerprint, snap2.fingerprint, 'snapshot HEAD fingerprint');
   assert(String(snapHead.snapshot?.entries?.[targetEntryId]?.summary || '').includes(summaryMarker), 'HEAD snapshot missing summary marker');
   assert(snapHead.media && typeof snapHead.media === 'object', 'HEAD snapshot media object');
+  assert(snapHead.snapshot?.entries?.[targetEntryId]?.preview?.plate && Array.isArray(snapHead.snapshot.entries[targetEntryId].preview.plate.presets), 'HEAD snapshot target entry missing preview.plate');
   assert(typeof snapHead.resolvedRev === 'string' && snapHead.resolvedRev.length >= 7, 'HEAD resolvedRev');
 
   const snapDefRes = await getJson(base + '/api/snapshot');
@@ -1601,7 +1740,7 @@ try {
 
   // Preview controls exist on the live detail.
   const previewControls = await page.eval(`(() => {
-    const ids = ['preview-frame', 'preview-run', 'preview-reset', 'preview-open', 'preview-status', 'preview-bg', 'preview-loop', 'preview-play', 'preview-sound', 'preview-click-layer', 'preview-stage-summary', 'preview-fallback-badge'];
+    const ids = ['preview-frame', 'preview-run', 'preview-reset', 'preview-open', 'preview-status', 'preview-bg', 'preview-loop', 'preview-play', 'preview-sound', 'preview-click-layer', 'preview-stage-summary', 'preview-fallback-badge', 'preview-plate-preset', 'preview-bg-style', 'preview-post-mode'];
     const out = {};
     for (const id of ids) out[id] = !!document.getElementById(id);
     return out;
@@ -1610,6 +1749,8 @@ try {
 
   // --- Stage isolation, controls, loop/click retrigger, seamless background, sound & fallback ---
   const liveStage = liveSuccess.entry.preview.stage;
+  const livePlate = liveSuccess.entry.preview.plate;
+  assert(livePlate && Array.isArray(livePlate.presets), 'live entry preview.plate missing for stage test: ' + liveSuccess.entry.id);
   const readPreviewUi = () => page.eval(`(() => {
     const status = document.getElementById('preview-status');
     const frame = document.getElementById('preview-frame');
@@ -1625,7 +1766,13 @@ try {
     const note = document.getElementById('preview-note');
     const click = document.getElementById('preview-click-layer');
     const wrap = document.getElementById('preview-frame-wrap');
+    const plateSel = document.getElementById('preview-plate-preset');
+    const styleSel = document.getElementById('preview-bg-style');
+    const postSel = document.getElementById('preview-post-mode');
+    const optVals = el => el ? [...el.options].map(o => o.value) : [];
+    const selInfo = el => el ? { value: el.value, disabled: !!el.disabled, options: optVals(el) } : null;
     const html = win && win.document ? win.document.documentElement : null;
+    const eng = engineState && !engineState.error ? engineState : null;
     return {
       statusText: (status?.textContent || '').trim(),
       statusState: status?.dataset.state || '',
@@ -1633,7 +1780,12 @@ try {
       fallback: status?.dataset.fallback || '',
       paused: status?.dataset.paused || '',
       iterations: Number(status?.dataset.iterations || 0),
+      statusPlate: status?.dataset.plate || '',
+      statusStyle: status?.dataset.style || '',
+      statusPostMode: status?.dataset.postMode || '',
+      statusSimFrozen: status?.dataset.simFrozen || '',
       bgChecked: !!bg?.checked, loopChecked: !!loop?.checked, soundChecked: !!sound?.checked,
+      plateSelect: selInfo(plateSel), bgStyleSelect: selInfo(styleSel), postModeSelect: selInfo(postSel),
       playText: (play?.textContent || '').trim(),
       badgeHidden: !!badge?.classList.contains('hidden'),
       badgeText: (badge?.textContent || '').trim(),
@@ -1644,6 +1796,14 @@ try {
       errorText: (document.getElementById('preview-fallback')?.textContent || '').trim(),
       muted: !!(game && game.AUDIO && game.AUDIO.muted),
       engine: engineState,
+      plateId: eng ? (eng.plateId || '') : '',
+      plateUrl: eng ? (eng.plateUrl || '') : '',
+      plateStyle: eng ? (eng.plateStyle || '') : '',
+      plateStyleEffective: eng ? (eng.plateStyleEffective || '') : '',
+      plateLoaded: !!(eng && eng.plateLoaded), plateError: eng ? (eng.plateError || '') : '',
+      postMode: eng ? (eng.postMode || '') : '', pulse: eng ? eng.pulse : null,
+      compare: !!(eng && eng.compare), simFrozen: !!(eng && eng.simFrozen),
+      isolated: !!(eng && eng.isolated), background: !!(eng && eng.background),
       htmlClass: html ? html.className : '',
       wbStage: html && html.dataset ? html.dataset.wbStage || '' : '',
       wbBg: html && html.dataset ? html.dataset.wbBg || '' : '',
@@ -1652,6 +1812,15 @@ try {
       loopErr: (win && win.__loopErr) || null,
       storage: (() => { try { return JSON.parse(localStorage.getItem('workbench.preview') || 'null'); } catch { return null; } })(),
     };
+  })()`);
+  const setSelectValue = (sel, value) => page.eval(`(() => {
+    const el = document.querySelector(${JSON.stringify(sel)});
+    if (!el) return { ok: false, reason: 'missing ' + ${JSON.stringify(sel)} };
+    const opt = [...el.options].find(o => o.value === ${JSON.stringify(value)});
+    if (!opt) return { ok: false, reason: 'no option ' + ${JSON.stringify(value)}, options: [...el.options].map(o => o.value) };
+    el.value = opt.value;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    return { ok: true, value: el.value, disabled: !!el.disabled };
   })()`);
 
   const stageInitial = await readPreviewUi();
@@ -1662,6 +1831,12 @@ try {
   assert.equal(stageInitial.engine.layer, liveSuccess.entry.layer, 'stage layer mismatch');
   assert.equal(stageInitial.engine.target, liveSuccess.entry.id, 'stage target mismatch');
   assert.equal(stageInitial.engine.background, false, 'stage background should default off');
+  assert.equal(stageInitial.isolated, true, 'initial stage should be isolated');
+  assert.equal(stageInitial.simFrozen, true, 'initial stage should freeze simulation: ' + JSON.stringify(stageInitial.engine));
+  assert.equal(stageInitial.engine.simFrozen, true, 'initial engine simFrozen');
+  assert.equal(stageInitial.plateLoaded, false, 'background off should clear plate state');
+  assert.equal(stageInitial.postMode, 'pulse', 'initial postMode should be pulse');
+  assert.equal(stageInitial.compare, false, 'initial compare should be false');
   assert.equal(stageInitial.engine.carrier, liveStage.carrier || 'none', 'stage carrier mismatch');
   if (liveSuccess.entry.layer === 'env') assert.deepEqual(stageInitial.engine.components, liveStage.components || [], 'stage env components mismatch');
   if (liveSuccess.entry.layer === 'ui') assert.equal(stageInitial.engine.contextSelector, liveStage.contextSelector || '', 'stage ui contextSelector mismatch');
@@ -1675,11 +1850,78 @@ try {
   assert(stageInitial.htmlClass.includes('wb-pv-stage') && stageInitial.htmlClass.includes('wb-pv-bg-off'), 'stage html classes missing: ' + stageInitial.htmlClass);
   assert.equal(stageInitial.wbStage, liveSuccess.entry.layer, 'wbStage dataset mismatch');
   assert.equal(stageInitial.wbBg, '0', 'wbBg dataset mismatch');
+  assert(stageInitial.plateSelect, 'missing #preview-plate-preset');
+  assert.deepEqual(stageInitial.plateSelect.options, livePlate.presets, 'detail preset options mismatch: ' + JSON.stringify(stageInitial.plateSelect.options));
+  assert.equal(stageInitial.plateSelect.value, livePlate.default, 'detail preset default mismatch: ' + stageInitial.plateSelect.value);
+  assert.equal(stageInitial.plateSelect.disabled, false, 'detail preset select should be enabled');
+  assert(stageInitial.bgStyleSelect, 'missing #preview-bg-style');
+  assert.deepEqual(stageInitial.bgStyleSelect.options, ['raw', 'dim', 'clean'], 'detail style options mismatch: ' + JSON.stringify(stageInitial.bgStyleSelect.options));
+  assert.equal(stageInitial.bgStyleSelect.value, 'dim', 'default style should be dim');
+  assert.equal(stageInitial.bgStyleSelect.disabled, false, 'non-post style select should be enabled');
+  assert(stageInitial.postModeSelect, 'missing #preview-post-mode');
+  assert.deepEqual(stageInitial.postModeSelect.options, ['pulse', 'compare'], 'detail postMode options mismatch: ' + JSON.stringify(stageInitial.postModeSelect.options));
+  assert.equal(stageInitial.postModeSelect.value, 'pulse', 'default postMode should be pulse');
+  assert.equal(stageInitial.postModeSelect.disabled, true, 'non-post postMode select should be disabled');
+  assert.equal(stageInitial.statusPlate, livePlate.default, 'status dataset plate mismatch: ' + stageInitial.statusPlate);
+  assert.equal(stageInitial.statusStyle, 'dim', 'status dataset style mismatch: ' + stageInitial.statusStyle);
+  assert.equal(stageInitial.statusPostMode, 'pulse', 'status dataset postMode mismatch: ' + stageInitial.statusPostMode);
+  assert(simFrozenDataset(stageInitial.statusSimFrozen), 'status dataset simFrozen mismatch: ' + stageInitial.statusSimFrozen);
   assert.equal(previewControls['preview-bg'], true, 'missing #preview-bg');
   assert.equal(previewControls['preview-loop'], true, 'missing #preview-loop');
   assert.equal(previewControls['preview-play'], true, 'missing #preview-play');
   assert.equal(previewControls['preview-sound'], true, 'missing #preview-sound');
   assert.equal(previewControls['preview-click-layer'], true, 'missing #preview-click-layer');
+  assert.equal(previewControls['preview-plate-preset'], true, 'missing #preview-plate-preset');
+  assert.equal(previewControls['preview-bg-style'], true, 'missing #preview-bg-style');
+  assert.equal(previewControls['preview-post-mode'], true, 'missing #preview-post-mode');
+
+  // Simulation stays frozen after ready: gameplay state unchanged while visual time/target animates.
+  const readStageFrozen = () => page.eval(`(() => {
+    const frame = document.getElementById('preview-frame');
+    const win = frame && frame.contentWindow;
+    const game = win && win.__game;
+    if (!game || !game.G) return null;
+    const G = game.G;
+    let parts = 0;
+    try { const p = game.PARTS; parts = typeof p.count === 'number' ? p.count : (p.list && p.list.length) || 0; } catch (e) { parts = 0; }
+    const eng = typeof game.previewStageState === 'function' ? game.previewStageState() : null;
+    return {
+      time: G.time, state: G.state, raceTime: G.raceTime,
+      playerZ: G.player ? G.player.z : null,
+      aiCount: G.ais ? G.ais.length : 0,
+      aiZ: G.ais && G.ais[0] ? G.ais[0].z : null,
+      trafficCount: G.traffic ? G.traffic.length : 0,
+      trafficZ: G.traffic && G.traffic[0] ? G.traffic[0].curZ : null,
+      scoreTotal: G.score ? G.score.total : null,
+      parts,
+      stage: eng ? { simFrozen: !!eng.simFrozen, isolated: !!eng.isolated, background: !!eng.background, plateLoaded: !!eng.plateLoaded } : null,
+    };
+  })()`);
+  const frozenStart = await readStageFrozen();
+  assert(frozenStart, 'failed to read frozen simulation probe');
+  const frozenShotA = await page.send('Page.captureScreenshot', { format: 'png', fromSurface: true, captureBeyondViewport: false });
+  await sleep(380);
+  const frozenEnd = await readStageFrozen();
+  assert(frozenEnd, 'failed to read frozen simulation probe after wait');
+  const frozenShotB = await page.send('Page.captureScreenshot', { format: 'png', fromSurface: true, captureBeyondViewport: false });
+  assert(frozenEnd.time > frozenStart.time + 0.15, 'frozen stage G.time did not advance: ' + frozenStart.time + ' -> ' + frozenEnd.time);
+  assert.equal(frozenEnd.state, frozenStart.state, 'frozen stage state changed: ' + frozenStart.state + ' -> ' + frozenEnd.state);
+  assert(Math.abs((frozenEnd.playerZ ?? 0) - (frozenStart.playerZ ?? 0)) < 1e-6, 'frozen stage player.z changed: ' + frozenStart.playerZ + ' -> ' + frozenEnd.playerZ);
+  assert(Math.abs((frozenEnd.raceTime ?? 0) - (frozenStart.raceTime ?? 0)) < 1e-4, 'frozen stage raceTime changed: ' + frozenStart.raceTime + ' -> ' + frozenEnd.raceTime);
+  if (frozenStart.aiCount > 0) assert(Math.abs(frozenEnd.aiZ - frozenStart.aiZ) < 1e-6, 'frozen stage AI z changed: ' + frozenStart.aiZ + ' -> ' + frozenEnd.aiZ);
+  if (frozenStart.trafficCount > 0) assert(Math.abs(frozenEnd.trafficZ - frozenStart.trafficZ) < 1e-6, 'frozen stage traffic curZ changed: ' + frozenStart.trafficZ + ' -> ' + frozenEnd.trafficZ);
+  assert(Math.abs((frozenEnd.scoreTotal ?? 0) - (frozenStart.scoreTotal ?? 0)) < 1e-6, 'frozen stage score changed: ' + frozenStart.scoreTotal + ' -> ' + frozenEnd.scoreTotal);
+  assert(frozenStart.stage && frozenStart.stage.simFrozen === true && frozenStart.stage.isolated === true && frozenStart.stage.background === false, 'frozen probe stage state unexpected: ' + JSON.stringify(frozenStart.stage));
+  assert(frozenEnd.parts > 0 || frozenEnd.parts !== frozenStart.parts, 'frozen stage target particles/carrier not active: parts=' + frozenStart.parts + '->' + frozenEnd.parts);
+  const frozenFrameDiffers = !Buffer.from(frozenShotA.data, 'base64').equals(Buffer.from(frozenShotB.data, 'base64'));
+  assert(frozenFrameDiffers, 'frozen stage canvas did not animate between frames');
+  const frozenEvidence = {
+    timeStart: frozenStart.time, timeEnd: frozenEnd.time,
+    playerZ: [frozenStart.playerZ, frozenEnd.playerZ], raceTime: [frozenStart.raceTime, frozenEnd.raceTime],
+    aiZ: [frozenStart.aiZ, frozenEnd.aiZ], trafficZ: [frozenStart.trafficZ, frozenEnd.trafficZ],
+    score: [frozenStart.scoreTotal, frozenEnd.scoreTotal], parts: [frozenStart.parts, frozenEnd.parts],
+    aiCount: frozenStart.aiCount, trafficCount: frozenStart.trafficCount, frameAnimates: frozenFrameDiffers,
+  };
 
   // Pause freezes the game time and resume advances it again.
   await page.eval(`document.getElementById('preview-play').click()`);
@@ -1748,37 +1990,107 @@ try {
     return s.iterations >= loopOffIterations + 1 ? s : null;
   }, 4000, 'click retrigger with loop off');
   assert.equal(clickWithLoopOff.loopErr, null, 'iframe loop error after click with loop off');
+
+  // Background toggle now shows a static context plate; isolation and sim freeze stay on, seamless.
+  const livePlateLayer = liveSuccess.entry.layer === 'post' ? 'post' : liveSuccess.entry.layer === 'ui' ? 'hud' : 'env';
+  const beforeBg = await readPreviewUi();
+  await page.eval(`(() => { const el = document.getElementById('preview-bg'); el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  const bgOn = await waitFor(async () => {
+    const s = await readPreviewUi();
+    return s.engine && s.background === true && s.plateLoaded === true && s.wbBg === '1' && s.noteText.includes('静态底图') && s.statusState === 'ready' ? s : null;
+  }, 6000, 'background on static plate');
+  assert.equal(bgOn.timeOrigin, beforeBg.timeOrigin, 'background toggle reloaded iframe');
+  assert(bgOn.gameTime >= beforeBg.gameTime - 0.02, 'background toggle reset game progress: ' + beforeBg.gameTime + ' -> ' + bgOn.gameTime);
+  assert.equal(bgOn.iterations, beforeBg.iterations, 'background toggle reset iterations: ' + beforeBg.iterations + ' -> ' + bgOn.iterations);
+  assert.equal(bgOn.isolated, true, 'background on should stay isolated');
+  assert.equal(bgOn.engine.isolated, true, 'background on engine isolated should stay true');
+  assert.equal(bgOn.simFrozen, true, 'background on should stay sim frozen');
+  assert.equal(bgOn.engine.simFrozen, true, 'background on engine simFrozen should stay true');
+  assert.equal(bgOn.engine.background, true, 'background on engine background');
+  assert.equal(bgOn.plateLoaded, true, 'background on plateLoaded');
+  assert(!bgOn.plateError, 'background on plateError: ' + bgOn.plateError);
+  assert.equal(bgOn.plateId, livePlate.default, 'background on plateId mismatch: ' + bgOn.plateId);
+  assert.equal(bgOn.plateUrl, plateFileUrl(livePlateLayer, livePlate.default), 'background on plateUrl mismatch: ' + bgOn.plateUrl);
+  assert.equal(bgOn.plateStyle, 'dim', 'background on requested plateStyle: ' + bgOn.plateStyle);
+  assert.equal(bgOn.plateStyleEffective, liveSuccess.entry.layer === 'post' ? 'raw' : 'dim', 'background on effective plate style: ' + bgOn.plateStyleEffective);
+  assert.equal(bgOn.postMode, 'pulse', 'background on postMode: ' + bgOn.postMode);
+  assert.equal(bgOn.bgChecked, true, 'background checkbox should be checked');
+  assert.equal(bgOn.storage && bgOn.storage.background, true, 'background preference not persisted');
+  assert.equal(bgOn.statusState, 'ready', 'status after background toggle');
+  assert.equal(bgOn.statusPlate, livePlate.default, 'status dataset plate after background on: ' + bgOn.statusPlate);
+  assert.equal(bgOn.statusStyle, 'dim', 'status dataset style after background on: ' + bgOn.statusStyle);
+  assert.equal(bgOn.statusPostMode, 'pulse', 'status dataset postMode after background on: ' + bgOn.statusPostMode);
+  assert(simFrozenDataset(bgOn.statusSimFrozen), 'status dataset simFrozen after background on: ' + bgOn.statusSimFrozen);
+  assert.equal(bgOn.plateSelect && bgOn.plateSelect.value, livePlate.default, 'preset select value after background on');
+  assert.equal(bgOn.bgStyleSelect && bgOn.bgStyleSelect.value, 'dim', 'style select value after background on');
+  assert.equal(bgOn.postModeSelect && bgOn.postModeSelect.disabled, true, 'non-post postMode select should stay disabled');
+
+  // Style switch (dim -> clean -> dim) is seamless and updates engine state.
+  const beforeStyle = await readPreviewUi();
+  const styleSetClean = await setSelectValue('#preview-bg-style', 'clean');
+  assert(styleSetClean && styleSetClean.ok, 'set style clean failed: ' + JSON.stringify(styleSetClean));
+  const styleClean = await waitFor(async () => {
+    const s = await readPreviewUi();
+    return s.plateStyle === 'clean' && s.plateStyleEffective === 'clean' && s.statusStyle === 'clean' && s.plateLoaded === true && s.storage && s.storage.style === 'clean' ? s : null;
+  }, 6000, 'style clean');
+  assert.equal(styleClean.timeOrigin, beforeStyle.timeOrigin, 'style switch reloaded iframe');
+  assert(styleClean.gameTime >= beforeStyle.gameTime - 0.02, 'style switch reset game progress: ' + beforeStyle.gameTime + ' -> ' + styleClean.gameTime);
+  assert.equal(styleClean.iterations, beforeStyle.iterations, 'style switch reset iterations');
+  assert.equal(styleClean.plateId, beforeStyle.plateId, 'style switch changed plate preset');
+  assert.equal(styleClean.plateUrl, beforeStyle.plateUrl, 'style switch changed plate url');
+  assert.equal(styleClean.isolated, true, 'style switch isolated');
+  assert.equal(styleClean.simFrozen, true, 'style switch simFrozen');
+  assert.equal(styleClean.bgStyleSelect && styleClean.bgStyleSelect.value, 'clean', 'style select value after clean');
+  const styleSetDim = await setSelectValue('#preview-bg-style', 'dim');
+  assert(styleSetDim && styleSetDim.ok, 'set style dim failed: ' + JSON.stringify(styleSetDim));
+  const styleDim = await waitFor(async () => {
+    const s = await readPreviewUi();
+    return s.plateStyle === 'dim' && s.plateStyleEffective === 'dim' && s.statusStyle === 'dim' && s.plateLoaded === true && s.storage && s.storage.style === 'dim' ? s : null;
+  }, 6000, 'style dim');
+  assert.equal(styleDim.timeOrigin, beforeStyle.timeOrigin, 'style dim switch reloaded iframe');
+  assert(styleDim.gameTime >= styleClean.gameTime - 0.02, 'style dim switch reset game progress');
+  assert.equal(styleDim.iterations, beforeStyle.iterations, 'style dim switch reset iterations');
+
+  // Preset switch is seamless: plate id/url changes, playback preserved, not persisted.
+  const secondPreset = livePlate.presets.find(p => p !== livePlate.default);
+  assert(secondPreset, 'entry plate presets need a non-default candidate: ' + JSON.stringify(livePlate.presets));
+  const beforePreset = await readPreviewUi();
+  const presetSet = await setSelectValue('#preview-plate-preset', secondPreset);
+  assert(presetSet && presetSet.ok, 'set preset failed: ' + JSON.stringify(presetSet));
+  const presetSwitched = await waitFor(async () => {
+    const s = await readPreviewUi();
+    return s.plateId === secondPreset && s.plateUrl && s.plateUrl !== beforePreset.plateUrl && s.plateLoaded === true && s.statusPlate === secondPreset && s.plateSelect && s.plateSelect.value === secondPreset ? s : null;
+  }, 6000, 'preset switch');
+  assert.equal(presetSwitched.timeOrigin, beforePreset.timeOrigin, 'preset switch reloaded iframe');
+  assert(presetSwitched.gameTime >= beforePreset.gameTime - 0.02, 'preset switch reset game progress: ' + beforePreset.gameTime + ' -> ' + presetSwitched.gameTime);
+  assert.equal(presetSwitched.iterations, beforePreset.iterations, 'preset switch reset iterations: ' + beforePreset.iterations + ' -> ' + presetSwitched.iterations);
+  assert.equal(presetSwitched.plateUrl, plateFileUrl(livePlateLayer, secondPreset), 'preset switch plateUrl mismatch: ' + presetSwitched.plateUrl);
+  assert.equal(presetSwitched.plateStyle, 'dim', 'preset switch preserved style');
+  assert.equal(presetSwitched.plateStyleEffective, 'dim', 'preset switch preserved effective style');
+  assert.equal(presetSwitched.isolated, true, 'preset switch isolated');
+  assert.equal(presetSwitched.simFrozen, true, 'preset switch simFrozen');
+  assert(!(presetSwitched.storage && Object.prototype.hasOwnProperty.call(presetSwitched.storage, 'platePreset')), 'platePreset must not be persisted: ' + JSON.stringify(presetSwitched.storage));
+
+  await page.eval(`(() => { const el = document.getElementById('preview-bg'); el.checked = false; el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  const bgOff = await waitFor(async () => {
+    const s = await readPreviewUi();
+    return s.engine && s.background === false && s.wbBg === '0' && s.noteText.includes('独立特效舞台') && s.statusState === 'ready' && s.plateLoaded === false ? s : null;
+  }, 5000, 'background off');
+  assert.equal(bgOff.timeOrigin, beforeBg.timeOrigin, 'background off reloaded iframe');
+  assert(bgOff.gameTime >= presetSwitched.gameTime - 0.02, 'background off reset game progress');
+  assert.equal(bgOff.iterations, beforeBg.iterations, 'background off reset iterations');
+  assert.equal(bgOff.isolated, true, 'background off should restore isolation');
+  assert.equal(bgOff.simFrozen, true, 'background off should keep sim frozen');
+  assert.equal(bgOff.storage && bgOff.storage.background, false, 'background-off preference not persisted');
+  assert.equal(bgOff.bgStyleSelect && bgOff.bgStyleSelect.disabled, false, 'style select should stay enabled when background off');
+
+  // Re-enable loop for remaining controls before sound/fallback checks.
   await page.eval(`(() => { const el = document.getElementById('preview-loop'); el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   const loopBackOn = await waitFor(async () => {
     const s = await readPreviewUi();
     return s.loopChecked === true && s.storage && s.storage.loop === true ? s : null;
   }, 3000, 'loop back on');
   assert.equal(loopBackOn.loopErr, null, 'iframe loop error after loop re-enabled');
-
-  // Background toggle is seamless: no reload, no progress/iteration reset; persisted.
-  const beforeBg = await readPreviewUi();
-  await page.eval(`(() => { const el = document.getElementById('preview-bg'); el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-  const bgOn = await waitFor(async () => {
-    const s = await readPreviewUi();
-    return s.engine && s.engine.background === true && s.wbBg === '1' && s.noteText.includes('完整场景') ? s : null;
-  }, 4000, 'background on');
-  assert.equal(bgOn.timeOrigin, beforeBg.timeOrigin, 'background toggle reloaded iframe');
-  assert(bgOn.gameTime >= beforeBg.gameTime - 0.02, 'background toggle reset game progress: ' + beforeBg.gameTime + ' -> ' + bgOn.gameTime);
-  assert(bgOn.iterations >= beforeBg.iterations, 'background toggle reset iterations');
-  assert.equal(bgOn.engine.isolated, false, 'background on should not be isolated');
-  assert.equal(bgOn.bgChecked, true, 'background checkbox should be checked');
-  assert.equal(bgOn.storage && bgOn.storage.background, true, 'background preference not persisted');
-  assert.equal(bgOn.statusState, 'ready', 'status after background toggle');
-  await page.eval(`(() => { const el = document.getElementById('preview-bg'); el.checked = false; el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-  const bgOff = await waitFor(async () => {
-    const s = await readPreviewUi();
-    return s.engine && s.engine.background === false && s.wbBg === '0' && s.noteText.includes('独立特效舞台') ? s : null;
-  }, 4000, 'background off');
-  assert.equal(bgOff.timeOrigin, beforeBg.timeOrigin, 'background off reloaded iframe');
-  assert(bgOff.gameTime >= bgOn.gameTime - 0.02, 'background off reset game progress');
-  assert(bgOff.iterations >= bgOn.iterations, 'background off reset iterations');
-  assert.equal(bgOff.engine.isolated, true, 'background off should restore isolation');
-  assert.equal(bgOff.storage && bgOff.storage.background, false, 'background-off preference not persisted');
 
   // Sound toggle controls AUDIO.muted immediately and persists.
   await page.eval(`(() => { const el = document.getElementById('preview-sound'); el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
@@ -1811,6 +2123,8 @@ try {
   assert(fallbackState.noteText.includes('forced stage failure'), 'fallback reason missing: ' + fallbackState.noteText);
   assert.equal(fallbackState.stage, '0', 'fallback stage dataset');
   assert(fallbackState.engine && fallbackState.engine.enabled === false, 'fallback should disable stage hook');
+  assert.equal(fallbackState.engine.simFrozen, false, 'fallback should reset simFrozen false: ' + JSON.stringify(fallbackState.engine));
+  assert.equal(fallbackState.simFrozen, false, 'fallback snapshot simFrozen should be false');
   assert.equal(fallbackState.muted, true, 'fallback should remain muted');
   assert.equal(fallbackState.loopErr, null, 'iframe loop error after fallback');
 
@@ -1875,7 +2189,102 @@ try {
   assert.equal(uiRecovered.badgeHidden, true, 'recovered UI should hide fallback badge');
   assert(uiRecovered.engine && uiRecovered.engine.enabled === true && uiRecovered.engine.isolated === true, 'recovered UI stage not active: ' + JSON.stringify(uiRecovered.engine));
   assert.equal(uiRecovered.muted, true, 'recovered UI should remain muted');
+  assert.equal(uiRecovered.simFrozen, true, 'recovered UI stage should freeze simulation');
   assert.equal(uiRecovered.loopErr, null, 'recovered UI iframe error');
+
+  // Post-layer detail controls: style disabled (post fixed raw), post-mode enabled; compare/pulse + raw plate.
+  const postEntry = byId.get('post.bloom');
+  assert(postEntry && postEntry.preview && postEntry.preview.plate, 'post.bloom entry missing preview.plate');
+  const postPlate = postEntry.preview.plate;
+  const postSelection = await selectEntry(postEntry.id, postEntry.name);
+  const postInitial = await waitFor(async () => {
+    const s = await readPreviewUi();
+    return s.statusState === 'ready' && s.stage === '1' && s.engine && s.engine.enabled === true && s.engine.simFrozen === true && s.simFrozen === true ? s : null;
+  }, 25000, 'post detail stage ready');
+  assert.equal(postInitial.background, false, 'post detail default background off');
+  assert.equal(postInitial.isolated, true, 'post detail isolated');
+  assert.equal(postInitial.plateLoaded, false, 'post detail bg off plate cleared');
+  assert.equal(postInitial.postMode, 'pulse', 'post detail default postMode');
+  assert.equal(postInitial.compare, false, 'post detail default compare');
+  assert(postInitial.bgStyleSelect, 'post detail missing #preview-bg-style');
+  assert.equal(postInitial.bgStyleSelect.disabled, true, 'post style select must be disabled: ' + JSON.stringify(postInitial.bgStyleSelect));
+  assert.equal(postInitial.bgStyleSelect.value, 'dim', 'post style select default value');
+  assert.deepEqual(postInitial.bgStyleSelect.options, ['raw', 'dim', 'clean'], 'post style select options');
+  assert(postInitial.postModeSelect, 'post detail missing #preview-post-mode');
+  assert.equal(postInitial.postModeSelect.disabled, false, 'post postMode select must be enabled');
+  assert.deepEqual(postInitial.postModeSelect.options, ['pulse', 'compare'], 'post postMode select options');
+  assert.equal(postInitial.postModeSelect.value, 'pulse', 'post postMode default value');
+  assert.equal(postInitial.plateSelect && postInitial.plateSelect.disabled, false, 'post preset select enabled');
+  assert.deepEqual(postInitial.plateSelect && postInitial.plateSelect.options, postPlate.presets, 'post preset select options');
+  assert.equal(postInitial.plateSelect && postInitial.plateSelect.value, postPlate.default, 'post preset select default');
+  assert.equal(postInitial.statusPostMode, 'pulse', 'post status dataset postMode');
+  assert.equal(postInitial.statusStyle, 'dim', 'post status dataset style');
+  assert(simFrozenDataset(postInitial.statusSimFrozen), 'post status dataset simFrozen: ' + postInitial.statusSimFrozen);
+
+  // Compare mode: engine.compare true, dataset compare, static playback, no reload.
+  const beforeCompare = await readPreviewUi();
+  const compareSet = await setSelectValue('#preview-post-mode', 'compare');
+  assert(compareSet && compareSet.ok, 'set postMode compare failed: ' + JSON.stringify(compareSet));
+  const compareState = await waitFor(async () => {
+    const s = await readPreviewUi();
+    return s.compare === true && s.engine && s.engine.compare === true && s.postMode === 'compare' && s.statusPostMode === 'compare' && s.postModeSelect && s.postModeSelect.value === 'compare' && s.statusState === 'ready' ? s : null;
+  }, 5000, 'post compare mode');
+  assert.equal(compareState.timeOrigin, beforeCompare.timeOrigin, 'compare mode reloaded iframe');
+  assert.equal(compareState.iterations, beforeCompare.iterations, 'compare mode reset iterations');
+  assert(compareState.gameTime >= beforeCompare.gameTime - 0.02, 'compare mode reset game time');
+  assert.equal(compareState.isolated, true, 'compare mode isolated');
+  assert.equal(compareState.simFrozen, true, 'compare mode simFrozen');
+  assert.equal(compareState.storage && compareState.storage.postMode, 'compare', 'compare preference not persisted');
+
+  // Switch back to pulse, verify phase advances and click restart resets it.
+  const pulseSet = await setSelectValue('#preview-post-mode', 'pulse');
+  assert(pulseSet && pulseSet.ok, 'set postMode pulse failed: ' + JSON.stringify(pulseSet));
+  await waitFor(async () => {
+    const s = await readPreviewUi();
+    return s.compare === false && s.postMode === 'pulse' && s.statusPostMode === 'pulse' && s.postModeSelect && s.postModeSelect.value === 'pulse' && s.statusState === 'ready' ? s : null;
+  }, 5000, 'post pulse mode');
+  const pulseBefore = await waitFor(async () => {
+    const s = await readPreviewUi();
+    return typeof s.pulse === 'number' && s.pulse >= 0.35 && s.pulse <= 0.8 ? s : null;
+  }, 4000, 'post pulse phase advance');
+  await page.eval(`document.getElementById('preview-click-layer').click()`);
+  const pulseAfterClick = await waitFor(async () => {
+    const s = await readPreviewUi();
+    return s.iterations >= pulseBefore.iterations + 1 ? s : null;
+  }, 6000, 'post pulse restart');
+  assert.equal(pulseAfterClick.timeOrigin, pulseBefore.timeOrigin, 'pulse restart reloaded iframe');
+  assert(typeof pulseAfterClick.pulse === 'number', 'pulse value missing after restart: ' + JSON.stringify(pulseAfterClick));
+  assert(pulseAfterClick.pulse < pulseBefore.pulse, 'pulse restart did not reset phase: ' + pulseBefore.pulse + ' -> ' + pulseAfterClick.pulse);
+
+  // Post background on uses static post plate with effective raw style even when requested dim.
+  const beforePostBg = await readPreviewUi();
+  await page.eval(`(() => { const el = document.getElementById('preview-bg'); el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  const postBgOn = await waitFor(async () => {
+    const s = await readPreviewUi();
+    return s.background === true && s.plateLoaded === true && s.plateStyleEffective === 'raw' && s.statusState === 'ready' && s.noteText.includes('静态底图') ? s : null;
+  }, 6000, 'post detail background plate');
+  assert.equal(postBgOn.timeOrigin, beforePostBg.timeOrigin, 'post bg on reloaded iframe');
+  assert.equal(postBgOn.iterations, beforePostBg.iterations, 'post bg on reset iterations');
+  assert(postBgOn.gameTime >= beforePostBg.gameTime - 0.02, 'post bg on reset game time');
+  assert.equal(postBgOn.isolated, true, 'post bg on isolated');
+  assert.equal(postBgOn.simFrozen, true, 'post bg on simFrozen');
+  assert.equal(postBgOn.plateLoaded, true, 'post bg on plateLoaded');
+  assert(!postBgOn.plateError, 'post bg on plateError: ' + postBgOn.plateError);
+  assert.equal(postBgOn.plateStyle, 'dim', 'post bg requested style should stay dim');
+  assert.equal(postBgOn.plateStyleEffective, 'raw', 'post bg effective style should be raw');
+  assert.equal(postBgOn.plateId, postPlate.default, 'post bg plateId mismatch: ' + postBgOn.plateId);
+  assert.equal(postBgOn.plateUrl, plateFileUrl('post', postPlate.default), 'post bg plateUrl mismatch: ' + postBgOn.plateUrl);
+  assert.equal(postBgOn.bgStyleSelect && postBgOn.bgStyleSelect.disabled, true, 'post bg style select should stay disabled');
+  assert.equal(postBgOn.statusStyle, 'dim', 'post bg statusStyle dataset');
+  assert.equal(postBgOn.statusPlate, postPlate.default, 'post bg statusPlate dataset');
+  assert.equal(postBgOn.statusPostMode, 'pulse', 'post bg statusPostMode dataset');
+
+  // Restore background off for subsequent standalone/prefs checks.
+  await page.eval(`(() => { const el = document.getElementById('preview-bg'); el.checked = false; el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await waitFor(async () => {
+    const s = await readPreviewUi();
+    return s.background === false && s.engine && s.engine.background === false && s.statusState === 'ready' ? s : null;
+  }, 5000, 'post detail bg off restore');
 
   // Standalone preview.html: controls, URL params, isolated vs full-scene (bg=1).
   const standalone = await page.eval(`(async () => {
@@ -1902,7 +2311,7 @@ try {
     const st1 = await waitReady();
     const doc1 = ifr.contentDocument; const win1 = ifr.contentWindow;
     const inner1 = doc1.getElementById('preview-frame').contentWindow;
-    const ctrlIds = ['preview-bg','preview-loop','preview-play','preview-restart','preview-sound','preview-status','preview-fallback-badge','preview-click-layer'];
+    const ctrlIds = ['preview-bg','preview-loop','preview-play','preview-restart','preview-sound','preview-status','preview-fallback-badge','preview-click-layer','preview-preset','preview-style','preview-post-mode'];
     const exists = {}; for (const id of ctrlIds) exists[id] = !!doc1.getElementById(id);
     const eng1 = inner1.__game.previewStageState();
     const first = {
@@ -1918,7 +2327,7 @@ try {
       soundChecked: !!doc1.getElementById('preview-sound').checked,
       clickCursor: win1.getComputedStyle(doc1.getElementById('preview-click-layer')).cursor,
     };
-    await load('/preview.html?id=post.bloom&controls=0&bg=1&loop=0&sound=0');
+    await load('/preview.html?id=post.bloom&controls=0&bg=1&loop=0&sound=0&preset=neon.tunnel&style=clean&postmode=compare');
     const st2 = await waitReady();
     const doc2 = ifr.contentDocument; const win2 = ifr.contentWindow;
     const inner2 = doc2.getElementById('preview-frame').contentWindow;
@@ -1931,6 +2340,10 @@ try {
       previewBackground: doc2.documentElement.dataset.previewBackground || '',
       previewFallback: doc2.documentElement.dataset.previewFallback || '',
       wbBg: inner2.document.documentElement.dataset.wbBg || '',
+      statusText: (doc2.getElementById('preview-status').textContent || '').trim(),
+      presetValue: doc2.getElementById('preview-preset').value || '',
+      styleValue: doc2.getElementById('preview-style').value || '',
+      postModeValue: doc2.getElementById('preview-post-mode').value || '',
     };
     ifr.remove();
     return { first, scene };
@@ -1940,7 +2353,7 @@ try {
   assert.equal(standalone.first.stageActive, true, 'standalone preview stageActive');
   assert.equal(standalone.first.effectiveBackground, false, 'standalone preview effective background');
   assert.equal(standalone.first.stageMode, 'post', 'standalone preview stageMode');
-  for (const id of ['preview-bg','preview-loop','preview-play','preview-restart','preview-sound','preview-status','preview-fallback-badge','preview-click-layer']) {
+  for (const id of ['preview-bg','preview-loop','preview-play','preview-restart','preview-sound','preview-status','preview-fallback-badge','preview-click-layer','preview-preset','preview-style','preview-post-mode']) {
     assert.equal(standalone.first.exists[id], true, 'preview.html missing control #' + id);
   }
   assert.equal(standalone.first.pbarHidden, false, 'preview.html controls should be visible with controls=1');
@@ -1957,11 +2370,20 @@ try {
   assert.equal(standalone.scene.effectiveBackground, true, 'preview.html scene effectiveBackground');
   assert.equal(standalone.scene.stageActive, true, 'preview.html scene stageActive');
   assert.equal(standalone.scene.engine.background, true, 'preview.html scene engine background');
-  assert.equal(standalone.scene.engine.isolated, false, 'preview.html scene engine isolated');
+  assert.equal(standalone.scene.engine.isolated, true, 'preview.html scene engine isolated (static plate stage)');
   assert.equal(standalone.scene.pbarHidden, true, 'preview.html controls should be hidden with controls=0');
   assert.equal(standalone.scene.muted, true, 'preview.html scene should be muted');
   assert.equal(standalone.scene.previewBackground, '1', 'preview.html scene previewBackground dataset');
   assert.equal(standalone.scene.wbBg, '1', 'preview.html scene wbBg dataset');
+  assert.equal(standalone.scene.statusText, 'ready · 静态底图', 'preview.html static plate status text: ' + standalone.scene.statusText);
+  assert.equal(standalone.scene.engine.plateId, 'neon.tunnel', 'preview.html preset URL param');
+  assert.equal(standalone.scene.engine.plateStyle, 'clean', 'preview.html style URL param requested');
+  assert.equal(standalone.scene.engine.plateStyleEffective, 'raw', 'preview.html post effective raw style');
+  assert.equal(standalone.scene.engine.postMode, 'compare', 'preview.html postmode URL param');
+  assert.equal(standalone.scene.engine.compare, true, 'preview.html compare engine flag');
+  assert.equal(standalone.scene.presetValue, 'neon.tunnel', 'preview.html preset select value');
+  assert.equal(standalone.scene.styleValue, 'clean', 'preview.html style select value');
+  assert.equal(standalone.scene.postModeValue, 'compare', 'preview.html postmode select value');
 
   // Five-layer isolated stage verification (post/fx/cosmetic/env/ui real entries).
   const layerChecks = [];
@@ -2244,7 +2666,6 @@ try {
   assert.equal(prefsPersist.cleared.muted, true, 'cleared prefs did not restore mute default');
 
   // Recipe failure after fallback reports error (never fake ready) and retry can recover.
-  const postEntry = byId.get('post.bloom');
   const errorRecovery = await page.eval(`(async () => {
     const mod = await import('/preview-controller.js');
     const old = document.getElementById('wb-layer-test'); if (old) old.remove();
