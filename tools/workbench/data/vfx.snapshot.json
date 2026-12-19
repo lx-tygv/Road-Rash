@@ -3374,10 +3374,10 @@
         },
         "sources": [
           {
-            "endLine": 633,
+            "endLine": 664,
             "file": "src/engine/render.js",
             "sha256": "6452d82e99933820ada0048c95e00daf69b3b6276484b5dca5de4ec31e8e6249",
-            "startLine": 625
+            "startLine": 656
           }
         ]
       },
@@ -3490,10 +3490,10 @@
         },
         "sources": [
           {
-            "endLine": 645,
+            "endLine": 676,
             "file": "src/engine/render.js",
             "sha256": "0867c6a5cdc37e9332b858ac680398abfcd5d25b435f6e4b16288ace38a036ea",
-            "startLine": 633
+            "startLine": 664
           }
         ]
       },
@@ -3569,10 +3569,10 @@
         },
         "sources": [
           {
-            "endLine": 674,
+            "endLine": 705,
             "file": "src/engine/render.js",
             "sha256": "10817a72af610c5f2462dfa764b234b585b4c714d5eda2912d39cbdefc30976d",
-            "startLine": 661
+            "startLine": 692
           }
         ]
       },
@@ -3685,10 +3685,10 @@
         },
         "sources": [
           {
-            "endLine": 661,
+            "endLine": 692,
             "file": "src/engine/render.js",
             "sha256": "9c4794e6737c07a52da03e1b80ea8ba659f48bd9ff3b21b2c759707b34ee9649",
-            "startLine": 645
+            "startLine": 676
           }
         ]
       },
@@ -4896,10 +4896,10 @@
         },
         "sources": [
           {
-            "endLine": 422,
+            "endLine": 453,
             "file": "src/engine/render.js",
             "sha256": "87cbf07dfe7caf188670bb3def3faa2d01a8de450cfb5355038ac250891b65bc",
-            "startLine": 408
+            "startLine": 439
           }
         ]
       },
@@ -4971,10 +4971,10 @@
         },
         "sources": [
           {
-            "endLine": 408,
+            "endLine": 439,
             "file": "src/engine/render.js",
             "sha256": "7bd0d16c58f682f0642dfbb379802bbb0d46e663e83009be00ec0ef50d9b71a7",
-            "startLine": 400
+            "startLine": 431
           }
         ]
       },
@@ -5046,10 +5046,10 @@
         },
         "sources": [
           {
-            "endLine": 383,
+            "endLine": 414,
             "file": "src/engine/render.js",
             "sha256": "fc9ad66b798583c8ca71cc2092cb73ddd7c1ce322e674937e6cb7b93cf5fedf7",
-            "startLine": 353
+            "startLine": 384
           }
         ]
       },
@@ -5282,10 +5282,10 @@
         },
         "sources": [
           {
-            "endLine": 718,
+            "endLine": 749,
             "file": "src/engine/render.js",
             "sha256": "35a0ccb91ebad0ffced5eec902f5f5f853fdce1923de1edfe462293dcdb6ffe3",
-            "startLine": 699
+            "startLine": 730
           }
         ]
       },
@@ -5997,10 +5997,10 @@
         },
         "sources": [
           {
-            "endLine": 256,
+            "endLine": 287,
             "file": "src/engine/render.js",
             "sha256": "3e9d53d373045603f8ebb9bfada11c15286da75487ae1e4e6342d920a7671354",
-            "startLine": 251
+            "startLine": 282
           }
         ]
       },
@@ -6254,10 +6254,10 @@
         },
         "sources": [
           {
-            "endLine": 549,
+            "endLine": 580,
             "file": "src/engine/render.js",
             "sha256": "23239c58fe3cd9955b12783e5c2f1f2baae3e1405265dcf3feab9112c3bb1eb4",
-            "startLine": 539
+            "startLine": 570
           }
         ]
       },
@@ -6336,10 +6336,10 @@
         },
         "sources": [
           {
-            "endLine": 530,
+            "endLine": 561,
             "file": "src/engine/render.js",
             "sha256": "5b0e7ffc59b2441fb4d7d531fb451ca8a9f7f92aed739c5e091de74fb9d7a5d0",
-            "startLine": 504
+            "startLine": 535
           }
         ]
       },
@@ -6411,10 +6411,10 @@
         },
         "sources": [
           {
-            "endLine": 504,
+            "endLine": 535,
             "file": "src/engine/render.js",
             "sha256": "ef3e1de19167fede6ebc1c44053c97edf8a8220df4ee3ae254d72b143e869de9",
-            "startLine": 494
+            "startLine": 525
           }
         ]
       },
@@ -6487,10 +6487,10 @@
         },
         "sources": [
           {
-            "endLine": 494,
+            "endLine": 525,
             "file": "src/engine/render.js",
             "sha256": "bd3639c6da8706555b8257e2dbe86b5d9c49eef0090acaae557fe1d3d1050ab3",
-            "startLine": 470
+            "startLine": 501
           }
         ]
       },
@@ -6562,10 +6562,10 @@
         },
         "sources": [
           {
-            "endLine": 539,
+            "endLine": 570,
             "file": "src/engine/render.js",
             "sha256": "5717fe452b33efcb1d2cbbab450a5522807fb2ce3ff3818db4fd96970a8b5237",
-            "startLine": 530
+            "startLine": 561
           }
         ]
       },
@@ -6642,10 +6642,10 @@
         },
         "sources": [
           {
-            "endLine": 470,
+            "endLine": 501,
             "file": "src/engine/render.js",
             "sha256": "38d6e69a19ae302cb91991b255380506211d189a8f2119664a4eaabf914327b2",
-            "startLine": 466
+            "startLine": 497
           }
         ]
       },
@@ -6719,10 +6719,10 @@
         },
         "sources": [
           {
-            "endLine": 588,
+            "endLine": 619,
             "file": "src/engine/render.js",
             "sha256": "e9c3e484818135cbd8043aeababbd66319a3756e4507dfc1cd0a916d67130995",
-            "startLine": 567
+            "startLine": 598
           }
         ]
       },
@@ -6863,14 +6863,14 @@
       "en": "PROCEDURAL CLOUDS",
       "extracted": {
         "params": {
-          "$text": "  // clouds\n  vec2 cp = dir.xz / (max(dir.y, 0.0) + 0.2);\n  float t = uTime*0.016;\n  float n1, n2;\n  if (uPerfMode > 0.5) {\n    // fast tier: 2-octave cloud FBM + single-octave detail (keeps cloud silhouette)\n    n1 = fbm2(cp*0.9 + vec2(t, -t*0.4));\n    n2 = vnoise(cp*2.1 - vec2(t*1.6, t*0.3) + n1*1.4);\n  } else {\n    n1 = fbm(cp*0.9 + vec2(t, -t*0.4));\n    n2 = fbm(cp*2.1 - vec2(t*1.6, t*0.3) + n1*1.4);\n  }\n  float cloud = smoothstep(0.40, 0.85, n1*0.62 + n2*0.56) * smoothstep(-0.03, 0.24, y);\n  vec3 cloudDark = uSkyCloudDark;\n  vec3 cloudLit = mix(uSkyCloudLitA, uSkyCloudLitB, uSkyMix) * (0.35 + 0.75*n2);\n  cloudLit += glow * 0.20 * exp(-hy*2.6);\n  vec3 cloudCol = mix(cloudDark, cloudLit, 0.35 + 0.55*n2);\n  col = mix(col, cloudCol, cloud*0.86*uMaskClouds);"
+          "$text": "  // clouds\n  vec2 cp = dir.xz / (max(dir.y, 0.0) + 0.2);\n  float t = uTime*0.016;\n  float n1, n2;\n  if (uPerfMode > 0.5) {\n    // fast tier: 2-octave cloud FBM + single-octave detail (keeps cloud silhouette)\n    n1 = fbm2(cp*0.9 + vec2(t, -t*0.4));\n    n2 = vnoise(cp*2.1 - vec2(t*1.6, t*0.3) + n1*1.4);\n  } else {\n    n1 = fbm(cp*0.9 + vec2(t, -t*0.4));\n    n2 = fbm(cp*2.1 - vec2(t*1.6, t*0.3) + n1*1.4);\n  }\n  float cloud = smoothstep(0.40, 0.85, n1*0.62 + n2*0.56) * smoothstep(-0.03, 0.24, y);\n  vec3 cloudDark = uSkyCloudDark;\n  vec3 cloudLit = mix(uSkyCloudLitA, uSkyCloudLitB, uSkyMix) * (0.35 + 0.75*n2);\n  cloudLit += glow * 0.20 * exp(-hy*2.6);\n  vec3 cloudCol = mix(cloudDark, cloudLit, 0.35 + 0.55*n2);\n  col = mix(col, cloudCol, cloud*0.86*uMaskClouds);\n  vec3 cloudAdd = cloudCol * cloud * 0.8 * uMaskClouds;"
         },
         "sources": [
           {
-            "endLine": 215,
+            "endLine": 235,
             "file": "src/engine/render.js",
-            "sha256": "14de38e82aff2e26052c933630ec748564abb75ff98654f147f8dc2e8c91535e",
-            "startLine": 197
+            "sha256": "ea481123f3a8b1aed689d6bad4700a198af66947c0c472410706d5129669775b",
+            "startLine": 216
           }
         ]
       },
@@ -6938,14 +6938,14 @@
       "en": "SKY GRADIENT + STARS",
       "extracted": {
         "params": {
-          "$text": "  vec3 zen = uSkyZen;\n  vec3 hor = mix(uSkyHorA, uSkyHorB, uSkyMix);\n  vec3 glow = mix(uSkyGlowA, uSkyGlowB, uSkyMix);\n  float hy = max(y, 0.0);\n  vec3 col = mix(hor, zen, pow(smoothstep(0.0, 0.62, hy), 0.62));\n  col = mix(vec3(0.008,0.005,0.02), col, smoothstep(-0.45,-0.03,y));\n  // horizon city glow\n  float dome = exp(-hy*11.0);\n  col += glow * dome * 0.26;\n  col += mix(uEdgeB, uEdgeA, uSkyMix) * exp(-abs(y)*24.0) * 0.20;\n  // stars\n  vec2 sp = dir.xz / (max(dir.y, 0.05) + 0.35) * 42.0;\n  vec2 sid = floor(sp); vec2 sf = fract(sp) - 0.5;\n  float sh = hash21(sid);\n  float star = step(0.93, sh) * smoothstep(0.12, 0.02, length(sf)) * smoothstep(0.08, 0.42, y);\n  col += vec3(0.72,0.82,1.0) * star * (0.45 + 0.55*sin(uTime*2.2 + sh*60.0)) * 0.9 * uMaskStars;"
+          "$text": "  vec3 zen = uSkyZen;\n  vec3 hor = mix(uSkyHorA, uSkyHorB, uSkyMix);\n  vec3 glow = mix(uSkyGlowA, uSkyGlowB, uSkyMix);\n  float hy = max(y, 0.0);\n  vec3 col = mix(hor, zen, pow(smoothstep(0.0, 0.62, hy), 0.62));\n  col = mix(vec3(0.008,0.005,0.02), col, smoothstep(-0.45,-0.03,y));\n  // horizon city glow\n  float dome = exp(-hy*11.0);\n  col += glow * dome * 0.26;\n  col += mix(uEdgeB, uEdgeA, uSkyMix) * exp(-abs(y)*24.0) * 0.20;\n  // stars\n  vec2 sp = dir.xz / (max(dir.y, 0.05) + 0.35) * 42.0;\n  vec2 sid = floor(sp); vec2 sf = fract(sp) - 0.5;\n  float sh = hash21(sid);\n  float star = step(0.93, sh) * smoothstep(0.12, 0.02, length(sf)) * smoothstep(0.08, 0.42, y);\n  vec3 starAdd = vec3(0.72,0.82,1.0) * star * (0.45 + 0.55*sin(uTime*2.2 + sh*60.0)) * 0.9 * uMaskStars;\n  col += starAdd;"
         },
         "sources": [
           {
-            "endLine": 197,
+            "endLine": 216,
             "file": "src/engine/render.js",
-            "sha256": "3a58dde2e247ce1ef5f4dbabeeee45a706b3775cd46d09029610c5cc3bbc1864",
-            "startLine": 181
+            "sha256": "be52eddad3f9ef08ca2b5159ec28be8d07bd7d8c3839bca84226eba8632045b0",
+            "startLine": 199
           }
         ]
       },
@@ -7017,10 +7017,10 @@
         },
         "sources": [
           {
-            "endLine": 230,
+            "endLine": 250,
             "file": "src/engine/render.js",
             "sha256": "78e4086fcb8471de4f74278af1ec45a647310ce87ef312b5938643ad75b85f98",
-            "startLine": 225
+            "startLine": 245
           }
         ]
       },
@@ -7099,14 +7099,14 @@
       "en": "MOON + HALO",
       "extracted": {
         "params": {
-          "$text": "  // moon\n  vec3 md = normalize(vec3(0.30,0.34,0.89));\n  float mdot = dot(dir, md);\n  float disc = smoothstep(0.9986, 0.9992, mdot);\n  float halo = pow(max(mdot,0.0), 300.0)*0.55 + pow(max(mdot,0.0), 30.0)*0.12;\n  // crescent cutout\n  vec3 md2 = normalize(vec3(0.275,0.36,0.89));\n  float cut = smoothstep(0.9988, 0.9993, dot(dir, md2));\n  col += uSkyMoonHalo * halo * 1.1 * uMaskMoon;\n  col += uSkyMoon * disc * (1.0-cut*0.82) * 1.15 * uMaskMoon;"
+          "$text": "  // moon\n  vec3 md = normalize(vec3(0.30,0.34,0.89));\n  float mdot = dot(dir, md);\n  float disc = smoothstep(0.9986, 0.9992, mdot);\n  float halo = pow(max(mdot,0.0), 300.0)*0.55 + pow(max(mdot,0.0), 30.0)*0.12;\n  // crescent cutout\n  vec3 md2 = normalize(vec3(0.275,0.36,0.89));\n  float cut = smoothstep(0.9988, 0.9993, dot(dir, md2));\n  vec3 moonAdd = uSkyMoonHalo * halo * 1.1 * uMaskMoon + uSkyMoon * disc * (1.0-cut*0.82) * 1.15 * uMaskMoon;\n  col += moonAdd;"
         },
         "sources": [
           {
-            "endLine": 225,
+            "endLine": 245,
             "file": "src/engine/render.js",
-            "sha256": "9a3b387f5a0d4fd60104196111cc20f3024389d4e05ec49062a056fed0f0f83c",
-            "startLine": 215
+            "sha256": "c77edd85aa80efac1d343fade1784af5d8c8ffc370c828040b00bce7687ca3d6",
+            "startLine": 235
           }
         ]
       },
@@ -7178,10 +7178,10 @@
         },
         "sources": [
           {
-            "endLine": 838,
+            "endLine": 869,
             "file": "src/engine/render.js",
             "sha256": "fcb704788d13bde96f17f42e41f187aaa42daef89f80235950082cd63ea6a1d4",
-            "startLine": 828
+            "startLine": 859
           }
         ]
       },
@@ -7254,10 +7254,10 @@
         },
         "sources": [
           {
-            "endLine": 826,
+            "endLine": 857,
             "file": "src/engine/render.js",
             "sha256": "1121daa7cc45dc030b506d57475c7543dc959cd38f33c8c7f939cf1358281b05",
-            "startLine": 792
+            "startLine": 823
           }
         ]
       },
@@ -9674,10 +9674,10 @@
         },
         "sources": [
           {
-            "endLine": 3488,
+            "endLine": 3489,
             "file": "src/engine/game.js",
             "sha256": "837ef5007c4da3b801397e411f495cbf11886d2fa0fae4d914850158f3f26634",
-            "startLine": 3443
+            "startLine": 3444
           }
         ]
       },
@@ -10204,10 +10204,10 @@
         },
         "sources": [
           {
-            "endLine": 1505,
+            "endLine": 1596,
             "file": "src/engine/render.js",
             "sha256": "e81257bb4e792d7dbbb550571eccba57e86c60f06d9b773eddd61f6aa9926977",
-            "startLine": 1490
+            "startLine": 1581
           }
         ]
       },
@@ -10299,10 +10299,10 @@
         },
         "sources": [
           {
-            "endLine": 1490,
+            "endLine": 1581,
             "file": "src/engine/render.js",
             "sha256": "5474418988c933363b0c6052beb4d79b1afc36c74dda91545333a3df65383d75",
-            "startLine": 1479
+            "startLine": 1570
           }
         ]
       },
@@ -10346,10 +10346,10 @@
         },
         "sources": [
           {
-            "endLine": 1467,
+            "endLine": 1558,
             "file": "src/engine/render.js",
             "sha256": "48e3f8460f4011f2fd066583c6e0884baf179b2686ab7e8d77b8c2eb257698f7",
-            "startLine": 1453
+            "startLine": 1544
           }
         ]
       },
@@ -10425,10 +10425,10 @@
         },
         "sources": [
           {
-            "endLine": 1479,
+            "endLine": 1570,
             "file": "src/engine/render.js",
             "sha256": "bce17ae3567297a65fb3bbc412f22b996be3fc4a4c2b289cea348120f215ca2c",
-            "startLine": 1467
+            "startLine": 1558
           }
         ]
       },
@@ -10504,10 +10504,10 @@
         },
         "sources": [
           {
-            "endLine": 1515,
+            "endLine": 1606,
             "file": "src/engine/render.js",
             "sha256": "355463bb562c58402d955bdf1e7536ba393db5dbe9d7e18f53c46e2eeeae0e90",
-            "startLine": 1505
+            "startLine": 1596
           }
         ]
       },
@@ -10599,10 +10599,10 @@
         },
         "sources": [
           {
-            "endLine": 1453,
+            "endLine": 1544,
             "file": "src/engine/render.js",
             "sha256": "5056fd107971b7dad584528aee8977d54427e825cf2129dd8f24befcc65691c7",
-            "startLine": 1438
+            "startLine": 1529
           }
         ]
       },
@@ -10694,10 +10694,10 @@
         },
         "sources": [
           {
-            "endLine": 3829,
+            "endLine": 3830,
             "file": "src/engine/game.js",
             "sha256": "e34ee6e98511d9de8f83dac07797e56e9762977f4559188ec581a0b20abe66a1",
-            "startLine": 3810
+            "startLine": 3811
           }
         ]
       },
@@ -10932,10 +10932,10 @@
         },
         "sources": [
           {
-            "endLine": 3266,
+            "endLine": 3267,
             "file": "src/engine/game.js",
             "sha256": "aa7a7021c594598c6634da826171198d45ae21156bd8efc8bad95c4ae61fcedb",
-            "startLine": 3143
+            "startLine": 3144
           }
         ]
       },
@@ -11190,10 +11190,10 @@
         },
         "sources": [
           {
-            "endLine": 3306,
+            "endLine": 3307,
             "file": "src/engine/game.js",
             "sha256": "675d62a04d46ae0168e1cb09b0bb9fe3d52a9cff62053ca18a640955f7dc67d8",
-            "startLine": 3266
+            "startLine": 3267
           }
         ]
       },
@@ -11284,10 +11284,10 @@
         },
         "sources": [
           {
-            "endLine": 3353,
+            "endLine": 3354,
             "file": "src/engine/game.js",
             "sha256": "8531df46d6cb7a9d44ea85af61d147e23a76097d836b652b96b3d0bbc510fef5",
-            "startLine": 3333
+            "startLine": 3334
           }
         ]
       },
@@ -11380,10 +11380,10 @@
         },
         "sources": [
           {
-            "endLine": 3388,
+            "endLine": 3389,
             "file": "src/engine/game.js",
             "sha256": "18c3844f3e2d70495a30c6624bdf051991f6817679a8c03ea82b1724fd7776fe",
-            "startLine": 3353
+            "startLine": 3354
           }
         ]
       },
@@ -11476,10 +11476,10 @@
         },
         "sources": [
           {
-            "endLine": 3333,
+            "endLine": 3334,
             "file": "src/engine/game.js",
             "sha256": "d663ba20c5d2dd17b4747f8b6020908f6424686f852aa24b6806b5372d065cf2",
-            "startLine": 3310
+            "startLine": 3311
           }
         ]
       },
@@ -11573,10 +11573,10 @@
         },
         "sources": [
           {
-            "endLine": 787,
+            "endLine": 818,
             "file": "src/engine/render.js",
             "sha256": "eefe07a44c01bb943ca693c77ef6f12a58362c5681441f3db0ddb77c61f1e639",
-            "startLine": 784
+            "startLine": 815
           }
         ]
       },
@@ -11669,10 +11669,10 @@
         },
         "sources": [
           {
-            "endLine": 781,
+            "endLine": 812,
             "file": "src/engine/render.js",
             "sha256": "bdfa1b44577cc13c4fc9374a374bf00d2dc0f71e558e3669f9e7eb4e03f19549",
-            "startLine": 777
+            "startLine": 808
           }
         ]
       },
@@ -11765,10 +11765,10 @@
         },
         "sources": [
           {
-            "endLine": 774,
+            "endLine": 805,
             "file": "src/engine/render.js",
             "sha256": "07fd62341aae1ad72e43c8c55d30f5026318adf053a6e733606534b9357d85da",
-            "startLine": 771
+            "startLine": 802
           }
         ]
       },
@@ -11845,10 +11845,10 @@
         },
         "sources": [
           {
-            "endLine": 768,
+            "endLine": 799,
             "file": "src/engine/render.js",
             "sha256": "a15cc6041c2dc6ef79482a8d5326afec3f262e54576cc9a8a52f09231ae0c65a",
-            "startLine": 765
+            "startLine": 796
           }
         ]
       },
@@ -11925,10 +11925,10 @@
         },
         "sources": [
           {
-            "endLine": 771,
+            "endLine": 802,
             "file": "src/engine/render.js",
             "sha256": "c22ea0c53dc50c968eddc2b24e4eff2e82c4803304c1d8b0f07cf7f9f51751ef",
-            "startLine": 768
+            "startLine": 799
           }
         ]
       },
@@ -12009,10 +12009,10 @@
         },
         "sources": [
           {
-            "endLine": 777,
+            "endLine": 808,
             "file": "src/engine/render.js",
             "sha256": "9eacc33fc776119c6058eb8e8fe7e170ca728adcea05e1b6f55c31a3fc508c21",
-            "startLine": 774
+            "startLine": 805
           }
         ]
       },
@@ -12081,10 +12081,10 @@
         },
         "sources": [
           {
-            "endLine": 784,
+            "endLine": 815,
             "file": "src/engine/render.js",
             "sha256": "b167e3b2a8920cc3375b81932608b6868eb0395804d3edc8c90540d4a782c37e",
-            "startLine": 781
+            "startLine": 812
           }
         ]
       },
@@ -12128,10 +12128,10 @@
         },
         "sources": [
           {
-            "endLine": 3429,
+            "endLine": 3430,
             "file": "src/engine/game.js",
             "sha256": "21ce7e04e11e40ea1e785d8bc1d0b5e3b3a0b3d922d511aa0ef388a9072352c2",
-            "startLine": 3413
+            "startLine": 3414
           }
         ]
       },
@@ -12330,10 +12330,10 @@
         },
         "sources": [
           {
-            "endLine": 3413,
+            "endLine": 3414,
             "file": "src/engine/game.js",
             "sha256": "f147351732fddb47b0459524e8efa8aa4e2f1da71a0ba7ac8975523108a6af96",
-            "startLine": 3400
+            "startLine": 3401
           }
         ]
       },
@@ -12457,13 +12457,13 @@
       "en": "TIRE SPRAY MIST",
       "extracted": {
         "params": {
-          "$text": "  // tire spray / mist at speed\n  p._sprayAcc = (p._sprayAcc || 0) + dt * (10 + p.speed * 0.32);\n  const fx0 = centerX(p.z) - p.lat, fy0 = roadY(p.z, p.lat);\n  const dx = centerXd(p.z), yaw = Math.atan(dx);\n  const backX = -Math.sin(yaw), backZ = -Math.cos(yaw); // approx backward\n  while (p._sprayAcc >= 1) {\n    p._sprayAcc -= 1;\n    const side = (Math.random() - 0.5) * 0.5;\n    _pSpawnRaw(fx0 + side, fy0 + 0.32 + Math.random() * 0.15, p.z - 1.0 - Math.random() * 0.5, backX * 4 + side * 3 + (Math.random() - 0.5) * 2, 1.2 + Math.random() * 1.6, backZ * 3 - Math.random() * 2, 0.34 + Math.random() * 0.25, 0.22, 0.32, 0.34, 0.52, 0.85, 0.10 + p.speed * 0.0022, 0, 0, 1.8, 0.75, 0.75, 0, 0, 1.6, 1.0);\n  }"
+          "$text": "  // tire spray / mist at speed (suppressed for frozen preview stages except the spray target)\n  const previewNoSpray = typeof PREVIEW !== 'undefined' && PREVIEW.enabled && PREVIEW.simFrozen && PREVIEW.target !== 'fx.tire.spray';\n  p._sprayAcc = (p._sprayAcc || 0) + dt * (previewNoSpray ? 0 : (10 + p.speed * 0.32));\n  const fx0 = centerX(p.z) - p.lat, fy0 = roadY(p.z, p.lat);\n  const dx = centerXd(p.z), yaw = Math.atan(dx);\n  const backX = -Math.sin(yaw), backZ = -Math.cos(yaw); // approx backward\n  while (!previewNoSpray && p._sprayAcc >= 1) {\n    p._sprayAcc -= 1;\n    const side = (Math.random() - 0.5) * 0.5;\n    _pSpawnRaw(fx0 + side, fy0 + 0.32 + Math.random() * 0.15, p.z - 1.0 - Math.random() * 0.5, backX * 4 + side * 3 + (Math.random() - 0.5) * 2, 1.2 + Math.random() * 1.6, backZ * 3 - Math.random() * 2, 0.34 + Math.random() * 0.25, 0.22, 0.32, 0.34, 0.52, 0.85, 0.10 + p.speed * 0.0022, 0, 0, 1.8, 0.75, 0.75, 0, 0, 1.6, 1.0);\n  }"
         },
         "sources": [
           {
-            "endLine": 3143,
+            "endLine": 3144,
             "file": "src/engine/game.js",
-            "sha256": "e07e4809f3dbcbd8ecb6166a7b1e226596fc8b5d1a20d508187787cfb40dd7fd",
+            "sha256": "ba56e48143710285a8dd25a62a28ead0215b8f18f839caec653d2d6c8b2ea5d3",
             "startLine": 3133
           }
         ]
@@ -12630,10 +12630,10 @@
         },
         "sources": [
           {
-            "endLine": 3443,
+            "endLine": 3444,
             "file": "src/engine/game.js",
             "sha256": "4f6f20b9cc64e3c07a46d3b48bf3124323ad1c716b6ae93075db74a74779062a",
-            "startLine": 3429
+            "startLine": 3430
           }
         ]
       },
@@ -12806,14 +12806,14 @@
       "en": "ACES TONAL GRADE",
       "extracted": {
         "params": {
-          "$text": "// ACES tonemap\n  col = ACES(col);\n  // grading: cool shadows, warm magenta highlights, extra saturation\n  float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));\n  col = mix(col, col * vec3(0.92, 1.02, 1.12), smoothstep(0.38, 0.0, luma) * 0.5);\n  col = mix(col, col * vec3(1.07, 0.99, 0.97), smoothstep(0.52, 1.0, luma) * 0.38);\n  luma = dot(col, vec3(0.2126, 0.7152, 0.0722));\n  col = mix(vec3(luma), col, 1.16);\n  col = clamp(col, 0.0, 1.0);\n  col = mix(col, col*col*(3.0 - 2.0*col), 0.34);"
+          "$text": "// ACES tonemap\n  col = ACES(col);\n  // grading: cool shadows, warm magenta highlights, extra saturation\n  float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));\n  col = mix(col, col * vec3(0.92, 1.02, 1.12), smoothstep(0.38, 0.0, luma) * 0.5);\n  col = mix(col, col * vec3(1.07, 0.99, 0.97), smoothstep(0.52, 1.0, luma) * 0.38);\n  luma = dot(col, vec3(0.2126, 0.7152, 0.0722));\n  col = mix(vec3(luma), col, uSatAmt);\n  col = clamp(col, 0.0, 1.0);\n  col = mix(col, col*col*(3.0 - 2.0*col), 0.34);"
         },
         "sources": [
           {
-            "endLine": 1006,
+            "endLine": 1041,
             "file": "src/engine/render.js",
-            "sha256": "6e2f0bb4acd6808feee0f9faed0d5a260a43c8061e4a743aaa7ac19a875baab2",
-            "startLine": 997
+            "sha256": "3f4b2404ac4f43eea88393cd51ee85576f18949b314614a7b324ff1f5b36f1a7",
+            "startLine": 1032
           }
         ]
       },
@@ -12877,14 +12877,14 @@
       "en": "BLOOM",
       "extracted": {
         "params": {
-          "$text": "// bloom combine (gated on active pyramid levels: 4 / 3 / 1)\n  vec3 bloom;\n  if (uBloomCount > 3) {\n    bloom = texture(uB0, vUV).rgb*0.30 + texture(uB1, vUV).rgb*0.27 + texture(uB2, vUV).rgb*0.23 + texture(uB3, vUV).rgb*0.19;\n  } else if (uBloomCount > 2) {\n    bloom = texture(uB0, vUV).rgb*0.375 + texture(uB1, vUV).rgb*0.3375 + texture(uB2, vUV).rgb*0.2875;\n  } else {\n    bloom = texture(uB0, vUV).rgb;\n  }\n  float bloomAmt = 0.52 + uBoost*0.16 + uHit*0.10;\n  col += bloom * bloomAmt;"
+          "$text": "// bloom combine (gated on active pyramid levels: 4 / 3 / 1)\n  vec3 bloom;\n  if (uBloomCount > 3) {\n    bloom = texture(uB0, vUV).rgb*0.30 + texture(uB1, vUV).rgb*0.27 + texture(uB2, vUV).rgb*0.23 + texture(uB3, vUV).rgb*0.19;\n  } else if (uBloomCount > 2) {\n    bloom = texture(uB0, vUV).rgb*0.375 + texture(uB1, vUV).rgb*0.3375 + texture(uB2, vUV).rgb*0.2875;\n  } else {\n    bloom = texture(uB0, vUV).rgb;\n  }\n  float bloomAmt = uBloomAmt;\n  col += bloom * bloomAmt;"
         },
         "sources": [
           {
-            "endLine": 977,
+            "endLine": 1012,
             "file": "src/engine/render.js",
-            "sha256": "b98f5c6b943adc06394f78c509d0fc5b2534bede05efb0214e7bd70a065d3da4",
-            "startLine": 967
+            "sha256": "e633bd36aa5b05b7dd9a3ad19636e4c99112b72650961efc89d19e29b9a9f5e4",
+            "startLine": 1002
           }
         ]
       },
@@ -13035,10 +13035,10 @@
         },
         "sources": [
           {
-            "endLine": 943,
+            "endLine": 978,
             "file": "src/engine/render.js",
             "sha256": "c1b91e5dbbe3226c033d7814e97e03e0b2d3cddfb1e67f1655748f248a29d906",
-            "startLine": 942
+            "startLine": 977
           }
         ]
       },
@@ -13118,10 +13118,10 @@
         },
         "sources": [
           {
-            "endLine": 1012,
+            "endLine": 1048,
             "file": "src/engine/render.js",
             "sha256": "b626b3d4695a9bc086e11ace57ccc68558fbebd319c9e3bb26e14e52e448585c",
-            "startLine": 1010
+            "startLine": 1046
           }
         ]
       },
@@ -13293,10 +13293,10 @@
         },
         "sources": [
           {
-            "endLine": 938,
+            "endLine": 973,
             "file": "src/engine/render.js",
             "sha256": "632cf1b9b67d493178e2d417eaa858f4d21b1bcf8fe159ba7ce9cfdbcf2ef3d7",
-            "startLine": 932
+            "startLine": 967
           }
         ]
       },
@@ -13372,14 +13372,14 @@
       "en": "GRAIN + SCANLINES",
       "extracted": {
         "params": {
-          "$text": "// grain + scanlines + subtle dithering (skipped on fast tier)\n  if (uPerfMode < 0.5) {\n    float g = hash21b(uv*uRes + fract(uTime)*73.0);\n    col += (g - 0.5) * 0.04;\n    col *= 0.978 + 0.022*sin(uv.y*uRes.y*3.14159);\n  }"
+          "$text": "// grain + scanlines + subtle dithering (skipped on fast tier)\n  if (uPerfMode < 0.5) {\n    float g = hash21b(uv*uRes + fract(uTime)*73.0);\n    col += (g - 0.5) * uGrainAmt;\n    col *= 1.0 - clamp(uGrainAmt - 0.04, 0.0, 0.3) * 1.8 * (0.5 + 0.5*sin(uv.y*uRes.y*3.14159));\n    col *= 0.978 + 0.022*sin(uv.y*uRes.y*3.14159);\n  }"
         },
         "sources": [
           {
-            "endLine": 1027,
+            "endLine": 1064,
             "file": "src/engine/render.js",
-            "sha256": "2190601d6366ba6afb784520e7dff00d31267eae8270409bc0f356b6b9112a1c",
-            "startLine": 1022
+            "sha256": "6d3e2bdd9afcdeb4e4506a81a4bda5e8f885c8b5a5ecc298a24b7f627f2ec9f0",
+            "startLine": 1058
           }
         ]
       },
@@ -13447,10 +13447,10 @@
         },
         "sources": [
           {
-            "endLine": 1021,
+            "endLine": 1057,
             "file": "src/engine/render.js",
             "sha256": "097135bc521135e2b98dc68bae3d3303706bd0c47a0bbb932e0d420a1a202df7",
-            "startLine": 1019
+            "startLine": 1055
           }
         ]
       },
@@ -13540,10 +13540,10 @@
         },
         "sources": [
           {
-            "endLine": 1032,
+            "endLine": 1069,
             "file": "src/engine/render.js",
             "sha256": "5c3a494db7d022f8788326e38e8fd6717c6b940dac1592c1664131e47a2ff2bd",
-            "startLine": 1028
+            "startLine": 1065
           }
         ]
       },
@@ -13618,10 +13618,10 @@
         },
         "sources": [
           {
-            "endLine": 965,
+            "endLine": 1000,
             "file": "src/engine/render.js",
             "sha256": "5e242494e7cbe7397748affbbbf4cbf2ef6a90bb6e1c4be6d713083719e3f2f2",
-            "startLine": 944
+            "startLine": 979
           }
         ]
       },
@@ -13689,10 +13689,10 @@
         },
         "sources": [
           {
-            "endLine": 1018,
+            "endLine": 1054,
             "file": "src/engine/render.js",
             "sha256": "3900afb360637823855afc0da6979b984d68786d5093fd67f055971b81bc5300",
-            "startLine": 1013
+            "startLine": 1049
           }
         ]
       },
@@ -13772,10 +13772,10 @@
         },
         "sources": [
           {
-            "endLine": 994,
+            "endLine": 1029,
             "file": "src/engine/render.js",
             "sha256": "5ab6374e4fe64ae7902d669ddec76fe0bfc8cd9f2f667794de33d5c91e560ef7",
-            "startLine": 982
+            "startLine": 1017
           }
         ]
       },
@@ -13843,10 +13843,10 @@
         },
         "sources": [
           {
-            "endLine": 904,
+            "endLine": 935,
             "file": "src/engine/render.js",
             "sha256": "adac8757b9c220ba3f121877272d81a729a09275a0d1e0f24a70e8e80389c4a3",
-            "startLine": 887
+            "startLine": 918
           }
         ]
       },
@@ -13910,14 +13910,14 @@
       "en": "VIGNETTE",
       "extracted": {
         "params": {
-          "$text": "// vignette\n  float vig = smoothstep(0.28, 0.95, length(vec2(c.x*aspect*0.78, c.y)));\n  col *= 1.0 - vig*0.5;"
+          "$text": "// vignette\n  float vig = smoothstep(0.28, 0.95, length(vec2(c.x*aspect*0.78, c.y)));\n  col *= 1.0 - vig * clamp(uVignetteAmt - 0.5, 0.0, 4.0);\n  col *= 1.0 - vig*0.5;"
         },
         "sources": [
           {
-            "endLine": 1009,
+            "endLine": 1045,
             "file": "src/engine/render.js",
-            "sha256": "28b0205bbb2ed4b11d3c75eea9fcc5c47898fe5ca599e2e54fac9bd82741aeba",
-            "startLine": 1007
+            "sha256": "d3e4976a41aa04e65866e0475fb1beed0479e2768f8d760ae21072f7526918ce",
+            "startLine": 1042
           }
         ]
       },
@@ -17208,6 +17208,6 @@
       }
     }
   },
-  "fingerprint": "sha256:4db542c69ea29a10761b532a3ff3517b146fd3f7c007fd56bb9b106d5985de67",
+  "fingerprint": "sha256:5b62617702dda185d9c07915ea121767d3bcba715c2c7a6d3a9bcc55c3cb5e22",
   "schemaVersion": 1
 }

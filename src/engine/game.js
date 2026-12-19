@@ -3130,12 +3130,13 @@ function emitRiderFX(p, dt, isPlayer) {
   const boosting = p.boosting || (p._previewBoostT > 0);
   const over = (p.overdriveT > 0) || (p._previewAuraT > 0);
   p._fxAcc = (p._fxAcc || 0) + dt;
-  // tire spray / mist at speed
-  p._sprayAcc = (p._sprayAcc || 0) + dt * (10 + p.speed * 0.32);
+  // tire spray / mist at speed (suppressed for frozen preview stages except the spray target)
+  const previewNoSpray = typeof PREVIEW !== 'undefined' && PREVIEW.enabled && PREVIEW.simFrozen && PREVIEW.target !== 'fx.tire.spray';
+  p._sprayAcc = (p._sprayAcc || 0) + dt * (previewNoSpray ? 0 : (10 + p.speed * 0.32));
   const fx0 = centerX(p.z) - p.lat, fy0 = roadY(p.z, p.lat);
   const dx = centerXd(p.z), yaw = Math.atan(dx);
   const backX = -Math.sin(yaw), backZ = -Math.cos(yaw); // approx backward
-  while (p._sprayAcc >= 1) {
+  while (!previewNoSpray && p._sprayAcc >= 1) {
     p._sprayAcc -= 1;
     const side = (Math.random() - 0.5) * 0.5;
     _pSpawnRaw(fx0 + side, fy0 + 0.32 + Math.random() * 0.15, p.z - 1.0 - Math.random() * 0.5, backX * 4 + side * 3 + (Math.random() - 0.5) * 2, 1.2 + Math.random() * 1.6, backZ * 3 - Math.random() * 2, 0.34 + Math.random() * 0.25, 0.22, 0.32, 0.34, 0.52, 0.85, 0.10 + p.speed * 0.0022, 0, 0, 1.8, 0.75, 0.75, 0, 0, 1.6, 1.0);

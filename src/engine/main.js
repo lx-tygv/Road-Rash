@@ -504,7 +504,7 @@ function buildCamera(dtReal) {
   if (state === 'paused') return;
   const p = G.player;
   let ex, ey, ez, lx, ly, lz, fov = 68, roll = 0;
-  const pvStudio = PREVIEW.enabled && !PREVIEW.background && (PREVIEW.layer === 'fx' || PREVIEW.layer === 'cosmetic') && PREVIEW.carrier && PREVIEW.carrier !== 'none';
+  const pvStudio = PREVIEW.enabled && (PREVIEW.layer === 'fx' || PREVIEW.layer === 'cosmetic') && PREVIEW.carrier && PREVIEW.carrier !== 'none';
   if (pvStudio) {
     // Preview-only studio framing: centered on the real player bike/rider/weapon.
     const wz = p.z;
@@ -861,8 +861,7 @@ function renderFrame(dtReal, nowMs) {
     speed: speedNorm,
   };
   // scene
-  const previewIsolated = PREVIEW.enabled && !PREVIEW.background;
-  const previewLayer = previewIsolated ? PREVIEW.layer : '';
+  const previewLayer = PREVIEW.enabled ? PREVIEW.layer : '';
   if (previewLayer === 'ui') {
     const gl = R.gl;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -878,13 +877,16 @@ function renderFrame(dtReal, nowMs) {
   const cMin = clamp(_chunkForZ(camZ - 24), 0, CHUNK_COUNT - 1);
   const cMax = clamp(_chunkForZ(camZ + viewDist), 0, CHUNK_COUNT - 1);
   if (previewLayer === 'post') {
-    drawPreviewBackdrop(0);
+    if (PREVIEW.background) drawPreviewPlate();
+    else drawPreviewBackdrop(0);
   } else if (previewLayer === 'env') {
-    drawPreviewBackdrop(1);
+    if (PREVIEW.background) drawPreviewPlate();
+    else drawPreviewBackdrop(1);
     drawPreviewEnvStage(cam, fxU, cMin, cMax);
     if ((PREVIEW.components || []).includes('maglev')) drawPreviewMaglev(cam, fxU);
   } else if (previewLayer === 'fx' || previewLayer === 'cosmetic') {
-    drawPreviewBackdrop(2);
+    if (PREVIEW.background) drawPreviewPlate();
+    else drawPreviewBackdrop(2);
     drawPreviewCarrier(cam, fxU);
     drawScarves(cam, fxU);
     drawParticles(cam);
@@ -901,25 +903,30 @@ function renderFrame(dtReal, nowMs) {
   }
   // HUD threat arrow side etc handled in uiUpdateHUD after camera build
   // post
-  const healthFrac = clamp(p.health / Math.max(1, p.maxHealth), 0, 1);
-  const lowHealthPulse = healthFrac < 0.32 ? (0.3 + 0.2 * Math.sin(G.time * 8.0)) : 0;
-  const inRun = state === 'race' || state === 'finish' || state === 'results';
-  const post = {
-    time: G.time,
-    speed: inRun || state === 'countdown' ? speedNorm : 0.22,
-    boost: clamp(f.boostVis + f.overdriveFlash * 0.25, 0, 1.25),
-    hit: clamp(f.hitFlash + (f.hitStop > 0 ? 0.08 : 0), 0, 1.2),
-    flash: clamp(f.flash * 0.55 + skyFlash * 0.04, 0, 1),
-    damage: clamp((f.damageFlash * 0.9 + lowHealthPulse + (1 - healthFrac) * 0.15) * (inRun ? 1 : 0), 0, 1.1),
-    glitch: clamp(f.glitch + (state === 'title' ? 0.0 : 0), 0, 1),
-    letterbox: f.letterbox,
-    slowMo: f.slowVis || 0,
-    chroma: clamp(f.chroma, 0, 1.2),
-    exposure: 0.95,
-    fade: f.fade || 0,
-    bloomThreshold: 1.08,
-    streakBoost: f.boostVis * 0.55 + f.overdriveFlash * 0.35,
-  };
+  let post;
+  if (previewLayer === 'post') {
+    post = previewPostParams();
+  } else {
+    const healthFrac = clamp(p.health / Math.max(1, p.maxHealth), 0, 1);
+    const lowHealthPulse = healthFrac < 0.32 ? (0.3 + 0.2 * Math.sin(G.time * 8.0)) : 0;
+    const inRun = state === 'race' || state === 'finish' || state === 'results';
+    post = {
+      time: G.time,
+      speed: inRun || state === 'countdown' ? speedNorm : 0.22,
+      boost: clamp(f.boostVis + f.overdriveFlash * 0.25, 0, 1.25),
+      hit: clamp(f.hitFlash + (f.hitStop > 0 ? 0.08 : 0), 0, 1.2),
+      flash: clamp(f.flash * 0.55 + skyFlash * 0.04, 0, 1),
+      damage: clamp((f.damageFlash * 0.9 + lowHealthPulse + (1 - healthFrac) * 0.15) * (inRun ? 1 : 0), 0, 1.1),
+      glitch: clamp(f.glitch + (state === 'title' ? 0.0 : 0), 0, 1),
+      letterbox: f.letterbox,
+      slowMo: f.slowVis || 0,
+      chroma: clamp(f.chroma, 0, 1.2),
+      exposure: 0.95,
+      fade: f.fade || 0,
+      bloomThreshold: 1.08,
+      streakBoost: f.boostVis * 0.55 + f.overdriveFlash * 0.35,
+    };
+  }
   runPost(cam, post);
 }
 
@@ -937,8 +944,11 @@ function _frame(nowMs) {
   if (!(dt > 0)) dt = 1 / 60;
   if (dt > 0.05) dt = 0.05;
   try {
-    if (!G.frozen) updateFlow(dt);
-    buildCamera(G.frozen ? 0 : dt);
+    if (!G.frozen) {
+      if (PREVIEW.enabled && PREVIEW.simFrozen) previewUpdateFlow(dt);
+      else updateFlow(dt);
+    }
+    buildCamera((G.frozen || (PREVIEW.enabled && PREVIEW.simFrozen)) ? 0 : dt);
     renderFrame(dt, nowMs);
     if (G.state !== 'title') uiUpdateHUD();
     _updatePerf(dt, rawDt);
@@ -1009,9 +1019,11 @@ function previewSafeSelector(sel) {
 function previewApplyDomStage() {
   const html = document.documentElement;
   let style = $id('wb-preview-stage-style');
+  let plateImg = $id('wb-preview-plate');
   html.classList.remove('wb-pv-stage', 'wb-pv-bg-off', 'wb-pv-bg-on', 'wb-pv-ui');
   if (!PREVIEW.enabled) {
     if (style) style.remove();
+    if (plateImg) plateImg.remove();
     delete html.dataset.wbStage; delete html.dataset.wbBg; delete html.dataset.wbTarget;
     return;
   }
@@ -1027,22 +1039,41 @@ function previewApplyDomStage() {
     document.head.appendChild(style);
   }
   let css = '';
-  if (PREVIEW.background) {
-    css += 'html.wb-pv-stage.wb-pv-bg-on #gl { visibility:visible !important; }\n';
-    css += 'html.wb-pv-stage.wb-pv-bg-on #ui { visibility:visible !important; }\n';
-  } else if (PREVIEW.layer === 'ui') {
+  if (PREVIEW.layer === 'ui') {
     const ctx = PREVIEW.contextSelector;
     const tgt = PREVIEW.targetSelector;
-    css += 'html.wb-pv-stage.wb-pv-bg-off body { background:#181a1e !important; }\n';
-    css += 'html.wb-pv-stage.wb-pv-bg-off #gl { visibility:hidden !important; }\n';
+    css += 'html.wb-pv-stage #gl { visibility:hidden !important; }\n';
     css += 'html.wb-pv-stage.wb-pv-ui #ui { visibility:visible !important; }\n';
     css += 'html.wb-pv-stage.wb-pv-ui #ui > * { visibility:hidden !important; }\n';
     if (ctx) css += `html.wb-pv-stage.wb-pv-ui ${ctx} { visibility:visible !important; }\n`;
     if (tgt) css += `html.wb-pv-stage.wb-pv-ui ${tgt} { visibility:visible !important; }\n`;
+    if (PREVIEW.background) {
+      css += 'html.wb-pv-stage.wb-pv-ui.wb-pv-bg-on body { background:#101216 !important; }\n';
+      css += 'html.wb-pv-stage.wb-pv-ui.wb-pv-bg-on #wb-preview-plate { display:block; position:fixed; inset:0; width:100vw; height:100vh; object-fit:cover; z-index:1; pointer-events:none; visibility:visible !important; }\n';
+      css += 'html.wb-pv-stage.wb-pv-ui.wb-pv-bg-on #ui { z-index:5 !important; }\n';
+      if (PREVIEW.plateUrl && PREVIEW.plateLoaded) {
+        if (!plateImg) {
+          plateImg = document.createElement('img');
+          plateImg.id = 'wb-preview-plate';
+          plateImg.alt = '';
+          plateImg.setAttribute('aria-hidden', 'true');
+          document.body.insertBefore(plateImg, document.body.firstChild);
+        }
+        if (plateImg.getAttribute('src') !== PREVIEW.plateUrl) plateImg.src = PREVIEW.plateUrl;
+        const eff = previewPlateStyleEffective();
+        plateImg.style.filter = eff === 'raw' ? 'none' : eff === 'clean' ? 'brightness(0.46) saturate(0.32) contrast(0.86) blur(1.3px)' : 'brightness(0.68) saturate(0.68) contrast(0.96)';
+      } else if (plateImg) {
+        plateImg.remove();
+      }
+    } else {
+      css += 'html.wb-pv-stage.wb-pv-ui.wb-pv-bg-off body { background:#181a1e !important; }\n';
+      if (plateImg) plateImg.remove();
+    }
   } else {
-    css += 'html.wb-pv-stage.wb-pv-bg-off body { background:#181a1e !important; }\n';
-    css += 'html.wb-pv-stage.wb-pv-bg-off #ui { visibility:hidden !important; }\n';
-    css += 'html.wb-pv-stage.wb-pv-bg-off #gl { visibility:visible !important; }\n';
+    css += 'html.wb-pv-stage #gl { visibility:visible !important; }\n';
+    css += 'html.wb-pv-stage #ui { visibility:hidden !important; }\n';
+    if (!PREVIEW.background) css += 'html.wb-pv-stage.wb-pv-bg-off body { background:#181a1e !important; }\n';
+    if (plateImg) plateImg.remove();
   }
   style.textContent = css;
 }
@@ -1057,10 +1088,103 @@ function previewApplyMuteGain() {
   }
 }
 
+function previewSettlePlateWaiters(ok, message) {
+  const list = PREVIEW.plateWaiters;
+  PREVIEW.plateWaiters = [];
+  for (const w of list) {
+    if (w.timer) clearTimeout(w.timer);
+    if (ok) w.resolve({ ok: true });
+    else w.reject(new Error('plate load failed: ' + (message || 'unknown error')));
+  }
+}
+
+function previewClearPlate(deleteTexture) {
+  PREVIEW.plateReqId++;
+  PREVIEW.plateLoading = false;
+  PREVIEW.plateLoaded = false;
+  PREVIEW.plateError = '';
+  PREVIEW.plateUrl = '';
+  PREVIEW.plateId = '';
+  if (deleteTexture && PREVIEW.plateTex && R.gl) {
+    try { R.gl.deleteTexture(PREVIEW.plateTex); } catch (e) { /* ignore texture cleanup */ }
+    PREVIEW.plateTex = null;
+  }
+  previewSettlePlateWaiters(true);
+}
+
+function previewStartPlateLoad(url, id) {
+  PREVIEW.plateReqId++;
+  const reqId = PREVIEW.plateReqId;
+  PREVIEW.plateUrl = url;
+  PREVIEW.plateId = id;
+  PREVIEW.plateLoaded = false;
+  PREVIEW.plateLoading = true;
+  PREVIEW.plateError = '';
+  const fail = (message) => {
+    if (reqId !== PREVIEW.plateReqId || !PREVIEW.enabled || !PREVIEW.background || PREVIEW.plateUrl !== url) return;
+    PREVIEW.plateLoading = false;
+    PREVIEW.plateLoaded = false;
+    PREVIEW.plateError = message;
+    previewApplyDomStage();
+    previewSettlePlateWaiters(false, message);
+  };
+  const img = new Image();
+  img.decoding = 'async';
+  img.onload = function () {
+    if (reqId !== PREVIEW.plateReqId || !PREVIEW.enabled || !PREVIEW.background || PREVIEW.plateUrl !== url) return;
+    try {
+      const tex = previewUploadPlateImage(img);
+      if (!tex) throw new Error('texture upload failed');
+      const old = PREVIEW.plateTex;
+      PREVIEW.plateTex = tex;
+      if (old && old !== tex && R.gl) {
+        try { R.gl.deleteTexture(old); } catch (e) { /* ignore texture cleanup */ }
+      }
+      PREVIEW.plateLoading = false;
+      PREVIEW.plateLoaded = true;
+      PREVIEW.plateError = '';
+      previewApplyDomStage();
+      previewSettlePlateWaiters(true);
+    } catch (err) {
+      fail(String(err && err.message || err));
+    }
+  };
+  img.onerror = function () {
+    fail('failed to load ' + url);
+  };
+  try {
+    img.src = url;
+  } catch (err) {
+    fail(String(err && err.message || err));
+  }
+}
+
+function previewWaitPlate(timeoutMs = 6000) {
+  if (!PREVIEW.enabled || !PREVIEW.background || !PREVIEW.plateUrl) return Promise.resolve({ ok: true });
+  if (PREVIEW.plateLoaded && !PREVIEW.plateLoading) return Promise.resolve({ ok: true });
+  if (PREVIEW.plateError) return Promise.reject(new Error('plate load failed: ' + PREVIEW.plateError));
+  if (!PREVIEW.plateLoading) return Promise.resolve({ ok: true });
+  return new Promise((resolve, reject) => {
+    const waiter = { resolve, reject, timer: null };
+    waiter.timer = setTimeout(() => {
+      const idx = PREVIEW.plateWaiters.indexOf(waiter);
+      if (idx >= 0) PREVIEW.plateWaiters.splice(idx, 1);
+      reject(new Error('plate load failed: timeout'));
+    }, Math.max(100, Number(timeoutMs) || 6000));
+    PREVIEW.plateWaiters.push(waiter);
+  });
+}
+
+function previewFreezeSim(v) {
+  if (!PREVIEW.enabled) return previewStageState();
+  PREVIEW.simFrozen = !!v;
+  return previewStageState();
+}
+
 function previewStageState() {
   return {
     enabled: !!PREVIEW.enabled,
-    isolated: !!(PREVIEW.enabled && !PREVIEW.background),
+    isolated: !!PREVIEW.enabled,
     layer: PREVIEW.layer || '',
     target: PREVIEW.target || '',
     background: !!PREVIEW.background,
@@ -1073,14 +1197,28 @@ function previewStageState() {
     paused: !!(G && G.frozen),
     state: G ? G.state : null,
     parts: (typeof PARTS !== 'undefined' && PARTS) ? PARTS.count : 0,
+    plateId: PREVIEW.plateId || '',
+    plateUrl: PREVIEW.plateUrl || '',
+    plateStyle: PREVIEW.plateStyle || 'dim',
+    plateStyleEffective: previewPlateStyleEffective(),
+    plateLoaded: !!(PREVIEW.enabled && PREVIEW.background && PREVIEW.plateLoaded && !PREVIEW.plateLoading),
+    plateError: PREVIEW.plateError || '',
+    postMode: PREVIEW.postMode || 'pulse',
+    pulseLoopMs: PREVIEW.pulseLoopMs || 2000,
+    pulse: PREVIEW.layer === 'post' ? PREVIEW.pulseT : 0,
+    compare: !!(PREVIEW.enabled && PREVIEW.layer === 'post' && PREVIEW.postMode === 'compare'),
+    simFrozen: !!(PREVIEW.enabled && PREVIEW.simFrozen),
   };
 }
 
 function previewStage(cfg) {
   if (cfg == null || cfg.enabled === false) {
-    PREVIEW.enabled = false; PREVIEW.layer = ''; PREVIEW.target = ''; PREVIEW.background = false;
+    PREVIEW.enabled = false;
+    previewClearPlate(true);
+    PREVIEW.layer = ''; PREVIEW.target = ''; PREVIEW.background = false;
     PREVIEW.carrier = 'none'; PREVIEW.components = []; PREVIEW.context = ''; PREVIEW.targetSelector = ''; PREVIEW.contextSelector = '';
-    PREVIEW.muted = false;
+    PREVIEW.muted = false; PREVIEW.postMode = 'pulse'; PREVIEW.pulseLoopMs = 2000; PREVIEW.pulseT = 0; PREVIEW.simFrozen = false;
+    PREVIEW.plateStyle = 'dim';
     previewApplyMuteGain();
     previewApplyDomStage();
     return previewStageState();
@@ -1098,18 +1236,66 @@ function previewStage(cfg) {
     if (!ctx) throw new Error('previewStage ui has invalid contextSelector');
     tgt = cfg.targetSelector ? previewSafeSelector(cfg.targetSelector) : '';
   }
+  let postMode = cfg.postMode;
+  if (postMode === undefined || postMode === null) postMode = PREVIEW.postMode || 'pulse';
+  if (postMode !== 'pulse' && postMode !== 'compare') throw new Error('previewStage invalid postMode: ' + String(postMode));
+  let pulseLoopMs = cfg.pulseLoopMs;
+  if (pulseLoopMs === undefined || pulseLoopMs === null) {
+    pulseLoopMs = (cfg.loopMs !== undefined && cfg.loopMs !== null) ? cfg.loopMs : (PREVIEW.pulseLoopMs || 2000);
+  }
+  if (typeof pulseLoopMs !== 'number' || !Number.isFinite(pulseLoopMs) || pulseLoopMs < 300 || pulseLoopMs > 10000) {
+    throw new Error('previewStage invalid pulseLoopMs: ' + String(pulseLoopMs));
+  }
+  let plateUrl = '', plateId = '', plateStyle = PREVIEW.plateStyle || 'dim';
+  if (cfg.plate !== undefined && cfg.plate !== null) {
+    if (typeof cfg.plate !== 'object' || Array.isArray(cfg.plate)) throw new Error('previewStage plate must be an object');
+    if (cfg.plate.url !== undefined) {
+      if (typeof cfg.plate.url !== 'string') throw new Error('previewStage invalid plate.url');
+      if (cfg.plate.url) {
+        if (!/^\/api\/plates\/(post|env|hud)\/[a-z0-9-]+\.webp$/.test(cfg.plate.url)) throw new Error('previewStage invalid plate.url: ' + cfg.plate.url);
+        plateUrl = cfg.plate.url;
+      }
+    }
+    if (cfg.plate.id !== undefined) {
+      if (typeof cfg.plate.id !== 'string' || (cfg.plate.id && !/^[a-z0-9][a-z0-9._-]{0,79}$/.test(cfg.plate.id))) throw new Error('previewStage invalid plate.id: ' + String(cfg.plate.id));
+      plateId = cfg.plate.id;
+    }
+    if (cfg.plate.style !== undefined) {
+      if (!['raw', 'dim', 'clean'].includes(cfg.plate.style)) throw new Error('previewStage invalid plate.style: ' + String(cfg.plate.style));
+      plateStyle = cfg.plate.style;
+    }
+  }
+  const target = String(cfg.target || '');
+  const sameTarget = !!(PREVIEW.enabled && PREVIEW.layer === layer && PREVIEW.target === target);
   PREVIEW.enabled = true;
   PREVIEW.layer = layer;
-  PREVIEW.target = String(cfg.target || '');
+  PREVIEW.target = target;
   PREVIEW.background = !!cfg.background;
   PREVIEW.carrier = ['none', 'rider', 'weapon', 'rider+weapon'].includes(cfg.carrier) ? cfg.carrier : 'none';
   PREVIEW.components = Array.isArray(cfg.components) ? cfg.components.map(String) : [];
   PREVIEW.context = String(cfg.context || '');
   PREVIEW.targetSelector = tgt;
   PREVIEW.contextSelector = ctx;
+  PREVIEW.postMode = postMode;
+  PREVIEW.pulseLoopMs = pulseLoopMs;
+  PREVIEW.plateStyle = plateStyle;
+  if (!sameTarget) {
+    PREVIEW.pulseT = 0;
+    PREVIEW.simFrozen = false;
+  }
   if (typeof cfg.muted === 'boolean') {
     PREVIEW.muted = cfg.muted;
     previewApplyMuteGain();
+  }
+  if (!PREVIEW.background || !plateUrl) {
+    previewClearPlate(true);
+  } else {
+    const urlChanged = plateUrl !== PREVIEW.plateUrl;
+    PREVIEW.plateUrl = plateUrl;
+    PREVIEW.plateId = plateId;
+    if (urlChanged || PREVIEW.plateError || (!PREVIEW.plateLoaded && !PREVIEW.plateLoading)) {
+      previewStartPlateLoad(plateUrl, plateId);
+    }
   }
   previewApplyDomStage();
   return previewStageState();
@@ -1134,6 +1320,7 @@ function previewResetEffect(opts) {
   if (p && opts && (opts.layer === 'fx' || opts.layer === 'cosmetic')) {
     p._previewBoostT = 0; p._previewAuraT = 0; p.attackAnim = null;
   }
+  if (PREVIEW.enabled && PREVIEW.layer === 'post' && PREVIEW.postMode !== 'compare') PREVIEW.pulseT = 0;
   return previewStageState();
 }
 
@@ -1201,6 +1388,139 @@ function previewRetriggerStage(stage) {
   }
   restartSel((stage && stage.targetSelector) || PREVIEW.targetSelector || PREVIEW.contextSelector || 'body');
   return previewStageState();
+}
+
+function previewUpdateFlow(dt) {
+  const f = G.fx;
+  const p = G.player;
+  const state = G.state;
+  if (!f || !p) return;
+  const compare = PREVIEW.layer === 'post' && PREVIEW.postMode === 'compare';
+  if (compare) return;
+  G.time += dt;
+  if (PREVIEW.layer === 'post' && PREVIEW.postMode !== 'compare') {
+    const loop = Math.max(300, PREVIEW.pulseLoopMs || 2000);
+    PREVIEW.pulseT = (PREVIEW.pulseT + dt * 1000 / loop) % 1;
+  }
+  // deterministic visual-only decay; never touches gameplay state
+  f.shake *= Math.exp(-dt * 3.0);
+  f.hitFlash *= Math.exp(-dt * 4.2);
+  f.flash *= Math.exp(-dt * 5.0);
+  f.glitch *= Math.exp(-dt * 4.2);
+  f.chroma *= Math.exp(-dt * 4.4);
+  f.camKick = Math.max(0, f.camKick - dt * 3.8);
+  f.damageFlash = Math.max(0, f.damageFlash - dt * 3.4);
+  if (f.hitStop > 0) f.hitStop = Math.max(0, f.hitStop - dt);
+  if (f.slowMo > 0) f.slowMo = Math.max(0, f.slowMo - dt);
+  f.lightning *= Math.exp(-dt * 3.0);
+  if (f.lightning < 1e-4) f.lightning = 0;
+  if (Math.abs(f.shake) < 1e-4) f.shake = 0;
+  if (Math.abs(f.hitFlash) < 1e-4) f.hitFlash = 0;
+  if (Math.abs(f.flash) < 1e-4) f.flash = 0;
+  if (Math.abs(f.glitch) < 1e-4) f.glitch = 0;
+  if (Math.abs(f.chroma) < 1e-4) f.chroma = 0;
+  if (PREVIEW.layer === 'env' && (PREVIEW.components || []).includes('lightning')) f.lightning = Math.max(f.lightning, 0.65);
+  f.letterbox = damp(f.letterbox, (state === 'finish' || state === 'results') ? 1 : 0, 4.5, dt);
+  if (PREVIEW.layer === 'fx' || PREVIEW.layer === 'cosmetic') {
+    const tgt = PREVIEW.target || '';
+    if (p.attackAnim) {
+      p.attackAnim.t += dt;
+      if (p.attackAnim.t >= p.attackAnim.dur) p.attackAnim = null;
+    }
+    if (p._previewBoostT > 0) p._previewBoostT = Math.max(0, p._previewBoostT - dt);
+    if (p._previewAuraT > 0) p._previewAuraT = Math.max(0, p._previewAuraT - dt);
+    if (/^(cos\.boost\.|fx\.nitro\.flame-plume|fx\.particle\.flame-blob)/.test(tgt)) p._previewBoostT = Math.max(p._previewBoostT, 0.8);
+    if (/^(cos\.aura\.|fx\.particle\.shard-diamond)/.test(tgt)) p._previewAuraT = Math.max(p._previewAuraT, 0.8);
+    if (p.alive) emitRiderFX(p, dt, true);
+  }
+  updateParticles(dt);
+}
+
+function previewPostParams() {
+  const f = G.fx || {};
+  const p = G.player || {};
+  const state = G.state;
+  const speedNorm = clamp((p.speed || 0) / 63, 0, 1.35);
+  const inRun = state === 'race' || state === 'finish' || state === 'results';
+  const target = String(PREVIEW.target || '').replace(/^post\./, '');
+  const compare = PREVIEW.layer === 'post' && PREVIEW.postMode === 'compare';
+  const env = compare ? 0 : previewPulseEnv(PREVIEW.pulseT);
+  const post = {
+    time: G.time || 0,
+    speed: inRun || state === 'countdown' ? speedNorm : 0.22,
+    boost: clamp((f.boostVis || 0) + (f.overdriveFlash || 0) * 0.25, 0, 1.25),
+    hit: clamp((f.hitFlash || 0) + (f.hitStop > 0 ? 0.08 : 0), 0, 1.2),
+    flash: clamp((f.flash || 0) * 0.55, 0, 1),
+    damage: clamp((f.damageFlash || 0) * 0.9, 0, 1.1),
+    glitch: clamp(f.glitch || 0, 0, 1),
+    letterbox: f.letterbox || 0,
+    slowMo: f.slowVis || 0,
+    chroma: clamp(f.chroma || 0, 0, 1.2),
+    exposure: 0.95,
+    fade: f.fade || 0,
+    bloomThreshold: 1.08,
+    streakBoost: (f.boostVis || 0) * 0.55 + (f.overdriveFlash || 0) * 0.35,
+    previewCompare: compare,
+    previewSplit: 0.5,
+  };
+  if (PREVIEW.layer === 'post') {
+    switch (target) {
+      case 'bloom':
+        post.bloomAmt = 0.52 + 1.55 * env;
+        post.bloomThreshold = 1.08 - 0.45 * env;
+        break;
+      case 'streak':
+        post.streakBoost = Math.max(post.streakBoost, 0.2 + 0.7 * env);
+        post.streakAmt = 0.26 + 1.25 * env;
+        break;
+      case 'motion-blur':
+        post.speed = Math.max(post.speed, 0.55 + 0.55 * env);
+        post.boost = Math.max(post.boost, 0.18 + 0.35 * env);
+        break;
+      case 'speed-lines':
+        post.speed = Math.max(post.speed, 0.3);
+        post.boost = Math.max(post.boost, 0.42 + 0.85 * env);
+        break;
+      case 'aces-grade':
+        post.exposure = 0.95 + 0.38 * env;
+        post.satAmt = 1.16 + 0.5 * env;
+        break;
+      case 'vignette':
+        post.vignetteAmt = 0.5 + 1.15 * env;
+        break;
+      case 'grain-scanlines':
+        post.grainAmt = 0.04 + 0.24 * env;
+        break;
+      case 'letterbox':
+        post.letterbox = Math.max(post.letterbox || 0, 0.32 + 0.9 * env);
+        break;
+      case 'chromatic-aberration':
+        post.chroma = Math.max(post.chroma, 0.14 + 1.5 * env);
+        break;
+      case 'glitch-slices':
+        post.glitch = Math.max(post.glitch, 0.10 + 1.0 * env);
+        break;
+      case 'damage-edge':
+        post.damage = Math.max(post.damage, 0.10 + 1.0 * env);
+        break;
+      case 'slowmo-grade':
+        post.slowMo = Math.max(post.slowMo, 0.10 + 0.95 * env);
+        break;
+      case 'hit-flash':
+        post.hit = Math.max(post.hit, 0.14 + 1.1 * env);
+        post.flash = Math.max(post.flash, 0.22 + 0.8 * env);
+        break;
+      case 'camera-shake':
+        post.previewShake = (0.004 + 0.028 * env) * (0.35 + 0.65 * Math.sin((G.time || 0) * 73.0));
+        break;
+      case 'fov-kick':
+        post.previewFovKick = 0.65 + 1.2 * env;
+        break;
+      default:
+        break;
+    }
+  }
+  return post;
 }
 
 // ---------------------------------------------------------------------------
@@ -1331,6 +1651,8 @@ function exposeDebug() {
     renderOnce: () => renderFrame(1 / 60, performance.now()),
     previewStage,
     previewStageState,
+    previewWaitPlate,
+    previewFreezeSim,
     previewSetMuted,
     previewResetEffect,
     previewRetriggerStage,
