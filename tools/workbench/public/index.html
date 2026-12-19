@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Road Rash Workbench</title>
+<link rel="icon" href="data:,">
+<script>
+(function () {
+  try {
+    var saved = localStorage.getItem('workbench.theme');
+    var theme = (saved === 'light' || saved === 'dark')
+      ? saved
+      : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.dataset.theme = theme;
+  } catch (e) {
+    document.documentElement.dataset.theme = 'light';
+  }
+})();
+</script>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wb-shell">
+  <header class="wb-topbar">
+    <div class="wb-brand">Road Rash <span class="wb-brand-sub">WORKBENCH</span></div>
+    <div class="wb-topbar-meta">
+      <span class="wb-pill" id="wb-status" data-status="loading">loading…</span>
+      <span class="wb-meta">branch <b id="wb-branch">—</b></span>
+      <span class="wb-meta">HEAD <b id="wb-head">—</b></span>
+      <span class="wb-meta">entries <b id="wb-entry-count">—</b></span>
+      <span class="wb-meta">updated <b id="wb-last-updated">—</b></span>
+    </div>
+    <button type="button" id="theme-toggle" class="btn btn-ghost wb-theme-toggle" aria-label="切换浅色/深色主题">主题</button>
+  </header>
+
+  <div class="wb-body">
+    <nav class="wb-nav" aria-label="工作台导航">
+      <a class="nav-link" href="#/overview" data-route="overview"><span class="nav-cn">概览</span><small class="nav-en">Overview</small></a>
+      <a class="nav-link" href="#/catalog" data-route="catalog"><span class="nav-cn">特效档案</span><small class="nav-en">Catalog</small></a>
+      <a class="nav-link" href="#/history" data-route="history"><span class="nav-cn">演变历史</span><small class="nav-en">History</small></a>
+      <a class="nav-link" href="#/changelog" data-route="changelog"><span class="nav-cn">迭代日志</span><small class="nav-en">Changelog</small></a>
+      <div class="nav-foot">
+        <div class="nav-foot-line">只读观察层</div>
+        <div class="nav-foot-line muted">local · no deps</div>
+      </div>
+    </nav>
+
+    <main class="wb-main">
+      <section id="view-overview" class="view">
+        <section id="overview-summary" class="overview-block"><div class="empty-hint">加载中…</div></section>
+        <section id="overview-maps" class="overview-block"><div class="empty-hint">加载中…</div></section>
+        <section id="overview-scripts" class="overview-block"><div class="empty-hint">加载中…</div></section>
+        <section id="overview-coverage" class="overview-block"><div class="empty-hint">加载中…</div></section>
+        <section id="overview-recent" class="overview-block"><div class="empty-hint">加载中…</div></section>
+      </section>
+
+      <section id="view-catalog" class="view hidden" hidden>
+        <aside class="catalog-side">
+          <div class="catalog-controls">
+            <input type="search" id="catalog-search" class="search-input" placeholder="搜索名称 / ID / 英文 / 触发 / 标签 / sourceId" autocomplete="off" aria-label="搜索特效档案">
+            <div class="filter-grid">
+              <label class="filter-field"><span>层</span>
+                <select id="filter-layer" aria-label="按层筛选">
+                  <option value="">全部层</option>
+                  <option value="post">post · 后处理与镜头</option>
+                  <option value="fx">fx · 粒子与战斗反馈</option>
+                  <option value="cosmetic">cosmetic · 换装特效</option>
+                  <option value="env">env · 地图环境与材质</option>
+                  <option value="ui">ui · UI / 屏幕反馈</option>
+                </select>
+              </label>
+              <label class="filter-field"><span>状态</span>
+                <select id="filter-status" aria-label="按状态筛选">
+                  <option value="">默认（隐藏 deprecated）</option>
+                  <option value="active">active</option>
+                  <option value="experimental">experimental</option>
+                  <option value="deprecated">deprecated</option>
+                  <option value="all">all</option>
+                </select>
+              </label>
+              <label class="filter-field"><span>预览</span>
+                <select id="filter-preview" aria-label="按预览类型筛选">
+                  <option value="">全部预览类型</option>
+                  <option value="live">live</option>
+                  <option value="image-only">image-only</option>
+                </select>
+              </label>
+              <label class="filter-field"><span>标签</span>
+                <select id="filter-tag" aria-label="按标签筛选">
+                  <option value="">全部标签</option>
+                </select>
+              </label>
+            </div>
+            <label class="filter-check"><input type="checkbox" id="filter-changed"> 仅看最近变更</label>
+          </div>
+          <div id="entry-list" class="entry-list"><div class="empty-hint">加载特效档案…</div></div>
+        </aside>
+        <section id="entry-detail" class="entry-detail" aria-live="polite">
+          <div class="empty-hint">从左侧列表选择一个条目查看详情</div>
+        </section>
+      </section>
+
+      <section id="view-history" class="view hidden" hidden>
+        <div id="history-degraded" class="notice notice-warn hidden"></div>
+        <div class="history-controls">
+          <label class="filter-field"><span>A 版本</span><select id="diff-a" aria-label="对比基准版本 A"></select></label>
+          <label class="filter-field"><span>B 版本</span><select id="diff-b" aria-label="对比目标版本 B"></select></label>
+          <label class="filter-field"><span>层</span>
+            <select id="diff-layer" aria-label="差异按层筛选">
+              <option value="">全部层</option>
+              <option value="post">post · 后处理与镜头</option>
+              <option value="fx">fx · 粒子与战斗反馈</option>
+              <option value="cosmetic">cosmetic · 换装特效</option>
+              <option value="env">env · 地图环境与材质</option>
+              <option value="ui">ui · UI / 屏幕反馈</option>
+            </select>
+          </label>
+          <button type="button" id="diff-swap" class="btn btn-ghost">交换 A / B</button>
+        </div>
+        <div id="diff-working-note" class="notice hidden"></div>
+        <div class="history-layout">
+          <aside class="history-side">
+            <h3 class="section-title">时间线</h3>
+            <div id="history-timeline" class="history-timeline"><div class="empty-hint">加载历史…</div></div>
+          </aside>
+          <div class="history-main">
+            <section id="diff-summary" class="diff-summary"><div class="empty-hint">加载差异…</div></section>
+            <div class="diff-layout">
+              <div class="diff-list-col">
+                <div id="diff-list" class="diff-list"><div class="empty-hint">加载差异…</div></div>
+              </div>
+              <div class="diff-detail-col">
+                <div class="diff-shots">
+                  <div class="diff-shot-box">
+                    <div class="shot-box-head">A</div>
+                    <div id="diff-shot-a" class="diff-shot"></div>
+                  </div>
+                  <div class="diff-shot-box">
+                    <div class="shot-box-head">B</div>
+                    <div id="diff-shot-b" class="diff-shot"></div>
+                  </div>
+                </div>
+                <div id="diff-detail" class="diff-detail"><div class="empty-hint">从左侧选择新增 / 删除 / 修改条目查看字段级差异</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-changelog" class="view hidden" hidden>
+        <div id="changelog-list" class="changelog-list"><div class="empty-hint">加载迭代日志…</div></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>

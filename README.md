@@ -34,6 +34,28 @@ node build.mjs --only chixiu --out test.html
 
 所有引擎模块与地图模块共用同一个 IIFE，通过 `defineMap({...})` 注册地图。新增或修改地图前请阅读 [`docs/MAP_CONTRACT.md`](docs/MAP_CONTRACT.md)。
 
+默认全量构建（未传 `--only` / `--out`）会在写完 `Road Rash.html` 后同步 `tools/workbench/data/vfx.snapshot.json`：内容未变打印 `workbench snapshot: unchanged` 且不写盘；内容变化时写盘并提示随本次改动提交。`--only` / `--out` 临时构建不触碰快照；快照同步失败只 warning、不阻断游戏构建。
+
+## 可视化工作台
+
+本地只读观察层，零新增 npm 依赖；[`docs/WORKBENCH.md`](docs/WORKBENCH.md) 记录完整契约与实施偏差。
+
+```bash
+npm run workbench                 # 启动本地服务 http://127.0.0.1:4173（可用 WB_PORT 或 --port 覆盖）
+npm run workbench:check           # 严格校验语义侧车、锚点、24/24 换装与 4/4 地图 atmosphere
+npm run workbench:shots -- --id cos.boost.boost_hellfire,post.bloom   # 按需生成 WebP 缩略图入库
+npm run workbench:shots -- --changed   # 对比 HEAD 快照，仅捕获 preview/extracted 变化的 live 条目
+```
+
+工作台入口 `tools/workbench/`：
+
+- `tools/workbench/server.mjs`：零依赖 HTTP 服务（静态 SPA、`/game/` 构建产物、只读 API、`/api/media/`）。
+- `tools/workbench/public/`：中性灰阶 SPA、实时预览 recipe 执行器与 `preview.html`。
+- `tools/workbench/lib/`：`extract`（语义侧车 + 锚点抽取）、`snapshot`（快照/去重/状态）、`diff`、`git`、`check`、`shots`（无头 Chromium + CDP WebP 捕获）。
+- `tools/workbench/data/`：`vfx.catalog.json`（人工语义侧车）、`vfx.snapshot.json`（自动快照，入库）、`changelog.md`、`media/<64hex fingerprint>/<id>.webp`（按需生成并入库）。
+
+快照指纹格式为 `sha256:<64hex>`；Windows 安全的媒体目录与 `/api/media/` URL 使用去掉冒号前缀的 `<64hex>`。历史媒体缺失时按版本回退到最近的历史 fingerprint。
+
 ## 目录结构
 
 ```
@@ -51,9 +73,11 @@ Road-Rash/
 │  ├─ features/          # 功能与回归测试（成就、AI、道具、LAN、移动端、近身擦碰等）
 │  └─ perf/              # 性能基准（perf-bench.mjs）
 ├─ tools/
-│  └─ split-source.mjs   # 旧版反向拆分工具：从单文件还原 src/
+│  ├─ split-source.mjs   # 旧版反向拆分工具：从单文件还原 src/
+│  └─ workbench/         # 可视化工作台（server.mjs / public / lib / data）
 ├─ docs/
-│  └─ MAP_CONTRACT.md    # 地图模块契约（字段、主题、世界钩子、音乐）
+│  ├─ MAP_CONTRACT.md    # 地图模块契约（字段、主题、世界钩子、音乐）
+│  └─ WORKBENCH.md       # 工作台设计契约与实施偏差
 ├─ artifacts/            # 测试截图/报告/日志输出（gitignore）
 └─ package.json          # npm scripts
 ```
@@ -64,7 +88,7 @@ Road-Rash/
 
 ```bash
 npm run test:smoke      # 地图运行时 + 4 张地图冒烟
-npm run test:features   # 功能与回归测试
+npm run test:features   # 功能与回归测试（含 tests/features/workbench.mjs）
 npm run test:perf       # 性能基准（对比基线）
 ```
 
@@ -83,4 +107,4 @@ RR_LAN_MAP=chixiu RR_LAN_NEXT_MAP=yunque node tests/features/lan-mp.mjs
 - `RR_LAN_MAP` / `RR_LAN_NEXT_MAP`：LAN 测试使用的地图与下一局地图
 - `RR_SHOT` / `RR_SHOT_DIR` / `RR_CHIXIU_SHOTS`：截图开关与输出目录
 
-`artifacts/` 已被 Git 忽略：`tests/features/mobile-layout.mjs` 的截图与校验 JSON 写入 `artifacts/verification/`，`tests/features/achievements.mjs` 的截图默认写入 `artifacts/screenshots/achievements/`；其他测试的截图输出由各自环境变量指定，未指定时写到系统临时目录。
+`artifacts/` 已被 Git 忽略：`tests/features/mobile-layout.mjs` 的截图与校验 JSON 写入 `artifacts/verification/`，`tests/features/achievements.mjs` 的截图默认写入 `artifacts/screenshots/achievements/`，`tests/features/workbench.mjs` 的截图与证据写入 `artifacts/workbench/`；其他测试的截图输出由各自环境变量指定，未指定时写到系统临时目录。

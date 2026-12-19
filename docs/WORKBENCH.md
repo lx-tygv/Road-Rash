@@ -1,8 +1,8 @@
 # 项目可视化工作台设计文档
 
-> 状态：**草案，待确认后实施**（2026-12-19）  
+> 状态：**已实施**（2026-12-19；实际偏差见 §11）  
 > 范围：项目驾驶舱骨架 + 特效档案与演变历史  
-> 关联文件：`build.mjs`、`package.json`、`src/engine/*`、`README.md`
+> 关联文件：`build.mjs`、`package.json`、`src/engine/*`、`tools/workbench/*`、`README.md`
 
 ## 1. 目标与非目标
 
@@ -388,3 +388,17 @@ tools/workbench/
 | 自动快照引发忘记提交 | 构建输出明确提示；工作台顶栏显示 working tree / outdated 状态；不代用户提交 |
 | 无 git 环境 | 历史页降级为仅当前快照 + changelog |
 | 无 Chrome/Edge | 仅 `workbench:shots` 报错提示，工作台与构建不受影响 |
+
+## 11. 实施记录与实际偏差（2026-12-19）
+
+- **实施规模**：`vfx.catalog.json` / `vfx.snapshot.json` 共 185 条：`post` 15、`fx` 40、`cosmetic` 24、`env` 60、`ui` 46；其中 live 163、image-only 22。24 套换装映射 6/6/5/7，4 张地图 atmosphere 全部存在。`workbench:check` 通过。
+- **Windows 媒体路径**：快照 `fingerprint` 仍为 `sha256:<64hex>`，但磁盘目录与 URL 使用去掉 `sha256:` 的 `<64hex>`（Windows 不允许路径含冒号）：`tools/workbench/data/media/<64hex>/<id>.webp`、`/api/media/<64hex>/<id>.webp`。历史/当前版本缺失缩略图时按版本回退到最近的历史 fingerprint。
+- **新增只读接口**：`GET /api/source?rev=<hash|HEAD|work>&file=src/...&start=<n>&end=<n>` 返回 `{ rev, resolvedRev, file, startLine, endLine, sha256, text, truncated }`，文件限制 `src/**`，上限 500 行 / 128 KiB（超出 413 `RANGE_TOO_LARGE`）；用于详情页只读源码展开与历史源码查看。
+- **扩展预览白名单**：在文档表外加入现有 `__game` 方法：`openWardrobe(tab?, slot?)`、`closeWardrobe`、`unlockAch(id, diff?)`（`diff` 为 `standard|hell`）、`resetAch`、`clearAchToasts`。`openWardrobe/closeWardrobe` 以 `G.state==='title'` 与抽屉 DOM 状态判定；`resetAch/clearAchToasts` 仅作用于预览源。未新增游戏桥接、未修改 `src/`。
+- **Recipe 细化**：`setFx` 白名单键为 `shake, hitStop, slowMo, flash, hitFlash, glitch, chroma, letterbox, fade, damageFlash, lightning, camKick, boostVis, overdriveFlash`；`setPlayer` 键为 `overdriveT, overdrive, health, nitro, ramT, shieldT, weaponT, weaponCharges`；`keys` 仅允许游戏控制键并保证 `keyup` 释放；`preview.url` 仅接受相对 query string。
+- **neon atmosphere**：不改 `src/`，`env.neon.atmosphere` 使用 `range` 锚定 `src/engine/main.js` 的默认 fallback 区域，`env.neon.sky` 用 `jsConst` 锚定 `NEON_SKY`；`workbench:check` 的 4/4 按存在 `env.<mapId>.atmosphere` 条目判断。
+- **快照数据**：`jsConst` 标量/字符串/数组统一归入 `params` 对象（非 plain object 包装为 `{ value }`），`params` 始终为对象；`sources.sha256` 为 LF 归一化原文哈希；快照规范化按对象键递归排序、entries 按 id 排序、tags/related 排序。
+- **构建同步**：`build.mjs` 仅在未传 `--only`/`--out` 时同步；校验失败/读取失败/写盘失败只 warning 并保留旧快照，退出码 0；重复构建不写盘并输出 `workbench snapshot: unchanged`。
+- **缩略图**：`npm run workbench:shots` 默认 `--changed`（仅 `preview`/`extracted` 变化，无 HEAD 快照退化为全部 live）；`--id` 支持重复或逗号分隔；image-only 跳过并汇总；首批入库 `cos.boost.boost_hellfire` 与 `post.bloom` 两个代表性 WebP（960×540 WebP 质量 78）。
+- **服务端/测试**：`/api/overview` 地图数据从 `src/maps/*.js` + `registry.js` 解析；`/api/catalog.snapshot.coverage` 返回快照原始 `{ layers, cosmeticPresets }`（`/api/overview.snapshot.coverage` 为扁平层计数）；新增 `tests/features/workbench.mjs` 已纳入 `npm run test:features`，使用 `artifacts/workbench/` 下的隔离夹具与截图证据。
+- **文档与依赖**：同步更新 `README.md`、`package.json` scripts；零新增 npm 依赖；`src/` 未改动。

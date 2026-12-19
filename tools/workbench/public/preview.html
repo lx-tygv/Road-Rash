@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-preview-status="loading">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Road Rash Preview</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
+  #preview-frame { position: fixed; inset: 0; width: 100vw; height: 100vh; border: 0; display: block; background: #000; }
+</style>
+</head>
+<body>
+<iframe id="preview-frame" title="Road Rash preview" allow="autoplay"></iframe>
+<script type="module">
+import { validateRecipe, runRecipe, buildGameUrl } from '/recipe.js';
+
+const frame = document.getElementById('preview-frame');
+const id = new URLSearchParams(location.search).get('id') || '';
+
+window.__previewState = { id, mode: null, status: 'loading', message: '' };
+
+function setStatus(status, message, mode) {
+  if (!window.__previewState || typeof window.__previewState !== 'object') {
+    window.__previewState = { id, mode: null, status: 'loading', message: '' };
+  }
+  const state = window.__previewState;
+  state.id = id;
+  state.status = status;
+  state.message = message == null ? '' : String(message);
+  if (mode !== undefined) state.mode = mode;
+  document.documentElement.dataset.previewStatus = status;
+}
+
+setStatus('loading', '');
+
+async function main() {
+  if (!id) {
+    setStatus('error', 'missing id parameter');
+    return;
+  }
+  let catalog;
+  try {
+    const res = await fetch('/api/catalog', { cache: 'no-store', headers: { Accept: 'application/json' } });
+    if (!res.ok) {
+      setStatus('error', 'catalog request failed (HTTP ' + res.status + ')');
+      return;
+    }
+    catalog = await res.json();
+  } catch (err) {
+    setStatus('error', 'catalog request failed: ' + (err && err.message ? err.message : String(err)));
+    return;
+  }
+  const entries = catalog && Array.isArray(catalog.entries) ? catalog.entries : [];
+  const entry = entries.find(e => e && e.id === id);
+  if (!entry) {
+    setStatus('error', 'entry not found: ' + id);
+    return;
+  }
+  const preview = entry.preview && typeof entry.preview === 'object' ? entry.preview : {};
+  const mode = preview.mode === 'live' ? 'live' : 'image-only';
+  setStatus('loading', '', mode);
+  if (mode !== 'live') {
+    setStatus('error', 'image-only', mode);
+    return;
+  }
+  const validation = validateRecipe(preview);
+  if (!validation.ok) {
+    setStatus('error', 'invalid recipe: ' + validation.errors.join('; '), mode);
+    return;
+  }
+  let url;
+  try {
+    url = buildGameUrl(preview.url);
+  } catch (err) {
+    setStatus('error', err && err.message ? err.message : String(err), mode);
+    return;
+  }
+  setStatus('running', 'loading game', mode);
+  frame.src = url;
+  try {
+    await runRecipe(frame, preview, {
+      onStep: (step, index, total) => setStatus('running', 'step ' + (index + 1) + '/' + total + ': ' + step.op, mode),
+    });
+    const win = frame.contentWindow;
+    if (win && win.__loopErr) {
+      throw new Error('game loop error: ' + String(win.__loopErr).split('\n')[0]);
+    }
+    setStatus('ready', '', mode);
+  } catch (err) {
+    setStatus('error', err && err.message ? err.message : String(err), mode);
+  }
+}
+
+main().catch((err) => {
+  setStatus('error', err && err.message ? err.message : String(err));
+});
+</script>
+</body>
+</html>
