@@ -1,0 +1,327 @@
+# 全游戏特效工业级品质升级方案
+
+> 文档类型：特效升级设计文档（实施基线，已评审）
+> 位置：`docs/VFX_UPGRADE.md`
+> 范围：185 条特效档案的五层/三段/材质/性能升级设计、三档预算、试点参数与分批实施清单
+
+## 0. 已确认决策
+
+- 推进顺序：**底座 + 3 条试点确认视觉语言与性能预算，再按类分批**。
+- 视觉方向：**保留赛博夜城 / 云阙 / 赤锈 / 幽潮的地图个性与题材配色**，升级集中在层级、剪影、节奏、材质与克制化发光，不做整体暗调电影化重写。
+- 画质档位：**分级降级，保 high 流畅**；`ultra` 完整材质，`high` 核心材质 + 减层与降采样，`fast` 只保留形状、三段节奏与基础色。
+- 范围：**185 条档案全量覆盖**（163 live + 22 image-only）；`post` 与 `env` 全部纳入，但环境分「Shader 深改」和「灯光节奏/预算统一」两种深度。
+- 边界：纯视觉升级，**不改命中判定、伤害、AI、计分与网络同步逻辑**；沿用单文件 IIFE、零新依赖、`node build.mjs` 构建。
+- **工程硬红线（Zero-GC & Instancing）**：FX 热路径每帧零新对象/零闭包/零临时数组；全部粒子共用单个实例化 VAO/VBO 与 1 次 `drawArraysInstanced`（distortion 仅在需要时额外 1 次小池实例化）；禁止按效果、层、角色拆分 draw call。
+
+## 1. 现状问题（已核对源码）
+
+- `src/engine/render.js`：`PARTS` 为 2600 上限的 SoA 池，7 种粒子原型（kind 0–6），默认加法混合、CPU 幂函数淡出；无侵蚀、UV 流动、菲涅尔、屏幕折射、局部点光。
+- `src/engine/game.js`：hitstop/shake/flash/chroma/camKick 分散在多个命中分支硬编码；超频/尾焰/护盾/冲撞由 `emitRiderFX` 内联发射，层级和节奏未统一。
+- `src/engine/cosmetics.js`：24 套预设是 `_make*Fx` 的平面对象，参数以数量/尺寸/颜色为主，没有阶段曲线、形状语义与材质参数。
+- `post` 合成目前只有 scene + bloom + streak；全屏闪白和色散直接混入，容易与局部核心高光竞争。
+- 性能基线测试要求：high 档 `avgCalls < 120`，`fast.postPasses < ultra.postPasses`、`fast.renderMs < ultra.renderMs`，零 WebGL/console 错误；新增 pass 必须保持这些不等式。
+- 工作台：`vfx.catalog.json` 对未知字段报 error，`cosmeticFx` 提取器要求预设配置仍是可解析的纯对象字面量；改锚点/预设结构时需同步 `tools/workbench/lib/extract.mjs` 与目录锚点。
+
+## 2. 五大准则的落地契约
+
+### 2.1 视觉层级（所有效果强制声明三层）
+
+| 层 | 职责 | 读法 | 混合/亮度 | 数量预算 |
+|---|---|---|---|---|
+| Core 核心层 | 决定轮廓、命中点与判定范围 | 白热中心 / 锐利边缘，最早出现、最晚消失 | 加法，HDR 峰值 ≤ 1.9（普通）/ 2.2（重击），Bloom 只允许从这一层触发 | 1–3 个主形状 + 最多 2 个环 |
+| Secondary 次级层 | 主体色彩、形态变化 | 主题色拖尾、弧光、碎晶、火焰主体 | 加法或预乘透明，HDR ≤ 1.35，避免整层过曝 | 4–16 个，随档位减层 |
+| Ambient 氛围层 | 火星、烟尘、残影、微粒 | 低亮度、慢速、延迟出现 | 预乘 alpha 混合（烟尘 alpha ≤ 0.28），亮度 ≤ 0.6 | 2–8 个，high×0.65、fast×0.35 |
+
+规则：同屏同一事件只允许 **一个视觉焦点**；Core 不得被 Ambient 遮挡；Ambient 不得使用 Bloom 级亮度；`fast` 档至少保留 Core + 简化 Secondary。
+
+### 2.2 三段式节奏（Anticipation → Impact → Dissipation）
+
+每个关键效果声明 `phases: { a, i }`（前摇/爆发占总时长比例）与透明度/缩放曲线；默认比例：
+
+| 类型 | 前摇 | 爆发 | 消散 | 曲线 |
+|---|---|---|---|---|
+| 瞬时打击 | 30–40ms | 70–90ms | 220–290ms | 前摇收缩 `easeOutCubic`，爆发过冲 `easeOutExpo`（scale 至 1.2–1.32），消散 `easeInOutSine` + 侵蚀 |
+| 持续发射（尾焰/光环） | 起始 80–100ms 预燃/蓄能 | 120–150ms 过冲脉冲 | 尾流 180–450ms 衰减 | 连续粒子按生命周期逐颗走同一三段曲线；发射器本身有起始/收尾包络 |
+| 环境天气/灯光 | 亮度预降 1 帧 | 双脉冲主峰（间隔 40–70ms） | 余辉 250–400ms | 禁止单次线性闪白 |
+
+- 在 `src/engine/fx.js` 提供 `fxPhaseScale/Alpha/Ramp` 纯数值函数，`prepareParticles` 逐粒子求值，零对象分配。
+- 命中顿帧期间粒子用 `dtReal * 0.15` 推进（当前是 `updateParticles(0)`），保证白热峰值在停顿中真实可见；玩法模拟仍保持冻结。
+
+### 2.3 高级材质（Shader & Dynamics）
+
+- **颜色随生命周期**：每层三段色 `hot → theme → dark/smoke`，CPU 在打包顶点前采样，避免每粒子传调色板。
+- **边缘溶解/侵蚀**：64×64 可平铺种子噪声纹理 `uFxNoise`（初始化时由 `mulberry32` 生成），消散阶段按噪声阈值裁边，边缘保留 1 条主题色细边（hot edge），替代纯 alpha fade。
+- **UV 流动/扰动**：`disturb` 驱动 UV 噪声偏移与流体形状涡旋；`flow` 驱动噪声滚动速度。
+- **菲涅尔边缘光**：Billboard 用半球法线近似 `nz = sqrt(1 - dot(uv,uv))`，`rim = pow(1 - nz, p)`；护盾/圆润形状使用，锐利火花保持 rim=0。
+- **屏幕折射扭曲**：只对 Core 级高能事件开放。独立低分辨率 distortion mask 渲染（复用粒子顶点缓冲，按 `distortion > 0` 打包进 96/48 上限的小池），合成阶段采样并偏移 scene UV。
+- **混合统一**：改用预乘 `ONE, ONE_MINUS_SRC_ALPHA`；加法粒子输出 alpha=0（等效加法），烟尘输出 `rgb*cov, cov`（正常覆盖），单 pass 完成，不增加主粒子 draw call。
+- **发光预算**：降低全局依赖——`bloomThreshold` 默认 1.15、`bloomAmt` 基础 0.42、`streakAmt` 基础 0.20；粒子亮度乘数从当前 1.8–2.6 统一收敛到 Core ≤ 2.2、Secondary ≤ 1.35、Ambient ≤ 0.6。
+
+### 2.4 统一形状语言
+
+在 `FX_SHAPE` 中固定 12 种 mask，禁止用同一种圆斑包办所有属性：
+
+| 属性 | 形状语言 | 粒子 kind |
+|---|---|---|
+| 物理/雷电/斩击 | 锐利尖角、速度对齐、折线 | 1 火花、3 星芒、7 刀弧、9 折线电光 |
+| 火焰/流体/仙岚 | 卷曲、上尖下宽、扰动 UV | 5 火焰团、8 花瓣、6 飘带 |
+| 治疗/护盾/圆润能量 | 圆环、气泡、柔和边缘 | 0 柔光、2 冲击环、11 气泡（菲涅尔） |
+| 暗影/毒雾/破碎 | 不规则、侵蚀缺口、多向碎块 | 4 碎晶、10 烟云（噪声蚀边） |
+
+地图环境保留各自题材形状：霓虹/赤锈偏尖角与故障切片，云阙偏圆润云纹/卷曲，幽潮偏不规则流体与破碎触须。`fx.js` 的 `FX_SHAPE` 常量同时供 `cosmeticFx` 预设和测试引用。
+
+### 2.5 工程性能契约（保持现有三档与测试不等式）
+
+| 项目 | ultra | high（默认） | fast |
+|---|---|---|---|
+| `particleCap` | 2600 | 1600 | 700 |
+| `fxTier`（Shader 分支） | 2 完整 | 1 核心材质 | 0 形状+基础色 |
+| 侵蚀/UV 扰动/菲涅尔 | 全开 | 侵蚀+扰动+菲涅尔（1 次噪声采样） | 关 |
+| 折射 mask 分辨率 | 1/4，1 次采样 | 1/8，1 次采样 | 关 |
+| `fxDistortCap` | 96 | 48 | 0 |
+| 同屏局部点光 | 4 | 2 | 0 |
+| Ambient 数量倍率 | 1.0 | 0.65 | 0.35 |
+| Bloom 级数 / composite taps | 4 / 6 | 3 / 1–3 | 1 / 1 |
+
+- 复用现有 `PARTS` SoA 池；新增字段仍为 `Float32Array`，`prepareParticles` 保持零分配。
+- 池满替换改为**按优先级淘汰**（`prio`: Core 0 > Secondary 1 > Ambient 2），Core 永不被随机覆盖；淘汰时优先回收最老的 Ambient。
+- 禁止每帧创建对象/数组；FX 描述符、屏幕闪灯、distortion 小池全部预分配。
+- 新增 distortion pass 仅 ultra/high 且存在扭曲粒子时执行，保证 `fast.postPasses < ultra.postPasses` 与 high `avgCalls < 120`。
+
+### 2.6 零 GC 与极致批处理（Zero-GC & Instancing）
+
+- **热路径零分配（硬约束）**：逐帧/逐粒子路径禁止创建对象、数组、闭包、临时字符串、展开语法与 `map/filter` 等分配型遍历；统一使用预分配 `Float32Array` SoA、固定长度 FX 事件环、4 槽灯光池、96/48 槽 distortion 小池与复用 scratch 输出参数。发射器继续走 `_pSpawnRaw` 纯数值入口；颜色/阶段采样写入复用 out 参数；描述符在初始化时预绑定，运行期不做 `Object.assign` 或预设合并。
+- **单次实例化绘制（硬约束）**：所有粒子（三层、12 种形状、加法/预乘混合）共用同一 VAO/VBO 与一次 `drawArraysInstanced(TRIANGLES, 0, 6, count)`；不按效果、层、角色或材质拆 draw call；distortion 仅在存在扭曲粒子时追加一次小池实例化绘制；`fast` 为 0 次。GPU 上传复用同一持久 VBO 的 `bufferSubData`，不重建 buffer/VAO。
+- **批处理而非逐粒子状态（硬约束）**：不使用逐粒子 uniform、逐粒子纹理切换、逐效果 shader 或逐粒子 draw call；共享单张 `uFxNoise`、共享 `uFxTier/uFxTime`，所有色带/阶段参数在 `prepareParticles` 打包进 22 float 实例属性；局部点光仅做每帧一次的定长 uniform 数组上传，灯光数组与颜色矩阵全部复用。
+- **复用与合并**：复用现有围巾/尾流/雨/招牌的批量提交路径，不新增逐段或逐粒 DOM/网格 draw call；UI 星火/彩带改为固定上限的批量 DOM（或单容器 CSS 动画）并复用节点；`G.fx` 事件与灯光不产生长生命周期闭包；UI 星火节点池预建并按 `display/transform` 复用，不每帧 `createElement/appendChild`。
+- **量化验收（硬指标）**：主粒子每帧实例化 draw call = 1，distortion draw call ∈ {0,1}（仅 ultra/high），`fast` distortion draw call = 0；FX 热路径每帧新分配对象/数组 = 0，300 帧持续发射后 JS 堆无持续增长且 `PARTS.count ≤ particleCap`；性能基准保持 `avgCalls` 不上升、`fast.postPasses < ultra.postPasses`。新增 `tests/features/fx-system.mjs` 通过 `__game.__fxStats()` 校验 draw call/池容量/灯光/扭曲开关，并用 CDP HeapProfiler 采样确认 `fx.js`、`emitRiderFX`、`prepareParticles`、`runPost` 热路径无逐帧分配。
+
+## 3. 底座设计与关键代码接口
+
+### 3.1 新模块 `src/engine/fx.js`
+
+插入 `build.mjs` 的 engineFiles，位置：`math, fx, builder, cosmetics, ...`。仅放纯数据/数学，不依赖 GL：
+
+```js
+const FX_ROLE = { CORE: 0, SECONDARY: 1, AMBIENT: 2 };
+const FX_SHAPE = { ROUND:0, STREAK:1, RING:2, STAR:3, SHARD:4, FLAME:5, RIBBON:6, BLADE:7, PETAL:8, BOLT:9, SMOKE:10, BUBBLE:11 };
+const FX_TIER = { FAST: 0, HIGH: 1, ULTRA: 2 };
+
+function fxPhaseScale(t, aEnd, iEnd, overshoot) { /* 前摇收缩→爆发过冲→回落 */ }
+function fxPhaseAlpha(t, aEnd, iEnd, power) { /* 前摇渐入→爆发 1→幂衰减 */ }
+function fxRamp3(out, c0, c1, c2, t) { /* 3 段色，结果写 out，不分配 */ }
+```
+
+效果描述符保持为纯对象字面量（兼容工作台 `cosmeticFx` 解析器）：
+
+```js
+{
+  shape: 'sharp',
+  phases: { a: 0.09, i: 0.31, overshoot: 1.22 },
+  layers: [
+    { role: FX_ROLE.CORE, kind: FX_SHAPE.STAR, count: 1, life: [0.06, 0.10], size: [0.65, 1.15],
+      ramp: [[2.2,2.2,2.2], [1.0,0.78,0.5], [0.35,0.12,0.08]], erosion: 0, disturb: 0, fresnel: 0, distort: 0.35, mode: 0 },
+    { role: FX_ROLE.SECONDARY, kind: FX_SHAPE.STREAK, count: 10, life: [0.14, 0.32], speed: [9, 15],
+      ramp: [[1.3,0.75,0.3], [1.0,0.45,0.18], [0.2,0.08,0.06]], erosion: 0.35, disturb: 0.12, mode: 0 },
+    { role: FX_ROLE.AMBIENT, kind: FX_SHAPE.SMOKE, count: 2, life: [0.35, 0.65], alpha: 0.22,
+      ramp: [[0.35,0.28,0.32], [0.18,0.15,0.18], [0.06,0.05,0.08]], erosion: 0.55, mode: 1 }
+  ],
+  feedback: { hitstop: 0.05, shake: 0.38, camKick: 0.22, flash: 0.16, chroma: 0.28, light: [5.5, 1.8, 0.10] }
+}
+```
+
+### 3.2 粒子数据与 Shader v2（`src/engine/render.js`）
+
+在现有 14 float 顶点格式上追加 8 float，共 **22 float/实例**：
+
+```text
+loc0 vec3 aPos          loc1 vec3 aVel
+loc2 vec4 aColor        // 当前 rgb + 强度/覆盖率 alpha
+loc3 vec4 aMisc         // sizeX, sizeY, kind, rot
+loc4 vec4 aFx           // normAge, erosion, disturb, seed
+loc5 vec4 aFx2          // fresnel, distortion, mode(0加法/1预乘), flow
+```
+
+SoA 池新增对应 `Float32Array`：`erosion, disturb, seed, fresnel, distort, mode, flow, p1, p2, prio`。`prepareParticles` 逐粒子计算三段 scale/alpha/色带并打包；Shader 负责空间 mask 与材质。
+
+```glsl
+// FS_PARTICLE 核心片段（示意）
+float cov = shapeMask(vUV, vKind, vFx.w) * mask;
+float keep = 1.0, edge = 0.0;
+if (uFxTier > 0.5 && vFx.y > 0.001) {
+  float cut = vFx.y * smoothstep(0.40, 1.0, vFx.x);
+  float n = texture(uFxNoise, vUV * 0.85 + vFx.w * vec2(0.37, 0.71) + vFlow * uFxTime).r;
+  keep = smoothstep(cut - 0.12, cut + 0.12, n);
+  edge = keep * (1.0 - smoothstep(cut + 0.08, cut + 0.24, n));
+}
+float rim = vFx2.x > 0.0 ? pow(1.0 - max(sqrt(max(1.0 - dot(vUV,vUV), 0.0)), 0.0), 3.0) * vFx2.x : 0.0;
+vec3 rgb = vColor.rgb + edgeHotColor + rimColor;
+vec4 o = vFx2.z < 0.5
+  ? vec4(rgb * cov, 0.0)                       // 加法层：alpha=0
+  : vec4(rgb * cov, clamp(cov, 0.0, 0.85));    // 预乘透明层（烟尘/雾）
+outColor = o; // 混合状态：ONE, ONE_MINUS_SRC_ALPHA
+```
+
+- `shapeMask` 增加 kind 7 刀弧、8 花瓣、9 折线电光、10 烟云、11 气泡；现有 0–6 轮廓保持兼容。
+- `uNoise` 为一次性生成纹理，`uFxTier` 由当前档位传入；`fast` 直接跳过噪声采样。
+- 失真粒子在 `prepareParticles` 中额外打包到 96/48/0 上限的小 buffer，不额外扫描主池。
+
+### 3.3 屏幕折射与局部点光（`render.js` + `game.js` + `main.js`）
+
+- **折射**：`buildRenderTargets` 新增 `targets.distort`（ultra 1/4、high 1/8，清除 `(0.5,0.5,0,0)`）。`runPost` 在 composite 前绘制失真池（仅 tier>0 且存在粒子）；`FS_COMPOSITE` 在模糊/色散采样前执行：
+  ```glsl
+  vec2 dist = (texture(uDistort, vUV).rg - 0.5) * uDistortStrength;
+  uv = clamp(uv + dist, 0.0008, 0.9992);
+  ```
+- **局部点光**：`G.fx.lights` 预分配 4 槽 `{x,y,z,r,g,b,radius,life,maxLife}`，由 `_decayFX` 按 `exp(-t*10)` 衰减。`FS_SCENE` 与 `FS_ROAD` 增加最多 4 盏灯的距离平方衰减与 Lambert 项（fast `uFxLightCount=0` 跳过）：
+  ```glsl
+  vec3 Lv = uFxLightPos[i] - vWorld;
+  float d = length(Lv);
+  float att = clamp(1.0 - d / uFxLightRad[i], 0.0, 1.0); att *= att;
+  float ndl = max(dot(N, Lv / max(d, 1e-4)), 0.0);
+  lit += base * uFxLightCol[i] * att * (0.25 + 0.75 * ndl);
+  ```
+- **后处理**：只做受控发光与合成，不叠加多层全屏泛光。保留 ACES 调色和地图色板；新增 `uDistort/uDistortStrength`；减弱 `hitFlash` 对整屏 whiteout 的依赖，把能量转到局部灯与 Core。
+
+### 3.4 反馈编排（`game.js`）
+
+统一入口，供战斗/道具/撞毁复用，避免各分支手写不同数值：
+
+```js
+function fxImpactEvent(spec, wx, wy, wz, opts) {
+  // spec.feedback: hitstop / shake / camKick / flash / chroma / light
+  fxHitStop(spec.feedback.hitstop); fxShake(spec.feedback.shake);
+  fxCameraKick(spec.feedback.camKick); fxHitFlash(spec.feedback.flash);
+  fxChroma(spec.feedback.chroma);
+  fxLight(wx, wy, wz, spec.feedback.light);
+  fxEmitLayered(spec, wx, wy, wz, opts);
+}
+```
+
+- `fxShake` 保留现有接口，内部改为方向冲量 + 指数衰减的多频扰动；`fxLight` 写入 4 槽池。
+- 顿帧期间视觉钟 `dtReal * 0.15` 只影响粒子与灯光，不影响 `G.time`/物理逻辑。
+
+## 4. 三条试点参数（先锁定视觉语言再批量铺开）
+
+试点目标：`fx.combat.hit` + `cos.combat.combat_default`、`fx.nitro.flame-plume` + `cos.boost.boost_default`、`fx.overdrive.rings` + `cos.aura.aura_default`。每组先在工作台独立舞台截图对照，A/B 确认后再扩展到全部预设与事件。
+
+### 试点 A：战斗命中（`fx.combat.hit`，轻击 / 重击）
+
+| 层 | 形状 | 轻击数量 | 重击数量 | 寿命 | 尺寸 / 速度 | 色带 | 材质 |
+|---|---|---|---|---|---|---|---|
+| Core | 星芒 kind3 + 冲击环 kind2 | 1+1 | 2+2 | 0.06–0.10s | 0.65→1.15 / 环扩 13–19 | 白热→主题暖色→暗红 | 无侵蚀，distort 0.35 |
+| Secondary | 火花 kind1 | 10 | 16 + 4 重击副火花 | 0.14–0.32s | 宽 0.045，长 0.8–1.4，速 9–15 | 主题橙→主题 B→暗红 | erosion 0.35，disturb 0.12 |
+| Ambient | 碎晶 kind4 + 烟云 kind10 | 3 碎晶 + 2 烟 | 5 碎晶 + 4 烟 | 0.35–0.65s | 碎晶 0.09–0.14；烟 0.35→0.9，alpha 0.22 | 暗紫→炭黑 | 烟云预乘混合，erosion 0.55，不触发 Bloom |
+
+节奏：轻击总 320ms（前摇 30 / 爆发 70 / 消散 220），重击总 420ms（40 / 90 / 290）；爆发期 scale 过冲至 1.22（轻）/1.32（重），消散期 erosion 0→0.85。
+
+反馈（起始值，试点确认后锁定）：
+
+| 项 | 轻击 | 重击 |
+|---|---|---|
+| Hitstop | 0.050s | 0.075s |
+| Camera Shake | 0.38 | 0.55 |
+| FOV kick | 0.22 | 0.35 |
+| Hit flash | 0.16 | 0.24（不再靠整屏 0.5+ 白闪） |
+| Chroma | 0.28 | 0.42 |
+| 局部闪灯 | 颜色 `[1.0,0.78,0.50]`，强度 1.8，半径 5.5m，0.10s | 颜色 `[1.0,0.52,0.22]`，强度 2.8，半径 7.5m，0.14s |
+
+`fxEmitLayered` 按档位缩放：high 减少 Secondary 至 60%（≥4）、Ambient 至 65%；fast 保留 Core + 6 颗火花、无烟云/侵蚀/折射/点光。
+
+### 试点 B：氮气尾焰（`fx.nitro.flame-plume`，`boost_default`）
+
+| 层 | 形状 | 发射率 / 双排气管 | 寿命 | 尺寸 / 长度 / 速度 | 色带 | 材质 |
+|---|---|---|---|---|---|---|
+| Core | 火焰团 kind5 | 28/s | 0.10–0.18s | 0.10–0.16 / 0.26–0.38 / 9 | 冰白→赛博青→深青 | HDR 1.8，disturb 0.15 |
+| Secondary | 火焰团 kind5（流体） | 46/s | 0.16–0.30s | 0.15–0.23 / 0.26–0.38 / 9–11 | 青 A→冰青 B→暗青 | erosion 0.25，disturb 0.25，endScale 1.45 |
+| Ambient | 火星 kind1 + 烟云 kind10 | 火星 8/s，烟 2/s | 火星 0.35–0.60s，烟 0.35–0.55s | 火星 0.04–0.07，重力 3；烟 0.2→0.5，alpha 0.16 | 浅青→炭黑 | 烟云预乘 alpha，erosion 0.45 |
+
+- 总发射率 84/s（与现行 86/s 基本持平），峰值常住粒子约 27/车手；AI 距离 >60m 时发射率 ×0.6 且关闭烟云。
+- 起步包络：80ms 喷口预燃（缩到 0.6→0.9 并渐入）→120ms 爆发（rate ×1.6，长度 ×1.2）→稳定；松开后 180ms 收尾（rate `easeOutCubic` 降为 0，余烬保留）。
+- 预设覆盖只改参数：`hellfire` 暗红核 + 熔金尖、erosion 0.35；`jade_mist` 用烟云/菱形雾、disturb 0.4、alpha 0.55；`prism_nova` 保持 hue 循环；其余 boost 共用同一套三层结构。
+
+### 试点 C：超频光环（`fx.overdrive.rings` + `aura_default`）
+
+| 层 | 形状 | 数量 / 频率 | 寿命 | 尺寸 / 速度 | 色带 | 材质 |
+|---|---|---|---|---|---|---|
+| Core | 冲击环 kind2 | 每 1.2s 1 层（激活时 3 层） | 0.58s | 起始 1.5m，扩张 28m/s，环宽 0.08 | 白热→橙金→暗红 | HDR ≤1.35，erosion 0.35 |
+| Secondary | 轨道星芒 kind3 + 火柱 kind5 | 轨道 4 颗；火柱 14/s | 轨道 0.26–0.44s；火柱 0.30–0.50s | 轨道半径 1.05m 切向 2.6；火柱 0.12–0.18 | 主题 A/B 交替→暗色 | disturb 0.2，HDR ≤1.15 |
+| Ambient | 余烬 kind5 + 烟云 kind10 | 余烬 14/s；烟 2 团/周期 | 0.30–0.50s | 余烬 0.07–0.12；烟 alpha 0.12 | 余烬主题 C→炭黑 | 预乘混合，低亮度 |
+
+- 节奏：环间隔从现有脉冲叠加改为**亮 0.58s + 静默 0.62s** 的呼吸节拍，避免长期满屏环；激活：100ms 蓄能内收 → 140ms 三环爆发 + 18 burst → 450ms 侵蚀消散。
+- 反馈：慢动作 0.35s、shake 0.42、flash 0.16、chroma 0.55、局部灯 `[1.0,0.45,0.10]` 强度 2.2 / 半径 9m / 0.22s。
+- high 减至 2–3 个轨道/火柱、Ambient 65%；fast 只保留 Core 环 + 少量余烬，无折射/侵蚀/点光。
+- `aura_cyber_matrix` 走 `ROUND/RING` 圆润数据流，`aura_solar_flare` 走 `FLUID` 火柱，`aura_phantom_mist` 走 `BROKEN/FLUID` 噪声雾，形状语言直接来自 `FX_SHAPE`。
+
+## 5. 185 条特效分批映射
+
+| 批次 | 范围 | 条目数 | 深度 |
+|---|---|---|---|
+| 0 底座 | `fx.particle.*`(7) + `fx.emitter.*`(6) | 13 | 渲染底座与 3 条试点，所有批次共用 |
+| 1 战斗打击 | `fx.weapon.*`(3)、`fx.combat.*`(5)、`fx.crash`(1)、`fx.collision`(1)、`fx.lightning.*`(2)、`fx.firework`(1)、`fx.ram`(1)；`cos.combat.*`(6)、`cos.weapon.*`(7) | 27 | 全量三层/三段参数化 + 反馈编排 |
+| 2 竞速与载具 | `fx.nitro`(1)、`fx.tire`(1)、`fx.streamline`(1)、`fx.scarf`(1)、`fx.ai`(1)；`cos.boost.*`(6) | 11 | 全量参数化；速度相关 post（motion-blur/speed-lines/FOV）在批次 5 与镜头语汇统一调参 |
+| 3 常驻状态 | `fx.overdrive.*`(6)、`fx.shield.*`(2)；`cos.aura.*`(5) | 13 | 全量参数化 + 常驻节拍/预算 |
+| 4 环境氛围 | `env.*` 全部（含 4 张地图 atmosphere 与地标） | 60 | 分两层：A 类 Shader 深改（天空/雷暴/雨/湿路倒影/雨环/招牌故障/广告牌 4 模式/全息，约 15–20 条）；B 类地标灯光节奏、色板亮度预算、LOD/每档降级 |
+| 5 UI 与屏幕 | `ui.*`(46) + `post.*`(15) | 61 | CSS 三段曲线/关键帧标准化 + HUD 脉冲对齐真实事件时长；post 全量受控 Bloom/闪白/震动/折射，地图调色不变 |
+
+### 各批次验收重点
+
+- **批次 1**：所有命中/招架/格挡/受击/撞毁分支统一走 `fxImpactEvent`；武器斩击弧改用 blade/petal/bolt mask；紫雷用折线电光 + 地面前摇环 + 双段回击闪光；撞毁烟尘用预乘混合且不盖住 Core。
+- **批次 2**：6 套 boost 共用三层描述符，仅换形状/色带/erosion/disturb；围巾与尾流保持单次批量提交，不引入逐段 draw call；轮胎水雾与烟尘 alpha 预算纳入 Ambient 上限。
+- **批次 3**：超频 6 项（余烬/环/轨道/柱/起爆/激活）共用光环节拍；护盾用 `BUBBLE` + 菲涅尔，破碎用碎晶 + 短促局部灯；所有常驻效果同屏粒子总数按车手设上限（建议 64，high 48，fast 24）。
+- **批次 4**：A 类统一复用 `GLSL_COMMON_NOISE` 与确定性种子；闪电/霓虹闪烁改为三段脉冲而非随机闪白；湿路面保留菲涅尔/倒影，fast 降采样/减少哈希次数；B 类地标只改配色、灯光节拍、自发光亮度与 `uPerfMode` 降级，不重做网格。
+- **批次 5**：CSS 统一 easing token（前摇 `cubic-bezier(.5,0,.9,.4)`、爆发 `cubic-bezier(.16,1,.3,1)`、消散 `cubic-bezier(.22,.61,.36,1)`）；结果页/工坊星火与彩带限制 DOM 节点数和层级；post 的 15 项全部保留但降低全屏白闪/色散叠加，统一由 `fx` 曲线驱动。
+
+## 6. 涉及文件与复用
+
+- **新增**：`src/engine/fx.js`（常量/曲线/色带/形状字典）、`tests/features/fx-system.mjs`；本文档 `docs/VFX_UPGRADE.md` 作为准则、描述符 schema 与三档预算的设计基线。
+- **修改**：
+  - `build.mjs`：engineFiles 插入 `fx`。
+  - `src/engine/render.js`：SoA 扩展、Shader v2、噪声纹理、预乘混合、distortion target、点光 uniform、`fxEmitLayered`、档位预设、后处理合成。
+  - `src/engine/game.js`：`fxLight`/灯光池、`fxImpactEvent`、顿帧视觉钟、战斗/超频/武器/闪电/撞毁/尾焰/护盾/冲撞接入描述符。
+  - `src/engine/cosmetics.js`：24 套预设补充 `shape/phases/layers/材质` 字段，保持纯对象字面量。
+  - `src/engine/main.js`：`_decayFX` 灯光衰减、`previewUpdateFlow` 同步视觉钟/曝光与预览开关，暴露 `__game.__fxStats()` 供测试。
+  - `src/engine/world.js` 与 `src/maps/*.js`：环境材质参数/灯光节拍/降级开关（批次 4）。
+  - `src/engine/ui.js`、`src/style.css`：三段曲线 token 与关键帧统一（批次 5）。
+  - `tools/workbench/lib/extract.mjs` 与 `tools/workbench/data/vfx.catalog.json`：若移动函数/锚点或预设嵌套字段影响提取器，同步解析器与锚点；`node build.mjs` 自动更新 `vfx.snapshot.json`。
+  - `package.json`、`README.md`：将 `fx-system` 纳入 `test:features` 并补充 `docs/VFX_UPGRADE.md` 入口。
+- **复用**：现有 `PARTS` SoA 池与 `_pSpawnRaw/pSpawn/fx*` 发射器、`fxShake/fxHitStop/fxFlash`、`sampleBoostColors`、`_riderCos/_customCombatFx`、`prepareParticles/drawParticles`、`runPost/FS_COMPOSITE`、`QUALITY_PRESETS`、工作台预览与快照链路。不引入打包器或外部资源。
+
+## 7. 实施检查清单
+
+- [ ] **0.1 冻结基线**：记录 high/ultra/fast 的粒子数、draw calls、postPasses、renderMs，以及 3 条试点工作台截图（存 `artifacts/`）。
+- [ ] **0.2 底座**：新增 `fx.js`、噪声纹理、22 float 粒子格式与 Shader v2、预乘混合、优先级淘汰、distortion target、局部点光、Bloom 预算与档位参数；实现 Zero-GC 热路径（预绑定描述符、事件环、scratch out 参数）与单次实例化粒子绘制；构建 + 着色器零报错。
+- [ ] **0.3 试点**：命中/尾焰/超频光环按 §4 参数接入，工作台独立舞台 + 实机截图对照，确认轮廓清晰、无过曝、high 性能回退在预算内后锁定。
+- [ ] **1 战斗打击批**：27 条全量接入统一描述符与 `fxImpactEvent`；武器 7 套/战斗 6 套预设映射；紫雷/撞毁/烟花/冲撞；完成回归。
+- [ ] **2 竞速载具批**：11 条 + 6 套 boost；尾焰包络、AI LOD、围巾/尾流/水雾预算。
+- [ ] **3 常驻状态批**：13 条；护盾 BUBBLE/菲涅尔、超频节拍、常驻每车手粒子上限。
+- [ ] **4 环境氛围批**：A 类约 15–20 条 Shader 深改；B 类地标灯光节奏与每档降级；四地图逐一性能采样。
+- [ ] **5 UI/屏幕批**：46 条 CSS 曲线/关键帧与时长对齐；15 条 post 全量受控化，保留地图调色与现有预览行为。
+- [ ] **6 工作台与文档**：更新锚点/提取器/快照，`npm run workbench:check` 163 条 live 阶段与底图校验通过；更新 README 指向 `docs/VFX_UPGRADE.md`，并同步 package scripts。
+- [ ] **7 最终验收**：全套构建与测试通过，更新实现日志并本地 commit（不自动 push/merge）。
+
+## 8. 验证与验收标准
+
+```bash
+node build.mjs
+npm run workbench:check
+npm run test:smoke
+npm run test:features
+npm run test:perf
+```
+
+- **结构验收**：所有 live 效果有显式三层/三段参数（或通过共享发射器继承）；`FX_SHAPE` 与形状属性匹配；cosmetic 24 套全部映射；`workbench:check` 零 error。
+- **视觉验收**：每批在工作台独立舞台 + 对应地图实景截图对照（升级前/后，`artifacts/` 不提交）；Core 轮廓可读、Ambient 不抢焦、无持续全屏过曝；三段节奏在录制帧序列中可见（前摇收缩/爆发过冲/侵蚀消散）。
+- **反馈验收**：轻/重命中 hitstop、shake、局部灯、闪白/色散参数符合表值；顿帧内仍能看到 Core 峰值；命中逻辑/伤害与旧版一致。
+- **性能与批处理验收**：零 WebGL/console 错误；high `avgCalls < 120`；`fast.postPasses < ultra.postPasses`、`fast.renderMs < ultra.renderMs` 保持；粒子池不超 caps、Core 不被淘汰；主粒子仅 1 次实例化 draw call（distortion 另计且 fast 为 0）；`prepareParticles` 不重建 VBO/VAO；FX 热路径无逐帧对象/数组分配；300 帧持续发射后无 JS 堆持续增长；新增测试 `tests/features/fx-system.mjs` 覆盖：
+  - 三档切换后 `fxTier` 与 distortion target/灯数正确；
+  - 每个试点三层粒子数与 HDR 上限在预算内；
+  - 连续模拟无每帧对象分配导致的粒子上限溢出/池信息异常；
+  - 低档关闭侵蚀/折射/点光且仍保留 Core；
+  - 工作台对应 live 舞台可正常预览。
+- **回退开关**：保留旧发射器行为兼容（未传新参数的调用按现有加法粒子路径执行），若某批出问题可按批次/档位关闭高级材质而不影响玩法；任何回退路径仍必须满足 Zero-GC 与单次实例化绘制约束。
+
+## 9. 已确认执行基线
+
+- 批准上述底座接口、零 GC 与实例化要求、三档预算及三条试点参数作为实施基线。
+- 试点通过后按「战斗 → 竞速 → 常驻 → 环境 → UI/屏幕」顺序推进；每批完成后重新构建 `Road Rash.html`、运行受影响测试（含工作台校验与性能基准），并完成一次本地 git 提交；不自动 push 或 merge。
