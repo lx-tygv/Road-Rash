@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "scenes": {
+    "neon.bazaar": { "label": "霓虹街市", "en": "NEON BAZAAR", "map": "neon", "z": 520, "order": 10 },
+    "neon.skyway": { "label": "磁浮高架", "en": "MAGLEV SKYWAY", "map": "neon", "z": 1850, "order": 20 },
+    "neon.axis": { "label": "全息中轴", "en": "HOLO AXIS", "map": "neon", "z": 3150, "order": 30 },
+    "neon.tunnel": { "label": "龙脊隧道", "en": "DRAGON SPINE", "map": "neon", "z": 4520, "order": 40 },
+    "neon.finale": { "label": "赤龙终局", "en": "CRIMSON FINALE", "map": "neon", "z": 5650, "order": 50 },
+    "yunque.gate": { "label": "山门石阶", "en": "MOUNTAIN GATE", "map": "yunque", "z": 500, "order": 60 },
+    "yunque.cloud": { "label": "云海飞桥", "en": "CLOUDSEA BRIDGE", "map": "yunque", "z": 3200, "order": 70 },
+    "yunque.summit": { "label": "云阙天宫", "en": "HEAVENLY GATE", "map": "yunque", "z": 8000, "order": 80 },
+    "chixiu.rustgate": { "label": "锈门岭", "en": "RUSTGATE", "map": "chixiu", "z": 800, "order": 90 },
+    "chixiu.tarwells": { "label": "焦油油田", "en": "TARWELLS", "map": "chixiu", "z": 4200, "order": 100 },
+    "chixiu.sunfall": { "label": "落日尽头", "en": "SUNFALL", "map": "chixiu", "z": 10800, "order": 110 },
+    "youchao.dock": { "label": "沉栈旧港", "en": "DROWNED HARBOR", "map": "youchao", "z": 500, "order": 120 },
+    "youchao.wreckbank": { "label": "沉船骨场", "en": "WRECKBANK", "map": "youchao", "z": 3800, "order": 130 },
+    "youchao.lighthouse": { "label": "无灯灯塔", "en": "THE LAMPLESS LIGHTHOUSE", "map": "youchao", "z": 8800, "order": 140 }
+  },
+  "layers": {
+    "post": ["neon.bazaar", "neon.skyway", "neon.axis", "neon.tunnel", "neon.finale"],
+    "env": [
+      "neon.bazaar", "neon.skyway", "neon.axis", "neon.tunnel", "neon.finale",
+      "yunque.gate", "yunque.cloud", "yunque.summit",
+      "chixiu.rustgate", "chixiu.tarwells", "chixiu.sunfall",
+      "youchao.dock", "youchao.wreckbank", "youchao.lighthouse"
+    ],
+    "hud": ["neon.bazaar", "neon.skyway", "neon.axis", "neon.tunnel", "neon.finale"]
+  }
+}

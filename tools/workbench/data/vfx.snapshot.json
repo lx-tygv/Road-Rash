@@ -82,6 +82,15 @@
       "notes": "style=matrix、orbitCount=4、ringPulses=2、ringSize=2.2、ringGrow=30、emberRate=13、wave=2.5；achId=overdrive_2_run。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.axis",
+          "presets": [
+            "neon.axis",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "discrete",
@@ -227,6 +236,15 @@
       "notes": "achId=null 默认解锁；无 pulsed style，仅基础余烬；burstCount=22、burstSpeed=15、ringSize=2.7、ringGrow=40。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.axis",
+          "presets": [
+            "neon.axis",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "discrete",
@@ -375,6 +393,15 @@
       "notes": "style=hellDomain、ringSize=2.0/ringGrow=26、pillars=2、orbitCount=3、smokeCount=2、screenTint=[0.16,0.02,0.01]、wave=2.0；achId=hell_no_crash。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.axis",
+          "presets": [
+            "neon.axis",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "discrete",
@@ -520,6 +547,15 @@
       "notes": "style=phantomMist、shape=4、secondary=true、orbitCount=5、smokeCount=4、emberRate=18、ringSize=2.8；achId=collector_15。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.axis",
+          "presets": [
+            "neon.axis",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "discrete",
@@ -665,6 +701,15 @@
       "notes": "style=solarFlare、pillars=2、ringPulses=2、pulseRate=2.4、burstCount=16、glowSize=1.25；achId=secret_clutch_win。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.axis",
+          "presets": [
+            "neon.axis",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "discrete",
@@ -813,6 +858,15 @@
       "notes": "achId=null 默认解锁；rate=86、life 0.16–0.32、shape=5、emberRate=0.3。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.axis",
+          "presets": [
+            "neon.axis",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "discrete",
@@ -960,6 +1014,15 @@
       "notes": "rate=100、size 0.17–0.30、length 0.30–0.48、endScale=1.75、flicker=0.1；achId=top_speed_460。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.axis",
+          "presets": [
+            "neon.axis",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "discrete",
@@ -1107,6 +1170,15 @@
       "notes": "style=hellfire 走独立核心/_FX_HELL_TIP 分支；rate=64、size 0.11–0.21、alpha=0.62、flicker=0.25；achId=hell_first_clear。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.axis",
+          "presets": [
+            "neon.axis",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "discrete",
@@ -1254,6 +1326,15 @@
       "notes": "shape=4（shard 原型）、rate=72、drag=3.2、grow [1.0,1.5]、endScale=2.0、alpha=0.55。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.axis",
+          "presets": [
+            "neon.axis",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "discrete",
@@ -1401,6 +1482,15 @@
       "notes": "hueSpeed=0.35、hueSpan=0.16、hueOffset=0.86；rate=98、alpha=0.9；achId=grade_s_plus。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.axis",
+          "presets": [
+            "neon.axis",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "discrete",
@@ -1548,6 +1638,15 @@
       "notes": "arc=true 触发 isArc 电弧分支（kind=1 长条 + 星芒）；emberRate=0.5、emberSpeed=15、flicker=0.15。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.axis",
+          "presets": [
+            "neon.axis",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "discrete",
@@ -1687,6 +1786,15 @@
       "notes": "style=abyssTide、swirl=true、smokeCount=5、ringCount=2、ringLife=0.34、chroma=1.15；achId=secret_parry_ko。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.tunnel",
+          "presets": [
+            "neon.tunnel",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "discrete",
@@ -1827,6 +1935,15 @@
       "notes": "style=lotus、shape=petal、petals=5、ringCount=2、ring2Size=0.5、burstCount=12、flash=1.1；achId=career_takedowns_30。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.tunnel",
+          "presets": [
+            "neon.tunnel",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "discrete",
@@ -1966,6 +2083,15 @@
       "notes": "achId=null 默认解锁；sparkCount 15/24、ringGrow 13/19、burstCount=7、flash/chroma/screenKick=1。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.tunnel",
+          "presets": [
+            "neon.tunnel",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "discrete",
@@ -2105,6 +2231,15 @@
       "notes": "style=goldStamp、shape=star、sparkLen=1.35、shards=6、ringCount=1（flair 内 8 射线 + 双环）；achId=career_hits_150。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.tunnel",
+          "presets": [
+            "neon.tunnel",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "discrete",
@@ -2245,6 +2380,15 @@
       "notes": "style=hellShatter、shape=shatter、ringCount=2、shards=6、arcs=1、smokeCount=4、flash=0.82、chroma=0.75；achId=hell_combat_master。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.tunnel",
+          "presets": [
+            "neon.tunnel",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "discrete",
@@ -2385,6 +2529,15 @@
       "notes": "style=thunder、arcs=3、sparkCount 22/34、glowSize 1.5/2.0、flash=1.15、chroma=1.15、screenKick=1.1；achId=parry_3_run。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.tunnel",
+          "presets": [
+            "neon.tunnel",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "discrete",
@@ -2514,6 +2667,15 @@
       "notes": "style=abyssScythe、shape=tideArc、arcWidth=1.28、arcLength=1.2、arcs=2、shockwave=true、ringSize=0.9、weight=1.35；achId=all_maps_clear。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider+weapon",
           "kind": "discrete",
@@ -2644,6 +2806,15 @@
       "notes": "style=chain、shape=chainArc、arcs=3、emberCount=6、emberRate=20、shards=5、sparkCount=20；achId=combo_15。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider+weapon",
           "kind": "discrete",
@@ -2774,6 +2945,15 @@
       "notes": "style=dragonBlade、shape=crescent、arcs=2、emberCount=14、emberRate=34、shards=6、glowSize=1.5；achId=takedowns_8_run。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider+weapon",
           "kind": "discrete",
@@ -2903,6 +3083,15 @@
       "notes": "style=hellGreatsword、shape=hellArc、arcs=2、shards=6、smoke=3、shockwave=true、weight=1.6、flash=0.85；achId=hell_boss_ko。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider+weapon",
           "kind": "discrete",
@@ -3033,6 +3222,15 @@
       "notes": "achId=null 默认解锁；fxWeaponSlash 检测 weapon===\"wpn_none\" 时直接返回；预设仍保留 fist 配色用于未来扩展。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider+weapon",
           "kind": "discrete",
@@ -3161,6 +3359,15 @@
       "notes": "style=pipe、shape=arc、arcWidth=1.18、arcLength=1.06、shockwave=true、ringSize=0.75、sparkCount=16、weight=1.25；achId=career_takedowns_5。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider+weapon",
           "kind": "discrete",
@@ -3290,6 +3497,15 @@
       "notes": "style=yunqueHalberd、shape=frostArc、shards=8、emberCount=8、shockwave=true、ringSize=0.8；achId=boss_chixiu。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider+weapon",
           "kind": "discrete",
@@ -3388,6 +3604,15 @@
       "notes": "含 12Hz 随机切片与扫描条（bar=fract(uv.y - t×0.22 + seed×0.1)）；赤锈 z=600 有固定 mode0 广告牌。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "board-glitch"
@@ -3504,6 +3729,15 @@
       "notes": "全息环 smoothstep(sin(rad×32 - t×3 + seed)) 与正弦波带叠加；颜色取 uEdgeA/uEdgeB。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.axis",
+          "presets": [
+            "neon.axis",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "board-holo"
@@ -3583,6 +3817,15 @@
       "notes": "赤锈 z=2700 有固定 mode3 广告牌（side=1, lat=17）；环半径 0.30/0.385 随时间微微起伏。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.axis",
+          "presets": [
+            "neon.axis",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "board-ring"
@@ -3699,6 +3942,15 @@
       "notes": "警示灯 blink=0.65+0.35·sin(t×7+seed)；斜纹相位随时间漂移。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.tunnel",
+          "presets": [
+            "neon.tunnel",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "components": [
             "board-warning"
@@ -3826,6 +4078,14 @@
       "notes": "无雨无雷暴；fogBase 使远山与油田火炬呈暖色剪影；5 段 skyMix 在日落地带偏暖。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "chixiu.rustgate",
+          "presets": [
+            "chixiu.rustgate",
+            "chixiu.tarwells",
+            "chixiu.sunfall"
+          ]
+        },
         "stage": {
           "components": [
             "sky",
@@ -3948,6 +4208,14 @@
       "notes": "每块含 lat/lift/mode/tile 参数；z=600 为 mode0，z=1150/3470 等为 mode2，z=2700/4260 为 mode3。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "chixiu.rustgate",
+          "presets": [
+            "chixiu.rustgate",
+            "chixiu.tarwells",
+            "chixiu.sunfall"
+          ]
+        },
         "stage": {
           "components": [
             "boards"
@@ -4065,6 +4333,14 @@
       "notes": "肋骨材质 CX_BONE 带轻微自发光 0.12；弧形脊梁用 11 段肋骨高度函数拼出。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "chixiu.sunfall",
+          "presets": [
+            "chixiu.sunfall",
+            "chixiu.rustgate",
+            "chixiu.tarwells"
+          ]
+        },
         "stage": {
           "components": [
             "props"
@@ -4181,6 +4457,14 @@
       "notes": "火炬顶部高自发光经 Bloom 放大，是焦油油田黄昏轮廓的视觉锚点。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "chixiu.tarwells",
+          "presets": [
+            "chixiu.tarwells",
+            "chixiu.rustgate",
+            "chixiu.sunfall"
+          ]
+        },
         "stage": {
           "components": [
             "props"
@@ -4298,6 +4582,14 @@
       "notes": "主结构为锈色盒体与斜梁（cxGroundY 贴地）；静态几何不播放动画。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "chixiu.tarwells",
+          "presets": [
+            "chixiu.tarwells",
+            "chixiu.rustgate",
+            "chixiu.sunfall"
+          ]
+        },
         "stage": {
           "components": [
             "props"
@@ -4463,6 +4755,14 @@
       "notes": "horA 0.74/0.32/0.12 与 glowA 0.95/0.42/0.12 形成强烈落日逆光；月轮偏橙。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "chixiu.rustgate",
+          "presets": [
+            "chixiu.rustgate",
+            "chixiu.tarwells",
+            "chixiu.sunfall"
+          ]
+        },
         "stage": {
           "components": [
             "sky",
@@ -4582,6 +4882,14 @@
       "notes": "环体为高自发光圆环（emissive），在落日暖雾中形成逆光剪影。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "chixiu.sunfall",
+          "presets": [
+            "chixiu.sunfall",
+            "chixiu.rustgate",
+            "chixiu.tarwells"
+          ]
+        },
         "stage": {
           "components": [
             "props"
@@ -4698,6 +5006,14 @@
       "notes": "该常量为模板字符串，jsConst 抽取为字符串字面量/文本兜底；不影响运行。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "chixiu.rustgate",
+          "presets": [
+            "chixiu.rustgate",
+            "chixiu.tarwells",
+            "chixiu.sunfall"
+          ]
+        },
         "stage": {
           "components": [
             "sky",
@@ -4795,6 +5111,14 @@
       "notes": "不依赖霓虹楼群 shader；地表由静态网格 + 雾色构成，色带区分 7 个区段。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "chixiu.tarwells",
+          "presets": [
+            "chixiu.tarwells",
+            "chixiu.rustgate",
+            "chixiu.sunfall"
+          ]
+        },
         "stage": {
           "components": [
             "props"
@@ -4910,6 +5234,15 @@
       "notes": "屋顶边/皇冠/面板噪点在 fast 档按 uPerfMode 关闭；立面霓虹线保留。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "city",
@@ -4985,6 +5318,15 @@
       "notes": "shopOn=step(0.22, hash(开间, seed))；颜色在暖橙与 accent 间切换；未使用 uPerfMode 分支。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "city",
@@ -5060,6 +5402,15 @@
       "notes": "窗格 cellW=2.15..3.4、floorH=3.35；亮率由 lit 参数控制；4 色窗光含暖橙/青/粉/冷白。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "city",
@@ -5137,6 +5488,15 @@
       "notes": "bodySpark/startT/endT/head/fins/legs/offsetFollow 参数控制每段龙体；配合 env.holo.shader 发光。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.axis",
+          "presets": [
+            "neon.axis",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "holo"
@@ -5217,6 +5577,15 @@
       "notes": "光环由 torus 网格生成（默认 36 段）；全息中轴另有分段环阵，由 chrome 顶点构造。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.axis",
+          "presets": [
+            "neon.axis",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "holo"
@@ -5296,6 +5665,15 @@
       "notes": "uHoloBoost 受 overdriveFlash/boostVis 抬升；故障 gl=step(0.985, hash(time×8, z×0.04))。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.axis",
+          "presets": [
+            "neon.axis",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "holo"
@@ -5376,6 +5754,15 @@
       "notes": "五段街区 skyMix 回退：0.22/0.82/0.55/0.25/0.16；隧道内 tunnelEdgeA/B 切橙红，并降低雨量 93%。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "sky",
@@ -5639,6 +6026,15 @@
       "notes": "五段分界 1280/2680/4080/5080/6320；districtBlend 对 a/b/fog 做过渡，且 uSkyMix 依赖 district 索引。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "sky",
@@ -5723,6 +6119,15 @@
       "notes": "龙体育成依赖 z 区间 2820–4040（天空）、4110–5060（隧道）、5330–FINISH_Z-8（终点）；龙首位于 4056 与终点上方。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.axis",
+          "presets": [
+            "neon.axis",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "holo"
@@ -5803,6 +6208,15 @@
       "notes": "三只尺寸 1.42/1.20/1.32，沿 kz=3055+i×300 随 sin 漂移；配色红/金/青。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.axis",
+          "presets": [
+            "neon.axis",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "holo"
@@ -5883,6 +6297,15 @@
       "notes": "车厢模型 buildTrainCar 共享缓存；仅在霓虹磁浮高架段出现，其他地图不绘制。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.skyway",
+          "presets": [
+            "neon.skyway",
+            "neon.bazaar",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "maglev"
@@ -6011,6 +6434,15 @@
       "notes": "其它地图通过 SKY_THEME 覆盖同名色板；星空/云层/月牙逻辑在 env.sky.* 条目。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "sky",
@@ -6111,6 +6543,15 @@
       "notes": "html[data-map] 由 applyMapTheme 设置；重置到 neon 时会清除临时主题变量。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "sky",
@@ -6189,6 +6630,15 @@
       "notes": "隧道内同时切换路面危险条纹（env.road.tunnel-hazard）与雾/雨变化（env.neon.atmosphere）。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.tunnel",
+          "presets": [
+            "neon.tunnel",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "components": [
             "props"
@@ -6268,6 +6718,15 @@
       "notes": "棋盘格由 floor(lat×0.72, z×0.72) 奇偶生成并乘 1.45 提亮；终点门与拱门为地图几何。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.finale",
+          "presets": [
+            "neon.finale",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "components": [
             "road",
@@ -6350,6 +6809,15 @@
       "notes": "含 4 车道虚线（-3.6/+3.6）、中央虚线、边线、路肩霓虹条与箭头门控；不是静态贴图。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.skyway",
+          "presets": [
+            "neon.skyway",
+            "neon.bazaar",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "road",
@@ -6425,6 +6893,15 @@
       "notes": "雨滴环半径 rt×0.42、时间 fract(uTime×0.55+rh)；仅作用于 puddle 区域。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "road",
@@ -6501,6 +6978,15 @@
       "notes": "5 层 cellLen=9.5+fk×3.1 的纵向倒影带；颜色从 uEdgeA/uEdgeB/暖橙/紫中哈希选择。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "road",
@@ -6576,6 +7062,15 @@
       "notes": "渲染层还通过 fxU.tunnel 调整雾密度、边缘色与雨量（tunnelDry），见 env.neon.atmosphere。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.tunnel",
+          "presets": [
+            "neon.tunnel",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "components": [
             "road",
@@ -6656,6 +7151,15 @@
       "notes": "puddle=smoothstep(0.43,0.68,wetN)，wet=0.35+0.65·puddle；颜色整体偏暗蓝紫。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "road",
@@ -6733,6 +7237,15 @@
       "notes": "glitch 概率 step(0.988, hash(time×11, seed)) 使单块招牌短暂变暗 35%；未使用 uPerfMode 分支。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "signs"
@@ -6807,6 +7320,15 @@
       "notes": "每张地图可覆盖 SIGN_V/SIGN_H 与 createSignAtlasCanvas；图集精度不随画质档变化。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "signs"
@@ -6881,6 +7403,15 @@
       "notes": "fast 分支用 fbm2 + vnoise 取代 4-octave fbm；云层覆盖度 0.40..0.85。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "clouds"
@@ -6956,6 +7487,15 @@
       "notes": "星点密度 step(0.93) 仅出现在地平线上方（smoothstep(0.08,0.42,y)）；uSkyMix 在切图时重置平滑。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "stars"
@@ -7031,6 +7571,15 @@
       "notes": "uSkyFlash = f.lightning × (0.55+0.45·flick)；setFx lightning=3 可立即点亮脉络并持续衰减。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "lightning"
@@ -7117,6 +7666,15 @@
       "notes": "月盘使用 smoothstep(0.9986,0.9992,mdot) 与切口平滑，月晕为 300/30 次幂叠加。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "moon"
@@ -7192,6 +7750,15 @@
       "notes": "yunque/chixiu 的 atmosphere.rain=0 不绘制雨；neon=1，youchao=1.55；隧道中按 tunnelDry 衰减。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.skyway",
+          "presets": [
+            "neon.skyway",
+            "neon.bazaar",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "rain"
@@ -7268,6 +7835,15 @@
       "notes": "雨丝方向固定 (0.32,-1,0.18)，长度 1.0+seed×1.4+speed×2.6；距离 70–95m 淡出。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.skyway",
+          "presets": [
+            "neon.skyway",
+            "neon.bazaar",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "rain"
@@ -7342,6 +7918,15 @@
       "notes": "f.lightning 同时驱动天空闪电脉络、scene 提亮与合成闪白；setFx lightning=3 可人工重现。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.skyway",
+          "presets": [
+            "neon.skyway",
+            "neon.bazaar",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "components": [
             "lightning",
@@ -7447,6 +8032,14 @@
       "notes": "暴雨量 1.55 会放大雨丝数量与亮度；tunnelDry=0 表示无隧道干燥衰减。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "youchao.dock",
+          "presets": [
+            "youchao.dock",
+            "youchao.wreckbank",
+            "youchao.lighthouse"
+          ]
+        },
         "stage": {
           "components": [
             "sky",
@@ -7579,6 +8172,14 @@
       "notes": "灯体自发光 2.3 + holo 球 0.5 叠光晕；颜色取街区 accA/accB（磷青/蓝）。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "youchao.dock",
+          "presets": [
+            "youchao.dock",
+            "youchao.wreckbank",
+            "youchao.lighthouse"
+          ]
+        },
         "stage": {
           "components": [
             "props"
@@ -7705,6 +8306,14 @@
       "notes": "实体与 holo 双重轮廓；配合归墟之喉的漩涡/触须与浓雾形成压迫式远景。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "youchao.wreckbank",
+          "presets": [
+            "youchao.wreckbank",
+            "youchao.dock",
+            "youchao.lighthouse"
+          ]
+        },
         "stage": {
           "components": [
             "holo",
@@ -7832,6 +8441,14 @@
       "notes": "z=5080 高 38m 倾斜 0.03 且 lit=true；z=8940 高 26m 为熄灭灯塔；终点灯塔高 56m lit=true。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "youchao.lighthouse",
+          "presets": [
+            "youchao.lighthouse",
+            "youchao.dock",
+            "youchao.wreckbank"
+          ]
+        },
         "stage": {
           "components": [
             "props"
@@ -7958,6 +8575,14 @@
       "notes": "海面为低发光大面片 + 波纹细节；配合 1.55 暴雨与浓雾形成潮气层次。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "youchao.dock",
+          "presets": [
+            "youchao.dock",
+            "youchao.wreckbank",
+            "youchao.lighthouse"
+          ]
+        },
         "stage": {
           "components": [
             "props"
@@ -8085,6 +8710,14 @@
       "notes": "z=3540 为放大沉船（scale 1.65）；桅顶鬼灯 emissive 2.8 + holo 0.55。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "youchao.dock",
+          "presets": [
+            "youchao.dock",
+            "youchao.wreckbank",
+            "youchao.lighthouse"
+          ]
+        },
         "stage": {
           "components": [
             "props"
@@ -8260,6 +8893,14 @@
       "notes": "色调低饱和且偏冷；配合 1.55 暴雨与闪电脉络呈现压抑海港夜色。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "youchao.dock",
+          "presets": [
+            "youchao.dock",
+            "youchao.wreckbank",
+            "youchao.lighthouse"
+          ]
+        },
         "stage": {
           "components": [
             "sky",
@@ -8390,6 +9031,14 @@
       "notes": "触须用 ycLantern 类相位摆动；实体与 holo 双层叠加，在暴雨中保持可见轮廓。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "youchao.wreckbank",
+          "presets": [
+            "youchao.wreckbank",
+            "youchao.dock",
+            "youchao.lighthouse"
+          ]
+        },
         "stage": {
           "components": [
             "props"
@@ -8526,6 +9175,14 @@
       "notes": "主题同时用 html[data-map=\"youchao\"] 覆盖 .pf-arrow 文案为“无灯灯塔 // 10400 m”。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "youchao.dock",
+          "presets": [
+            "youchao.dock",
+            "youchao.wreckbank",
+            "youchao.lighthouse"
+          ]
+        },
         "stage": {
           "components": [
             "sky",
@@ -8633,6 +9290,14 @@
       "notes": "骨架材质 YC_BONE，带侧向倾斜与自发光轮廓球；与赤锈骨盐滩肋骨形成呼应。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "youchao.wreckbank",
+          "presets": [
+            "youchao.wreckbank",
+            "youchao.dock",
+            "youchao.lighthouse"
+          ]
+        },
         "stage": {
           "components": [
             "props"
@@ -8786,6 +9451,14 @@
       "notes": "rain=0，故不生成雨丝也不触发随机雷暴；云海与晨光由天空着色器与云团几何共同呈现。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "yunque.gate",
+          "presets": [
+            "yunque.gate",
+            "yunque.cloud",
+            "yunque.summit"
+          ]
+        },
         "stage": {
           "components": [
             "sky",
@@ -8898,6 +9571,14 @@
       "notes": "YQ_CLOUD/YQ_MIST 两组低发光球体以 0.10/0.12 自发光叠出雾气体积感。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "yunque.cloud",
+          "presets": [
+            "yunque.cloud",
+            "yunque.gate",
+            "yunque.summit"
+          ]
+        },
         "stage": {
           "components": [
             "props",
@@ -9006,6 +9687,14 @@
       "notes": "yqFinishGate 特征为朱柱/金檐/发光匾额与牌楼灯笼；起点与 7 个赛段均有牌楼。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "yunque.gate",
+          "presets": [
+            "yunque.gate",
+            "yunque.cloud",
+            "yunque.summit"
+          ]
+        },
         "stage": {
           "components": [
             "props"
@@ -9112,6 +9801,14 @@
       "notes": "灯笼球体自发光 2.4，交替 YQ_JADE/YQ_WARM；石灯灯罩为暖色发光体。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "yunque.gate",
+          "presets": [
+            "yunque.gate",
+            "yunque.cloud",
+            "yunque.summit"
+          ]
+        },
         "stage": {
           "components": [
             "props"
@@ -9218,6 +9915,14 @@
       "notes": "塔层 3–7 层，屋顶自发光 0.04–0.14；檐角用盒体旋转叠出飞檐轮廓。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "yunque.summit",
+          "presets": [
+            "yunque.summit",
+            "yunque.gate",
+            "yunque.cloud"
+          ]
+        },
         "stage": {
           "components": [
             "props"
@@ -9324,6 +10029,14 @@
       "notes": "松冠为 3 层圆柱锥台（YQ_PINE/YQ_PINE_L），高度随随机 s 缩放。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "yunque.gate",
+          "presets": [
+            "yunque.gate",
+            "yunque.cloud",
+            "yunque.summit"
+          ]
+        },
         "stage": {
           "components": [
             "props"
@@ -9479,6 +10192,14 @@
       "notes": "glowA/glowB 为高亮暖金，云层 lit 偏橙/灰绿；与 yunque 云海桥段最契合。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "yunque.gate",
+          "presets": [
+            "yunque.gate",
+            "yunque.cloud",
+            "yunque.summit"
+          ]
+        },
         "stage": {
           "components": [
             "sky",
@@ -9601,6 +10322,14 @@
       "notes": "仅作用于标题/UI 的 CSS 层；赛道与天空由 YQ_SKY/YQ_ATMOSPHERE 与几何负责。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "yunque.gate",
+          "presets": [
+            "yunque.gate",
+            "yunque.cloud",
+            "yunque.summit"
+          ]
+        },
         "stage": {
           "components": [
             "sky",
@@ -9735,6 +10464,15 @@
       "notes": "颜色叠加 TIER_DEFS 等级色；自定义战斗预设追加 _emitCombatFlair(1.15)。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "discrete",
@@ -9878,6 +10616,15 @@
       "notes": "五种风格分支共用同一 _emitCombatFlair；未装备自定义战斗预设时不触发。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "discrete",
@@ -9976,6 +10723,15 @@
       "notes": "默认配色：bat 洋红、kick 橙金、punch 青蓝、overdrive 橙红；自定义预设另触发 _emitCombatFlair。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "discrete",
@@ -10218,6 +10974,15 @@
       "notes": "超频起爆（_overdriveBurstFx）通过 fxBurstAtPlayer 发射 22 颗 burst 粒子。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "none",
           "kind": "discrete",
@@ -10360,6 +11125,15 @@
       "notes": "opts 支持 vx/vy/vz/kind/gravity/drag/growX/growY/rot/rotVel/fadePow/endScale/sizeY。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "none",
           "kind": "discrete",
@@ -10439,6 +11213,15 @@
       "notes": "grow 作为 growX/growY 每秒增量；基础尺寸按 0.85 收缩。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "none",
           "kind": "discrete",
@@ -10518,6 +11301,15 @@
       "notes": "烟雾粒子 alpha=0.38，growX/growY=size×1.2，淡出指数 1.6。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "none",
           "kind": "discrete",
@@ -10613,6 +11405,15 @@
       "notes": "opts 支持 up/width/len/gravity；单粒子走 _pSpawnRaw 零分配路径。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "none",
           "kind": "discrete",
@@ -10708,6 +11509,15 @@
       "notes": "6 套调色板随机；z 距玩家 <80m 时叠加 fxFlash(0.05) 并有 50% 概率触发烟花音效。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "none",
           "kind": "continuous",
@@ -10787,6 +11597,15 @@
       "notes": "START_URL 下玩家位于起跑线后方，榜首为 AI，lightning 触发真实落雷；若玩家领跑则走嘲讽分支。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "none",
           "kind": "discrete",
@@ -10866,6 +11685,15 @@
       "notes": "长命 kind=0 光柱（寿命 0.5s、sizeY 3.4）让静态截图也能读到柔光粒子。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "none",
           "kind": "discrete",
@@ -10946,6 +11774,15 @@
       "notes": "地狱黑炎有独立核心/金焰尖端/余烬分支；幽紫雷霆含电弧火花分支；棱镜按时间循环 HSV。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "continuous",
@@ -11024,6 +11861,15 @@
       "notes": "同时写入 SFX.overdrive、addFeed 与 UI 超频 Banner；超频持续 7.5s。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "none",
           "kind": "discrete",
@@ -11108,6 +11954,15 @@
       "notes": "业火领域附加 3 层暗红/赤金环与 14 颗额外暗红 burst；冲线庆祝另有独立 ringAtPlayer。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "none",
           "kind": "discrete",
@@ -11204,6 +12059,15 @@
       "notes": "默认无自定义光环时使用经典橙金余烬分支；secondary 由 preset 决定。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "discrete",
@@ -11298,6 +12162,15 @@
       "notes": "每三颗用星芒 kind=3，其余用火花 kind=1；轨道高度带 sin 波动，业火额外抬高 0.22。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "discrete",
@@ -11394,6 +12267,15 @@
       "notes": "火柱为 kind=5 竖直拉长粒子（sy 0.66–1.04），配合 growY 上升拉长。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "discrete",
@@ -11490,6 +12372,15 @@
       "notes": "业火领域使用三圈暗红/赤金旋转环（ringSize×0.52/0.42/0.64），其余脉冲型按 ringPulses 1–4 圈生成。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "discrete",
@@ -11587,6 +12478,15 @@
       "notes": "boost/aura 预设的 shape 字段可选 5（flame）或 4（shard）；FS_PARTICLE 的 else 分支即 kind=5。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "none",
           "kind": "discrete",
@@ -11683,6 +12583,15 @@
       "notes": "烟雾通过旋转、放大和低透明度让 kind=4 读作烟团；见 fx.emitter.smoke。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "none",
           "kind": "discrete",
@@ -11779,6 +12688,15 @@
       "notes": "fxRing 按 growX/growY 每秒扩张；紫雷嘲讽同时生成 0.45s 与 0.32s 两圈。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "none",
           "kind": "discrete",
@@ -11859,6 +12777,15 @@
       "notes": "FS_PARTICLE 分支 vKind<0.5；紫雷嘲讽会生成 0.5s 的长命 kind=0 光柱便于观察。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "none",
           "kind": "discrete",
@@ -11939,6 +12866,15 @@
       "notes": "VS_PARTICLE 对 0.5<kind<1.5 使用速度轴伸展；重装冲撞会持续喷发橙金火花。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "none",
           "kind": "discrete",
@@ -12023,6 +12959,15 @@
       "notes": "标题星芒为 updateTitle 中每 0.22s 发射的 kind=3 粒子（寿命 0.5s）。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "none",
           "kind": "continuous",
@@ -12142,6 +13087,15 @@
       "notes": "颜色在 _FX_RAM_A（橙红）与 _FX_RAM_B（金黄）间随机混合；道具槽重装冲撞会设置 ramT=6s。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "discrete",
@@ -12226,6 +13180,15 @@
       "notes": "15 段×6 顶点/人，最多 20 条共享 VBO；用 rider.palette.accent 与 scarf2 渐变。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "continuous",
@@ -12344,6 +13307,15 @@
       "notes": "颜色固定 _FX_SHIELD = [0.25,0.9,1.0]；HUD 同步显示护盾 buff 胶囊。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "discrete",
@@ -12475,6 +13447,15 @@
       "notes": "每粒 alpha 0.10+speed×0.0022；速度越高越明显，静止/低速几乎不可见。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider",
           "kind": "continuous",
@@ -12547,6 +13528,15 @@
       "notes": "raceUrl 将玩家置于 z=300 且不移动 AI，按 Q 攻击必为空挥，可稳定触发球棒 7 段弧光。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider+weapon",
           "kind": "discrete",
@@ -12644,6 +13634,15 @@
       "notes": "命中消耗 1 层充能并触发额外洋红命中爆裂；HUD 显示“球棒 ×N”胶囊。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider+weapon",
           "kind": "discrete",
@@ -12727,6 +13726,15 @@
       "notes": "arcLength/arcWidth/arcs/trailLife/glowSize/emberCount/shards/shockwave 均来自 weapon 预设；纯视觉不影响判定。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "carrier": "rider+weapon",
           "kind": "discrete",
@@ -12824,6 +13832,15 @@
       "notes": "完整链包含曝光、ACES、暗部偏蓝、亮部偏暖、饱和度与对比曲线。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "kind": "continuous",
           "loopMs": 2000,
@@ -12895,6 +13912,15 @@
       "notes": "亮部提取与模糊链分别在 FS_BRIGHT、FS_BLUR、FS_DOWN；本锚点覆盖 FS_COMPOSITE 的合并段。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "kind": "continuous",
           "loopMs": 2000,
@@ -12967,6 +13993,15 @@
       "notes": "fxShake 在 game.js 以 Math.max 取峰值；抖动不改变玩家物理位置。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.axis",
+          "presets": [
+            "neon.axis",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "kind": "discrete",
           "loopMs": 2000,
@@ -13049,6 +14084,15 @@
       "notes": "sampleScene 以 R/B 偏移、G 居中的方式模拟镜头色散。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.axis",
+          "presets": [
+            "neon.axis",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "kind": "discrete",
           "loopMs": 2000,
@@ -13132,6 +14176,15 @@
       "notes": "lowHealthPulse 在 main.js renderFrame 计算（healthFrac<0.32 时 0.3+0.2·sin(time×8)）。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.tunnel",
+          "presets": [
+            "neon.tunnel",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "kind": "discrete",
           "loopMs": 2000,
@@ -13225,6 +14278,15 @@
       "notes": "camKick 由命中、近失、撞车与道具注入；finish/results 使用固定 53° 终局视角。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.tunnel",
+          "presets": [
+            "neon.tunnel",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "kind": "discrete",
           "loopMs": 2000,
@@ -13307,6 +14369,15 @@
       "notes": "FS_COMPOSITE 顶部对 uv.x 施加按 (band, floor(time*24)) 哈希的水平偏移。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "kind": "discrete",
           "loopMs": 2000,
@@ -13390,6 +14461,15 @@
       "notes": "颗粒幅度 ±0.02，扫描线 0.978..1.000；fast 档为性能直接跳过。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "kind": "continuous",
           "loopMs": 2000,
@@ -13461,6 +14541,15 @@
       "notes": "scene 着色器另有 uFlash 提亮（0.35×flash + 0.12×skyFlash）；UI 侧 #flash 覆盖层未在此使用。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.tunnel",
+          "presets": [
+            "neon.tunnel",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "kind": "discrete",
           "loopMs": 2000,
@@ -13554,6 +14643,15 @@
       "notes": "黑边同时叠加 finish-cine 的 9vh CSS 黑条（ui.finish.cine-enter）。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.finale",
+          "presets": [
+            "neon.finale",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "kind": "continuous",
           "loopMs": 2000,
@@ -13632,6 +14730,15 @@
       "notes": "高画质下以 uBlurTaps 条件切换；fast 路径在 uBlurTaps<=1 分支直接取单纹素。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.tunnel",
+          "presets": [
+            "neon.tunnel",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "kind": "continuous",
           "loopMs": 2000,
@@ -13703,6 +14810,15 @@
       "notes": "updateFlow 在 slowMo>0 时将模拟时间乘以 0.36；慢动作同时触发 WebAudio 低通感。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.axis",
+          "presets": [
+            "neon.axis",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "kind": "discrete",
           "loopMs": 2000,
@@ -13786,6 +14902,15 @@
       "notes": "58 条周向扇区按 hash 出现；仅 boost 期间生效，暴走通过 overdriveFlash×0.25 加入 uBoost。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.tunnel",
+          "presets": [
+            "neon.tunnel",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "kind": "continuous",
           "loopMs": 2000,
@@ -13857,6 +14982,15 @@
       "notes": "拉丝步长由 runPost 中 (1.6 + streakBoost×2.5) / (3.0 + streakBoost×3.5) 控制。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.tunnel",
+          "presets": [
+            "neon.tunnel",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "kind": "continuous",
           "loopMs": 2000,
@@ -13928,6 +15062,15 @@
       "notes": "暗角在调色之后、损伤边缘之前叠加，最大压暗 50%。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.tunnel",
+          "presets": [
+            "neon.tunnel",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "kind": "continuous",
           "loopMs": 2000,
@@ -13997,6 +15140,15 @@
       "notes": "最多同时 2 条，3.8s 后自动进入 leaving（achToastOut）；神话/地狱成就额外触发 wdMythicShimmer。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "context": "toast",
           "contextSelector": "#ach-toast-stack",
@@ -14078,6 +15230,15 @@
       "notes": "退场 400ms 结束后移除节点并 uiRefreshAchBadge/队列继续；总预览约 4.4s。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "context": "toast",
           "contextSelector": "#ach-toast-stack",
@@ -14157,6 +15318,15 @@
       "notes": "线条宽度 62%，overdrive/boss/lightning 等变体在 CSS 中另换渐变色。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "context": "banner",
           "contextSelector": "#banner",
@@ -14232,6 +15402,15 @@
       "notes": "boss/overdrive/combo/lightning 为独立渐变标题样式；2600ms 后移除 .show。raceUrl 下玩家领跑，lightning 走紫雷嘲讽横幅。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "context": "banner",
           "contextSelector": "#banner",
@@ -14309,6 +15488,15 @@
       "notes": "“暴走!”切为 .cd-num.go 橙金渐变并触发 fxFlash(0.12)；离开用 cdLeaving（.38s）。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "context": "countdown",
           "contextSelector": "#countdown",
@@ -14388,6 +15576,15 @@
       "notes": "同一 keyframes 复用三处；倒计时环为虚线/实线双环，结算为 conic 射线与 SVG 文字环。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "context": "countdown",
           "contextSelector": "#countdown",
@@ -14468,6 +15665,15 @@
       "notes": "属可见装饰动效，非 hover/transition；点本体带 box-shadow 发光。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "context": "title",
           "contextSelector": "#title .title-top",
@@ -14541,6 +15747,15 @@
       "notes": "kind 支持 gold/bad/good/heal/cyan/boss/info；元素动画由 ui.feed.enter-anim 提供的 feedIn 驱动。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "context": "feed",
           "contextSelector": "#feed",
@@ -14617,6 +15832,15 @@
       "notes": "动画曲线 cubic-bezier(.16,1,.3,1)，进场段 0–8%，退场 82–100%。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "context": "feed",
           "contextSelector": "#feed",
@@ -14693,6 +15917,15 @@
       "notes": "同时隐藏 HUD、清空 world-ui 飘字与标签；3.35s 后进入结算（updateFinish）。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.finale",
+          "presets": [
+            "neon.finale",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "context": "finish",
           "contextSelector": "#finish-cine",
@@ -14773,6 +16006,15 @@
       "notes": "同时 fcFade 让顶部英文标题以字距收拢淡入；finish 状态下天空/镜头切换并触发烟花。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.finale",
+          "presets": [
+            "neon.finale",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "context": "finish",
           "contextSelector": "#finish-cine",
@@ -14853,6 +16095,15 @@
       "notes": "标签文本在 NITRO / OVERDRIVE 间切换；nitro-wrap 同步切换 .boosting/.over 状态样式。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "context": "hud",
           "contextSelector": "#speedo",
@@ -14927,6 +16178,15 @@
       "notes": "Boss 位置由调试参数设到玩家前方 2m；血条每帧更新 boss 血量宽度与数值。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "context": "hud",
           "contextSelector": "#boss-bar",
@@ -15001,6 +16261,15 @@
       "notes": "扫光为覆盖在血条上的 linear-gradient 伪层，不改变血量填充。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "context": "hud",
           "contextSelector": "#boss-bar",
@@ -15167,6 +16436,15 @@
       "notes": "同时 hp-txt 变红；后处理受损边缘 lowHealthPulse 使用独立但同源的阈值 0.32。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "context": "hud",
           "contextSelector": ".hud-bl",
@@ -15433,6 +16711,15 @@
       "notes": "同时 speedo 获得 .boosting（显示 OVERDRIVE 标签），HUD 显示“超频暴走中”。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "context": "hud",
           "contextSelector": "#overdrive-box",
@@ -15606,6 +16893,15 @@
       "notes": "关键帧含 skewX(-8deg) 与模糊淡出；动画时长 0.92s 小于元素 980ms 生命周期。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "context": "world-pop",
           "contextSelector": "#world-ui",
@@ -15682,6 +16978,15 @@
       "notes": "紫雷嘲讽触发 .pop.lightning；其余类别通过 .pop.dmg/.kick/.hurt/.block/.parry/.shield/.weapon/.ram/.emp 等类配色。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "context": "world-pop",
           "contextSelector": "#world-ui",
@@ -15806,6 +17111,15 @@
       "notes": "同组关键帧还包括 resRightIn/rankIn/catIn/badgeIn/actionsIn；均在 results 状态内一次性播放。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.finale",
+          "presets": [
+            "neon.finale",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "context": "results",
           "contextSelector": "#results",
@@ -15892,6 +17206,15 @@
       "notes": "z-index 9 的白色覆盖层；同时 post.fx 也有 flash 短暂注入。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.finale",
+          "presets": [
+            "neon.finale",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "context": "results",
           "contextSelector": "#results .grade-stage",
@@ -15979,6 +17302,15 @@
       "notes": "gradeGlitchA 在周期 90–97% 出现；wait 4620ms（+150ms 截图延迟）落在动画约 94% 的残影窗口；::after 使用 gradeGlitchB。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.finale",
+          "presets": [
+            "neon.finale",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "context": "results",
           "contextSelector": "#results .grade-stage",
@@ -16068,6 +17400,15 @@
       "notes": "光晕颜色由 --glow 决定（data-grade 7 档）；hue 随评级变化。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.finale",
+          "presets": [
+            "neon.finale",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "context": "results",
           "contextSelector": "#results .grade-stage",
@@ -16155,6 +17496,15 @@
       "notes": "环色取 --g1/--g2，随 data-grade 等级改变。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.finale",
+          "presets": [
+            "neon.finale",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "context": "results",
           "contextSelector": "#results .grade-stage",
@@ -16242,6 +17592,15 @@
       "notes": "slam 同时触发 grade-shadow、grade-shock、cat-item/badge 条目动画与 resFlash。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.finale",
+          "presets": [
+            "neon.finale",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "context": "results",
           "contextSelector": "#results .grade-stage",
@@ -16331,6 +17690,15 @@
       "notes": "使用 fmtNum 千分位格式；滚动结束写入精确终值。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.finale",
+          "presets": [
+            "neon.finale",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "context": "results",
           "contextSelector": "#results .res-panel",
@@ -16417,6 +17785,15 @@
       "notes": "星火 520–1040ms、彩带 1500–2450ms；outcome 元素动画结束自动移除，彩带层 3.2s 后清理。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.finale",
+          "presets": [
+            "neon.finale",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis"
+          ]
+        },
         "stage": {
           "context": "results",
           "contextSelector": "#results .grade-stage",
@@ -16505,6 +17882,15 @@
       "notes": "高光带 34% 宽、skewX(-24deg)，2.9s 线性循环。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "context": "title",
           "contextSelector": "#btn-start",
@@ -16578,6 +17964,15 @@
       "notes": "标题页入场时 overlayFadeIn 结束后持续循环；其它地图主题仅覆盖渐变色。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "context": "title",
           "contextSelector": "#title .title-main",
@@ -16652,6 +18047,15 @@
       "notes": "logoGlitchA 在周期 91–98% 出现，wait 4950ms（+150ms 截图延迟）落在 94% 故障窗口内；::after 使用 logoGlitchB。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "context": "title",
           "contextSelector": "#title .title-main",
@@ -16727,6 +18131,15 @@
       "notes": "内容由地图 copy.marquee 生成两遍拼接以保证无缝循环；动效速度不受画质档影响。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "context": "title",
           "contextSelector": ".title-marquee",
@@ -16847,6 +18260,15 @@
       "notes": "clearAchToasts 只清 Toast 队列，不重置 ACH.unread，因此红点保留并可观察脉冲。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "context": "wardrobe",
           "contextSelector": ".wardrobe-entry-btn",
@@ -16979,6 +18401,15 @@
       "notes": "通过 mask-composite 只保留 1.5–2px 边框流光；cos 页签的炼狱横幅始终存在，易于预览。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "context": "wardrobe",
           "contextSelector": "#wd-hell-banner",
@@ -17057,6 +18488,15 @@
       "notes": "抽屉固定右侧 560px/48vw，带 backdrop blur；关闭用 uiCloseWardrobe。",
       "preview": {
         "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
         "stage": {
           "context": "wardrobe",
           "contextSelector": "#wardrobe-drawer",
@@ -17208,6 +18648,6 @@
       }
     }
   },
-  "fingerprint": "sha256:5b62617702dda185d9c07915ea121767d3bcba715c2c7a6d3a9bcc55c3cb5e22",
+  "fingerprint": "sha256:82d23fbc467fec8533a4d2104877d6effefbed8c819511ad1d82fd64aeeb4502",
   "schemaVersion": 1
 }

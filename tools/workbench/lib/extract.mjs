@@ -3,6 +3,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export const CATALOG_REL = 'tools/workbench/data/vfx.catalog.json';
+export const PLATE_MANIFEST_REL = 'tools/workbench/data/plates.json';
+export const PLATES_DIR_REL = 'tools/workbench/data/plates';
+export const PLATE_LAYERS = Object.freeze(['post', 'env', 'hud']);
+export const PLATE_MAPS = Object.freeze(['neon', 'yunque', 'chixiu', 'youchao']);
+export const PLATE_SCENE_RE = /^[a-z0-9]+(\.[a-z0-9-]+)+$/;
+export const PLATE_FILE_RE = /^[a-z0-9-]+\.webp$/;
 
 export const RECIPE_OPS = Object.freeze([
   'waitReady', 'wait', 'setQuality', 'start', 'skipCountdown', 'warp', 'unlockAll', 'equip',
@@ -46,6 +52,10 @@ export const STAGE_UI_CONTEXTS = Object.freeze([
 ]);
 const STAGE_FIELDS = ['kind', 'target', 'carrier', 'components', 'context', 'targetSelector', 'contextSelector', 'loopMs', 'retrigger'];
 const STAGE_SELECTOR_RE = /^[#.A-Za-z0-9_\-\s,>\[\]="':]+$/;
+const PLATE_FIELDS = ['default', 'presets'];
+const PLATE_MANIFEST_FIELDS = ['schemaVersion', 'scenes', 'layers'];
+const PLATE_SCENE_FIELDS = ['label', 'en', 'map', 'z', 'order'];
+const PREVIEW_FIELDS = ['mode', 'url', 'steps', 'stage', 'plate'];
 const QUALITY_KEYS = ['ultra', 'high', 'fast'];
 const REQUIRED_ENTRY_FIELDS = [
   'id', 'layer', 'group', 'name', 'en', 'summary', 'trigger', 'tags', 'status',
@@ -136,6 +146,129 @@ export function lineRangeOfSlice(text, start, end) {
 // ---------------------------------------------------------------------------
 // Catalog schema validation
 // ---------------------------------------------------------------------------
+
+export function plateLayerForEntryLayer(layer) {
+  if (layer === 'post') return 'post';
+  if (layer === 'ui') return 'hud';
+  if (layer === 'fx' || layer === 'cosmetic' || layer === 'env') return 'env';
+  return '';
+}
+
+export function plateFileName(sceneKey) {
+  return `${String(sceneKey).replace(/\./g, '-')}.webp`;
+}
+
+export function plateFileRel(plateLayer, sceneKey) {
+  return `${PLATES_DIR_REL}/${plateLayer}/${plateFileName(sceneKey)}`;
+}
+
+function plateFileExists(root, rel) {
+  const file = path.join(root, ...rel.split('/'));
+  try {
+    return fs.statSync(file).isFile();
+  } catch {
+    return false;
+  }
+}
+
+export function loadPlateManifest(root) {
+  const file = path.join(root, ...PLATE_MANIFEST_REL.split('/'));
+  let raw;
+  try {
+    raw = fs.readFileSync(file, 'utf8');
+  } catch (e) {
+    if (e && e.code === 'ENOENT') throw new Error(`missing ${PLATE_MANIFEST_REL}`);
+    throw new Error(`failed to read ${PLATE_MANIFEST_REL}: ${e.message}`);
+  }
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    throw new Error(`corrupt plate manifest JSON in ${PLATE_MANIFEST_REL}: ${e.message}`);
+  }
+}
+
+export function validatePlateManifest(manifest, opts = {}) {
+  const errors = [];
+  const warnings = [];
+  const missingFiles = [];
+  const root = opts && typeof opts.root === 'string' ? opts.root : '';
+  if (!isPlainObject(manifest)) {
+    errors.push('plates: manifest root must be a JSON object');
+    return { ok: false, errors, warnings, missingFiles };
+  }
+  for (const key of Object.keys(manifest)) {
+    if (!PLATE_MANIFEST_FIELDS.includes(key)) warnings.push(`plates: unknown top-level field '${key}' ignored`);
+  }
+  if (manifest.schemaVersion !== 1) {
+    errors.push(`plates: schemaVersion must be 1 (got ${JSON.stringify(manifest.schemaVersion)})`);
+  }
+  const sceneKeys = [];
+  const scenes = manifest.scenes;
+  if (!isPlainObject(scenes)) {
+    errors.push('plates: scenes must be an object');
+  } else {
+    const keys = Object.keys(scenes);
+    if (keys.length === 0) errors.push('plates: scenes must contain at least one scene');
+    for (const key of keys) {
+      sceneKeys.push(key);
+      if (!PLATE_SCENE_RE.test(key)) errors.push(`plates: invalid scene key '${key}'`);
+      const scene = scenes[key];
+      if (!isPlainObject(scene)) {
+        errors.push(`plates: scene '${key}' must be an object`);
+        continue;
+      }
+      for (const field of Object.keys(scene)) {
+        if (!PLATE_SCENE_FIELDS.includes(field)) warnings.push(`plates: scene '${key}' unknown field '${field}' ignored`);
+      }
+      for (const field of ['label', 'en', 'map']) {
+        if (!isNonEmptyString(scene[field])) errors.push(`plates: scene '${key}' ${field} must be a non-empty string`);
+      }
+      if (isNonEmptyString(scene.map) && !PLATE_MAPS.includes(scene.map)) {
+        errors.push(`plates: scene '${key}' map '${scene.map}' must be one of ${PLATE_MAPS.join(', ')}`);
+      }
+      if (typeof scene.z !== 'number' || !Number.isFinite(scene.z)) {
+        errors.push(`plates: scene '${key}' z must be a finite number`);
+      }
+      if (scene.order !== undefined && (typeof scene.order !== 'number' || !Number.isFinite(scene.order))) {
+        errors.push(`plates: scene '${key}' order must be a finite number when present`);
+      }
+    }
+  }
+  const sceneSet = new Set(sceneKeys);
+  const layers = manifest.layers;
+  if (!isPlainObject(layers)) {
+    errors.push('plates: layers must be an object');
+  } else {
+    for (const key of Object.keys(layers)) {
+      if (!PLATE_LAYERS.includes(key)) errors.push(`plates: layers contains unknown layer '${key}'`);
+    }
+    for (const layer of PLATE_LAYERS) {
+      const list = layers[layer];
+      if (!Array.isArray(list)) {
+        errors.push(`plates: layers.${layer} must be an array`);
+        continue;
+      }
+      if (list.length === 0) errors.push(`plates: layers.${layer} must contain at least one scene`);
+      const seen = new Set();
+      for (const sceneKey of list) {
+        if (typeof sceneKey !== 'string' || !sceneSet.has(sceneKey)) {
+          errors.push(`plates: layers.${layer} references unknown scene ${JSON.stringify(sceneKey)}`);
+          continue;
+        }
+        if (seen.has(sceneKey)) errors.push(`plates: layers.${layer} contains duplicate scene '${sceneKey}'`);
+        seen.add(sceneKey);
+        if (root) {
+          const rel = plateFileRel(layer, sceneKey);
+          if (!plateFileExists(root, rel)) {
+            missingFiles.push(rel);
+            errors.push(`plates: missing plate file '${rel}'`);
+          }
+        }
+      }
+    }
+  }
+  return { ok: errors.length === 0, errors, warnings, missingFiles };
+}
 
 function validatePreviewUrl(url) {
   if (typeof url !== 'string') return 'url must be a string';
@@ -380,7 +513,53 @@ export function validateStage(stage, entry, entryLabel) {
   return { errors, warnings };
 }
 
-function validatePreview(preview, entryLabel, entry) {
+export function validatePlate(plate, entry, entryLabel) {
+  const errors = [];
+  const warnings = [];
+  if (!isPlainObject(plate)) {
+    errors.push(`${entryLabel}: live preview requires preview.plate object`);
+    return { errors, warnings };
+  }
+  const layer = entry && typeof entry.layer === 'string' ? entry.layer : '';
+  if (layer && !plateLayerForEntryLayer(layer)) {
+    errors.push(`${entryLabel}: preview.plate requires a known entry layer`);
+  }
+  for (const key of Object.keys(plate)) {
+    if (!PLATE_FIELDS.includes(key)) warnings.push(`${entryLabel}: unknown preview.plate field '${key}' ignored`);
+  }
+  if (!isNonEmptyString(plate.default)) {
+    errors.push(`${entryLabel}: preview.plate.default must be a non-empty scene key`);
+  } else if (!PLATE_SCENE_RE.test(plate.default)) {
+    errors.push(`${entryLabel}: preview.plate.default must match ${PLATE_SCENE_RE}`);
+  }
+  if (!Array.isArray(plate.presets)) {
+    errors.push(`${entryLabel}: preview.plate.presets must be an array`);
+  } else {
+    if (plate.presets.length < 3 || plate.presets.length > 5) {
+      errors.push(`${entryLabel}: preview.plate.presets must contain 3..5 scenes`);
+    }
+    const seen = new Set();
+    for (const preset of plate.presets) {
+      if (!isNonEmptyString(preset)) {
+        errors.push(`${entryLabel}: preview.plate.presets must contain non-empty scene keys`);
+        continue;
+      }
+      if (!PLATE_SCENE_RE.test(preset)) {
+        errors.push(`${entryLabel}: preview.plate.presets contains invalid scene key '${preset}'`);
+      }
+      if (seen.has(preset)) {
+        errors.push(`${entryLabel}: preview.plate.presets contains duplicate scene '${preset}'`);
+      }
+      seen.add(preset);
+    }
+    if (isNonEmptyString(plate.default) && !seen.has(plate.default)) {
+      errors.push(`${entryLabel}: preview.plate.default '${plate.default}' must be included in preview.plate.presets`);
+    }
+  }
+  return { errors, warnings };
+}
+
+export function validatePreview(preview, entryLabel, entry) {
   const errors = [];
   const warnings = [];
   if (!isPlainObject(preview)) {
@@ -388,7 +567,7 @@ function validatePreview(preview, entryLabel, entry) {
     return { errors, warnings };
   }
   for (const key of Object.keys(preview)) {
-    if (!['mode', 'url', 'steps', 'stage'].includes(key)) warnings.push(`${entryLabel}: unknown preview field '${key}' ignored`);
+    if (!PREVIEW_FIELDS.includes(key)) warnings.push(`${entryLabel}: unknown preview field '${key}' ignored`);
   }
   const mode = preview.mode;
   if (mode !== 'live' && mode !== 'image-only') {
@@ -404,6 +583,9 @@ function validatePreview(preview, entryLabel, entry) {
     }
     if (preview.stage !== undefined && preview.stage !== null) {
       errors.push(`${entryLabel}: image-only preview must omit preview.stage`);
+    }
+    if (preview.plate !== undefined && preview.plate !== null) {
+      errors.push(`${entryLabel}: image-only preview must omit preview.plate`);
     }
     return { errors, warnings };
   }
@@ -425,6 +607,9 @@ function validatePreview(preview, entryLabel, entry) {
   const stageResult = validateStage(preview.stage, entry, entryLabel);
   errors.push(...stageResult.errors);
   warnings.push(...stageResult.warnings);
+  const plateResult = validatePlate(preview.plate, entry, entryLabel);
+  errors.push(...plateResult.errors);
+  warnings.push(...plateResult.warnings);
   return { errors, warnings };
 }
 
@@ -481,11 +666,29 @@ function validateAnchor(anchor, entryLabel, index) {
   return { errors, warnings };
 }
 
-export function validateCatalogSchema(catalog) {
+export function validateCatalogSchema(catalog, opts = {}) {
   const errors = [];
   const warnings = [];
   if (!isPlainObject(catalog)) {
     return { ok: false, errors: ['catalog root must be a JSON object'], warnings };
+  }
+  let root = '';
+  if (typeof opts === 'string') root = opts;
+  else if (isPlainObject(opts) && typeof opts.root === 'string') root = opts.root;
+  let manifest = isPlainObject(opts) && isPlainObject(opts.manifest) ? opts.manifest : null;
+  const reportedMissingFiles = new Set();
+  if (root && !manifest) {
+    try {
+      manifest = loadPlateManifest(root);
+    } catch (e) {
+      errors.push(`plates: ${e.message}`);
+    }
+  }
+  if (manifest) {
+    const manifestResult = validatePlateManifest(manifest, root ? { root } : {});
+    errors.push(...manifestResult.errors);
+    warnings.push(...manifestResult.warnings);
+    for (const rel of manifestResult.missingFiles || []) reportedMissingFiles.add(rel);
   }
   for (const key of Object.keys(catalog)) {
     if (key !== 'schemaVersion' && key !== 'entries') warnings.push(`catalog: unknown top-level field '${key}' ignored`);
@@ -558,6 +761,53 @@ export function validateCatalogSchema(catalog) {
     const previewResult = validatePreview(entry.preview, label, entry);
     errors.push(...previewResult.errors);
     warnings.push(...previewResult.warnings);
+    if (isPlainObject(entry.preview) && entry.preview.mode === 'live' && isPlainObject(entry.preview.plate)) {
+      const plate = entry.preview.plate;
+      const plateLayer = plateLayerForEntryLayer(entry.layer);
+      if (manifest && plateLayer) {
+        const layerList = isPlainObject(manifest.layers) && Array.isArray(manifest.layers[plateLayer])
+          ? manifest.layers[plateLayer]
+          : null;
+        const sceneMap = isPlainObject(manifest.scenes) ? manifest.scenes : {};
+        if (layerList) {
+          const allowed = new Set(layerList);
+          const checkScene = (sceneKey, field) => {
+            if (typeof sceneKey !== 'string' || !sceneKey) return;
+            if (!hasOwn(sceneMap, sceneKey)) {
+              errors.push(`${label}: preview.plate.${field} scene '${sceneKey}' is not defined in plates.json`);
+            } else if (!allowed.has(sceneKey)) {
+              errors.push(`${label}: preview.plate.${field} scene '${sceneKey}' is not allowed for plate layer '${plateLayer}'`);
+            }
+          };
+          checkScene(plate.default, 'default');
+          if (Array.isArray(plate.presets)) {
+            for (const preset of plate.presets) checkScene(preset, 'presets');
+          }
+          if (root && Array.isArray(plate.presets)) {
+            for (const preset of plate.presets) {
+              if (typeof preset !== 'string' || !PLATE_SCENE_RE.test(preset)) continue;
+              if (!allowed.has(preset)) continue;
+              const rel = plateFileRel(plateLayer, preset);
+              if (!plateFileExists(root, rel) && !reportedMissingFiles.has(rel)) {
+                reportedMissingFiles.add(rel);
+                errors.push(`plates: missing plate file '${rel}' (referenced by ${label})`);
+              }
+            }
+          }
+        }
+      } else if (root && plateLayer && !manifest) {
+        if (Array.isArray(plate.presets)) {
+          for (const preset of plate.presets) {
+            if (typeof preset !== 'string' || !PLATE_SCENE_RE.test(preset)) continue;
+            const rel = plateFileRel(plateLayer, preset);
+            if (!plateFileExists(root, rel) && !reportedMissingFiles.has(rel)) {
+              reportedMissingFiles.add(rel);
+              errors.push(`plates: missing plate file '${rel}' (referenced by ${label})`);
+            }
+          }
+        }
+      }
+    }
 
     if (!Array.isArray(entry.anchors) || entry.anchors.length === 0) {
       errors.push(`${label}: anchors must be a non-empty array`);
