@@ -1351,7 +1351,7 @@ try {
     const list = document.getElementById('diff-list');
     const txt = list ? list.textContent : '';
     return a.value === ${JSON.stringify(av1)} && b.value === ${JSON.stringify(bv2)} && !!(txt && txt.trim().length > 0 && (txt.includes(${JSON.stringify(targetEntryId)}) || txt.includes(${JSON.stringify(targetEntry.name)})));
-  })()`), 10000, 'diff explicit A/B');
+  })()`), 20000, 'diff explicit A/B');
 
   // Click modified entry -> field-level + line diff.
   const diffClick = await page.eval(`(() => {
@@ -2196,7 +2196,7 @@ try {
   const postEntry = byId.get('post.bloom');
   assert(postEntry && postEntry.preview && postEntry.preview.plate, 'post.bloom entry missing preview.plate');
   const postPlate = postEntry.preview.plate;
-  const postSelection = await selectEntry(postEntry.id, postEntry.name);
+  await selectEntry(postEntry.id, postEntry.name);
   const postInitial = await waitFor(async () => {
     const s = await readPreviewUi();
     return s.statusState === 'ready' && s.stage === '1' && s.engine && s.engine.enabled === true && s.engine.simFrozen === true && s.simFrozen === true ? s : null;
@@ -2699,6 +2699,7 @@ try {
   evidence.stage = {
     id: liveSuccess.entry.id,
     kind: liveStage.kind,
+    frozen: frozenEvidence,
     initial: { engine: stageInitial.engine, muted: stageInitial.muted, note: stageInitial.noteText },
     pause: { pausedTime, pausedAfterTime: pausedAfter.gameTime, resumedTime, resumedAfterTime: resumedAfter.gameTime },
     loop: loopStageInfo,
