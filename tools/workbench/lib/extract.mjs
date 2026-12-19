@@ -33,6 +33,19 @@ const EQUIP_SLOTS = ['head', 'back', 'weapon', 'fxBoost', 'fxCombat', 'fxAura', 
 const WARDROBE_SLOTS = ['head', 'back', 'weapon', 'fxBoost', 'fxCombat', 'fxAura'];
 const PREVIEW_STATES = ['title', 'countdown', 'race', 'finish', 'results', 'paused'];
 const PREVIEW_RIDER_FX_KINDS = ['weapon', 'boost', 'aura', 'combat'];
+export const STAGE_KINDS = Object.freeze(['discrete', 'continuous']);
+export const STAGE_CARRIERS = Object.freeze(['none', 'rider', 'weapon', 'rider+weapon']);
+export const STAGE_ENV_COMPONENTS = Object.freeze([
+  'sky', 'stars', 'clouds', 'moon', 'lightning', 'rain', 'road', 'road-puddles', 'road-lane',
+  'road-tunnel', 'road-finish', 'city', 'city-windows', 'city-shop', 'city-neon', 'signs',
+  'boards', 'board-glitch', 'board-holo', 'board-warning', 'board-ring', 'holo', 'props',
+  'maglev', 'atmosphere', 'theme',
+]);
+export const STAGE_UI_CONTEXTS = Object.freeze([
+  'world-pop', 'banner', 'feed', 'hud', 'title', 'countdown', 'finish', 'results', 'toast', 'wardrobe',
+]);
+const STAGE_FIELDS = ['kind', 'target', 'carrier', 'components', 'context', 'targetSelector', 'contextSelector', 'loopMs', 'retrigger'];
+const STAGE_SELECTOR_RE = /^[#.A-Za-z0-9_\-\s,>\[\]="':]+$/;
 const QUALITY_KEYS = ['ultra', 'high', 'fast'];
 const REQUIRED_ENTRY_FIELDS = [
   'id', 'layer', 'group', 'name', 'en', 'summary', 'trigger', 'tags', 'status',
@@ -291,7 +304,83 @@ function validateStep(step, idx, prefix) {
   return errors;
 }
 
-function validatePreview(preview, entryLabel) {
+function validateStageSelector(value, field, entryLabel, errors) {
+  if (!isNonEmptyString(value)) {
+    errors.push(`${entryLabel}: preview.stage.${field} must be a non-empty selector string`);
+    return;
+  }
+  if (!STAGE_SELECTOR_RE.test(value.trim()) || value.includes('<')) {
+    errors.push(`${entryLabel}: preview.stage.${field} contains unsafe selector characters`);
+  }
+}
+
+export function validateStage(stage, entry, entryLabel) {
+  const errors = [];
+  const warnings = [];
+  if (!isPlainObject(stage)) {
+    errors.push(`${entryLabel}: live preview requires preview.stage object`);
+    return { errors, warnings };
+  }
+  for (const key of Object.keys(stage)) {
+    if (!STAGE_FIELDS.includes(key)) errors.push(`${entryLabel}: unknown preview.stage field '${key}'`);
+  }
+  if (!STAGE_KINDS.includes(stage.kind)) {
+    errors.push(`${entryLabel}: preview.stage.kind must be one of ${STAGE_KINDS.join(', ')}`);
+  }
+  if (!isNonEmptyString(stage.target)) {
+    errors.push(`${entryLabel}: preview.stage.target must be a non-empty string`);
+  } else if (entry && typeof entry.id === 'string' && stage.target !== entry.id) {
+    errors.push(`${entryLabel}: preview.stage.target must equal entry id '${entry.id}'`);
+  }
+  const layer = entry && typeof entry.layer === 'string' ? entry.layer : '';
+  if (stage.carrier !== undefined) {
+    if (!STAGE_CARRIERS.includes(stage.carrier)) errors.push(`${entryLabel}: preview.stage.carrier must be one of ${STAGE_CARRIERS.join(', ')}`);
+    else if (layer !== 'fx' && layer !== 'cosmetic' && stage.carrier !== 'none') {
+      errors.push(`${entryLabel}: preview.stage.carrier is only valid for fx/cosmetic entries`);
+    }
+  }
+  if (stage.loopMs !== undefined) {
+    if (typeof stage.loopMs !== 'number' || !Number.isFinite(stage.loopMs)) errors.push(`${entryLabel}: preview.stage.loopMs must be a finite number`);
+    else if (stage.loopMs < 300 || stage.loopMs > 10000) errors.push(`${entryLabel}: preview.stage.loopMs must be within 300..10000`);
+  }
+  if (layer === 'env') {
+    if (!Array.isArray(stage.components) || stage.components.length === 0) {
+      errors.push(`${entryLabel}: env preview.stage requires non-empty components array`);
+    } else {
+      for (const comp of stage.components) {
+        if (typeof comp !== 'string' || !STAGE_ENV_COMPONENTS.includes(comp)) {
+          errors.push(`${entryLabel}: preview.stage.components contains unsupported component ${JSON.stringify(comp)}`);
+        }
+      }
+    }
+  } else if (stage.components !== undefined) {
+    errors.push(`${entryLabel}: preview.stage.components is only valid for env entries`);
+  }
+  if (layer === 'ui') {
+    if (!STAGE_UI_CONTEXTS.includes(stage.context)) {
+      errors.push(`${entryLabel}: preview.stage.context must be one of ${STAGE_UI_CONTEXTS.join(', ')}`);
+    }
+    validateStageSelector(stage.targetSelector, 'targetSelector', entryLabel, errors);
+    validateStageSelector(stage.contextSelector, 'contextSelector', entryLabel, errors);
+  } else {
+    for (const field of ['context', 'targetSelector', 'contextSelector']) {
+      if (stage[field] !== undefined) errors.push(`${entryLabel}: preview.stage.${field} is only valid for ui entries`);
+    }
+  }
+  if (stage.retrigger !== undefined) {
+    if (!Array.isArray(stage.retrigger)) {
+      errors.push(`${entryLabel}: preview.stage.retrigger must be an array of recipe ops`);
+    } else {
+      if (stage.retrigger.length > 16) errors.push(`${entryLabel}: preview.stage.retrigger exceeds max 16 steps`);
+      for (let i = 0; i < stage.retrigger.length; i++) {
+        errors.push(...validateStep(stage.retrigger[i], i, `${entryLabel}: preview.stage.retrigger`));
+      }
+    }
+  }
+  return { errors, warnings };
+}
+
+function validatePreview(preview, entryLabel, entry) {
   const errors = [];
   const warnings = [];
   if (!isPlainObject(preview)) {
@@ -299,7 +388,7 @@ function validatePreview(preview, entryLabel) {
     return { errors, warnings };
   }
   for (const key of Object.keys(preview)) {
-    if (!['mode', 'url', 'steps'].includes(key)) warnings.push(`${entryLabel}: unknown preview field '${key}' ignored`);
+    if (!['mode', 'url', 'steps', 'stage'].includes(key)) warnings.push(`${entryLabel}: unknown preview field '${key}' ignored`);
   }
   const mode = preview.mode;
   if (mode !== 'live' && mode !== 'image-only') {
@@ -312,6 +401,9 @@ function validatePreview(preview, entryLabel) {
     }
     if (preview.steps !== undefined && preview.steps !== null) {
       errors.push(`${entryLabel}: image-only preview must omit or null preview.steps`);
+    }
+    if (preview.stage !== undefined && preview.stage !== null) {
+      errors.push(`${entryLabel}: image-only preview must omit preview.stage`);
     }
     return { errors, warnings };
   }
@@ -330,6 +422,9 @@ function validatePreview(preview, entryLabel) {
       errors.push(...validateStep(preview.steps[i], i, entryLabel));
     }
   }
+  const stageResult = validateStage(preview.stage, entry, entryLabel);
+  errors.push(...stageResult.errors);
+  warnings.push(...stageResult.warnings);
   return { errors, warnings };
 }
 
@@ -460,7 +555,7 @@ export function validateCatalogSchema(catalog) {
         if (!QUALITY_KEYS.includes(key)) warnings.push(`${label}: unknown qualityNotes field '${key}' ignored`);
       }
     }
-    const previewResult = validatePreview(entry.preview, label);
+    const previewResult = validatePreview(entry.preview, label, entry);
     errors.push(...previewResult.errors);
     warnings.push(...previewResult.warnings);
 

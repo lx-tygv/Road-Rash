@@ -6,94 +6,178 @@
 <title>Road Rash Preview</title>
 <link rel="icon" href="data:,">
 <style>
-  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
-  #preview-frame { position: fixed; inset: 0; width: 100vw; height: 100vh; border: 0; display: block; background: #000; }
+  :root { color-scheme: dark; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #181a1e; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: #d8dde5; }
+  #pbar { position: fixed; top: 0; left: 0; right: 0; height: 40px; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 0 12px; box-sizing: border-box; background: #202329; border-bottom: 1px solid #30343c; font-size: 12px; }
+  #pbar.hidden { display: none; }
+  #pbar label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
+  #pbar input { accent-color: #8b96a8; }
+  #pbar button { background: #2b2f37; color: #d8dde5; border: 1px solid #414650; border-radius: 4px; padding: 4px 9px; font-size: 12px; cursor: pointer; }
+  #pbar button:hover { background: #353a44; }
+  #preview-status { margin-left: auto; color: #9aa3b2; max-width: 45vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #preview-fallback-badge { background: #4a3a1d; color: #f0cf8e; border: 1px solid #6c5727; border-radius: 4px; padding: 2px 6px; font-size: 11px; }
+  #preview-fallback-badge.hidden { display: none; }
+  #stage-wrap { position: fixed; inset: 0; background: #181a1e; }
+  html.has-controls #stage-wrap { top: 40px; }
+  #preview-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #181a1e; }
+  #preview-click-layer { position: absolute; inset: 0; z-index: 5; cursor: pointer; background: transparent; }
+  html.no-controls #preview-click-layer { cursor: default; }
+  html.capture #preview-click-layer { display: none; }
 </style>
 </head>
 <body>
-<iframe id="preview-frame" title="Road Rash preview" allow="autoplay"></iframe>
+<div id="pbar">
+  <span style="font-weight:600;letter-spacing:.04em;color:#e6ebf2">PREVIEW</span>
+  <label><input type="checkbox" id="preview-bg"> 显示背景场景</label>
+  <label><input type="checkbox" id="preview-loop" checked> 循环</label>
+  <button type="button" id="preview-play">暂停</button>
+  <button type="button" id="preview-restart">从头播放</button>
+  <label><input type="checkbox" id="preview-sound"> 声音</label>
+  <span id="preview-fallback-badge" class="hidden"></span>
+  <span id="preview-status">loading…</span>
+</div>
+<div id="stage-wrap">
+  <iframe id="preview-frame" title="Road Rash preview" allow="autoplay"></iframe>
+  <div id="preview-click-layer" title="点击舞台重播"></div>
+</div>
 <script type="module">
-import { validateRecipe, runRecipe, buildGameUrl } from '/recipe.js';
+import { validateRecipe, validateStage } from '/recipe.js';
+import { PreviewSession, normalizePrefs, loadPreviewPrefs } from '/preview-controller.js';
 
+const params = new URLSearchParams(location.search);
 const frame = document.getElementById('preview-frame');
-const id = new URLSearchParams(location.search).get('id') || '';
+const pbar = document.getElementById('pbar');
+const bgEl = document.getElementById('preview-bg');
+const loopEl = document.getElementById('preview-loop');
+const playEl = document.getElementById('preview-play');
+const restartEl = document.getElementById('preview-restart');
+const soundEl = document.getElementById('preview-sound');
+const statusEl = document.getElementById('preview-status');
+const fallbackEl = document.getElementById('preview-fallback-badge');
+const clickLayer = document.getElementById('preview-click-layer');
+const id = params.get('id') || '';
+const capture = params.get('capture') === '1';
+const controls = !capture && params.get('controls') !== '0';
+document.documentElement.classList.toggle('has-controls', controls);
+document.documentElement.classList.toggle('no-controls', !controls);
+document.documentElement.classList.toggle('capture', capture);
+pbar.classList.toggle('hidden', !controls);
 
 window.__previewState = { id, mode: null, status: 'loading', message: '' };
+document.documentElement.dataset.previewStatus = 'loading';
 
-function setStatus(status, message, mode) {
-  if (!window.__previewState || typeof window.__previewState !== 'object') {
-    window.__previewState = { id, mode: null, status: 'loading', message: '' };
-  }
-  const state = window.__previewState;
-  state.id = id;
-  state.status = status;
-  state.message = message == null ? '' : String(message);
-  if (mode !== undefined) state.mode = mode;
-  document.documentElement.dataset.previewStatus = status;
+bgEl.addEventListener('change', () => { const s = window.__previewSession; if (s) s.setBackground(bgEl.checked).catch(() => {}); });
+loopEl.addEventListener('change', () => { const s = window.__previewSession; if (s) s.setLoop(loopEl.checked); });
+playEl.addEventListener('click', () => { const s = window.__previewSession; if (s) s.togglePause(); });
+restartEl.addEventListener('click', () => { const s = window.__previewSession; if (s) s.restart().catch(() => {}); else location.reload(); });
+soundEl.addEventListener('change', () => { const s = window.__previewSession; if (s) s.setSound(soundEl.checked); });
+clickLayer.addEventListener('click', () => { const s = window.__previewSession; if (s) s.restart().catch(() => {}); });
+
+function extractForcePrefs() {
+  if (capture) return { background: false, loop: false, sound: false };
+  const out = {};
+  if (params.get('bg') === '1') out.background = true;
+  else if (params.get('bg') === '0') out.background = false;
+  if (params.get('loop') === '1') out.loop = true;
+  else if (params.get('loop') === '0') out.loop = false;
+  if (params.get('sound') === '1') out.sound = true;
+  else if (params.get('sound') === '0') out.sound = false;
+  return out;
 }
 
-setStatus('loading', '');
+function applyState(snap) {
+  const state = Object.assign(window.__previewState && typeof window.__previewState === 'object' ? window.__previewState : {}, snap);
+  window.__previewState = state;
+  const root = document.documentElement;
+  root.dataset.previewStatus = snap.status || 'loading';
+  root.dataset.previewMode = snap.stageMode || '';
+  root.dataset.previewBackground = snap.effectiveBackground ? '1' : '0';
+  root.dataset.previewLoop = snap.loop ? '1' : '0';
+  root.dataset.previewFallback = snap.fallback ? '1' : '0';
+  root.dataset.previewIterations = String(snap.iterations || 0);
+  bgEl.checked = !!snap.background;
+  loopEl.checked = !!snap.loop;
+  soundEl.checked = !!snap.sound;
+  playEl.textContent = snap.paused ? '继续' : '暂停';
+  playEl.disabled = snap.status === 'error' || snap.status === 'loading';
+  restartEl.disabled = snap.status === 'error' && !snap.id;
+  if (snap.status === 'ready' || snap.status === 'paused') {
+    statusEl.textContent = snap.paused ? 'paused' : (snap.stageActive ? (snap.effectiveBackground ? 'ready · 完整场景' : 'ready · 独立舞台') : 'ready · 完整场景');
+  } else if (snap.status === 'running') {
+    statusEl.textContent = snap.message || 'running…';
+  } else {
+    statusEl.textContent = snap.status === 'error' ? ('error: ' + (snap.message || '')) : (snap.message || 'loading…');
+  }
+  if (snap.fallback) {
+    fallbackEl.textContent = snap.fallbackReason ? ('已回退完整场景 · ' + snap.fallbackReason) : '已回退完整场景';
+    fallbackEl.classList.remove('hidden');
+  } else {
+    fallbackEl.classList.add('hidden');
+    fallbackEl.textContent = '';
+  }
+}
 
 async function main() {
   if (!id) {
-    setStatus('error', 'missing id parameter');
+    const st = { id: '', mode: 'error', status: 'error', message: 'missing id parameter' };
+    window.__previewState = st;
+    document.documentElement.dataset.previewStatus = 'error';
+    statusEl.textContent = 'error: missing id parameter';
     return;
   }
   let catalog;
   try {
     const res = await fetch('/api/catalog', { cache: 'no-store', headers: { Accept: 'application/json' } });
-    if (!res.ok) {
-      setStatus('error', 'catalog request failed (HTTP ' + res.status + ')');
-      return;
-    }
+    if (!res.ok) throw new Error('catalog request failed (HTTP ' + res.status + ')');
     catalog = await res.json();
   } catch (err) {
-    setStatus('error', 'catalog request failed: ' + (err && err.message ? err.message : String(err)));
+    window.__previewState = { id, mode: 'error', status: 'error', message: 'catalog request failed: ' + (err && err.message ? err.message : String(err)) };
+    document.documentElement.dataset.previewStatus = 'error';
+    statusEl.textContent = 'error: ' + window.__previewState.message;
     return;
   }
   const entries = catalog && Array.isArray(catalog.entries) ? catalog.entries : [];
   const entry = entries.find(e => e && e.id === id);
   if (!entry) {
-    setStatus('error', 'entry not found: ' + id);
+    window.__previewState = { id, mode: 'error', status: 'error', message: 'entry not found: ' + id };
+    document.documentElement.dataset.previewStatus = 'error';
+    statusEl.textContent = 'error: entry not found: ' + id;
     return;
   }
   const preview = entry.preview && typeof entry.preview === 'object' ? entry.preview : {};
   const mode = preview.mode === 'live' ? 'live' : 'image-only';
-  setStatus('loading', '', mode);
   if (mode !== 'live') {
-    setStatus('error', 'image-only', mode);
+    window.__previewState = { id, mode: 'image-only', status: 'error', message: 'image-only', stageActive: false, fallback: false };
+    document.documentElement.dataset.previewStatus = 'error';
+    statusEl.textContent = 'image-only';
     return;
   }
-  const validation = validateRecipe(preview);
-  if (!validation.ok) {
-    setStatus('error', 'invalid recipe: ' + validation.errors.join('; '), mode);
+  const rv = validateRecipe(preview);
+  if (!rv.ok) {
+    window.__previewState = { id, mode: 'live', status: 'error', message: 'invalid recipe: ' + rv.errors.join('; ') };
+    document.documentElement.dataset.previewStatus = 'error';
+    statusEl.textContent = 'error: invalid recipe';
     return;
   }
-  let url;
-  try {
-    url = buildGameUrl(preview.url);
-  } catch (err) {
-    setStatus('error', err && err.message ? err.message : String(err), mode);
-    return;
-  }
-  setStatus('running', 'loading game', mode);
-  frame.src = url;
-  try {
-    await runRecipe(frame, preview, {
-      onStep: (step, index, total) => setStatus('running', 'step ' + (index + 1) + '/' + total + ': ' + step.op, mode),
-    });
-    const win = frame.contentWindow;
-    if (win && win.__loopErr) {
-      throw new Error('game loop error: ' + String(win.__loopErr).split('\n')[0]);
-    }
-    setStatus('ready', '', mode);
-  } catch (err) {
-    setStatus('error', err && err.message ? err.message : String(err), mode);
-  }
+  const basePrefs = loadPreviewPrefs();
+  const forcePrefs = extractForcePrefs();
+  const session = new PreviewSession({
+    frame,
+    entry,
+    prefs: { ...normalizePrefs(basePrefs), ...forcePrefs },
+    forcePrefs,
+    onUpdate: applyState,
+  });
+  window.__previewSession = session;
+
+  await session.start();
 }
 
 main().catch((err) => {
-  setStatus('error', err && err.message ? err.message : String(err));
+  const message = err && err.message ? err.message : String(err);
+  window.__previewState = Object.assign(window.__previewState || {}, { status: 'error', message });
+  document.documentElement.dataset.previewStatus = 'error';
+  statusEl.textContent = 'error: ' + message;
 });
 </script>
 </body>

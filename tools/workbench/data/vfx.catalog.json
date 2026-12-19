@@ -48,7 +48,12 @@
             "op": "wait",
             "ms": 650
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "post.bloom",
+          "loopMs": 2000
+        }
       },
       "notes": "亮部提取与模糊链分别在 FS_BRIGHT、FS_BLUR、FS_DOWN；本锚点覆盖 FS_COMPOSITE 的合并段。",
       "related": [
@@ -104,7 +109,12 @@
             "op": "wait",
             "ms": 650
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "post.streak",
+          "loopMs": 2000
+        }
       },
       "notes": "拉丝步长由 runPost 中 (1.6 + streakBoost×2.5) / (3.0 + streakBoost×3.5) 控制。",
       "related": [
@@ -160,7 +170,12 @@
             "op": "wait",
             "ms": 750
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "post.motion-blur",
+          "loopMs": 2000
+        }
       },
       "notes": "高画质下以 uBlurTaps 条件切换；fast 路径在 uBlurTaps<=1 分支直接取单纹素。",
       "related": [
@@ -221,7 +236,19 @@
             "op": "wait",
             "ms": 30
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "post.chromatic-aberration",
+          "loopMs": 2000,
+          "retrigger": [
+            {
+              "op": "setFx",
+              "key": "chroma",
+              "value": 2
+            }
+          ]
+        }
       },
       "notes": "sampleScene 以 R/B 偏移、G 居中的方式模拟镜头色散。",
       "related": [
@@ -282,7 +309,19 @@
             "op": "wait",
             "ms": 25
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "post.glitch-slices",
+          "loopMs": 2000,
+          "retrigger": [
+            {
+              "op": "setFx",
+              "key": "glitch",
+              "value": 1.5
+            }
+          ]
+        }
       },
       "notes": "FS_COMPOSITE 顶部对 uv.x 施加按 (band, floor(time*24)) 哈希的水平偏移。",
       "related": [
@@ -338,7 +377,12 @@
             "op": "wait",
             "ms": 550
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "post.speed-lines",
+          "loopMs": 2000
+        }
       },
       "notes": "58 条周向扇区按 hash 出现；仅 boost 期间生效，暴走通过 overdriveFlash×0.25 加入 uBoost。",
       "related": [
@@ -394,7 +438,12 @@
             "op": "wait",
             "ms": 500
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "post.aces-grade",
+          "loopMs": 2000
+        }
       },
       "notes": "完整链包含曝光、ACES、暗部偏蓝、亮部偏暖、饱和度与对比曲线。",
       "related": [
@@ -449,7 +498,12 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "post.vignette",
+          "loopMs": 2000
+        }
       },
       "notes": "暗角在调色之后、损伤边缘之前叠加，最大压暗 50%。",
       "related": [
@@ -514,7 +568,24 @@
             "op": "wait",
             "ms": 40
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "post.damage-edge",
+          "loopMs": 2000,
+          "retrigger": [
+            {
+              "op": "setPlayer",
+              "key": "health",
+              "value": 12
+            },
+            {
+              "op": "setFx",
+              "key": "damageFlash",
+              "value": 2.5
+            }
+          ]
+        }
       },
       "notes": "lowHealthPulse 在 main.js renderFrame 计算（healthFrac<0.32 时 0.3+0.2·sin(time×8)）。",
       "related": [
@@ -575,7 +646,19 @@
             "op": "wait",
             "ms": 320
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "post.slowmo-grade",
+          "loopMs": 2000,
+          "retrigger": [
+            {
+              "op": "setFx",
+              "key": "slowMo",
+              "value": 3
+            }
+          ]
+        }
       },
       "notes": "updateFlow 在 slowMo>0 时将模拟时间乘以 0.36；慢动作同时触发 WebAudio 低通感。",
       "related": [
@@ -632,7 +715,12 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "post.grain-scanlines",
+          "loopMs": 2000
+        }
       },
       "notes": "颗粒幅度 ±0.02，扫描线 0.978..1.000；fast 档为性能直接跳过。",
       "related": [
@@ -694,7 +782,12 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "post.letterbox",
+          "loopMs": 2000
+        }
       },
       "notes": "黑边同时叠加 finish-cine 的 9vh CSS 黑条（ui.finish.cine-enter）。",
       "related": [
@@ -760,7 +853,24 @@
             "op": "wait",
             "ms": 5
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "post.hit-flash",
+          "loopMs": 2000,
+          "retrigger": [
+            {
+              "op": "setFx",
+              "key": "hitFlash",
+              "value": 3.5
+            },
+            {
+              "op": "setFx",
+              "key": "flash",
+              "value": 1.5
+            }
+          ]
+        }
       },
       "notes": "scene 着色器另有 uFlash 提亮（0.35×flash + 0.12×skyFlash）；UI 侧 #flash 覆盖层未在此使用。",
       "related": [
@@ -820,7 +930,19 @@
             "op": "wait",
             "ms": 5
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "post.camera-shake",
+          "loopMs": 2000,
+          "retrigger": [
+            {
+              "op": "setFx",
+              "key": "shake",
+              "value": 1.4
+            }
+          ]
+        }
       },
       "notes": "fxShake 在 game.js 以 Math.max 取峰值；抖动不改变玩家物理位置。",
       "related": [
@@ -880,7 +1002,19 @@
             "op": "wait",
             "ms": 5
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "post.fov-kick",
+          "loopMs": 2000,
+          "retrigger": [
+            {
+              "op": "setFx",
+              "key": "camKick",
+              "value": 2.6
+            }
+          ]
+        }
       },
       "notes": "camKick 由命中、近失、撞车与道具注入；finish/results 使用固定 53° 终局视角。",
       "related": [
@@ -939,7 +1073,18 @@
             "op": "wait",
             "ms": 0
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.particle.soft-glow",
+          "loopMs": 1800,
+          "carrier": "none",
+          "retrigger": [
+            {
+              "op": "lightning"
+            }
+          ]
+        }
       },
       "notes": "FS_PARTICLE 分支 vKind<0.5；紫雷嘲讽会生成 0.5s 的长命 kind=0 光柱便于观察。",
       "related": [
@@ -1000,7 +1145,20 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.particle.spark-streak",
+          "loopMs": 2000,
+          "carrier": "none",
+          "retrigger": [
+            {
+              "op": "setPlayer",
+              "key": "ramT",
+              "value": 8
+            }
+          ]
+        }
       },
       "notes": "VS_PARTICLE 对 0.5<kind<1.5 使用速度轴伸展；重装冲撞会持续喷发橙金火花。",
       "related": [
@@ -1059,7 +1217,18 @@
             "op": "wait",
             "ms": 0
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.particle.shock-ring",
+          "loopMs": 1800,
+          "carrier": "none",
+          "retrigger": [
+            {
+              "op": "lightning"
+            }
+          ]
+        }
       },
       "notes": "fxRing 按 growX/growY 每秒扩张；紫雷嘲讽同时生成 0.45s 与 0.32s 两圈。",
       "related": [
@@ -1115,7 +1284,13 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "fx.particle.star-flare",
+          "loopMs": 2000,
+          "carrier": "none"
+        }
       },
       "notes": "标题星芒为 updateTitle 中每 0.22s 发射的 kind=3 粒子（寿命 0.5s）。",
       "related": [
@@ -1189,7 +1364,19 @@
             "op": "wait",
             "ms": 900
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.particle.shard-diamond",
+          "loopMs": 2000,
+          "carrier": "none",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "aura"
+            }
+          ]
+        }
       },
       "notes": "烟雾通过旋转、放大和低透明度让 kind=4 读作烟团；见 fx.emitter.smoke。",
       "related": [
@@ -1263,7 +1450,19 @@
             "op": "wait",
             "ms": 750
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.particle.flame-blob",
+          "loopMs": 2000,
+          "carrier": "none",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "boost"
+            }
+          ]
+        }
       },
       "notes": "boost/aura 预设的 shape 字段可选 5（flame）或 4（shard）；FS_PARTICLE 的 else 分支即 kind=5。",
       "related": [
@@ -1374,7 +1573,19 @@
             "op": "wait",
             "ms": 120
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.emitter.sparks",
+          "loopMs": 2000,
+          "carrier": "none",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "combat"
+            }
+          ]
+        }
       },
       "notes": "opts 支持 up/width/len/gravity；单粒子走 _pSpawnRaw 零分配路径。",
       "related": [
@@ -1433,7 +1644,18 @@
             "op": "wait",
             "ms": 0
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.emitter.glow",
+          "loopMs": 1800,
+          "carrier": "none",
+          "retrigger": [
+            {
+              "op": "lightning"
+            }
+          ]
+        }
       },
       "notes": "opts 支持 vx/vy/vz/kind/gravity/drag/growX/growY/rot/rotVel/fadePow/endScale/sizeY。",
       "related": [
@@ -1492,7 +1714,18 @@
             "op": "wait",
             "ms": 0
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.emitter.ring",
+          "loopMs": 1800,
+          "carrier": "none",
+          "retrigger": [
+            {
+              "op": "lightning"
+            }
+          ]
+        }
       },
       "notes": "grow 作为 growX/growY 每秒增量；基础尺寸按 0.85 收缩。",
       "related": [
@@ -1604,7 +1837,19 @@
             "op": "wait",
             "ms": 200
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.emitter.burst",
+          "loopMs": 2000,
+          "carrier": "none",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "aura"
+            }
+          ]
+        }
       },
       "notes": "超频起爆（_overdriveBurstFx）通过 fxBurstAtPlayer 发射 22 颗 burst 粒子。",
       "related": [
@@ -1678,7 +1923,19 @@
             "op": "wait",
             "ms": 900
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.emitter.smoke",
+          "loopMs": 2000,
+          "carrier": "none",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "aura"
+            }
+          ]
+        }
       },
       "notes": "烟雾粒子 alpha=0.38，growX/growY=size×1.2，淡出指数 1.6。",
       "related": [
@@ -1740,7 +1997,13 @@
             "op": "wait",
             "ms": 650
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "fx.nitro.flame-plume",
+          "loopMs": 2000,
+          "carrier": "rider"
+        }
       },
       "notes": "地狱黑炎有独立核心/金焰尖端/余烬分支；幽紫雷霆含电弧火花分支；棱镜按时间循环 HSV。",
       "related": [
@@ -1808,7 +2071,25 @@
             "op": "wait",
             "ms": 550
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.overdrive.embers",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "setPlayer",
+              "key": "overdriveT",
+              "value": 6
+            },
+            {
+              "op": "setPlayer",
+              "key": "overdrive",
+              "value": 100
+            }
+          ]
+        }
       },
       "notes": "默认无自定义光环时使用经典橙金余烬分支；secondary 由 preset 决定。",
       "related": [
@@ -1882,7 +2163,20 @@
             "op": "wait",
             "ms": 550
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.overdrive.rings",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "setPlayer",
+              "key": "overdriveT",
+              "value": 6
+            }
+          ]
+        }
       },
       "notes": "业火领域使用三圈暗红/赤金旋转环（ringSize×0.52/0.42/0.64），其余脉冲型按 ringPulses 1–4 圈生成。",
       "related": [
@@ -1957,7 +2251,20 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.overdrive.orbit",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "setPlayer",
+              "key": "overdriveT",
+              "value": 6
+            }
+          ]
+        }
       },
       "notes": "每三颗用星芒 kind=3，其余用火花 kind=1；轨道高度带 sin 波动，业火额外抬高 0.22。",
       "related": [
@@ -2031,7 +2338,20 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.overdrive.pillars",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "setPlayer",
+              "key": "overdriveT",
+              "value": 6
+            }
+          ]
+        }
       },
       "notes": "火柱为 kind=5 竖直拉长粒子（sy 0.66–1.04），配合 growY 上升拉长。",
       "related": [
@@ -2105,7 +2425,19 @@
             "op": "wait",
             "ms": 150
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.overdrive.burst",
+          "loopMs": 2000,
+          "carrier": "none",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "aura"
+            }
+          ]
+        }
       },
       "notes": "业火领域附加 3 层暗红/赤金环与 14 颗额外暗红 burst；冲线庆祝另有独立 ringAtPlayer。",
       "related": [
@@ -2167,7 +2499,20 @@
             "op": "wait",
             "ms": 200
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.overdrive.activation",
+          "loopMs": 2000,
+          "carrier": "none",
+          "retrigger": [
+            {
+              "op": "setPlayer",
+              "key": "overdrive",
+              "value": 100
+            }
+          ]
+        }
       },
       "notes": "同时写入 SFX.overdrive、addFeed 与 UI 超频 Banner；超频持续 7.5s。",
       "related": [
@@ -2229,7 +2574,20 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.shield.energy",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "setPlayer",
+              "key": "shieldT",
+              "value": 8
+            }
+          ]
+        }
       },
       "notes": "颜色固定 _FX_SHIELD = [0.25,0.9,1.0]；HUD 同步显示护盾 buff 胶囊。",
       "related": [
@@ -2329,7 +2687,20 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.ram.juggernaut",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "setPlayer",
+              "key": "ramT",
+              "value": 8
+            }
+          ]
+        }
       },
       "notes": "颜色在 _FX_RAM_A（橙红）与 _FX_RAM_B（金黄）间随机混合；道具槽重装冲撞会设置 ramT=6s。",
       "related": [
@@ -2390,7 +2761,20 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.weapon.infuse",
+          "loopMs": 2000,
+          "carrier": "rider+weapon",
+          "retrigger": [
+            {
+              "op": "setPlayer",
+              "key": "weaponCharges",
+              "value": 3
+            }
+          ]
+        }
       },
       "notes": "命中消耗 1 层充能并触发额外洋红命中爆裂；HUD 显示“球棒 ×N”胶囊。",
       "related": [
@@ -2465,7 +2849,19 @@
             "op": "wait",
             "ms": 120
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.weapon.slash",
+          "loopMs": 2000,
+          "carrier": "rider+weapon",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "weapon"
+            }
+          ]
+        }
       },
       "notes": "arcLength/arcWidth/arcs/trailLife/glowSize/emberCount/shards/shockwave 均来自 weapon 预设；纯视觉不影响判定。",
       "related": [
@@ -2534,7 +2930,27 @@
             "op": "wait",
             "ms": 120
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.weapon.air-swing",
+          "loopMs": 2000,
+          "carrier": "rider+weapon",
+          "retrigger": [
+            {
+              "op": "setPlayer",
+              "key": "weaponCharges",
+              "value": 1
+            },
+            {
+              "op": "keys",
+              "keys": [
+                "KeyQ"
+              ],
+              "holdMs": 50
+            }
+          ]
+        }
       },
       "notes": "raceUrl 将玩家置于 z=300 且不移动 AI，按 Q 攻击必为空挥，可稳定触发球棒 7 段弧光。",
       "related": [
@@ -2609,7 +3025,19 @@
             "op": "wait",
             "ms": 100
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.combat.hit",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "combat"
+            }
+          ]
+        }
       },
       "notes": "默认配色：bat 洋红、kick 橙金、punch 青蓝、overdrive 橙红；自定义预设另触发 _emitCombatFlair。",
       "related": [
@@ -2685,7 +3113,19 @@
             "op": "wait",
             "ms": 120
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.combat.flair",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "combat"
+            }
+          ]
+        }
       },
       "notes": "五种风格分支共用同一 _emitCombatFlair；未装备自定义战斗预设时不触发。",
       "related": [
@@ -2917,7 +3357,19 @@
             "op": "wait",
             "ms": 120
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.collision.wreck",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "combat"
+            }
+          ]
+        }
       },
       "notes": "颜色叠加 TIER_DEFS 等级色；自定义战斗预设追加 _emitCombatFlair(1.15)。",
       "related": [
@@ -2977,7 +3429,18 @@
             "op": "wait",
             "ms": 0
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.lightning.purple-strike",
+          "loopMs": 1800,
+          "carrier": "none",
+          "retrigger": [
+            {
+              "op": "lightning"
+            }
+          ]
+        }
       },
       "notes": "START_URL 下玩家位于起跑线后方，榜首为 AI，lightning 触发真实落雷；若玩家领跑则走嘲讽分支。",
       "related": [
@@ -3035,7 +3498,18 @@
             "op": "wait",
             "ms": 0
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.lightning.taunt-burst",
+          "loopMs": 1800,
+          "carrier": "none",
+          "retrigger": [
+            {
+              "op": "lightning"
+            }
+          ]
+        }
       },
       "notes": "长命 kind=0 光柱（寿命 0.5s、sizeY 3.4）让静态截图也能读到柔光粒子。",
       "related": [
@@ -3100,7 +3574,13 @@
             "op": "wait",
             "ms": 380
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "fx.firework.celebration",
+          "loopMs": 2000,
+          "carrier": "none"
+        }
       },
       "notes": "6 套调色板随机；z 距玩家 <80m 时叠加 fxFlash(0.05) 并有 50% 概率触发烟花音效。",
       "related": [
@@ -3157,7 +3637,13 @@
             "op": "wait",
             "ms": 550
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "fx.tire.spray",
+          "loopMs": 2000,
+          "carrier": "rider"
+        }
       },
       "notes": "每粒 alpha 0.10+speed×0.0022；速度越高越明显，静止/低速几乎不可见。",
       "related": [
@@ -3253,7 +3739,13 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "fx.scarf.lightband",
+          "loopMs": 2000,
+          "carrier": "rider"
+        }
       },
       "notes": "15 段×6 顶点/人，最多 20 条共享 VBO；用 rider.palette.accent 与 scarf2 渐变。",
       "related": [
@@ -3363,7 +3855,19 @@
             "op": "wait",
             "ms": 750
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "cos.boost.boost_default",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "boost"
+            }
+          ]
+        }
       },
       "sourceId": "boost_default",
       "notes": "achId=null 默认解锁；rate=86、life 0.16–0.32、shape=5、emberRate=0.3。",
@@ -3438,7 +3942,19 @@
             "op": "wait",
             "ms": 750
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "cos.boost.boost_dragon_fire",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "boost"
+            }
+          ]
+        }
       },
       "sourceId": "boost_dragon_fire",
       "notes": "rate=100、size 0.17–0.30、length 0.30–0.48、endScale=1.75、flicker=0.1；achId=top_speed_460。",
@@ -3513,7 +4029,19 @@
             "op": "wait",
             "ms": 750
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "cos.boost.boost_void_lightning",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "boost"
+            }
+          ]
+        }
       },
       "sourceId": "boost_void_lightning",
       "notes": "arc=true 触发 isArc 电弧分支（kind=1 长条 + 星芒）；emberRate=0.5、emberSpeed=15、flicker=0.15。",
@@ -3588,7 +4116,19 @@
             "op": "wait",
             "ms": 750
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "cos.boost.boost_jade_mist",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "boost"
+            }
+          ]
+        }
       },
       "sourceId": "boost_jade_mist",
       "notes": "shape=4（shard 原型）、rate=72、drag=3.2、grow [1.0,1.5]、endScale=2.0、alpha=0.55。",
@@ -3663,7 +4203,19 @@
             "op": "wait",
             "ms": 750
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "cos.boost.boost_prism_nova",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "boost"
+            }
+          ]
+        }
       },
       "sourceId": "boost_prism_nova",
       "notes": "hueSpeed=0.35、hueSpan=0.16、hueOffset=0.86；rate=98、alpha=0.9；achId=grade_s_plus。",
@@ -3738,7 +4290,19 @@
             "op": "wait",
             "ms": 750
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "cos.boost.boost_hellfire",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "boost"
+            }
+          ]
+        }
       },
       "sourceId": "boost_hellfire",
       "notes": "style=hellfire 走独立核心/_FX_HELL_TIP 分支；rate=64、size 0.11–0.21、alpha=0.62、flicker=0.25；achId=hell_first_clear。",
@@ -3813,7 +4377,19 @@
             "op": "wait",
             "ms": 120
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "cos.combat.combat_default",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "combat"
+            }
+          ]
+        }
       },
       "sourceId": "combat_default",
       "notes": "achId=null 默认解锁；sparkCount 15/24、ringGrow 13/19、burstCount=7、flash/chroma/screenKick=1。",
@@ -3888,7 +4464,19 @@
             "op": "wait",
             "ms": 120
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "cos.combat.combat_thunder",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "combat"
+            }
+          ]
+        }
       },
       "sourceId": "combat_thunder",
       "notes": "style=thunder、arcs=3、sparkCount 22/34、glowSize 1.5/2.0、flash=1.15、chroma=1.15、screenKick=1.1；achId=parry_3_run。",
@@ -3963,7 +4551,19 @@
             "op": "wait",
             "ms": 120
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "cos.combat.combat_crimson_lotus",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "combat"
+            }
+          ]
+        }
       },
       "sourceId": "combat_crimson_lotus",
       "notes": "style=lotus、shape=petal、petals=5、ringCount=2、ring2Size=0.5、burstCount=12、flash=1.1；achId=career_takedowns_30。",
@@ -4039,7 +4639,19 @@
             "op": "wait",
             "ms": 120
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "cos.combat.combat_golden_stamp",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "combat"
+            }
+          ]
+        }
       },
       "sourceId": "combat_golden_stamp",
       "notes": "style=goldStamp、shape=star、sparkLen=1.35、shards=6、ringCount=1（flair 内 8 射线 + 双环）；achId=career_hits_150。",
@@ -4115,7 +4727,19 @@
             "op": "wait",
             "ms": 120
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "cos.combat.combat_abyss_tide",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "combat"
+            }
+          ]
+        }
       },
       "sourceId": "combat_abyss_tide",
       "notes": "style=abyssTide、swirl=true、smokeCount=5、ringCount=2、ringLife=0.34、chroma=1.15；achId=secret_parry_ko。",
@@ -4191,7 +4815,19 @@
             "op": "wait",
             "ms": 120
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "cos.combat.combat_hell_shatter",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "combat"
+            }
+          ]
+        }
       },
       "sourceId": "combat_hell_shatter",
       "notes": "style=hellShatter、shape=shatter、ringCount=2、shards=6、arcs=1、smokeCount=4、flash=0.82、chroma=0.75；achId=hell_combat_master。",
@@ -4266,7 +4902,19 @@
             "op": "wait",
             "ms": 750
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "cos.aura.aura_default",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "aura"
+            }
+          ]
+        }
       },
       "sourceId": "aura_default",
       "notes": "achId=null 默认解锁；无 pulsed style，仅基础余烬；burstCount=22、burstSpeed=15、ringSize=2.7、ringGrow=40。",
@@ -4342,7 +4990,19 @@
             "op": "wait",
             "ms": 750
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "cos.aura.aura_cyber_matrix",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "aura"
+            }
+          ]
+        }
       },
       "sourceId": "aura_cyber_matrix",
       "notes": "style=matrix、orbitCount=4、ringPulses=2、ringSize=2.2、ringGrow=30、emberRate=13、wave=2.5；achId=overdrive_2_run。",
@@ -4418,7 +5078,19 @@
             "op": "wait",
             "ms": 750
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "cos.aura.aura_solar_flare",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "aura"
+            }
+          ]
+        }
       },
       "sourceId": "aura_solar_flare",
       "notes": "style=solarFlare、pillars=2、ringPulses=2、pulseRate=2.4、burstCount=16、glowSize=1.25；achId=secret_clutch_win。",
@@ -4494,7 +5166,19 @@
             "op": "wait",
             "ms": 850
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "cos.aura.aura_phantom_mist",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "aura"
+            }
+          ]
+        }
       },
       "sourceId": "aura_phantom_mist",
       "notes": "style=phantomMist、shape=4、secondary=true、orbitCount=5、smokeCount=4、emberRate=18、ringSize=2.8；achId=collector_15。",
@@ -4570,7 +5254,19 @@
             "op": "wait",
             "ms": 750
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "cos.aura.aura_hell_domain",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "aura"
+            }
+          ]
+        }
       },
       "sourceId": "aura_hell_domain",
       "notes": "style=hellDomain、ringSize=2.0/ringGrow=26、pillars=2、orbitCount=3、smokeCount=2、screenTint=[0.16,0.02,0.01]、wave=2.0；achId=hell_no_crash。",
@@ -4645,7 +5341,19 @@
             "op": "wait",
             "ms": 120
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "cos.weapon.wpn_none",
+          "loopMs": 2000,
+          "carrier": "rider+weapon",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "weapon"
+            }
+          ]
+        }
       },
       "sourceId": "wpn_none",
       "notes": "achId=null 默认解锁；fxWeaponSlash 检测 weapon===\"wpn_none\" 时直接返回；预设仍保留 fist 配色用于未来扩展。",
@@ -4719,7 +5427,19 @@
             "op": "wait",
             "ms": 120
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "cos.weapon.wpn_pipe",
+          "loopMs": 2000,
+          "carrier": "rider+weapon",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "weapon"
+            }
+          ]
+        }
       },
       "sourceId": "wpn_pipe",
       "notes": "style=pipe、shape=arc、arcWidth=1.18、arcLength=1.06、shockwave=true、ringSize=0.75、sparkCount=16、weight=1.25；achId=career_takedowns_5。",
@@ -4795,7 +5515,19 @@
             "op": "wait",
             "ms": 120
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "cos.weapon.wpn_chain",
+          "loopMs": 2000,
+          "carrier": "rider+weapon",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "weapon"
+            }
+          ]
+        }
       },
       "sourceId": "wpn_chain",
       "notes": "style=chain、shape=chainArc、arcs=3、emberCount=6、emberRate=20、shards=5、sparkCount=20；achId=combo_15。",
@@ -4871,7 +5603,19 @@
             "op": "wait",
             "ms": 120
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "cos.weapon.wpn_dragon_blade",
+          "loopMs": 2000,
+          "carrier": "rider+weapon",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "weapon"
+            }
+          ]
+        }
       },
       "sourceId": "wpn_dragon_blade",
       "notes": "style=dragonBlade、shape=crescent、arcs=2、emberCount=14、emberRate=34、shards=6、glowSize=1.5；achId=takedowns_8_run。",
@@ -4946,7 +5690,19 @@
             "op": "wait",
             "ms": 120
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "cos.weapon.wpn_yunque_halberd",
+          "loopMs": 2000,
+          "carrier": "rider+weapon",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "weapon"
+            }
+          ]
+        }
       },
       "sourceId": "wpn_yunque_halberd",
       "notes": "style=yunqueHalberd、shape=frostArc、shards=8、emberCount=8、shockwave=true、ringSize=0.8；achId=boss_chixiu。",
@@ -5022,7 +5778,19 @@
             "op": "wait",
             "ms": 120
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "cos.weapon.wpn_abyss_scythe",
+          "loopMs": 2000,
+          "carrier": "rider+weapon",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "weapon"
+            }
+          ]
+        }
       },
       "sourceId": "wpn_abyss_scythe",
       "notes": "style=abyssScythe、shape=tideArc、arcWidth=1.28、arcLength=1.2、arcs=2、shockwave=true、ringSize=0.9、weight=1.35；achId=all_maps_clear。",
@@ -5098,7 +5866,19 @@
             "op": "wait",
             "ms": 120
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "cos.weapon.wpn_hell_greatsword",
+          "loopMs": 2000,
+          "carrier": "rider+weapon",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "weapon"
+            }
+          ]
+        }
       },
       "sourceId": "wpn_hell_greatsword",
       "notes": "style=hellGreatsword、shape=hellArc、arcs=2、shards=6、smoke=3、shockwave=true、weight=1.6、flash=0.85；achId=hell_boss_ko。",
@@ -5178,7 +5958,20 @@
             "op": "wait",
             "ms": 300
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.neon.atmosphere",
+          "loopMs": 2000,
+          "components": [
+            "sky",
+            "clouds",
+            "moon",
+            "stars",
+            "rain",
+            "lightning"
+          ]
+        }
       },
       "sourceId": "neon",
       "notes": "五段街区 skyMix 回退：0.22/0.82/0.55/0.25/0.16；隧道内 tunnelEdgeA/B 切橙红，并降低雨量 93%。",
@@ -5267,7 +6060,20 @@
             "op": "wait",
             "ms": 300
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.yunque.atmosphere",
+          "loopMs": 2000,
+          "components": [
+            "sky",
+            "clouds",
+            "moon",
+            "stars",
+            "rain",
+            "lightning"
+          ]
+        }
       },
       "sourceId": "yunque",
       "notes": "rain=0，故不生成雨丝也不触发随机雷暴；云海与晨光由天空着色器与云团几何共同呈现。",
@@ -5366,7 +6172,20 @@
             "op": "wait",
             "ms": 300
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.chixiu.atmosphere",
+          "loopMs": 2000,
+          "components": [
+            "sky",
+            "clouds",
+            "moon",
+            "stars",
+            "rain",
+            "lightning"
+          ]
+        }
       },
       "sourceId": "chixiu",
       "notes": "无雨无雷暴；fogBase 使远山与油田火炬呈暖色剪影；5 段 skyMix 在日落地带偏暖。",
@@ -5475,7 +6294,20 @@
             "op": "wait",
             "ms": 300
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.youchao.atmosphere",
+          "loopMs": 2000,
+          "components": [
+            "sky",
+            "clouds",
+            "moon",
+            "stars",
+            "rain",
+            "lightning"
+          ]
+        }
       },
       "sourceId": "youchao",
       "notes": "暴雨量 1.55 会放大雨丝数量与亮度；tunnelDry=0 表示无隧道干燥衰减。",
@@ -5554,7 +6386,18 @@
             "op": "wait",
             "ms": 300
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.neon.sky",
+          "loopMs": 2000,
+          "components": [
+            "sky",
+            "clouds",
+            "moon",
+            "stars"
+          ]
+        }
       },
       "notes": "其它地图通过 SKY_THEME 覆盖同名色板；星空/云层/月牙逻辑在 env.sky.* 条目。",
       "related": [
@@ -5642,7 +6485,18 @@
             "op": "wait",
             "ms": 300
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.yunque.sky",
+          "loopMs": 2000,
+          "components": [
+            "sky",
+            "clouds",
+            "moon",
+            "stars"
+          ]
+        }
       },
       "notes": "glowA/glowB 为高亮暖金，云层 lit 偏橙/灰绿；与 yunque 云海桥段最契合。",
       "related": [
@@ -5740,7 +6594,18 @@
             "op": "wait",
             "ms": 300
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.chixiu.sky",
+          "loopMs": 2000,
+          "components": [
+            "sky",
+            "clouds",
+            "moon",
+            "stars"
+          ]
+        }
       },
       "notes": "horA 0.74/0.32/0.12 与 glowA 0.95/0.42/0.12 形成强烈落日逆光；月轮偏橙。",
       "related": [
@@ -5847,7 +6712,18 @@
             "op": "wait",
             "ms": 300
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.youchao.sky",
+          "loopMs": 2000,
+          "components": [
+            "sky",
+            "clouds",
+            "moon",
+            "stars"
+          ]
+        }
       },
       "notes": "色调低饱和且偏冷；配合 1.55 暴雨与闪电脉络呈现压抑海港夜色。",
       "related": [
@@ -5905,7 +6781,15 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.sky.gradient-stars",
+          "loopMs": 2000,
+          "components": [
+            "stars"
+          ]
+        }
       },
       "notes": "星点密度 step(0.93) 仅出现在地平线上方（smoothstep(0.08,0.42,y)）；uSkyMix 在切图时重置平滑。",
       "related": [
@@ -5963,7 +6847,15 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.sky.clouds",
+          "loopMs": 2000,
+          "components": [
+            "clouds"
+          ]
+        }
       },
       "notes": "fast 分支用 fbm2 + vnoise 取代 4-octave fbm；云层覆盖度 0.40..0.85。",
       "related": [
@@ -6021,7 +6913,15 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.sky.moon",
+          "loopMs": 2000,
+          "components": [
+            "moon"
+          ]
+        }
       },
       "notes": "月盘使用 smoothstep(0.9986,0.9992,mdot) 与切口平滑，月晕为 300/30 次幂叠加。",
       "related": [
@@ -6083,7 +6983,22 @@
             "op": "wait",
             "ms": 15
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "env.sky.lightning-veins",
+          "loopMs": 1800,
+          "components": [
+            "lightning"
+          ],
+          "retrigger": [
+            {
+              "op": "setFx",
+              "key": "lightning",
+              "value": 3
+            }
+          ]
+        }
       },
       "notes": "uSkyFlash = f.lightning × (0.55+0.45·flick)；setFx lightning=3 可立即点亮脉络并持续衰减。",
       "related": [
@@ -6138,7 +7053,18 @@
             "op": "wait",
             "ms": 500
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.neon.theme",
+          "loopMs": 2000,
+          "components": [
+            "sky",
+            "clouds",
+            "moon",
+            "stars"
+          ]
+        }
       },
       "notes": "html[data-map] 由 applyMapTheme 设置；重置到 neon 时会清除临时主题变量。",
       "related": [
@@ -6204,7 +7130,18 @@
             "op": "wait",
             "ms": 500
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.yunque.theme",
+          "loopMs": 2000,
+          "components": [
+            "sky",
+            "clouds",
+            "moon",
+            "stars"
+          ]
+        }
       },
       "notes": "仅作用于标题/UI 的 CSS 层；赛道与天空由 YQ_SKY/YQ_ATMOSPHERE 与几何负责。",
       "related": [
@@ -6279,7 +7216,18 @@
             "op": "wait",
             "ms": 500
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.chixiu.theme",
+          "loopMs": 2000,
+          "components": [
+            "sky",
+            "clouds",
+            "moon",
+            "stars"
+          ]
+        }
       },
       "notes": "该常量为模板字符串，jsConst 抽取为字符串字面量/文本兜底；不影响运行。",
       "related": [
@@ -6364,7 +7312,18 @@
             "op": "wait",
             "ms": 500
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.youchao.theme",
+          "loopMs": 2000,
+          "components": [
+            "sky",
+            "clouds",
+            "moon",
+            "stars"
+          ]
+        }
       },
       "notes": "主题同时用 html[data-map=\"youchao\"] 覆盖 .pf-arrow 文案为“无灯灯塔 // 10400 m”。",
       "related": [
@@ -6420,7 +7379,15 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.weather.gpu-rain",
+          "loopMs": 2000,
+          "components": [
+            "rain"
+          ]
+        }
       },
       "notes": "yunque/chixiu 的 atmosphere.rain=0 不绘制雨；neon=1，youchao=1.55；隧道中按 tunnelDry 衰减。",
       "related": [
@@ -6476,7 +7443,15 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.weather.rain-streaks",
+          "loopMs": 2000,
+          "components": [
+            "rain"
+          ]
+        }
       },
       "notes": "雨丝方向固定 (0.32,-1,0.18)，长度 1.0+seed×1.4+speed×2.6；距离 70–95m 淡出。",
       "related": [
@@ -6537,7 +7512,23 @@
             "op": "wait",
             "ms": 15
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "env.weather.storm-lightning",
+          "loopMs": 1800,
+          "components": [
+            "lightning",
+            "rain"
+          ],
+          "retrigger": [
+            {
+              "op": "setFx",
+              "key": "lightning",
+              "value": 3
+            }
+          ]
+        }
       },
       "notes": "f.lightning 同时驱动天空闪电脉络、scene 提亮与合成闪白；setFx lightning=3 可人工重现。",
       "related": [
@@ -6596,7 +7587,16 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.road.wet-puddles",
+          "loopMs": 2000,
+          "components": [
+            "road",
+            "road-puddles"
+          ]
+        }
       },
       "notes": "puddle=smoothstep(0.43,0.68,wetN)，wet=0.35+0.65·puddle；颜色整体偏暗蓝紫。",
       "related": [
@@ -6654,7 +7654,16 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.road.reflections",
+          "loopMs": 2000,
+          "components": [
+            "road",
+            "road-puddles"
+          ]
+        }
       },
       "notes": "5 层 cellLen=9.5+fk×3.1 的纵向倒影带；颜色从 uEdgeA/uEdgeB/暖橙/紫中哈希选择。",
       "related": [
@@ -6712,7 +7721,16 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.road.rain-rings",
+          "loopMs": 2000,
+          "components": [
+            "road",
+            "road-puddles"
+          ]
+        }
       },
       "notes": "雨滴环半径 rt×0.42、时间 fract(uTime×0.55+rh)；仅作用于 puddle 区域。",
       "related": [
@@ -6769,7 +7787,16 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.road.lane-markings",
+          "loopMs": 2000,
+          "components": [
+            "road",
+            "road-lane"
+          ]
+        }
       },
       "notes": "含 4 车道虚线（-3.6/+3.6）、中央虚线、边线、路肩霓虹条与箭头门控；不是静态贴图。",
       "related": [
@@ -6831,7 +7858,16 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.road.tunnel-hazard",
+          "loopMs": 2000,
+          "components": [
+            "road",
+            "road-tunnel"
+          ]
+        }
       },
       "notes": "渲染层还通过 fxU.tunnel 调整雾密度、边缘色与雨量（tunnelDry），见 env.neon.atmosphere。",
       "related": [
@@ -6895,7 +7931,16 @@
             "op": "wait",
             "ms": 350
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.road.finish-checker",
+          "loopMs": 2000,
+          "components": [
+            "road",
+            "road-finish"
+          ]
+        }
       },
       "notes": "棋盘格由 floor(lat×0.72, z×0.72) 奇偶生成并乘 1.45 提亮；终点门与拱门为地图几何。",
       "related": [
@@ -6951,7 +7996,15 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.signs.neon-atlas",
+          "loopMs": 2000,
+          "components": [
+            "signs"
+          ]
+        }
       },
       "notes": "每张地图可覆盖 SIGN_V/SIGN_H 与 createSignAtlasCanvas；图集精度不随画质档变化。",
       "related": [
@@ -7006,7 +8059,15 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.signs.flicker-glitch",
+          "loopMs": 2000,
+          "components": [
+            "signs"
+          ]
+        }
       },
       "notes": "glitch 概率 step(0.988, hash(time×11, seed)) 使单块招牌短暂变暗 35%；未使用 uPerfMode 分支。",
       "related": [
@@ -7105,7 +8166,15 @@
             "op": "wait",
             "ms": 180
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.billboards.glitch-mode",
+          "loopMs": 2000,
+          "components": [
+            "board-glitch"
+          ]
+        }
       },
       "notes": "含 12Hz 随机切片与扫描条（bar=fract(uv.y - t×0.22 + seed×0.1)）；赤锈 z=600 有固定 mode0 广告牌。",
       "related": [
@@ -7167,7 +8236,15 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.billboards.holo-mode",
+          "loopMs": 2000,
+          "components": [
+            "board-holo"
+          ]
+        }
       },
       "notes": "全息环 smoothstep(sin(rad×32 - t×3 + seed)) 与正弦波带叠加；颜色取 uEdgeA/uEdgeB。",
       "related": [
@@ -7266,7 +8343,15 @@
             "op": "wait",
             "ms": 140
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.billboards.warning-mode",
+          "loopMs": 2000,
+          "components": [
+            "board-warning"
+          ]
+        }
       },
       "notes": "警示灯 blink=0.65+0.35·sin(t×7+seed)；斜纹相位随时间漂移。",
       "related": [
@@ -7364,7 +8449,15 @@
             "op": "wait",
             "ms": 140
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.billboards.ring-mode",
+          "loopMs": 2000,
+          "components": [
+            "board-ring"
+          ]
+        }
       },
       "notes": "赤锈 z=2700 有固定 mode3 广告牌（side=1, lat=17）；环半径 0.30/0.385 随时间微微起伏。",
       "related": [
@@ -7424,7 +8517,15 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.holo.shader",
+          "loopMs": 2000,
+          "components": [
+            "holo"
+          ]
+        }
       },
       "notes": "uHoloBoost 受 overdriveFlash/boostVis 抬升；故障 gl=step(0.985, hash(time×8, z×0.04))。",
       "related": [
@@ -7487,7 +8588,15 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.holo.dragons",
+          "loopMs": 2000,
+          "components": [
+            "holo"
+          ]
+        }
       },
       "notes": "bodySpark/startT/endT/head/fins/legs/offsetFollow 参数控制每段龙体；配合 env.holo.shader 发光。",
       "related": [
@@ -7550,7 +8659,15 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.holo.rings",
+          "loopMs": 2000,
+          "components": [
+            "holo"
+          ]
+        }
       },
       "notes": "光环由 torus 网格生成（默认 36 段）；全息中轴另有分段环阵，由 chrome 顶点构造。",
       "related": [
@@ -7607,7 +8724,16 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.city.windows",
+          "loopMs": 2000,
+          "components": [
+            "city",
+            "city-windows"
+          ]
+        }
       },
       "notes": "窗格 cellW=2.15..3.4、floorH=3.35；亮率由 lit 参数控制；4 色窗光含暖橙/青/粉/冷白。",
       "related": [
@@ -7665,7 +8791,16 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.city.shop-glow",
+          "loopMs": 2000,
+          "components": [
+            "city",
+            "city-shop"
+          ]
+        }
       },
       "notes": "shopOn=step(0.22, hash(开间, seed))；颜色在暖橙与 accent 间切换；未使用 uPerfMode 分支。",
       "related": [
@@ -7694,7 +8829,7 @@
           "file": "src/engine/render.js",
           "extractor": "range",
           "start": "^    // crown band near the top",
-          "end": "^    col \\+= accent \\* smoothstep\\(H\\*0\\.85, H, v\\) \\* 0\\.14;"
+          "end": "^    col \\+= accent \\* smoothstep\\(H\\*0\\.85, H, v\\) \\* 0\\.14 \\* uMaskNeon;"
         }
       ],
       "qualityNotes": {
@@ -7721,7 +8856,16 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.city.facade-neon",
+          "loopMs": 2000,
+          "components": [
+            "city",
+            "city-neon"
+          ]
+        }
       },
       "notes": "屋顶边/皇冠/面板噪点在 fast 档按 uPerfMode 关闭；立面霓虹线保留。",
       "related": [
@@ -7781,7 +8925,19 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.neon.districts",
+          "loopMs": 2000,
+          "components": [
+            "sky",
+            "clouds",
+            "moon",
+            "stars",
+            "rain"
+          ]
+        }
       },
       "notes": "五段分界 1280/2680/4080/5080/6320；districtBlend 对 a/b/fog 做过渡，且 uSkyMix 依赖 district 索引。",
       "related": [
@@ -7844,7 +9000,15 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.neon.holo-dragons",
+          "loopMs": 2000,
+          "components": [
+            "holo"
+          ]
+        }
       },
       "notes": "龙体育成依赖 z 区间 2820–4040（天空）、4110–5060（隧道）、5330–FINISH_Z-8（终点）；龙首位于 4056 与终点上方。",
       "related": [
@@ -7908,7 +9072,15 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.neon.koi-hologram",
+          "loopMs": 2000,
+          "components": [
+            "holo"
+          ]
+        }
       },
       "notes": "三只尺寸 1.42/1.20/1.32，沿 kz=3055+i×300 随 sin 漂移；配色红/金/青。",
       "related": [
@@ -7970,7 +9142,15 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.neon.maglev-train",
+          "loopMs": 2000,
+          "components": [
+            "maglev"
+          ]
+        }
       },
       "notes": "车厢模型 buildTrainCar 共享缓存；仅在霓虹磁浮高架段出现，其他地图不绘制。",
       "related": [
@@ -8032,7 +9212,15 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.neon.tunnel",
+          "loopMs": 2000,
+          "components": [
+            "props"
+          ]
+        }
       },
       "notes": "隧道内同时切换路面危险条纹（env.road.tunnel-hazard）与雾/雨变化（env.neon.atmosphere）。",
       "related": [
@@ -8121,7 +9309,16 @@
             "op": "wait",
             "ms": 180
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.yunque.cloud-sea",
+          "loopMs": 2000,
+          "components": [
+            "props",
+            "sky"
+          ]
+        }
       },
       "notes": "YQ_CLOUD/YQ_MIST 两组低发光球体以 0.10/0.12 自发光叠出雾气体积感。",
       "related": [
@@ -8211,7 +9408,15 @@
             "op": "wait",
             "ms": 180
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.yunque.pines",
+          "loopMs": 2000,
+          "components": [
+            "props"
+          ]
+        }
       },
       "notes": "松冠为 3 层圆柱锥台（YQ_PINE/YQ_PINE_L），高度随随机 s 缩放。",
       "related": [
@@ -8300,7 +9505,15 @@
             "op": "wait",
             "ms": 180
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.yunque.lanterns",
+          "loopMs": 2000,
+          "components": [
+            "props"
+          ]
+        }
       },
       "notes": "灯笼球体自发光 2.4，交替 YQ_JADE/YQ_WARM；石灯灯罩为暖色发光体。",
       "related": [
@@ -8389,7 +9602,15 @@
             "op": "wait",
             "ms": 180
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.yunque.pagoda",
+          "loopMs": 2000,
+          "components": [
+            "props"
+          ]
+        }
       },
       "notes": "塔层 3–7 层，屋顶自发光 0.04–0.14；檐角用盒体旋转叠出飞檐轮廓。",
       "related": [
@@ -8478,7 +9699,15 @@
             "op": "wait",
             "ms": 160
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.yunque.gates",
+          "loopMs": 2000,
+          "components": [
+            "props"
+          ]
+        }
       },
       "notes": "yqFinishGate 特征为朱柱/金檐/发光匾额与牌楼灯笼；起点与 7 个赛段均有牌楼。",
       "related": [
@@ -8576,7 +9805,15 @@
             "op": "wait",
             "ms": 180
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.chixiu.wasteland",
+          "loopMs": 2000,
+          "components": [
+            "props"
+          ]
+        }
       },
       "notes": "不依赖霓虹楼群 shader；地表由静态网格 + 雾色构成，色带区分 7 个区段。",
       "related": [
@@ -8675,7 +9912,15 @@
             "op": "wait",
             "ms": 180
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.chixiu.pumpjacks",
+          "loopMs": 2000,
+          "components": [
+            "props"
+          ]
+        }
       },
       "notes": "主结构为锈色盒体与斜梁（cxGroundY 贴地）；静态几何不播放动画。",
       "related": [
@@ -8775,7 +10020,15 @@
             "op": "wait",
             "ms": 180
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.chixiu.flare-towers",
+          "loopMs": 2000,
+          "components": [
+            "props"
+          ]
+        }
       },
       "notes": "火炬顶部高自发光经 Bloom 放大，是焦油油田黄昏轮廓的视觉锚点。",
       "related": [
@@ -8874,7 +10127,15 @@
             "op": "wait",
             "ms": 160
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.chixiu.bone-ribs",
+          "loopMs": 2000,
+          "components": [
+            "props"
+          ]
+        }
       },
       "notes": "肋骨材质 CX_BONE 带轻微自发光 0.12；弧形脊梁用 11 段肋骨高度函数拼出。",
       "related": [
@@ -8973,7 +10234,15 @@
             "op": "wait",
             "ms": 160
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.chixiu.sun-ring",
+          "loopMs": 2000,
+          "components": [
+            "props"
+          ]
+        }
       },
       "notes": "环体为高自发光圆环（emissive），在落日暖雾中形成逆光剪影。",
       "related": [
@@ -9072,7 +10341,15 @@
             "op": "wait",
             "ms": 160
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.chixiu.billboards",
+          "loopMs": 2000,
+          "components": [
+            "boards"
+          ]
+        }
       },
       "notes": "每块含 lat/lift/mode/tile 参数；z=600 为 mode0，z=1150/3470 等为 mode2，z=2700/4260 为 mode3。",
       "related": [
@@ -9182,7 +10459,15 @@
             "op": "wait",
             "ms": 180
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.youchao.sea-water",
+          "loopMs": 2000,
+          "components": [
+            "props"
+          ]
+        }
       },
       "notes": "海面为低发光大面片 + 波纹细节；配合 1.55 暴雨与浓雾形成潮气层次。",
       "related": [
@@ -9292,7 +10577,15 @@
             "op": "wait",
             "ms": 180
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.youchao.lanterns",
+          "loopMs": 2000,
+          "components": [
+            "props"
+          ]
+        }
       },
       "notes": "灯体自发光 2.3 + holo 球 0.5 叠光晕；颜色取街区 accA/accB（磷青/蓝）。",
       "related": [
@@ -9401,7 +10694,15 @@
             "op": "wait",
             "ms": 160
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.youchao.shipwrecks",
+          "loopMs": 2000,
+          "components": [
+            "props"
+          ]
+        }
       },
       "notes": "z=3540 为放大沉船（scale 1.65）；桅顶鬼灯 emissive 2.8 + holo 0.55。",
       "related": [
@@ -9510,7 +10811,15 @@
             "op": "wait",
             "ms": 160
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.youchao.whale-ribs",
+          "loopMs": 2000,
+          "components": [
+            "props"
+          ]
+        }
       },
       "notes": "骨架材质 YC_BONE，带侧向倾斜与自发光轮廓球；与赤锈骨盐滩肋骨形成呼应。",
       "related": [
@@ -9619,7 +10928,15 @@
             "op": "wait",
             "ms": 160
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.youchao.tentacles",
+          "loopMs": 2000,
+          "components": [
+            "props"
+          ]
+        }
       },
       "notes": "触须用 ycLantern 类相位摆动；实体与 holo 双层叠加，在暴雨中保持可见轮廓。",
       "related": [
@@ -9728,7 +11045,16 @@
             "op": "wait",
             "ms": 160
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.youchao.leviathan",
+          "loopMs": 2000,
+          "components": [
+            "holo",
+            "props"
+          ]
+        }
       },
       "notes": "实体与 holo 双重轮廓；配合归墟之喉的漩涡/触须与浓雾形成压迫式远景。",
       "related": [
@@ -9837,7 +11163,15 @@
             "op": "wait",
             "ms": 160
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.youchao.lighthouse",
+          "loopMs": 2000,
+          "components": [
+            "props"
+          ]
+        }
       },
       "notes": "z=5080 高 38m 倾斜 0.03 且 lit=true；z=8940 高 26m 为熄灭灯塔；终点灯塔高 56m lit=true。",
       "related": [
@@ -9896,7 +11230,15 @@
             "op": "wait",
             "ms": 80
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "ui.pop.world-text",
+          "loopMs": 1500,
+          "context": "world-pop",
+          "targetSelector": ".pop",
+          "contextSelector": "#world-ui"
+        }
       },
       "notes": "紫雷嘲讽触发 .pop.lightning；其余类别通过 .pop.dmg/.kick/.hurt/.block/.parry/.shield/.weapon/.ram/.emp 等类配色。",
       "related": [
@@ -9955,7 +11297,15 @@
             "op": "wait",
             "ms": 80
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "ui.pop.float-anim",
+          "loopMs": 1500,
+          "context": "world-pop",
+          "targetSelector": ".pop",
+          "contextSelector": "#world-ui"
+        }
       },
       "notes": "关键帧含 skewX(-8deg) 与模糊淡出；动画时长 0.92s 小于元素 980ms 生命周期。",
       "related": [
@@ -10013,7 +11363,15 @@
             "op": "wait",
             "ms": 250
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "ui.banner.show",
+          "loopMs": 2600,
+          "context": "banner",
+          "targetSelector": "#banner",
+          "contextSelector": "#banner"
+        }
       },
       "notes": "boss/overdrive/combo/lightning 为独立渐变标题样式；2600ms 后移除 .show。raceUrl 下玩家领跑，lightning 走紫雷嘲讽横幅。",
       "related": [
@@ -10072,7 +11430,15 @@
             "op": "wait",
             "ms": 180
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "ui.banner.line-grow",
+          "loopMs": 2600,
+          "context": "banner",
+          "targetSelector": ".banner-line",
+          "contextSelector": "#banner"
+        }
       },
       "notes": "线条宽度 62%，overdrive/boss/lightning 等变体在 CSS 中另换渐变色。",
       "related": [
@@ -10129,7 +11495,15 @@
             "op": "wait",
             "ms": 220
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "ui.feed.enter",
+          "loopMs": 2200,
+          "context": "feed",
+          "targetSelector": ".feed-item",
+          "contextSelector": "#feed"
+        }
       },
       "notes": "kind 支持 gold/bad/good/heal/cyan/boss/info；元素动画由 ui.feed.enter-anim 提供的 feedIn 驱动。",
       "related": [
@@ -10187,7 +11561,15 @@
             "op": "wait",
             "ms": 220
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "ui.feed.enter-anim",
+          "loopMs": 2200,
+          "context": "feed",
+          "targetSelector": ".feed-item",
+          "contextSelector": "#feed"
+        }
       },
       "notes": "动画曲线 cubic-bezier(.16,1,.3,1)，进场段 0–8%，退场 82–100%。",
       "related": [
@@ -10502,7 +11884,15 @@
             "op": "wait",
             "ms": 250
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "ui.hud.hp-low",
+          "loopMs": 2000,
+          "context": "hud",
+          "targetSelector": ".hp-bar",
+          "contextSelector": ".hud-bl"
+        }
       },
       "notes": "同时 hp-txt 变红；后处理受损边缘 lowHealthPulse 使用独立但同源的阈值 0.32。",
       "related": [
@@ -10561,7 +11951,15 @@
             "op": "wait",
             "ms": 350
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "ui.hud.overdrive-pulse",
+          "loopMs": 2000,
+          "context": "hud",
+          "targetSelector": "#overdrive-box",
+          "contextSelector": "#overdrive-box"
+        }
       },
       "notes": "同时 speedo 获得 .boosting（显示 OVERDRIVE 标签），HUD 显示“超频暴走中”。",
       "related": [
@@ -10616,7 +12014,15 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "ui.hud.boost-blink",
+          "loopMs": 2000,
+          "context": "hud",
+          "targetSelector": ".speed-boost-tag",
+          "contextSelector": "#speedo"
+        }
       },
       "notes": "标签文本在 NITRO / OVERDRIVE 间切换；nitro-wrap 同步切换 .boosting/.over 状态样式。",
       "related": [
@@ -10743,7 +12149,15 @@
             "op": "wait",
             "ms": 80
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "ui.hud.boss-bar-in",
+          "loopMs": 2000,
+          "context": "hud",
+          "targetSelector": "#boss-bar",
+          "contextSelector": "#boss-bar"
+        }
       },
       "notes": "Boss 位置由调试参数设到玩家前方 2m；血条每帧更新 boss 血量宽度与数值。",
       "related": [
@@ -10798,7 +12212,15 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "ui.hud.boss-shine",
+          "loopMs": 2000,
+          "context": "hud",
+          "targetSelector": ".boss-hp-shine",
+          "contextSelector": "#boss-bar"
+        }
       },
       "notes": "扫光为覆盖在血条上的 linear-gradient 伪层，不改变血量填充。",
       "related": [
@@ -10923,7 +12345,15 @@
             "op": "wait",
             "ms": 500
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "ui.title.logo-float",
+          "loopMs": 2000,
+          "context": "title",
+          "targetSelector": ".game-logo",
+          "contextSelector": "#title .title-main"
+        }
       },
       "notes": "标题页入场时 overlayFadeIn 结束后持续循环；其它地图主题仅覆盖渐变色。",
       "related": [
@@ -10979,7 +12409,15 @@
             "op": "wait",
             "ms": 4950
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "ui.title.logo-glitch",
+          "loopMs": 2000,
+          "context": "title",
+          "targetSelector": ".game-logo",
+          "contextSelector": "#title .title-main"
+        }
       },
       "notes": "logoGlitchA 在周期 91–98% 出现，wait 4950ms（+150ms 截图延迟）落在 94% 故障窗口内；::after 使用 logoGlitchB。",
       "related": [
@@ -11034,7 +12472,15 @@
             "op": "wait",
             "ms": 700
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "ui.title.cta-sweep",
+          "loopMs": 2000,
+          "context": "title",
+          "targetSelector": "#btn-start",
+          "contextSelector": "#btn-start"
+        }
       },
       "notes": "高光带 34% 宽、skewX(-24deg)，2.9s 线性循环。",
       "related": [
@@ -11088,7 +12534,15 @@
             "op": "wait",
             "ms": 700
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "ui.title.marquee",
+          "loopMs": 2000,
+          "context": "title",
+          "targetSelector": ".title-marquee",
+          "contextSelector": ".title-marquee"
+        }
       },
       "notes": "内容由地图 copy.marquee 生成两遍拼接以保证无缝循环；动效速度不受画质档影响。",
       "related": [
@@ -11142,7 +12596,15 @@
             "op": "wait",
             "ms": 500
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "ui.decor.blink-dot",
+          "loopMs": 2000,
+          "context": "title",
+          "targetSelector": ".eyebrow .dot",
+          "contextSelector": "#title .title-top"
+        }
       },
       "notes": "属可见装饰动效，非 hover/transition；点本体带 box-shadow 发光。",
       "related": [
@@ -11202,7 +12664,15 @@
             "op": "wait",
             "ms": 1450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "ui.countdown.pop",
+          "loopMs": 1800,
+          "context": "countdown",
+          "targetSelector": "#cd-num",
+          "contextSelector": "#countdown"
+        }
       },
       "notes": "“暴走!”切为 .cd-num.go 橙金渐变并触发 fxFlash(0.12)；离开用 cdLeaving（.38s）。",
       "related": [
@@ -11263,7 +12733,15 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "ui.countdown.rings",
+          "loopMs": 1800,
+          "context": "countdown",
+          "targetSelector": ".cd-ring",
+          "contextSelector": "#countdown"
+        }
       },
       "notes": "同一 keyframes 复用三处；倒计时环为虚线/实线双环，结算为 conic 射线与 SVG 文字环。",
       "related": [
@@ -11323,7 +12801,15 @@
             "op": "wait",
             "ms": 200
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "ui.finish.rank-reveal",
+          "loopMs": 2200,
+          "context": "finish",
+          "targetSelector": ".fc-rank",
+          "contextSelector": "#finish-cine"
+        }
       },
       "notes": "同时 fcFade 让顶部英文标题以字距收拢淡入；finish 状态下天空/镜头切换并触发烟花。",
       "related": [
@@ -11386,7 +12872,15 @@
             "op": "wait",
             "ms": 250
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "ui.finish.cine-enter",
+          "loopMs": 2200,
+          "context": "finish",
+          "targetSelector": "#finish-cine",
+          "contextSelector": "#finish-cine"
+        }
       },
       "notes": "同时隐藏 HUD、清空 world-ui 飘字与标签；3.35s 后进入结算（updateFinish）。",
       "related": [
@@ -11455,7 +12949,15 @@
             "op": "wait",
             "ms": 950
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "ui.results.grade-slam",
+          "loopMs": 2200,
+          "context": "results",
+          "targetSelector": ".grade-stage",
+          "contextSelector": "#results .grade-stage"
+        }
       },
       "notes": "slam 同时触发 grade-shadow、grade-shock、cat-item/badge 条目动画与 resFlash。",
       "related": [
@@ -11526,7 +13028,15 @@
             "op": "wait",
             "ms": 4620
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "ui.results.grade-glitch",
+          "loopMs": 2200,
+          "context": "results",
+          "targetSelector": ".grade",
+          "contextSelector": "#results .grade-stage"
+        }
       },
       "notes": "gradeGlitchA 在周期 90–97% 出现；wait 4620ms（+150ms 截图延迟）落在动画约 94% 的残影窗口；::after 使用 gradeGlitchB。",
       "related": [
@@ -11595,7 +13105,15 @@
             "op": "wait",
             "ms": 960
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "ui.results.grade-shock",
+          "loopMs": 2200,
+          "context": "results",
+          "targetSelector": ".grade-shock",
+          "contextSelector": "#results .grade-stage"
+        }
       },
       "notes": "环色取 --g1/--g2，随 data-grade 等级改变。",
       "related": [
@@ -11663,7 +13181,15 @@
             "op": "wait",
             "ms": 1000
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "ui.results.grade-halo",
+          "loopMs": 2000,
+          "context": "results",
+          "targetSelector": ".grade-halo",
+          "contextSelector": "#results .grade-stage"
+        }
       },
       "notes": "光晕颜色由 --glow 决定（data-grade 7 档）；hue 随评级变化。",
       "related": [
@@ -11733,7 +13259,15 @@
             "op": "wait",
             "ms": 1050
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "ui.results.sparks-confetti",
+          "loopMs": 2400,
+          "context": "results",
+          "targetSelector": ".res-confetti, .grade-sparks",
+          "contextSelector": "#results .grade-stage"
+        }
       },
       "notes": "星火 520–1040ms、彩带 1500–2450ms；outcome 元素动画结束自动移除，彩带层 3.2s 后清理。",
       "related": [
@@ -11802,7 +13336,15 @@
             "op": "wait",
             "ms": 880
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "ui.results.flash",
+          "loopMs": 2200,
+          "context": "results",
+          "targetSelector": ".res-flash",
+          "contextSelector": "#results .grade-stage"
+        }
       },
       "notes": "z-index 9 的白色覆盖层；同时 post.fx 也有 flash 短暂注入。",
       "related": [
@@ -11871,7 +13413,15 @@
             "op": "wait",
             "ms": 1400
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "ui.results.score-count",
+          "loopMs": 2400,
+          "context": "results",
+          "targetSelector": "#res-score",
+          "contextSelector": "#results .res-panel"
+        }
       },
       "notes": "使用 fmtNum 千分位格式；滚动结束写入精确终值。",
       "related": [
@@ -11938,7 +13488,15 @@
             "op": "wait",
             "ms": 200
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "ui.results.entry-reveal",
+          "loopMs": 2200,
+          "context": "results",
+          "targetSelector": ".res-left, .res-right",
+          "contextSelector": "#results"
+        }
       },
       "notes": "同组关键帧还包括 resRightIn/rankIn/catIn/badgeIn/actionsIn；均在 results 状态内一次性播放。",
       "related": [
@@ -11999,7 +13557,15 @@
             "op": "wait",
             "ms": 120
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "ui.achievement.toast-in",
+          "loopMs": 2400,
+          "context": "toast",
+          "targetSelector": ".ach-toast",
+          "contextSelector": "#ach-toast-stack"
+        }
       },
       "notes": "最多同时 2 条，3.8s 后自动进入 leaving（achToastOut）；神话/地狱成就额外触发 wdMythicShimmer。",
       "related": [
@@ -12061,7 +13627,15 @@
             "op": "wait",
             "ms": 3880
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "ui.achievement.toast-out",
+          "loopMs": 4200,
+          "context": "toast",
+          "targetSelector": ".ach-toast",
+          "contextSelector": "#ach-toast-stack"
+        }
       },
       "notes": "退场 400ms 结束后移除节点并 uiRefreshAchBadge/队列继续；总预览约 4.4s。",
       "related": [
@@ -12118,7 +13692,15 @@
             "op": "wait",
             "ms": 100
           }
-        ]
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "ui.wardrobe.slide-in",
+          "loopMs": 2400,
+          "context": "wardrobe",
+          "targetSelector": "#wardrobe-drawer",
+          "contextSelector": "#wardrobe-drawer"
+        }
       },
       "notes": "抽屉固定右侧 560px/48vw，带 backdrop blur；关闭用 uiCloseWardrobe。",
       "related": [
@@ -12177,7 +13759,15 @@
             "op": "wait",
             "ms": 450
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "ui.wardrobe.mythic-shimmer",
+          "loopMs": 2000,
+          "context": "wardrobe",
+          "targetSelector": ".wd-hell-banner, .wd-item-card.rarity-mythic",
+          "contextSelector": "#wd-hell-banner"
+        }
       },
       "notes": "通过 mask-composite 只保留 1.5–2px 边框流光；cos 页签的炼狱横幅始终存在，易于预览。",
       "related": [
@@ -12315,7 +13905,15 @@
             "op": "wait",
             "ms": 350
           }
-        ]
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "ui.wardrobe.dot-pulse",
+          "loopMs": 2000,
+          "context": "wardrobe",
+          "targetSelector": "#wardrobe-dot",
+          "contextSelector": ".wardrobe-entry-btn"
+        }
       },
       "notes": "clearAchToasts 只清 Toast 队列，不重置 ACH.unread，因此红点保留并可观察脉冲。",
       "related": [

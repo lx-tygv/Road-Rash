@@ -504,7 +504,20 @@ function buildCamera(dtReal) {
   if (state === 'paused') return;
   const p = G.player;
   let ex, ey, ez, lx, ly, lz, fov = 68, roll = 0;
-  if (state === 'title') {
+  const pvStudio = PREVIEW.enabled && !PREVIEW.background && (PREVIEW.layer === 'fx' || PREVIEW.layer === 'cosmetic') && PREVIEW.carrier && PREVIEW.carrier !== 'none';
+  if (pvStudio) {
+    // Preview-only studio framing: centered on the real player bike/rider/weapon.
+    const wz = p.z;
+    const wx = centerX(wz) - p.lat;
+    const wy = roadY(wz, p.lat) + 0.9;
+    const isWeapon = PREVIEW.carrier === 'weapon';
+    ex = wx + (isWeapon ? 1.8 : 2.8);
+    ey = wy + (isWeapon ? 1.3 : 1.55);
+    ez = wz - (isWeapon ? 3.5 : 5.8);
+    lx = wx; ly = wy + 0.05; lz = wz;
+    fov = isWeapon ? 38 : 44;
+    roll = 0;
+  } else if (state === 'title') {
     const t = G.titleT;
     const a = t * 0.2;
     const anchorZ = START_Z, anchorLat = 1.8;
@@ -779,6 +792,32 @@ function stateShowsPlayer() {
   return p.alive && p.crashTimer <= 0;
 }
 
+function drawPreviewCarrier(cam, fxU) {
+  if (!PREVIEW.enabled || !PREVIEW.carrier || PREVIEW.carrier === 'none') return;
+  const gl = R.gl, p = R.programs.scene;
+  gl.useProgram(p.program);
+  setSceneGlobals(p, cam, fxU);
+  u3f(p, 'uTint', [1, 1, 1]); u1f(p, 'uEmisBoost', fxU.emisBoost ?? 1.0);
+  gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.disable(gl.BLEND); gl.depthMask(true);
+  if (stateShowsPlayer()) drawRacer(G.player, p, cam, fxU, G.time);
+}
+
+function drawPreviewMaglev(cam, fxU) {
+  const pz = G.player.z;
+  if (!(pz > 1150 && pz < 2880)) return;
+  const gl = R.gl, p = R.programs.scene;
+  gl.useProgram(p.program); setSceneGlobals(p, cam, fxU);
+  u3f(p, 'uTint', [1, 1, 1]); u1f(p, 'uEmisBoost', fxU.emisBoost ?? 1.0);
+  gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.disable(gl.BLEND); gl.depthMask(true);
+  const baseZ = pz + 26 + 15 * Math.sin(G.time * 0.085);
+  for (let i = 0; i < 7; i++) {
+    const cz = baseZ + (i - 2) * 19.1;
+    if (cz < 1342 || cz > 2672) continue;
+    railBasis(cz, 23.5, 6.95, _trainRoot);
+    drawMesh(p, WORLD.trainCar, _trainRoot, [1, 1, 1], fxU.emisBoost);
+  }
+}
+
 function renderFrame(dtReal, nowMs) {
   R.stats.calls = 0;
   resetScarves();
@@ -822,20 +861,44 @@ function renderFrame(dtReal, nowMs) {
     speed: speedNorm,
   };
   // scene
+  const previewIsolated = PREVIEW.enabled && !PREVIEW.background;
+  const previewLayer = previewIsolated ? PREVIEW.layer : '';
+  if (previewLayer === 'ui') {
+    const gl = R.gl;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, R.dw, R.dh);
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
+    gl.clearColor(0.09, 0.098, 0.108, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    return;
+  }
   const camZ = cam.pos[2];
   if (typeof pumpChunks === 'function') pumpChunks(R.gl, camZ, 1.5, viewDist);
   beginScene();
   const cMin = clamp(_chunkForZ(camZ - 24), 0, CHUNK_COUNT - 1);
   const cMax = clamp(_chunkForZ(camZ + viewDist), 0, CHUNK_COUNT - 1);
-  drawSky(cam, fxU);
-  drawWorldOpaque(cam, fxU, cMin, cMax);
-  collectShadows(cam, dynCull);
-  drawShadowBatch(cam);
-  drawDynamicOpaque(cam, fxU, cMin, cMax, dynCull);
-  drawWorldTransparent(cam, fxU, cMin, cMax, 1.0);
-  drawScarves(cam, fxU);
-  drawParticles(cam);
-  drawRain(cam, fxU);
+  if (previewLayer === 'post') {
+    drawPreviewBackdrop(0);
+  } else if (previewLayer === 'env') {
+    drawPreviewBackdrop(1);
+    drawPreviewEnvStage(cam, fxU, cMin, cMax);
+    if ((PREVIEW.components || []).includes('maglev')) drawPreviewMaglev(cam, fxU);
+  } else if (previewLayer === 'fx' || previewLayer === 'cosmetic') {
+    drawPreviewBackdrop(2);
+    drawPreviewCarrier(cam, fxU);
+    drawScarves(cam, fxU);
+    drawParticles(cam);
+  } else {
+    drawSky(cam, fxU);
+    drawWorldOpaque(cam, fxU, cMin, cMax);
+    collectShadows(cam, dynCull);
+    drawShadowBatch(cam);
+    drawDynamicOpaque(cam, fxU, cMin, cMax, dynCull);
+    drawWorldTransparent(cam, fxU, cMin, cMax, 1.0);
+    drawScarves(cam, fxU);
+    drawParticles(cam);
+    drawRain(cam, fxU);
+  }
   // HUD threat arrow side etc handled in uiUpdateHUD after camera build
   // post
   const healthFrac = clamp(p.health / Math.max(1, p.maxHealth), 0, 1);
@@ -928,6 +991,216 @@ function _updatePerf(dt, rawDt) {
     _perfBad = 0;
     _perfScaleCd = 10;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Preview-stage debug controller (used only by tools/workbench)
+// ---------------------------------------------------------------------------
+function previewSafeSelector(sel) {
+  if (typeof sel !== 'string') return '';
+  const out = sel.trim();
+  if (!out) return '';
+  if (!/^[#.A-Za-z0-9_\-\s,>\[\]="':]+$/.test(out) || out.includes('<')) {
+    throw new Error('unsafe preview selector: ' + out);
+  }
+  return out;
+}
+
+function previewApplyDomStage() {
+  const html = document.documentElement;
+  let style = $id('wb-preview-stage-style');
+  html.classList.remove('wb-pv-stage', 'wb-pv-bg-off', 'wb-pv-bg-on', 'wb-pv-ui');
+  if (!PREVIEW.enabled) {
+    if (style) style.remove();
+    delete html.dataset.wbStage; delete html.dataset.wbBg; delete html.dataset.wbTarget;
+    return;
+  }
+  html.classList.add('wb-pv-stage');
+  html.classList.add(PREVIEW.background ? 'wb-pv-bg-on' : 'wb-pv-bg-off');
+  html.classList.toggle('wb-pv-ui', PREVIEW.layer === 'ui');
+  html.dataset.wbStage = PREVIEW.layer || '';
+  html.dataset.wbBg = PREVIEW.background ? '1' : '0';
+  html.dataset.wbTarget = PREVIEW.target || '';
+  if (!style) {
+    style = document.createElement('style');
+    style.id = 'wb-preview-stage-style';
+    document.head.appendChild(style);
+  }
+  let css = '';
+  if (PREVIEW.background) {
+    css += 'html.wb-pv-stage.wb-pv-bg-on #gl { visibility:visible !important; }\n';
+    css += 'html.wb-pv-stage.wb-pv-bg-on #ui { visibility:visible !important; }\n';
+  } else if (PREVIEW.layer === 'ui') {
+    const ctx = PREVIEW.contextSelector;
+    const tgt = PREVIEW.targetSelector;
+    css += 'html.wb-pv-stage.wb-pv-bg-off body { background:#181a1e !important; }\n';
+    css += 'html.wb-pv-stage.wb-pv-bg-off #gl { visibility:hidden !important; }\n';
+    css += 'html.wb-pv-stage.wb-pv-ui #ui { visibility:visible !important; }\n';
+    css += 'html.wb-pv-stage.wb-pv-ui #ui > * { visibility:hidden !important; }\n';
+    if (ctx) css += `html.wb-pv-stage.wb-pv-ui ${ctx} { visibility:visible !important; }\n`;
+    if (tgt) css += `html.wb-pv-stage.wb-pv-ui ${tgt} { visibility:visible !important; }\n`;
+  } else {
+    css += 'html.wb-pv-stage.wb-pv-bg-off body { background:#181a1e !important; }\n';
+    css += 'html.wb-pv-stage.wb-pv-bg-off #ui { visibility:hidden !important; }\n';
+    css += 'html.wb-pv-stage.wb-pv-bg-off #gl { visibility:visible !important; }\n';
+  }
+  style.textContent = css;
+}
+
+function previewApplyMuteGain() {
+  if (typeof AUDIO === 'undefined' || !AUDIO) return;
+  AUDIO.muted = !!PREVIEW.muted;
+  if (AUDIO.ctx && AUDIO.master && AUDIO.master.gain) {
+    try {
+      AUDIO.master.gain.setTargetAtTime(AUDIO.muted ? 0.0001 : 0.8, AUDIO.ctx.currentTime, 0.03);
+    } catch (e) { /* gain automation unavailable */ }
+  }
+}
+
+function previewStageState() {
+  return {
+    enabled: !!PREVIEW.enabled,
+    isolated: !!(PREVIEW.enabled && !PREVIEW.background),
+    layer: PREVIEW.layer || '',
+    target: PREVIEW.target || '',
+    background: !!PREVIEW.background,
+    carrier: PREVIEW.carrier || 'none',
+    components: Array.isArray(PREVIEW.components) ? PREVIEW.components.slice() : [],
+    context: PREVIEW.context || '',
+    targetSelector: PREVIEW.targetSelector || '',
+    contextSelector: PREVIEW.contextSelector || '',
+    muted: !!(typeof AUDIO !== 'undefined' && AUDIO && AUDIO.muted),
+    paused: !!(G && G.frozen),
+    state: G ? G.state : null,
+    parts: (typeof PARTS !== 'undefined' && PARTS) ? PARTS.count : 0,
+  };
+}
+
+function previewStage(cfg) {
+  if (cfg == null || cfg.enabled === false) {
+    PREVIEW.enabled = false; PREVIEW.layer = ''; PREVIEW.target = ''; PREVIEW.background = false;
+    PREVIEW.carrier = 'none'; PREVIEW.components = []; PREVIEW.context = ''; PREVIEW.targetSelector = ''; PREVIEW.contextSelector = '';
+    PREVIEW.muted = false;
+    previewApplyMuteGain();
+    previewApplyDomStage();
+    return previewStageState();
+  }
+  if (typeof cfg !== 'object' || Array.isArray(cfg)) throw new Error('previewStage config must be an object');
+  const layer = cfg.layer;
+  if (!['post', 'fx', 'cosmetic', 'env', 'ui'].includes(layer)) throw new Error('previewStage invalid layer: ' + String(layer));
+  if (layer === 'env' && (!Array.isArray(cfg.components) || cfg.components.length === 0)) {
+    throw new Error('previewStage env requires non-empty components');
+  }
+  let ctx = '', tgt = '';
+  if (layer === 'ui') {
+    if (!cfg.contextSelector) throw new Error('previewStage ui requires contextSelector');
+    ctx = previewSafeSelector(cfg.contextSelector);
+    if (!ctx) throw new Error('previewStage ui has invalid contextSelector');
+    tgt = cfg.targetSelector ? previewSafeSelector(cfg.targetSelector) : '';
+  }
+  PREVIEW.enabled = true;
+  PREVIEW.layer = layer;
+  PREVIEW.target = String(cfg.target || '');
+  PREVIEW.background = !!cfg.background;
+  PREVIEW.carrier = ['none', 'rider', 'weapon', 'rider+weapon'].includes(cfg.carrier) ? cfg.carrier : 'none';
+  PREVIEW.components = Array.isArray(cfg.components) ? cfg.components.map(String) : [];
+  PREVIEW.context = String(cfg.context || '');
+  PREVIEW.targetSelector = tgt;
+  PREVIEW.contextSelector = ctx;
+  if (typeof cfg.muted === 'boolean') {
+    PREVIEW.muted = cfg.muted;
+    previewApplyMuteGain();
+  }
+  previewApplyDomStage();
+  return previewStageState();
+}
+
+function previewSetMuted(v) {
+  const muted = !!v;
+  PREVIEW.muted = muted;
+  previewApplyMuteGain();
+  return previewStageState();
+}
+
+function previewResetEffect(opts) {
+  if (typeof PARTS !== 'undefined' && PARTS) PARTS.count = 0;
+  const f = G.fx;
+  if (f) {
+    f.shake = 0; f.hitFlash = 0; f.flash = 0; f.glitch = 0; f.chroma = 0; f.camKick = 0;
+    f.damageFlash = 0; f.slowMo = 0; f.hitStop = 0; f.lightning = 0;
+    if (G.state !== 'finish' && G.state !== 'results') f.letterbox = 0;
+  }
+  const p = G.player;
+  if (p && opts && (opts.layer === 'fx' || opts.layer === 'cosmetic')) {
+    p._previewBoostT = 0; p._previewAuraT = 0; p.attackAnim = null;
+  }
+  return previewStageState();
+}
+
+function previewRetriggerStage(stage) {
+  const id = (stage && (stage.target || stage.id)) || PREVIEW.target || '';
+  if (PREVIEW.layer !== 'ui') return previewStageState();
+  const restartSel = (sel) => {
+    if (!sel) return;
+    let els = [];
+    try { els = Array.from(document.querySelectorAll(sel)); } catch (e) { els = []; }
+    for (const el of els) {
+      if (!el || !el.style) continue;
+      el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+    }
+  };
+  if (id === 'ui.banner.show' || id === 'ui.banner.line-grow') {
+    if (typeof uiBanner === 'function') uiBanner('霓虹街市', '预览循环', 'sector', 1, 'NEON');
+    return previewStageState();
+  }
+  if (id.startsWith('ui.feed.')) {
+    const f = $id('feed'); if (f) f.innerHTML = '';
+    if (typeof addFeed === 'function') addFeed('预览循环', 'info');
+    return previewStageState();
+  }
+  if (id.startsWith('ui.pop.')) {
+    const wu = $id('world-ui'); if (wu) for (const el of wu.querySelectorAll('.pop')) el.remove();
+    if (typeof worldPop === 'function') {
+      const p = G.player;
+      worldPop('+100', centerX(p.z) - p.lat, roadY(p.z, p.lat) + 2.0, p.z + 0.5, 'hit');
+    }
+    return previewStageState();
+  }
+  if (id.startsWith('ui.achievement.toast')) {
+    if (typeof uiClearAchToasts === 'function') uiClearAchToasts();
+    if (typeof achReset === 'function') achReset();
+    if (typeof achUnlock === 'function') achUnlock('first_run');
+    return previewStageState();
+  }
+  if (id === 'ui.wardrobe.dot-pulse') {
+    if (typeof uiClearAchToasts === 'function') uiClearAchToasts();
+    if (typeof achReset === 'function') achReset();
+    if (typeof achUnlock === 'function') achUnlock('first_run');
+    restartSel('#wardrobe-dot');
+    return previewStageState();
+  }
+  if (id.startsWith('ui.countdown.')) {
+    G.state = 'countdown'; G.countdownT = 0;
+    if (typeof uiEnterCountdown === 'function') uiEnterCountdown();
+    if (typeof uiSetCountdown === 'function') uiSetCountdown('3', '引擎点火');
+    return previewStageState();
+  }
+  if (id.startsWith('ui.finish.')) {
+    G.finishT = 0;
+    if (typeof uiEnterFinish === 'function') uiEnterFinish(1, G.raceTime || 12.34);
+    return previewStageState();
+  }
+  if (id.startsWith('ui.results.')) {
+    const v = G.verdict || (typeof computeVerdict === 'function' ? computeVerdict(G.player) : null);
+    if (v && typeof uiEnterResults === 'function') uiEnterResults(v);
+    return previewStageState();
+  }
+  if (id.startsWith('ui.wardrobe.')) {
+    restartSel(stage && stage.targetSelector ? stage.targetSelector : '#wardrobe-drawer');
+    return previewStageState();
+  }
+  restartSel((stage && stage.targetSelector) || PREVIEW.targetSelector || PREVIEW.contextSelector || 'body');
+  return previewStageState();
 }
 
 // ---------------------------------------------------------------------------
@@ -1056,6 +1329,11 @@ function exposeDebug() {
     ensureAllChunks: () => (typeof ensureAllChunks === 'function' ? ensureAllChunks(R.gl) : 0),
     togglePerfHud: (v) => (typeof uiTogglePerfHud === 'function' ? uiTogglePerfHud(v) : false),
     renderOnce: () => renderFrame(1 / 60, performance.now()),
+    previewStage,
+    previewStageState,
+    previewSetMuted,
+    previewResetEffect,
+    previewRetriggerStage,
     perfStats: () => ({ fps: G._fps || 0, ft: G._ft || 0, jsMs: G._jsMs || 0, calls: R.stats.calls || 0, parts: PARTS.count ?? PARTS.list.length, chunksBuilt: WORLD.builtCount ?? WORLD.chunks.length, chunksTotal: WORLD.chunks.length, quality: typeof getQualityId === 'function' ? getQualityId() : 'high', renderScale: R.renderScale, msaa: R.msaaSamples, useMSAA: R.useMSAA }),
     resetAdaptiveScale: () => {
       _perfBad = 0; _perfScaleCd = 0; _perfTimer = 0; _perfAcc = 0; _perfFrames = 0; _perfSlow = 0; _perfBase = 0;

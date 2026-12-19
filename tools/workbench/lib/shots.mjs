@@ -26,19 +26,37 @@ Options:
   --changed         Capture live entries added/changed since HEAD snapshot (default)
   --all             Capture all live entries
   --id <id[,id...]> Capture specific entry IDs (repeatable, comma-separated)
+  --scene           Capture full background scene instead of isolated effect stage
   --help            Show this help
 Environment:
   CHROME_PATH       Override Chromium/Chrome/Edge executable path`;
 
 const PREVIEW_STATUS_EXPR = `(() => {
   const root = document.documentElement;
-  const status = root && root.dataset ? root.dataset.previewStatus : null;
+  const ds = root && root.dataset ? root.dataset : {};
+  const status = ds.previewStatus || null;
   const ps = window.__previewState || null;
   return {
     href: String(location.href),
     readyState: document.readyState,
     status: status || null,
-    state: ps ? { id: ps.id || null, mode: ps.mode || null, status: ps.status || null, message: ps.message || null } : null,
+    stageMode: ds.previewMode || null,
+    background: ds.previewBackground || null,
+    fallback: ds.previewFallback === '1',
+    iterations: Number(ds.previewIterations || 0),
+    state: ps ? {
+      id: ps.id || null,
+      mode: ps.mode || null,
+      status: ps.status || null,
+      message: ps.message || null,
+      stageMode: ps.stageMode || null,
+      stageActive: ps.stageActive === true,
+      effectiveBackground: ps.effectiveBackground === true,
+      fallback: ps.fallback === true,
+      fallbackReason: ps.fallbackReason || '',
+      paused: ps.paused === true,
+      iterations: Number(ps.iterations || 0),
+    } : null,
   };
 })()`;
 
@@ -85,7 +103,7 @@ function stableCanonical(value, key = null) {
 }
 
 function parseArgs(argv) {
-  const opts = { all: false, changed: false, ids: [], help: false };
+  const opts = { all: false, changed: false, scene: false, ids: [], help: false };
   const addIds = (raw) => {
     const parts = String(raw).split(',').map((s) => s.trim()).filter(Boolean);
     if (!parts.length) throw new Error('--id requires at least one entry id');
@@ -97,6 +115,8 @@ function parseArgs(argv) {
       opts.all = true;
     } else if (arg === '--changed') {
       opts.changed = true;
+    } else if (arg === '--scene') {
+      opts.scene = true;
     } else if (arg === '--id') {
       const next = argv[i + 1];
       if (next == null || next.startsWith('-')) throw new Error('--id requires a value');
@@ -349,13 +369,16 @@ class CDP {
   }
 }
 
-async function captureEntry(page, baseUrl, root, snapshot, entry, id) {
+async function captureEntry(page, baseUrl, root, snapshot, entry, id, opts = {}) {
   const hex = mediaDirHex(snapshot.fingerprint);
   if (!/^[0-9a-f]{64}$/.test(hex)) {
     throw new Error(`invalid snapshot fingerprint: ${snapshot.fingerprint ?? '(missing)'}`);
   }
   const expectedQuery = `id=${encodeURIComponent(id)}`;
-  const previewUrl = `${baseUrl}/preview.html?${expectedQuery}`;
+  const previewQuery = opts.scene
+    ? `${expectedQuery}&controls=0&bg=1&loop=0&sound=0`
+    : `${expectedQuery}&controls=0&bg=0&loop=0&sound=0&capture=1`;
+  const previewUrl = `${baseUrl}/preview.html?${previewQuery}`;
   const onExpectedPage = (state) => state && typeof state.href === 'string'
     && state.href.includes('/preview.html') && state.href.includes(expectedQuery);
 
@@ -388,8 +411,25 @@ async function captureEntry(page, baseUrl, root, snapshot, entry, id) {
     }
     if (onExpectedPage(last)) {
       if (last.status === 'ready') {
-        ready = true;
-        break;
+        const ps = last.state || {};
+        if (opts.scene) {
+          if (ps.fallback || ps.effectiveBackground === true) {
+            ready = true;
+            break;
+          }
+          lastError = 'scene mode did not activate (effectiveBackground=false)';
+        } else {
+          if (ps.fallback === true) {
+            throw new Error(`preview fell back to full scene: ${ps.fallbackReason || 'stage unavailable'}`);
+          }
+          if (ps.stageActive === true && ps.effectiveBackground !== true && ps.stageMode && ps.stageMode !== 'scene') {
+            ready = true;
+            break;
+          }
+          lastError = `stage mode not active (stageMode=${last.stageMode || ps.stageMode || 'none'})`;
+        }
+        await sleep(50);
+        continue;
       }
       if (last.status === 'error') {
         const message = last.state && last.state.message ? last.state.message : 'preview reported error';
@@ -554,9 +594,9 @@ export async function main(argv = process.argv.slice(2)) {
 
     for (const item of live) {
       try {
-        const result = await captureEntry(page, baseUrl, root, snapshot, item.entry, item.id);
+        const result = await captureEntry(page, baseUrl, root, snapshot, item.entry, item.id, { scene: opts.scene });
         generated.push(result);
-        console.log(`generated ${result.rel} (${result.size} bytes)`);
+        console.log(`generated ${result.rel} (${result.size} bytes${opts.scene ? ' · scene' : ''})`);
       } catch (err) {
         failures.push({ id: item.id, message: errorMessage(err) });
         console.error(`fail ${item.id}: ${errorMessage(err)}`);

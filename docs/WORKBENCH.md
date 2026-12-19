@@ -1,7 +1,7 @@
 # 项目可视化工作台设计文档
 
-> 状态：**已实施**（2026-12-19；实际偏差见 §11）  
-> 范围：项目驾驶舱骨架 + 特效档案与演变历史  
+> 状态：**已实施**（2026-12-19；初始偏差见 §11，独立特效舞台更新见 §12）
+> 范围：项目驾驶舱骨架 + 特效档案与演变历史 + 独立特效舞台
 > 关联文件：`build.mjs`、`package.json`、`src/engine/*`、`tools/workbench/*`、`README.md`
 
 ## 1. 目标与非目标
@@ -17,7 +17,7 @@
 
 - 云端部署、账号体系、多人协作。
 - 网页内编辑源码/参数、执行构建或测试命令。
-- 修改 `src/` 或在游戏里增加工作台专用触发桥接。
+- 把工作台耦合进游戏主包或添加常规游玩逻辑（`src/` 仅允许 §12 的最小预览调试钩子，正常游玩不进入该路径）。
 - 自动 `git commit` / `git push` / `git merge`。
 - 每次构建自动截图。
 
@@ -33,8 +33,8 @@
 | 条目粒度 | 两级：系统分组 → 原子子项（可独立调参、验证的最小单元） |
 | 数据分工 | 人工语义侧车 + 自动技术抽取；语义字段手写，参数/位置/哈希自动生成 |
 | 交互深度 | 列表检索 + 详情 + iframe 实时预览 + 版本对比；不做网页内编辑和命令执行 |
-| 实时预览 | 内嵌可交互 iframe，按 recipe 一键进入状态；仅使用 URL 参数和现有 `__game` 调试 API |
-| 预览触发边界 | 不改游戏源码；无法实时触发的条目降级为静态缩略图并标记 |
+| 实时预览 | 内嵌 iframe + 独立特效舞台（默认背景关、循环开、静音）；仅使用 URL 参数、现有 `__game` 调试 API 与 §12 的最小预览钩子 |
+| 预览触发边界 | 无法实时触发的条目降级为静态缩略图并标记；舞台失败自动回退完整场景并提示 |
 | 历史机制 | 以 git commit 为时间锚点；自动抽取快照 + 人工 Markdown 迭代日志 |
 | 快照生成 | 仅默认全量 `node build.mjs` 自动生成；源码/档案未变则跳过；`--only` / `--out` 不更新快照 |
 | 历史图片 | 构建不截图；通过单独命令按需生成 WebP 缩略图并入库 |
@@ -309,9 +309,9 @@ tools/workbench/
 
 ### 6.2 缩略图生成
 
-- 命令：`npm run workbench:shots -- [--changed|--all|--id <id>]`。
-- 实现：临时起本地服务 + 按现有测试约定寻找无头 Chromium（`CHROME_PATH` 优先，回退 Chrome/Edge 默认路径），通过 CDP 打开 `/preview.html?id=<id>`，执行同一条 recipe，等待动画稳定后以 `960×540`、WebP 质量约 78 截取画面。
-- 输出：`data/media/<当前快照 fingerprint>/<entryId>.webp`。
+- 命令：`npm run workbench:shots -- [--changed|--all|--id <id>] [--scene]`。
+- 实现：临时起本地服务 + 按现有测试约定寻找无头 Chromium（`CHROME_PATH` 优先，回退 Chrome/Edge 默认路径），通过 CDP 打开 `/preview.html?id=<id>...`，执行完整 recipe；默认等待独立特效舞台就绪（背景关、静音、无控件），`--scene` 捕获完整背景场景。等待稳定后以 `960×540`、WebP 质量约 78 截取画面。详见 §12.4。
+- 输出：`data/media/<当前快照 fingerprint 去 sha256: 前缀的 64hex>/<entryId>.webp`。
 - 默认 `--changed`：对比 HEAD 快照，仅捕获新增或修改且变化的条目；无 HEAD 快照时退化为 `--all`。缺少浏览器时给出明确报错，不影响构建。
 - 媒体文件随仓库提交；`artifacts/` 仍只放临时输出，不入库。
 
@@ -324,7 +324,8 @@ tools/workbench/
 |---|---|
 | `/` | 工作台静态页面与资源 |
 | `/game/` | 以同源方式提供根目录 `Road Rash.html`（只读流式返回） |
-| `/preview.html` | 缩略图捕获用的最小预览页（同一 recipe 执行器） |
+| `/preview-controller.js` | 共享预览舞台控制器模块（详情页与 `preview.html` 复用） |
+| `/preview.html` | 独立预览页（精简控件、URL 参数 `id/bg/loop/sound/controls/capture`；与详情页共享 `/preview-controller.js`） |
 | `/api/overview` | 项目摘要、地图、脚本、HEAD/分支、快照状态 |
 | `/api/catalog` | 当前语义侧车 + 自动快照合并后的完整条目 |
 | `/api/history` | 触碰过快照/日志/媒体的提交列表与摘要 |
@@ -402,3 +403,59 @@ tools/workbench/
 - **缩略图**：`npm run workbench:shots` 默认 `--changed`（仅 `preview`/`extracted` 变化，无 HEAD 快照退化为全部 live）；`--id` 支持重复或逗号分隔；image-only 跳过并汇总；首批入库 `cos.boost.boost_hellfire` 与 `post.bloom` 两个代表性 WebP（960×540 WebP 质量 78）。
 - **服务端/测试**：`/api/overview` 地图数据从 `src/maps/*.js` + `registry.js` 解析；`/api/catalog.snapshot.coverage` 返回快照原始 `{ layers, cosmeticPresets }`（`/api/overview.snapshot.coverage` 为扁平层计数）；新增 `tests/features/workbench.mjs` 已纳入 `npm run test:features`，使用 `artifacts/workbench/` 下的隔离夹具与截图证据。
 - **文档与依赖**：同步更新 `README.md`、`package.json` scripts；零新增 npm 依赖；`src/` 未改动。
+
+## 12. 独立特效舞台更新（2026-12-19）
+
+> 依据 `artifacts/workbench/STAGE_PLAN.md` 的 Q1–Q20 确认结论落地；本节记录实际实现与偏差。
+
+### 12.1 默认行为与数据模型
+
+- **覆盖范围**：163 条 live 条目全部写入显式 `preview.stage`（post 15 / fx 31 / cosmetic 24 / env 60 / ui 33；discrete 79 / continuous 84）；22 条 image-only 保持原样，不含 `preview.stage` 且继续显示静态占位与原因。
+- **默认值**：独立舞台背景关、循环开、声音静音；`loopMs` 允许 300–10000ms（缺省 2000）；偏好 key 为 `localStorage.workbench.preview`，结构 `{ background:boolean, loop:boolean, sound:boolean }`，默认 `{false,true,false}`，不记录播放进度；非法 JSON 回退默认，写入失败静默降级。
+- **`preview.stage` schema**：`kind`（`discrete|continuous`）、`target`（必须等于条目 id）、可选 `loopMs`、`carrier`（`none|rider|weapon|rider+weapon`，仅 fx/cosmetic）、`components`（仅 env，非空）、`context` / `targetSelector` / `contextSelector`（仅 ui，selector 禁止 `<>` 等字符）、`retrigger`（最多 16 条白名单 recipe 步骤）。
+- **env 组件词表**：`sky, stars, clouds, moon, lightning, rain, road, road-puddles, road-lane, road-tunnel, road-finish, city, city-windows, city-shop, city-neon, signs, boards, board-glitch, board-holo, board-warning, board-ring, holo, props, maglev, atmosphere, theme`。
+- **ui context 词表**：`world-pop, banner, feed, hud, title, countdown, finish, results, toast, wardrobe`，并在 `vfx.catalog.json` 中为每条 ui live 指定 `contextSelector` / `targetSelector`（如 `#banner`、`#feed`、`#wardrobe-drawer`、`.ach-toast` 等）。
+- **校验/快照**：`extract.mjs` 的 `validatePreview/validateStage` 强制 live 必须有合法 stage、image-only 禁止 stage；`check.mjs` 输出 `stages: 163/163 live staged (...)`；`snapshot.mjs` 在 live 条目快照中保存克隆后的 `stage`；`build.mjs` 校验失败时只 warning 保留旧快照。
+- **锚点/指纹**：`src/engine/render.js` 增加预览掩码后，更新 `env.city.facade-neon` range 锚点的结束模式为带 `uMaskNeon` 的新源码行；新快照 fingerprint 为 `sha256:4db542c69ea29a10761b532a3ff3517b146fd3f7c007fd56bb9b106d5985de67`，旧 `3e1ee7dc...` 媒体目录已删除。
+
+### 12.2 `src/` 最小预览钩子
+
+- **`src/engine/render.js`**：新增仅预览使用的 `PREVIEW` 状态（默认 `enabled:false`）；sky/road/city/board 着色器增加掩码 `uMaskStars/uMaskClouds/uMaskMoon/uMaskLightning`、`uMaskPuddle/uMaskLane/uMaskTunnel/uMaskFinish`、`uMaskWindows/uMaskShop/uMaskNeon`、`uModeFilter`；新增全屏 `FS_PREVIEW_CARD`（mode 0 中性后处理测试卡含 `uShake/uFovKick`，mode 1 env 深色底+极简地平线/网格，mode 2 深色棚拍底）与 `drawPreviewEnvStage`（按 `components` 渲染 sky/rain/road/city/props/boards/signs/holo 等）；背景关时使用更轻的 clear 色。
+- **`src/engine/main.js`**：`buildCamera` 在背景关的 fx/cosmetic 使用棚拍取景；新增 `drawPreviewCarrier`（真实 racer/weapon）与 `drawPreviewMaglev`；`renderFrame` 仅在 `PREVIEW.enabled` 且背景关时走预览分支（ui 清灰底、post 测试卡、env 网格+目标组件、fx/cosmetic 棚拍+载体+围巾 `drawScarves`+粒子）；背景开或正常游玩路径保持原渲染。
+- **静音/恢复**：`previewStage` / `previewSetMuted` 同步 `AUDIO.muted` 与 `AUDIO.master.gain`（0.0001/0.8）；`previewStage(null)` 清除舞台并恢复音频状态；`src/engine/audio.js` 的 `_audioPrepare` 按当前 `muted` 初始化 master 增益，`SFX.engine/engineIdle` 在 `AUDIO.muted` 时把引擎增益归零并提前返回，避免怠速/引擎合成音绕过静音。
+- **暴露的调试 API**（仅工作台调用）：`__game.previewStage(cfg|null)`、`previewStageState()`、`previewSetMuted(v)`、`previewResetEffect(opts)`、`previewRetriggerStage(stage)`。UI 隔离通过注入 `#wb-preview-stage-style` CSS 切换真实 DOM 节点可见性（`html.wb-pv-stage` / `wb-pv-bg-off` / `wb-pv-bg-on` / `wb-pv-ui`，`data-wb-stage/wb-bg/wb-target`），不复制样式、不修改正常游玩逻辑。
+
+### 12.3 共享预览控制器与控件
+
+- **`tools/workbench/public/preview-controller.js`**：新增 `PreviewSession`（详情页与 `preview.html` 共用，零依赖），负责加载、完整执行原 recipe、应用/切换舞台、循环调度、暂停/恢复、静音、重播、回退与销毁。启动时先执行完整 `preview.steps` 再呈现舞台，确保背景开/关共享同一游戏状态。
+- **循环/重触发**：仅 `stage.kind === 'discrete'` 自动循环，按 `stage.loopMs` 原地调用 `previewResetEffect` + `stage.retrigger`（ui 走 `previewRetriggerStage`），不重载 iframe、不重跑 recipe；连续型保持连续播放。点击舞台、从头播放均走原地重触发；循环关闭后停止定时器但点击仍可重播；暂停冻结 `__game.freeze(true)` 并注入 `animation-play-state: paused` CSS，恢复后继续。
+- **背景无缝切换**：`setBackground` 在同一 iframe 调 `__game.previewStage({...current, background:next})`，不重载、不重置进度/迭代/暂停状态；`effectiveBackground` 在 fallback 时固定为 `true`。
+- **回退**：舞台配置无效或运行失败时 `previewStage(null)`，自动重试完整原 recipe（不启用舞台），成功后显示“已回退完整场景”徽标与原因；原 recipe 也失败则状态为 `error`，显示原因可重试，不显示假 `ready`。回退循环在同一 iframe 内重新执行原 recipe（不重载整场游戏）；详情页恢复 `ready` 时同时恢复被错误遮罩隐藏的 frame / 点击层可见性。运行中切换背景偏好在 recipe 结束后用 `appliedBackground` 补齐，保证同一状态呈现一致。
+- **详情页 DOM 钩子**：保留 `#preview-frame`、`#preview-status`、`#preview-run`、`#preview-reset`、`#preview-open`、`#preview-placeholder`、`#preview-fallback`；新增 `#preview-frame-wrap`、`#preview-click-layer`、`#preview-bg`、`#preview-loop`、`#preview-play`、`#preview-sound`、`#preview-stage-summary`、`#preview-fallback-badge`、`#preview-note`。`#preview-status` 通过 `dataset.state/stage/fallback/paused/iterations` 暴露状态；`#preview-stage-summary` 显示“独立舞台 · 离散重触发 · 2000ms”或“独立舞台 · 连续播放”等摘要；`recipe / stage` JSON 详情完整展示。
+- **`preview.html`**：默认纯特效舞台+精简控件条（`#preview-bg/#preview-loop/#preview-play/#preview-restart/#preview-sound/#preview-fallback-badge/#preview-status` 与 `#preview-click-layer`）；URL 参数 `id`（必填）、`bg=0|1`、`loop=0|1`、`sound=0|1`、`controls=0` 隐藏控件条、`capture=1` 确定性单次捕获（强制 bg=0/loop=0/sound=0、隐藏控件条与点击层）。状态协议继续暴露 `window.__previewState` 与 `document.documentElement.dataset.previewStatus/previewMode/previewBackground/previewLoop/previewFallback/previewIterations`。
+- **服务端**：`STATIC_FILES` 新增 `/preview-controller.js`；其余只读 API 不变。
+
+### 12.4 缩略图与媒体
+
+- `shots.mjs` 默认导航 `/preview.html?id=<id>&controls=0&bg=0&loop=0&sound=0&capture=1`，等待 `previewStatus=ready` 并校验 `stageActive === true`、`fallback === false`、`effectiveBackground !== true`（若回退则报错，不把完整场景冒充独立舞台缩略图）；截图 960×540 WebP quality 78，校验 RIFF/WEBP。
+- 新增 `--scene`：导航 `controls=0&bg=1&loop=0&sound=0`，捕获完整场景（要求 `effectiveBackground === true`，回退场景也可捕获），同样 960×540 WebP；帮助文案已更新。
+- `--changed` 语义保持：对比 HEAD 快照中 `preview`（含新增 `stage`）或 `extracted` 变化的 live 条目，无 HEAD 快照退化为全部 live，image-only 跳过并汇总。
+- 按 Q11 删除旧 fingerprint 目录 `3e1ee7dc...` 下 2 张旧图，并用新快照重生成 `4db542c6.../cos.boost.boost_hellfire.webp` 与 `post.bloom.webp`（960×540 WebP q78，独立舞台背景关静音）；后续重生成以新 fingerprint 目录为准。
+
+### 12.5 验证与测试
+
+- `tests/features/workbench.mjs` 已扩展并保持既有回归：
+  - 数据/API：185 条、163 live 全含合法 stage（分层 15/31/24/60/33、discrete 79 / continuous 84）、22 image-only 无 stage 占位正常；快照/媒体映射新 fingerprint。
+  - 详情页：默认独立舞台与控件默认值；暂停冻结/恢复推进；离散型循环 `iterations` 增长、循环关闭不再自动重触发但点击仍重播；点击重播不重载 iframe；背景开/关无缝切换且 `timeOrigin`/进度/迭代保持；声音即时切换 `AUDIO.muted` 并写偏好；强制舞台失败显示“已回退完整场景”与原因并禁用 hook；回退循环原地执行（`timeOrigin` 不变、`iterations` 增长）；详情页 recipe 失败→错误遮罩（不假 ready）→点击“从头播放/重新运行”恢复可用舞台（frame/wrap/click-layer 重新可见）。
+  - 五层隔离实拍：post（测试卡）、fx（棚拍载体+战斗粒子）、env（霓虹天空组件+网格）、ui（真实 `#wardrobe-drawer` 上下文/目标节点可见）、cosmetic（`cos.boost.boost_hellfire`），截图存 `artifacts/workbench/screenshots/layer-*.png`；另验证 `ui.wardrobe.mythic-shimmer`（舞台 CSS 下抽屉仍可被 recipe 视为打开、`#wd-hell-banner` 可见）与 `fx.scarf.lightband`（棚拍绘制围巾飘带 `drawScarves`），截图 `layer-mythic.png` / `layer-scarf.png`。
+  - 连续型：post.bloom 在 `loop=1` 下不硬切（iters 保持 1，游戏时间推进）；偏好持久化/清除 localStorage 恢复默认；recipe 失败回退后报 `error`（含 `waitState` 超时原因）不假 ready，修正后可重试恢复 ready。
+  - `preview.html`：控件存在、`controls=1` 显示、`controls=0` 隐藏、`bg=1` 完整场景、静音与 dataset/状态字段。
+  - `shots` CLI：`--help` 含 `--scene`/`--changed`；隔离夹具验证默认独立舞台与 `--scene` 输出字节不同、`--changed` 仅捕获变更 live 条目；零新增 npm 依赖。
+  - 校验：`check.mjs` 的 `stages.valid` 改用 `validateStage` 结果计数，不再只做形状检查。
+- 命令验证结果（日志/证据在忽略目录 `artifacts/workbench/`）：`npm run workbench:check` 通过（185 条、185 anchors、163/163 staged、snapshot fresh）；`node build.mjs` 连续运行输出 `workbench snapshot: unchanged` 且快照字节/mtime 不变，`--only neon --out artifacts/workbench/temp-only.html` 不改快照；`npm run test:smoke` 四张地图全部通过；`npm run test:features`（含扩展后的 `tests/features/workbench.mjs`）全部通过；`npm run workbench:shots -- --id cos.boost.boost_hellfire,post.bloom` 退出 0；真实仓库无头浏览器检查（五层代表条目、详情/日志/媒体）`pageErrors=[]`、`loopErr=null`。
+- `src/` 仅改 `src/engine/main.js`、`src/engine/render.js` 的上述预览钩子，以及 `src/engine/audio.js` 的 `AUDIO.muted` 引擎声保护；`Road Rash.html` 已重建；零新增 npm 依赖；无 `artifacts/`/日志入库。
+
+### 12.6 审阅修复与已知近似
+
+- 只读 reviewer 子 Agent 审阅发现并已修复的阻断项：`ui.wardrobe.mythic-shimmer` 在 UI 舞台 CSS 下被 `isDrawerVisible` 误判回退（`recipe.js` 在隔离 UI 舞台忽略由舞台 CSS 导致的祖先 `visibility:hidden`，仍检查 `.hidden`/`display:none`）；默认静音未静音引擎怠速/引擎声（`audio.js` 检查 `AUDIO.muted` 并在 `main.js` 同步 master gain）；fx/cosmetic 棚拍漏画围巾（补 `drawScarves`）；详情页错误重试后舞台仍隐藏（`hidePreviewFailure` 恢复 frame/wrap/click-layer）。同时把回退循环改为 iframe 内重放 recipe（不再每周期整页重载），并修正 `check.mjs` stages 计数。
+- 已知近似：`env.*.theme` / `env.*.atmosphere` 的隔离舞台以天空/氛围组件与雨/雾视觉近似呈现（不重新定义 CSS 主题变量或地图整体氛围参数）；部分 `ui.countdown/finish/results` 循环重触发会恢复对应预览状态以展示目标 UI；这些条目仍通过显式 `preview.stage` 与背景开/关共享同一 iframe 状态工作，回退提示保持可见。

@@ -1,7 +1,7 @@
 // Road Rash Workbench — SPA controller (zero dependencies, ES module).
 // Renders the read-only workbench over the local HTTP API and runs live previews via recipe.js.
 
-import { validateRecipe, runRecipe, buildGameUrl } from '/recipe.js';
+import { PreviewSession } from '/preview-controller.js';
 
 // ---------------------------------------------------------------------------
 // Constants & small helpers
@@ -943,6 +943,13 @@ function renderDetail(entry) {
   const modePlaceholder = mode === 'image-only'
     ? '<div id="preview-placeholder" class="preview-placeholder" data-mode="image-only"></div>'
     : '<div id="preview-placeholder" class="preview-placeholder hidden"></div>';
+  const stageMeta = preview.stage && typeof preview.stage === 'object' ? preview.stage : null;
+  const stageSummary = mode === 'live'
+    ? (stageMeta
+      ? `独立舞台 · ${stageMeta.kind === 'discrete' ? '离散重触发' : '连续播放'}${Number.isFinite(stageMeta.loopMs) ? ` · ${stageMeta.loopMs}ms` : ''}`
+      : '独立舞台未配置 · 将回退完整场景')
+    : 'image-only · 仅静态占位';
+  const liveDisabled = mode === 'live' ? '' : ' disabled';
 
   setHtml(detailEl, `
     <header class="detail-head">
@@ -977,19 +984,28 @@ function renderDetail(entry) {
         <h3>预览</h3>
         <span class="badge badge-mode-${esc(mode)}">${esc(mode)}</span>
         <span id="preview-status" class="preview-status" data-state="${mode === 'live' ? 'loading' : 'image-only'}">${mode === 'live' ? 'loading…' : 'image-only'}</span>
+        <span id="preview-stage-summary" class="preview-note">${esc(stageSummary)}</span>
         <span id="preview-note" class="preview-note"></span>
         <div class="preview-actions">
-          <button type="button" id="preview-run" class="btn"${mode === 'live' ? '' : ' disabled'}>重新运行</button>
+          <label class="preview-toggle"><input type="checkbox" id="preview-bg"${liveDisabled}> 显示背景场景</label>
+          <label class="preview-toggle"><input type="checkbox" id="preview-loop"${mode === 'live' ? ' checked' : ''}${liveDisabled}> 循环</label>
+          <button type="button" id="preview-play" class="btn btn-ghost"${liveDisabled}>暂停</button>
+          <button type="button" id="preview-run" class="btn"${liveDisabled}>从头播放</button>
+          <label class="preview-toggle"><input type="checkbox" id="preview-sound"${liveDisabled}> 声音</label>
           <button type="button" id="preview-reset" class="btn btn-ghost">重置预览存档</button>
           <button type="button" id="preview-open" class="btn btn-ghost"${(mode === 'live' || media) ? '' : ' disabled'}>新窗口打开</button>
         </div>
       </div>
       <div class="preview-stage" data-mode="${esc(mode)}">
-        <iframe id="preview-frame" class="preview-frame${mode === 'live' ? '' : ' hidden'}" title="实时预览：${esc(entry.id)}" allow="autoplay"></iframe>
+        <div id="preview-frame-wrap" class="preview-frame-wrap${mode === 'live' ? '' : ' hidden'}">
+          <iframe id="preview-frame" class="preview-frame${mode === 'live' ? '' : ' hidden'}" title="实时预览：${esc(entry.id)}" allow="autoplay"></iframe>
+          <div id="preview-click-layer" class="preview-click-layer${mode === 'live' ? '' : ' hidden'}" title="点击舞台从头重播"></div>
+          <div id="preview-fallback-badge" class="preview-fallback-badge hidden"></div>
+        </div>
         <div id="preview-fallback" class="preview-fallback hidden"></div>
         ${modePlaceholder}
       </div>
-      <details class="json-details"><summary>recipe</summary><pre class="code-block">${esc(previewJson)}</pre></details>
+      <details class="json-details"><summary>recipe / stage</summary><pre class="code-block">${esc(previewJson)}</pre></details>
     </section>
 
     <section id="detail-params" class="detail-section">
@@ -1083,12 +1099,24 @@ function hidePreviewFailure() {
     fallback.classList.add('hidden');
     setHtml(fallback, '');
   }
+  const frame = $('#preview-frame');
+  if (frame) frame.classList.remove('hidden');
+  const wrap = $('#preview-frame-wrap');
+  if (wrap) wrap.classList.remove('hidden');
+  const clickLayer = $('#preview-click-layer');
+  if (clickLayer) clickLayer.classList.remove('hidden');
 }
 
 function showPreviewFailure(message) {
   setPreviewStatus('error', 'error: ' + message);
   const frame = $('#preview-frame');
   if (frame) frame.classList.add('hidden');
+  const wrap = $('#preview-frame-wrap');
+  if (wrap) wrap.classList.add('hidden');
+  const clickLayer = $('#preview-click-layer');
+  if (clickLayer) clickLayer.classList.add('hidden');
+  const badge = $('#preview-fallback-badge');
+  if (badge) badge.classList.add('hidden');
   const fallback = $('#preview-fallback');
   if (!fallback) return;
   const entry = currentEntry();
@@ -1106,21 +1134,23 @@ function showPreviewFailure(message) {
   fallback.classList.remove('hidden');
 }
 
-function abortPreview() {
-  if (state.previewAbort) {
-    try {
-      state.previewAbort.abort();
-    } catch {
-      /* ignore */
-    }
-    state.previewAbort = null;
+let previewSession = null;
+
+function disposePreviewSession() {
+  if (previewSession) {
+    try { previewSession.destroy(); } catch { /* ignore */ }
+    previewSession = null;
   }
+}
+
+function abortPreview() {
+  disposePreviewSession();
   state.previewRunId++;
   state.previewEntryId = null;
 }
 
 function pausePreview() {
-  abortPreview();
+  disposePreviewSession();
   const frame = $('#preview-frame');
   if (frame) {
     try {
@@ -1137,102 +1167,87 @@ function resumePreview() {
   if (!entry) return;
   if (!entry.preview || entry.preview.mode !== 'live') return;
   if (!document.getElementById('preview-frame')) return;
-  // Only restart when the preview was paused (e.g. after leaving and returning to the catalog view).
-  if (state.previewEntryId === entry.id && state.previewAbort && !state.previewAbort.signal.aborted) return;
-  startPreview(entry);
+  if (previewSession && previewSession.entry && previewSession.entry.id === entry.id && previewSession.started && previewSession.status !== 'error') return;
+  startPreview(entry).catch(reportError);
 }
 
-function navigateFrame(frame, url, signal, maxMs) {
-  return new Promise((resolve) => {
-    let done = false;
-    let timer = null;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      if (timer !== null) clearTimeout(timer);
-      frame.removeEventListener('load', finish);
-      if (signal) signal.removeEventListener('abort', finish);
-      resolve();
-    };
-    frame.addEventListener('load', finish);
-    if (signal) signal.addEventListener('abort', finish, { once: true });
-    timer = setTimeout(finish, maxMs);
-    frame.src = url;
-  });
-}
-
-async function loadPreviewFrame(frame, url, signal) {
-  const current = frame.getAttribute('src') || '';
-  if (current && current !== 'about:blank') {
-    await navigateFrame(frame, 'about:blank', signal, 400);
+function updatePreviewControls(snap) {
+  const bg = $('#preview-bg');
+  const loop = $('#preview-loop');
+  const sound = $('#preview-sound');
+  const play = $('#preview-play');
+  const run = $('#preview-run');
+  const status = $('#preview-status');
+  const note = $('#preview-note');
+  const badge = $('#preview-fallback-badge');
+  if (bg) bg.checked = !!snap.background;
+  if (loop) loop.checked = !!snap.loop;
+  if (sound) sound.checked = !!snap.sound;
+  if (play) {
+    play.textContent = snap.paused ? '继续' : '暂停';
+    play.disabled = !(snap.status === 'ready' || snap.status === 'paused');
   }
-  if (signal && signal.aborted) {
-    const err = new Error('recipe aborted');
-    err.name = 'AbortError';
-    throw err;
+  if (run) run.disabled = snap.status === 'loading';
+  if (status) {
+    status.dataset.state = snap.status === 'paused' ? 'ready' : snap.status;
+    status.dataset.stage = snap.stageActive ? '1' : '0';
+    status.dataset.fallback = snap.fallback ? '1' : '0';
+    status.dataset.paused = snap.paused ? '1' : '0';
+    status.dataset.iterations = String(snap.iterations || 0);
+    let text;
+    if (snap.status === 'ready' || snap.status === 'paused') text = snap.paused ? 'paused' : 'ready';
+    else if (snap.status === 'error') text = 'error: ' + (snap.message || '');
+    else if (snap.status === 'running') text = snap.message || 'running…';
+    else text = snap.message || 'loading…';
+    status.textContent = text;
   }
-  await navigateFrame(frame, url, signal, 12000);
-  if (signal && signal.aborted) {
-    const err = new Error('recipe aborted');
-    err.name = 'AbortError';
-    throw err;
+  if (note) {
+    note.textContent = snap.fallback
+      ? (snap.fallbackReason || '已回退完整场景')
+      : (snap.stageActive ? (snap.effectiveBackground ? '完整场景 + 循环控制' : '独立特效舞台') : '');
+  }
+  if (badge) {
+    if (snap.fallback) {
+      badge.textContent = snap.fallbackReason ? ('已回退完整场景 · ' + snap.fallbackReason) : '已回退完整场景';
+      badge.title = snap.fallbackReason || '';
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+      badge.textContent = '';
+      badge.title = '';
+    }
   }
 }
 
 async function startPreview(entry) {
   const frame = $('#preview-frame');
   if (!frame) return;
-  const runId = ++state.previewRunId;
-  state.previewEntryId = entry.id;
-  if (state.previewAbort) {
-    try {
-      state.previewAbort.abort();
-    } catch {
-      /* ignore */
-    }
-    state.previewAbort = null;
-  }
-  const controller = new AbortController();
-  state.previewAbort = controller;
+  disposePreviewSession();
+  const wrap = $('#preview-frame-wrap');
+  if (wrap) wrap.classList.remove('hidden');
+  frame.classList.remove('hidden');
+  const clickLayer = $('#preview-click-layer');
+  if (clickLayer) clickLayer.classList.remove('hidden');
+  const badge = $('#preview-fallback-badge');
+  if (badge) badge.classList.add('hidden');
+  hidePreviewFailure();
   const note = $('#preview-note');
   if (note) note.textContent = '';
-  hidePreviewFailure();
-  frame.classList.remove('hidden');
-  const recipe = entry.preview && typeof entry.preview === 'object' ? entry.preview : {};
-  const validation = validateRecipe(recipe);
-  if (!validation.ok) {
-    showPreviewFailure('recipe 校验失败：' + validation.errors.join('；'));
-    return;
-  }
-  let url;
-  try {
-    url = buildGameUrl(recipe.url);
-  } catch (err) {
-    showPreviewFailure('preview.url 无效：' + errorMessage(err));
-    return;
-  }
-  setPreviewStatus('loading', 'loading…');
-  try {
-    await loadPreviewFrame(frame, url, controller.signal);
-    if (runId !== state.previewRunId || controller.signal.aborted) return;
-    setPreviewStatus('running', 'running…');
-    await runRecipe(frame, recipe, {
-      signal: controller.signal,
-      onStep: (step, index, total) => {
-        if (runId === state.previewRunId) setPreviewStatus('running', `running ${index + 1}/${total} · ${step.op}`);
-      },
-    });
-    if (runId !== state.previewRunId || controller.signal.aborted) return;
-    const win = frame.contentWindow;
-    if (win && win.__loopErr) throw new Error('游戏循环错误：' + String(win.__loopErr).split('\n')[0]);
-    setPreviewStatus('ready', 'ready');
-    hidePreviewFailure();
-    frame.classList.remove('hidden');
-  } catch (err) {
-    if (err && err.name === 'AbortError') return;
-    if (runId !== state.previewRunId) return;
-    showPreviewFailure(errorMessage(err));
-  }
+  state.previewEntryId = entry.id;
+  state.previewRunId++;
+  const session = new PreviewSession({
+    frame,
+    entry,
+    onUpdate: (snap) => {
+      if (previewSession !== session) return;
+      updatePreviewControls(snap);
+      if (snap.status === 'ready') hidePreviewFailure();
+      else if (snap.status === 'error') showPreviewFailure(snap.message || 'preview failed');
+    },
+  });
+  previewSession = session;
+  updatePreviewControls(session.snapshot());
+  await session.start();
 }
 
 async function handleResetPreview(entry) {
@@ -1999,6 +2014,14 @@ function bindEvents() {
     });
   }
 
+  document.addEventListener('change', (event) => {
+    const target = event.target;
+    if (!(target instanceof Element) || !previewSession) return;
+    if (target.id === 'preview-bg') previewSession.setBackground(target.checked).catch(reportError);
+    else if (target.id === 'preview-loop') previewSession.setLoop(target.checked);
+    else if (target.id === 'preview-sound') previewSession.setSound(target.checked);
+  });
+
   document.addEventListener('click', (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
@@ -2010,10 +2033,23 @@ function bindEvents() {
       return;
     }
 
+    const clickLayer = target.closest('#preview-click-layer');
+    if (clickLayer) {
+      if (previewSession) previewSession.restart().catch(reportError);
+      return;
+    }
+
+    const playBtn = target.closest('#preview-play');
+    if (playBtn) {
+      if (previewSession) previewSession.togglePause();
+      return;
+    }
+
     const runBtn = target.closest('#preview-run');
     if (runBtn) {
       const entry = currentEntry();
-      if (entry && entry.preview && entry.preview.mode === 'live') startPreview(entry);
+      if (previewSession && entry && previewSession.entry && previewSession.entry.id === entry.id) previewSession.restart().catch(reportError);
+      else if (entry && entry.preview && entry.preview.mode === 'live') startPreview(entry).catch(reportError);
       return;
     }
 

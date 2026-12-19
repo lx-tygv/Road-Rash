@@ -36,7 +36,7 @@ function _audioPrepare() {
   try {
     const ctx = new AC();
     A.ctx = ctx;
-    A.master = ctx.createGain(); A.master.gain.value = 0.8;
+    A.master = ctx.createGain(); A.master.gain.value = A.muted ? 0.0001 : 0.8;
     A.comp = ctx.createDynamicsCompressor();
     A.comp.threshold.value = -15; A.comp.knee.value = 22; A.comp.ratio.value = 5; A.comp.attack.value = 0.004; A.comp.release.value = 0.22;
     A.master.connect(A.comp); A.comp.connect(ctx.destination);
@@ -298,6 +298,11 @@ const SFX = {
     const A = AUDIO;
     if (!A.ctx || !A.engine) return;
     const e = A.engine, t = A.ctx.currentTime;
+    if (A.muted) {
+      e.g.gain.setTargetAtTime(0.0, t, 0.03);
+      e.ng.gain.setTargetAtTime(0.0, t, 0.03);
+      return;
+    }
     const alive = p.alive && p.crashTimer <= 0 && G.state === 'race' && G.fx.hitStop <= 0.001;
     const sp = p.speed || 0;
     const boost = p.boosting ? 1 : 0, over = p.overdriveT > 0 ? 1 : 0;
@@ -315,6 +320,11 @@ const SFX = {
     const A = AUDIO;
     if (!A.ctx || !A.engine) return;
     const e = A.engine, t = A.ctx.currentTime;
+    if (A.muted) {
+      e.g.gain.setTargetAtTime(0.0, t, 0.03);
+      e.ng.gain.setTargetAtTime(0.0, t, 0.03);
+      return;
+    }
     const f = 48 + rev * 42;
     e.o1.frequency.setTargetAtTime(f, t, 0.08);
     e.o2.frequency.setTargetAtTime(f * 1.01, t, 0.08);

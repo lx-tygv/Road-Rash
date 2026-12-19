@@ -12,6 +12,19 @@ export const RECIPE_PLAYER_KEYS = ['overdriveT', 'overdrive', 'health', 'nitro',
 export const RECIPE_EQUIP_SLOTS = ['head', 'back', 'weapon', 'fxBoost', 'fxCombat', 'fxAura'];
 export const RECIPE_WARDROBE_SLOTS = RECIPE_EQUIP_SLOTS;
 export const RECIPE_STATES = ['title', 'countdown', 'race', 'finish', 'results', 'paused'];
+export const STAGE_KINDS = ['discrete', 'continuous'];
+export const STAGE_CARRIERS = ['none', 'rider', 'weapon', 'rider+weapon'];
+export const STAGE_ENV_COMPONENTS = [
+  'sky', 'stars', 'clouds', 'moon', 'lightning', 'rain', 'road', 'road-puddles', 'road-lane',
+  'road-tunnel', 'road-finish', 'city', 'city-windows', 'city-shop', 'city-neon', 'signs',
+  'boards', 'board-glitch', 'board-holo', 'board-warning', 'board-ring', 'holo', 'props',
+  'maglev', 'atmosphere', 'theme',
+];
+export const STAGE_UI_CONTEXTS = [
+  'world-pop', 'banner', 'feed', 'hud', 'title', 'countdown', 'finish', 'results', 'toast', 'wardrobe',
+];
+const STAGE_FIELDS = ['kind', 'target', 'carrier', 'components', 'context', 'targetSelector', 'contextSelector', 'loopMs', 'retrigger'];
+const STAGE_SELECTOR_RE = /^[#.A-Za-z0-9_\-\s,>\[\]="':]+$/;
 export const RECIPE_OPS = [
   'waitReady', 'wait', 'setQuality', 'start', 'skipCountdown', 'warp', 'unlockAll', 'equip',
   'previewRiderFx', 'lightning', 'finishNow', 'results', 'keys', 'setFx', 'setPlayer', 'waitState',
@@ -399,6 +412,11 @@ function requireFn(game, name, op) {
   }
 }
 
+function isStageIsolatedUi(doc) {
+  const root = doc && doc.documentElement;
+  return !!(root && root.classList && root.classList.contains('wb-pv-ui') && root.classList.contains('wb-pv-bg-off'));
+}
+
 function isDrawerVisible(doc) {
   if (!doc) return false;
   const el = doc.getElementById('wardrobe-drawer');
@@ -407,7 +425,9 @@ function isDrawerVisible(doc) {
   const view = doc.defaultView || (el.ownerDocument && el.ownerDocument.defaultView);
   if (view && typeof view.getComputedStyle === 'function') {
     const cs = view.getComputedStyle(el);
-    if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return false;
+    if (cs && cs.display === 'none') return false;
+    // Stage isolation hides non-target ancestors with visibility:hidden; the drawer is still logically open.
+    if (cs && cs.visibility === 'hidden' && !isStageIsolatedUi(doc)) return false;
   }
   return true;
 }
@@ -420,7 +440,8 @@ function isDrawerHidden(doc) {
   const view = doc.defaultView || (el.ownerDocument && el.ownerDocument.defaultView);
   if (view && typeof view.getComputedStyle === 'function') {
     const cs = view.getComputedStyle(el);
-    if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return true;
+    if (cs && cs.display === 'none') return true;
+    if (cs && cs.visibility === 'hidden' && !isStageIsolatedUi(doc)) return true;
   }
   return false;
 }
@@ -612,6 +633,52 @@ async function executeStep(iframe, step, signal) {
   }
 }
 
+export function validateStage(stage, entry) {
+  const errors = [];
+  if (!isPlainObject(stage)) return { ok: false, errors: ['preview.stage missing'] };
+  for (const key of Object.keys(stage)) {
+    if (!STAGE_FIELDS.includes(key)) errors.push(`preview.stage: unknown field "${key}"`);
+  }
+  if (!STAGE_KINDS.includes(stage.kind)) errors.push(`preview.stage.kind must be one of ${STAGE_KINDS.join('|')}`);
+  if (typeof stage.target !== 'string' || !stage.target.trim()) errors.push('preview.stage.target must be a non-empty string');
+  else if (entry && typeof entry.id === 'string' && stage.target !== entry.id) errors.push(`preview.stage.target must equal ${entry.id}`);
+  const layer = entry && typeof entry.layer === 'string' ? entry.layer : '';
+  if (stage.carrier !== undefined) {
+    if (!STAGE_CARRIERS.includes(stage.carrier)) errors.push(`preview.stage.carrier must be one of ${STAGE_CARRIERS.join('|')}`);
+    else if (layer !== 'fx' && layer !== 'cosmetic' && stage.carrier !== 'none') errors.push('preview.stage.carrier only valid for fx/cosmetic');
+  }
+  if (stage.loopMs !== undefined) {
+    if (typeof stage.loopMs !== 'number' || !Number.isFinite(stage.loopMs)) errors.push('preview.stage.loopMs must be a finite number');
+    else if (stage.loopMs < 300 || stage.loopMs > 10000) errors.push('preview.stage.loopMs must be within 300..10000');
+  }
+  if (layer === 'env') {
+    if (!Array.isArray(stage.components) || !stage.components.length) errors.push('env preview.stage requires non-empty components');
+    else for (const c of stage.components) if (!STAGE_ENV_COMPONENTS.includes(c)) errors.push(`unsupported env component "${String(c)}"`);
+  } else if (stage.components !== undefined) errors.push('preview.stage.components only valid for env');
+  if (layer === 'ui') {
+    if (!STAGE_UI_CONTEXTS.includes(stage.context)) errors.push(`preview.stage.context must be one of ${STAGE_UI_CONTEXTS.join('|')}`);
+    for (const field of ['targetSelector', 'contextSelector']) {
+      const v = stage[field];
+      if (typeof v !== 'string' || !v.trim()) errors.push(`preview.stage.${field} must be a non-empty selector`);
+      else if (!STAGE_SELECTOR_RE.test(v.trim()) || v.includes('<')) errors.push(`preview.stage.${field} contains unsafe selector characters`);
+    }
+  } else {
+    for (const field of ['context', 'targetSelector', 'contextSelector']) {
+      if (stage[field] !== undefined) errors.push(`preview.stage.${field} only valid for ui`);
+    }
+  }
+  if (stage.retrigger !== undefined) {
+    if (!Array.isArray(stage.retrigger)) errors.push('preview.stage.retrigger must be an array');
+    else {
+      if (stage.retrigger.length > 16) errors.push('preview.stage.retrigger exceeds max 16 steps');
+      const retriggerErrors = [];
+      for (let i = 0; i < stage.retrigger.length; i++) validateStep(stage.retrigger[i], i, retriggerErrors);
+      for (const msg of retriggerErrors) errors.push(msg.replace(/^steps\[/, 'preview.stage.retrigger['));
+    }
+  }
+  return { ok: errors.length === 0, errors };
+}
+
 /**
  * Execute a validated live preview recipe inside a same-origin iframe.
  * Always waits for contentWindow.__game + G.state before running steps.
@@ -633,6 +700,14 @@ export async function runRecipe(iframe, recipe, opts = {}) {
     readyTimeout = first.timeoutMs;
   }
   await waitForGame(iframe, readyTimeout, signal);
+  if (opts && typeof opts.beforeSteps === 'function') {
+    try {
+      await opts.beforeSteps(iframe);
+    } catch (err) {
+      if (err && err.name === 'AbortError') throw err;
+      throw new RecipeError('preview setup failed: ' + (err && err.message ? err.message : String(err)));
+    }
+  }
   for (let i = 0; i < steps.length; i++) {
     throwIfAborted(signal);
     const step = steps[i];
@@ -649,6 +724,32 @@ export async function runRecipe(iframe, recipe, opts = {}) {
       if (err && err.name === 'AbortError') throw err;
       const detail = err && err.message ? err.message : String(err);
       throw new RecipeError(`step ${i + 1} (${step.op}) failed: ${detail}`);
+    }
+  }
+  return { ok: true, steps: steps.length };
+}
+
+/** Execute a validated whitelist step list (used for in-place stage retriggering). */
+export async function runRecipeSteps(iframe, steps, opts = {}) {
+  if (!iframe) throw new RecipeError('runRecipeSteps requires an iframe element');
+  if (!Array.isArray(steps)) throw new RecipeError('steps must be an array');
+  const errors = [];
+  for (let i = 0; i < steps.length; i++) validateStep(steps[i], i, errors);
+  if (errors.length) throw new RecipeError('invalid steps: ' + errors.join('; '));
+  const signal = opts && opts.signal ? opts.signal : null;
+  throwIfAborted(signal);
+  for (let i = 0; i < steps.length; i++) {
+    throwIfAborted(signal);
+    const step = steps[i];
+    if (opts && typeof opts.onStep === 'function') {
+      try { opts.onStep(step, i, steps.length); } catch { /* ignore */ }
+    }
+    try {
+      await executeStep(iframe, step, signal);
+    } catch (err) {
+      if (err && err.name === 'AbortError') throw err;
+      const detail = err && err.message ? err.message : String(err);
+      throw new RecipeError(`retrigger step ${i + 1} (${step.op}) failed: ${detail}`);
     }
   }
   return { ok: true, steps: steps.length };

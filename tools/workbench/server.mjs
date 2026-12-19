@@ -29,6 +29,7 @@ const STATIC_FILES = {
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
   '/recipe.js': ['recipe.js', 'text/javascript; charset=utf-8'],
+  '/preview-controller.js': ['preview-controller.js', 'text/javascript; charset=utf-8'],
   '/preview.html': ['preview.html', 'text/html; charset=utf-8'],
 };
 

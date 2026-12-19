@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import {
   loadCatalog,
   validateCatalogSchema,
+  validateStage,
   extractAnchor,
   listCosmeticPresets,
 } from './extract.mjs';
@@ -39,6 +40,7 @@ function emptySummary() {
     anchors: { total: 0, valid: 0, failed: 0 },
     cosmeticPresets: { expected: 0, mapped: 0, byGroup: {} },
     mapsAtmosphere: { expected: MAP_ATMOSPHERE_IDS.length, mapped: 0 },
+    stages: { live: 0, valid: 0, layers: { post: 0, fx: 0, cosmetic: 0, env: 0, ui: 0 } },
     snapshot: { exists: false, entries: 0, ok: 0, failed: 0, stale: null },
   };
 }
@@ -70,6 +72,19 @@ export function runCheck(root) {
   }
   for (const layer of LAYERS) {
     if (summary.layers[layer] === 0) errors.push(`coverage: layer '${layer}' has no entries`);
+  }
+  for (const entry of entries) {
+    if (entry.preview && entry.preview.mode === 'live') {
+      summary.stages.live++;
+      const st = entry.preview.stage;
+      const stResult = validateStage(st, entry, entry.id || '?');
+      if (stResult.errors.length === 0) {
+        summary.stages.valid++;
+        if (Object.prototype.hasOwnProperty.call(summary.stages.layers, entry.layer)) summary.stages.layers[entry.layer]++;
+      } else if (!st || typeof st !== 'object' || Array.isArray(st)) {
+        errors.push(`stages: live entry '${entry.id || '?'}' is missing valid preview.stage`);
+      }
+    }
   }
 
   // Anchor extraction (each anchor counted individually).
@@ -227,6 +242,8 @@ function formatSummary(report) {
   }).join(', ');
   lines.push(`cosmetic presets: ${summary.cosmeticPresets.mapped}/${summary.cosmeticPresets.expected} mapped${groupText ? ` (${groupText})` : ''}`);
   lines.push(`maps atmosphere: ${summary.mapsAtmosphere.mapped}/${summary.mapsAtmosphere.expected}`);
+  const stageLayerText = LAYERS.map(l => `${l}=${summary.stages.layers[l]}`).join(' ');
+  lines.push(`stages: ${summary.stages.valid}/${summary.stages.live} live staged (${stageLayerText})`);
   if (!summary.snapshot.exists) {
     lines.push('snapshot: missing');
   } else {

@@ -512,6 +512,27 @@ try {
     if (e.preview.mode === 'live') {
       assert(typeof e.preview.url === 'string', 'live preview.url ' + e.id);
       assert(Array.isArray(e.preview.steps) && e.preview.steps.length > 0, 'live preview.steps ' + e.id);
+      const st = e.preview.stage;
+      assert(st && typeof st === 'object' && !Array.isArray(st), 'live preview.stage missing ' + e.id);
+      assert(['discrete', 'continuous'].includes(st.kind), 'preview.stage.kind ' + e.id + ': ' + st.kind);
+      assert.equal(st.target, e.id, 'preview.stage.target mismatch ' + e.id);
+      if (st.loopMs !== undefined) assert(typeof st.loopMs === 'number' && st.loopMs >= 300 && st.loopMs <= 10000, 'preview.stage.loopMs range ' + e.id + ': ' + st.loopMs);
+      if (st.carrier !== undefined) assert(['none', 'rider', 'weapon', 'rider+weapon'].includes(st.carrier), 'preview.stage.carrier ' + e.id + ': ' + st.carrier);
+      if (e.layer === 'env') {
+        assert(Array.isArray(st.components) && st.components.length > 0, 'env preview.stage.components ' + e.id);
+      } else {
+        assert(st.components === undefined, 'non-env stage components ' + e.id);
+      }
+      if (e.layer === 'ui') {
+        assert(typeof st.context === 'string' && st.context.length > 0, 'ui preview.stage.context ' + e.id);
+        assert(typeof st.targetSelector === 'string' && st.targetSelector.length > 0, 'ui preview.stage.targetSelector ' + e.id);
+        assert(typeof st.contextSelector === 'string' && st.contextSelector.length > 0, 'ui preview.stage.contextSelector ' + e.id);
+        assert(!/[<>]/.test(st.targetSelector + st.contextSelector), 'ui stage selector unsafe chars ' + e.id);
+      } else {
+        assert(st.context === undefined && st.targetSelector === undefined && st.contextSelector === undefined, 'non-ui stage ui fields ' + e.id);
+      }
+    } else {
+      assert(e.preview.stage === undefined, 'image-only preview.stage must be absent ' + e.id);
     }
     assert(e.extracted && e.extracted.params && typeof e.extracted.params === 'object', 'extracted.params ' + e.id);
     assert(Array.isArray(e.extracted.sources) && e.extracted.sources.length > 0, 'extracted.sources ' + e.id);
@@ -545,13 +566,26 @@ try {
   const byId = new Map(catalogPayload.entries.map(e => [e.id, e]));
   const targetEntry = byId.get(targetEntryId);
   assert(targetEntry && targetEntry.summary.includes(summaryMarker), 'catalog overlay missing modified summary for ' + targetEntryId);
+  const stageCounts = { post: 0, fx: 0, cosmetic: 0, env: 0, ui: 0 };
+  const stageKinds = { discrete: 0, continuous: 0 };
+  for (const e of catalogPayload.entries) {
+    if (e.preview.mode !== 'live') continue;
+    stageCounts[e.layer]++;
+    stageKinds[e.preview.stage.kind]++;
+  }
+  const liveCount = catalogPayload.entries.filter(e => e.preview.mode === 'live').length;
+  const imageOnlyCount = catalogPayload.entries.filter(e => e.preview.mode === 'image-only').length;
+  assert.equal(liveCount, 163, 'live entries count 163: ' + liveCount);
+  assert.equal(imageOnlyCount, 22, 'image-only entries count 22: ' + imageOnlyCount);
+  assert.deepEqual(stageCounts, { post: 15, fx: 31, cosmetic: 24, env: 60, ui: 33 }, 'stage coverage by layer');
   apiEvidence.catalog = {
     entries: catalogPayload.entries.length,
     layers: layerCounts,
     cosmeticGroups: cosmeticGroupCounts,
     mediaMapped: Object.values(catalogPayload.media).filter(Boolean).length,
-    live: catalogPayload.entries.filter(e => e.preview.mode === 'live').length,
-    imageOnly: catalogPayload.entries.filter(e => e.preview.mode === 'image-only').length,
+    live: liveCount,
+    imageOnly: imageOnlyCount,
+    stages: { live: liveCount, layers: stageCounts, kinds: stageKinds },
   };
 
   // /api/history
@@ -1567,12 +1601,700 @@ try {
 
   // Preview controls exist on the live detail.
   const previewControls = await page.eval(`(() => {
-    const ids = ['preview-frame', 'preview-run', 'preview-reset', 'preview-open', 'preview-status'];
+    const ids = ['preview-frame', 'preview-run', 'preview-reset', 'preview-open', 'preview-status', 'preview-bg', 'preview-loop', 'preview-play', 'preview-sound', 'preview-click-layer', 'preview-stage-summary', 'preview-fallback-badge'];
     const out = {};
     for (const id of ids) out[id] = !!document.getElementById(id);
     return out;
   })()`);
   for (const [id, ok] of Object.entries(previewControls)) assert(ok, 'live detail missing hook #' + id);
+
+  // --- Stage isolation, controls, loop/click retrigger, seamless background, sound & fallback ---
+  const liveStage = liveSuccess.entry.preview.stage;
+  const readPreviewUi = () => page.eval(`(() => {
+    const status = document.getElementById('preview-status');
+    const frame = document.getElementById('preview-frame');
+    const win = frame && frame.contentWindow;
+    const game = win && win.__game;
+    let engineState = null;
+    try { engineState = game && typeof game.previewStageState === 'function' ? game.previewStageState() : null; } catch (e) { engineState = { error: String(e) }; }
+    const bg = document.getElementById('preview-bg');
+    const loop = document.getElementById('preview-loop');
+    const sound = document.getElementById('preview-sound');
+    const play = document.getElementById('preview-play');
+    const badge = document.getElementById('preview-fallback-badge');
+    const note = document.getElementById('preview-note');
+    const click = document.getElementById('preview-click-layer');
+    const wrap = document.getElementById('preview-frame-wrap');
+    const html = win && win.document ? win.document.documentElement : null;
+    return {
+      statusText: (status?.textContent || '').trim(),
+      statusState: status?.dataset.state || '',
+      stage: status?.dataset.stage || '',
+      fallback: status?.dataset.fallback || '',
+      paused: status?.dataset.paused || '',
+      iterations: Number(status?.dataset.iterations || 0),
+      bgChecked: !!bg?.checked, loopChecked: !!loop?.checked, soundChecked: !!sound?.checked,
+      playText: (play?.textContent || '').trim(),
+      badgeHidden: !!badge?.classList.contains('hidden'),
+      badgeText: (badge?.textContent || '').trim(),
+      noteText: (note?.textContent || '').trim(),
+      clickVisible: !!(click && !click.classList.contains('hidden') && click.getBoundingClientRect().width > 0),
+      wrapVisible: !!(wrap && !wrap.classList.contains('hidden') && wrap.getBoundingClientRect().width > 0),
+      overlayVisible: !!((() => { const fb = document.getElementById('preview-fallback'); return fb && !fb.classList.contains('hidden') && fb.getBoundingClientRect().width > 0; })()),
+      errorText: (document.getElementById('preview-fallback')?.textContent || '').trim(),
+      muted: !!(game && game.AUDIO && game.AUDIO.muted),
+      engine: engineState,
+      htmlClass: html ? html.className : '',
+      wbStage: html && html.dataset ? html.dataset.wbStage || '' : '',
+      wbBg: html && html.dataset ? html.dataset.wbBg || '' : '',
+      timeOrigin: win ? win.performance.timeOrigin : null,
+      gameTime: game && game.G ? game.G.time : null,
+      loopErr: (win && win.__loopErr) || null,
+      storage: (() => { try { return JSON.parse(localStorage.getItem('workbench.preview') || 'null'); } catch { return null; } })(),
+    };
+  })()`);
+
+  const stageInitial = await readPreviewUi();
+  assert.equal(stageInitial.statusState, 'ready', 'initial stage status: ' + stageInitial.statusText);
+  assert.equal(stageInitial.stage, '1', 'initial stageActive dataset');
+  assert.equal(stageInitial.fallback, '0', 'initial fallback flag');
+  assert(stageInitial.engine && stageInitial.engine.enabled === true && stageInitial.engine.isolated === true, 'initial engine stage not isolated: ' + JSON.stringify(stageInitial.engine));
+  assert.equal(stageInitial.engine.layer, liveSuccess.entry.layer, 'stage layer mismatch');
+  assert.equal(stageInitial.engine.target, liveSuccess.entry.id, 'stage target mismatch');
+  assert.equal(stageInitial.engine.background, false, 'stage background should default off');
+  assert.equal(stageInitial.engine.carrier, liveStage.carrier || 'none', 'stage carrier mismatch');
+  if (liveSuccess.entry.layer === 'env') assert.deepEqual(stageInitial.engine.components, liveStage.components || [], 'stage env components mismatch');
+  if (liveSuccess.entry.layer === 'ui') assert.equal(stageInitial.engine.contextSelector, liveStage.contextSelector || '', 'stage ui contextSelector mismatch');
+  assert(stageInitial.muted, 'preview should default to muted');
+  assert.equal(stageInitial.bgChecked, false, 'background checkbox default off');
+  assert.equal(stageInitial.loopChecked, true, 'loop checkbox default on');
+  assert.equal(stageInitial.soundChecked, false, 'sound checkbox default off');
+  assert.equal(stageInitial.badgeHidden, true, 'fallback badge should be hidden initially');
+  assert(stageInitial.clickVisible, 'click-to-restart layer should be visible');
+  assert(stageInitial.noteText.includes('独立特效舞台'), 'stage note missing isolated label: ' + stageInitial.noteText);
+  assert(stageInitial.htmlClass.includes('wb-pv-stage') && stageInitial.htmlClass.includes('wb-pv-bg-off'), 'stage html classes missing: ' + stageInitial.htmlClass);
+  assert.equal(stageInitial.wbStage, liveSuccess.entry.layer, 'wbStage dataset mismatch');
+  assert.equal(stageInitial.wbBg, '0', 'wbBg dataset mismatch');
+  assert.equal(previewControls['preview-bg'], true, 'missing #preview-bg');
+  assert.equal(previewControls['preview-loop'], true, 'missing #preview-loop');
+  assert.equal(previewControls['preview-play'], true, 'missing #preview-play');
+  assert.equal(previewControls['preview-sound'], true, 'missing #preview-sound');
+  assert.equal(previewControls['preview-click-layer'], true, 'missing #preview-click-layer');
+
+  // Pause freezes the game time and resume advances it again.
+  await page.eval(`document.getElementById('preview-play').click()`);
+  const pausedState = await waitFor(async () => {
+    const s = await readPreviewUi();
+    return s.paused === '1' && s.engine && s.engine.paused === true ? s : null;
+  }, 3000, 'preview pause');
+  assert.equal(pausedState.statusText, 'paused', 'paused status text');
+  assert.equal(pausedState.playText, '继续', 'paused play button label');
+  const pausedTime = pausedState.gameTime;
+  await sleep(350);
+  const pausedAfter = await readPreviewUi();
+  assert(Math.abs((pausedAfter.gameTime || 0) - (pausedTime || 0)) < 0.05, 'game time advanced while paused: ' + pausedTime + ' -> ' + pausedAfter.gameTime);
+  await page.eval(`document.getElementById('preview-play').click()`);
+  const resumedState = await waitFor(async () => {
+    const s = await readPreviewUi();
+    return s.paused === '0' && s.statusState === 'ready' && s.engine && s.engine.paused === false ? s : null;
+  }, 3000, 'preview resume');
+  assert.equal(resumedState.statusText, 'ready', 'resumed status text');
+  const resumedTime = resumedState.gameTime;
+  await sleep(260);
+  const resumedAfter = await readPreviewUi();
+  assert((resumedAfter.gameTime || 0) > (resumedTime || 0) + 0.05, 'game time did not advance after resume: ' + resumedTime + ' -> ' + resumedAfter.gameTime);
+
+  // Discrete stage auto-loop retriggers in place (same iframe, iterations++).
+  let loopStageInfo = { kind: liveStage.kind, iterationsBefore: resumedAfter.iterations, iterationsAfter: resumedAfter.iterations, partsAfter: resumedAfter.engine ? resumedAfter.engine.parts : 0 };
+  if (liveStage.kind === 'discrete') {
+    const targetIter = resumedAfter.iterations + 1;
+    const looped = await waitFor(async () => {
+      const s = await readPreviewUi();
+      return s.iterations >= targetIter ? s : null;
+    }, 8000, 'stage loop retrigger');
+    assert.equal(looped.timeOrigin, resumedAfter.timeOrigin, 'loop retrigger reloaded the iframe');
+    assert.equal(looped.loopErr, null, 'iframe loop error after stage loop');
+    loopStageInfo = {
+      kind: liveStage.kind, loopMs: liveStage.loopMs || 2000,
+      iterationsBefore: resumedAfter.iterations, iterationsAfter: looped.iterations,
+      partsAfter: looped.engine ? looped.engine.parts : 0,
+    };
+  }
+
+  // Click-to-restart layer increments iterations without reloading.
+  const beforeClick = await readPreviewUi();
+  await page.eval(`document.getElementById('preview-click-layer').click()`);
+  const afterClick = await waitFor(async () => {
+    const s = await readPreviewUi();
+    return s.iterations >= beforeClick.iterations + 1 ? s : null;
+  }, 6000, 'click-to-restart retrigger');
+  assert.equal(afterClick.timeOrigin, beforeClick.timeOrigin, 'click restart reloaded the iframe');
+  assert.equal(afterClick.loopErr, null, 'iframe loop error after click restart');
+
+  // Loop off stops auto-retrigger; click-to-restart still works; re-enable loop.
+  await page.eval(`(() => { const el = document.getElementById('preview-loop'); el.checked = false; el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  const loopOff = await waitFor(async () => {
+    const s = await readPreviewUi();
+    return s.loopChecked === false && s.storage && s.storage.loop === false ? s : null;
+  }, 3000, 'loop off');
+  const loopOffIterations = loopOff.iterations;
+  await sleep((liveStage.loopMs || 2000) + 350);
+  const loopOffAfterWait = await readPreviewUi();
+  assert.equal(loopOffAfterWait.iterations, loopOffIterations, 'loop off still auto-retriggered stage');
+  assert.equal(loopOffAfterWait.loopErr, null, 'iframe loop error while loop off');
+  await page.eval(`document.getElementById('preview-click-layer').click()`);
+  const clickWithLoopOff = await waitFor(async () => {
+    const s = await readPreviewUi();
+    return s.iterations >= loopOffIterations + 1 ? s : null;
+  }, 4000, 'click retrigger with loop off');
+  assert.equal(clickWithLoopOff.loopErr, null, 'iframe loop error after click with loop off');
+  await page.eval(`(() => { const el = document.getElementById('preview-loop'); el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  const loopBackOn = await waitFor(async () => {
+    const s = await readPreviewUi();
+    return s.loopChecked === true && s.storage && s.storage.loop === true ? s : null;
+  }, 3000, 'loop back on');
+  assert.equal(loopBackOn.loopErr, null, 'iframe loop error after loop re-enabled');
+
+  // Background toggle is seamless: no reload, no progress/iteration reset; persisted.
+  const beforeBg = await readPreviewUi();
+  await page.eval(`(() => { const el = document.getElementById('preview-bg'); el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  const bgOn = await waitFor(async () => {
+    const s = await readPreviewUi();
+    return s.engine && s.engine.background === true && s.wbBg === '1' && s.noteText.includes('完整场景') ? s : null;
+  }, 4000, 'background on');
+  assert.equal(bgOn.timeOrigin, beforeBg.timeOrigin, 'background toggle reloaded iframe');
+  assert(bgOn.gameTime >= beforeBg.gameTime - 0.02, 'background toggle reset game progress: ' + beforeBg.gameTime + ' -> ' + bgOn.gameTime);
+  assert(bgOn.iterations >= beforeBg.iterations, 'background toggle reset iterations');
+  assert.equal(bgOn.engine.isolated, false, 'background on should not be isolated');
+  assert.equal(bgOn.bgChecked, true, 'background checkbox should be checked');
+  assert.equal(bgOn.storage && bgOn.storage.background, true, 'background preference not persisted');
+  assert.equal(bgOn.statusState, 'ready', 'status after background toggle');
+  await page.eval(`(() => { const el = document.getElementById('preview-bg'); el.checked = false; el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  const bgOff = await waitFor(async () => {
+    const s = await readPreviewUi();
+    return s.engine && s.engine.background === false && s.wbBg === '0' && s.noteText.includes('独立特效舞台') ? s : null;
+  }, 4000, 'background off');
+  assert.equal(bgOff.timeOrigin, beforeBg.timeOrigin, 'background off reloaded iframe');
+  assert(bgOff.gameTime >= bgOn.gameTime - 0.02, 'background off reset game progress');
+  assert(bgOff.iterations >= bgOn.iterations, 'background off reset iterations');
+  assert.equal(bgOff.engine.isolated, true, 'background off should restore isolation');
+  assert.equal(bgOff.storage && bgOff.storage.background, false, 'background-off preference not persisted');
+
+  // Sound toggle controls AUDIO.muted immediately and persists.
+  await page.eval(`(() => { const el = document.getElementById('preview-sound'); el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  const soundOn = await waitFor(async () => {
+    const s = await readPreviewUi();
+    return s.muted === false && s.storage && s.storage.sound === true ? s : null;
+  }, 3000, 'sound on');
+  assert.equal(soundOn.soundChecked, true, 'sound checkbox should be checked');
+  await page.eval(`(() => { const el = document.getElementById('preview-sound'); el.checked = false; el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  const soundOff = await waitFor(async () => {
+    const s = await readPreviewUi();
+    return s.muted === true && s.storage && s.storage.sound === false ? s : null;
+  }, 3000, 'sound off');
+  assert.equal(soundOff.soundChecked, false, 'sound checkbox should be unchecked');
+  await shot('06b-stage-controls');
+
+  // Forced stage failure falls back to the full-scene recipe with a visible notice.
+  await page.eval(`(() => {
+    const frame = document.getElementById('preview-frame');
+    frame.contentWindow.__game.previewStage = () => { throw new Error('forced stage failure'); };
+    const el = document.getElementById('preview-bg'); el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  const fallbackState = await waitFor(async () => {
+    const s = await readPreviewUi();
+    return s.statusState === 'ready' && s.fallback === '1' && !s.badgeHidden && s.wrapVisible ? s : null;
+  }, 25000, 'stage fallback to full scene');
+  assert.equal(fallbackState.statusText, 'ready', 'fallback status text');
+  assert(fallbackState.badgeText.includes('已回退完整场景'), 'fallback badge text missing: ' + fallbackState.badgeText);
+  assert(fallbackState.noteText.includes('forced stage failure'), 'fallback reason missing: ' + fallbackState.noteText);
+  assert.equal(fallbackState.stage, '0', 'fallback stage dataset');
+  assert(fallbackState.engine && fallbackState.engine.enabled === false, 'fallback should disable stage hook');
+  assert.equal(fallbackState.muted, true, 'fallback should remain muted');
+  assert.equal(fallbackState.loopErr, null, 'iframe loop error after fallback');
+
+  // Fallback loop replays the full-scene recipe in place (no iframe reload).
+  const fallbackLoop = await waitFor(async () => {
+    const s = await readPreviewUi();
+    return s.statusState === 'ready' && s.fallback === '1' && s.iterations >= fallbackState.iterations + 1 ? s : null;
+  }, 7000, 'fallback in-place loop');
+  assert.equal(fallbackLoop.timeOrigin, fallbackState.timeOrigin, 'fallback loop reloaded iframe');
+  assert.equal(fallbackLoop.loopErr, null, 'fallback loop iframe error');
+  assert.equal(fallbackLoop.badgeHidden, false, 'fallback loop badge hidden');
+  await page.eval(`(() => { const el = document.getElementById('preview-loop'); el.checked = false; el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  const fallbackLoopOff = await waitFor(async () => {
+    const s = await readPreviewUi();
+    return s.loopChecked === false && s.storage && s.storage.loop === false ? s : null;
+  }, 3000, 'fallback loop off');
+  assert.equal(fallbackLoopOff.loopErr, null, 'fallback loop-off iframe error');
+  await page.eval(`(() => { const el = document.getElementById('preview-bg'); el.checked = false; el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  const fallbackBgOff = await waitFor(async () => {
+    const s = await readPreviewUi();
+    return s.bgChecked === false && s.storage && s.storage.background === false ? s : null;
+  }, 3000, 'fallback background pref off');
+  assert.equal(fallbackBgOff.fallback, '1', 'fallback state should persist while background pref toggles');
+
+  // Detail-page error + UI retry: recipe failure must show error overlay (not fake ready) and recover visibly.
+  const injectedFail = await page.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `(() => {
+      let game = null;
+      try {
+        Object.defineProperty(window, '__game', {
+          configurable: true,
+          enumerable: true,
+          get() { return game; },
+          set(v) {
+            game = v;
+            if (v && typeof v.previewRiderFx === 'function') {
+              v.previewRiderFx = () => { throw new Error('forced recipe failure'); };
+            }
+          },
+        });
+      } catch (e) { /* property define unavailable */ }
+    })();`,
+  });
+  let uiErrorState = null;
+  try {
+    await page.eval(`document.getElementById('preview-run').click()`);
+    uiErrorState = await waitFor(async () => {
+      const s = await readPreviewUi();
+      return s.statusState === 'error' && s.overlayVisible && !s.wrapVisible && s.errorText.includes('forced recipe failure') ? s : null;
+    }, 20000, 'detail UI recipe error');
+  } finally {
+    await page.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: injectedFail.identifier });
+  }
+  assert.equal(uiErrorState.statusState, 'error', 'UI error state');
+  assert(uiErrorState.errorText.includes('重新运行'), 'UI error overlay missing retry hint: ' + uiErrorState.errorText.slice(0, 200));
+  assert.equal(uiErrorState.fallback, '1', 'UI error should remain in fallback context');
+  await page.eval(`document.getElementById('preview-run').click()`);
+  const uiRecovered = await waitFor(async () => {
+    const s = await readPreviewUi();
+    return s.statusState === 'ready' && s.stage === '1' && s.fallback === '0' && s.wrapVisible && s.clickVisible && !s.overlayVisible ? s : null;
+  }, 25000, 'detail UI retry recovery');
+  assert.equal(uiRecovered.badgeHidden, true, 'recovered UI should hide fallback badge');
+  assert(uiRecovered.engine && uiRecovered.engine.enabled === true && uiRecovered.engine.isolated === true, 'recovered UI stage not active: ' + JSON.stringify(uiRecovered.engine));
+  assert.equal(uiRecovered.muted, true, 'recovered UI should remain muted');
+  assert.equal(uiRecovered.loopErr, null, 'recovered UI iframe error');
+
+  // Standalone preview.html: controls, URL params, isolated vs full-scene (bg=1).
+  const standalone = await page.eval(`(async () => {
+    const ifr = document.createElement('iframe');
+    ifr.id = 'wb-standalone-test';
+    ifr.style.cssText = 'position:fixed;left:0;top:0;width:800px;height:450px;border:0;z-index:99999;';
+    document.body.appendChild(ifr);
+    const load = (src) => new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('preview.html load timeout')), 15000);
+      ifr.addEventListener('load', () => { clearTimeout(timer); resolve(); }, { once: true });
+      ifr.src = src;
+    });
+    const waitReady = async () => {
+      const deadline = Date.now() + 20000;
+      while (Date.now() < deadline) {
+        const st = ifr.contentWindow && ifr.contentWindow.__previewState;
+        if (st && st.status === 'ready') return st;
+        if (st && st.status === 'error' && st.message !== 'image-only') throw new Error('preview.html error: ' + st.message);
+        await new Promise(r => setTimeout(r, 80));
+      }
+      throw new Error('timeout waiting preview.html ready');
+    };
+    await load('/preview.html?id=post.bloom&controls=1&bg=0&loop=0&sound=0');
+    const st1 = await waitReady();
+    const doc1 = ifr.contentDocument; const win1 = ifr.contentWindow;
+    const inner1 = doc1.getElementById('preview-frame').contentWindow;
+    const ctrlIds = ['preview-bg','preview-loop','preview-play','preview-restart','preview-sound','preview-status','preview-fallback-badge','preview-click-layer'];
+    const exists = {}; for (const id of ctrlIds) exists[id] = !!doc1.getElementById(id);
+    const eng1 = inner1.__game.previewStageState();
+    const first = {
+      status: st1.status, fallback: st1.fallback, stageActive: st1.stageActive, effectiveBackground: st1.effectiveBackground, stageMode: st1.stageMode,
+      exists, statusText: (doc1.getElementById('preview-status').textContent || '').trim(),
+      pbarHidden: doc1.getElementById('pbar').classList.contains('hidden'),
+      muted: !!(inner1.__game.AUDIO && inner1.__game.AUDIO.muted), engine: eng1,
+      previewMode: doc1.documentElement.dataset.previewMode || '',
+      previewBackground: doc1.documentElement.dataset.previewBackground || '',
+      previewFallback: doc1.documentElement.dataset.previewFallback || '',
+      bgChecked: !!doc1.getElementById('preview-bg').checked,
+      loopChecked: !!doc1.getElementById('preview-loop').checked,
+      soundChecked: !!doc1.getElementById('preview-sound').checked,
+      clickCursor: win1.getComputedStyle(doc1.getElementById('preview-click-layer')).cursor,
+    };
+    await load('/preview.html?id=post.bloom&controls=0&bg=1&loop=0&sound=0');
+    const st2 = await waitReady();
+    const doc2 = ifr.contentDocument; const win2 = ifr.contentWindow;
+    const inner2 = doc2.getElementById('preview-frame').contentWindow;
+    const eng2 = inner2.__game.previewStageState();
+    const scene = {
+      status: st2.status, fallback: st2.fallback, stageActive: st2.stageActive, effectiveBackground: st2.effectiveBackground, stageMode: st2.stageMode,
+      pbarHidden: doc2.getElementById('pbar').classList.contains('hidden'),
+      muted: !!(inner2.__game.AUDIO && inner2.__game.AUDIO.muted), engine: eng2,
+      previewMode: doc2.documentElement.dataset.previewMode || '',
+      previewBackground: doc2.documentElement.dataset.previewBackground || '',
+      previewFallback: doc2.documentElement.dataset.previewFallback || '',
+      wbBg: inner2.document.documentElement.dataset.wbBg || '',
+    };
+    ifr.remove();
+    return { first, scene };
+  })()`);
+  assert.equal(standalone.first.status, 'ready', 'standalone preview status');
+  assert.equal(standalone.first.fallback, false, 'standalone preview stage fallback');
+  assert.equal(standalone.first.stageActive, true, 'standalone preview stageActive');
+  assert.equal(standalone.first.effectiveBackground, false, 'standalone preview effective background');
+  assert.equal(standalone.first.stageMode, 'post', 'standalone preview stageMode');
+  for (const id of ['preview-bg','preview-loop','preview-play','preview-restart','preview-sound','preview-status','preview-fallback-badge','preview-click-layer']) {
+    assert.equal(standalone.first.exists[id], true, 'preview.html missing control #' + id);
+  }
+  assert.equal(standalone.first.pbarHidden, false, 'preview.html controls should be visible with controls=1');
+  assert(standalone.first.statusText.includes('独立舞台'), 'preview.html status should mention isolated stage: ' + standalone.first.statusText);
+  assert.equal(standalone.first.muted, true, 'preview.html default muted');
+  assert.equal(standalone.first.engine.enabled, true, 'preview.html engine stage not enabled');
+  assert.equal(standalone.first.engine.isolated, true, 'preview.html engine stage not isolated');
+  assert.equal(standalone.first.engine.layer, 'post', 'preview.html stage layer');
+  assert.equal(standalone.first.bgChecked, false, 'preview.html bg URL override');
+  assert.equal(standalone.first.loopChecked, false, 'preview.html loop URL override');
+  assert.equal(standalone.first.soundChecked, false, 'preview.html sound URL override');
+  assert.equal(standalone.first.previewFallback, '0', 'preview.html fallback dataset');
+  assert.equal(standalone.scene.status, 'ready', 'preview.html scene status');
+  assert.equal(standalone.scene.effectiveBackground, true, 'preview.html scene effectiveBackground');
+  assert.equal(standalone.scene.stageActive, true, 'preview.html scene stageActive');
+  assert.equal(standalone.scene.engine.background, true, 'preview.html scene engine background');
+  assert.equal(standalone.scene.engine.isolated, false, 'preview.html scene engine isolated');
+  assert.equal(standalone.scene.pbarHidden, true, 'preview.html controls should be hidden with controls=0');
+  assert.equal(standalone.scene.muted, true, 'preview.html scene should be muted');
+  assert.equal(standalone.scene.previewBackground, '1', 'preview.html scene previewBackground dataset');
+  assert.equal(standalone.scene.wbBg, '1', 'preview.html scene wbBg dataset');
+
+  // Five-layer isolated stage verification (post/fx/cosmetic/env/ui real entries).
+  const layerChecks = [];
+  const layerEntries = [
+    { layer: 'post', id: 'post.bloom' },
+    { layer: 'fx', id: 'fx.combat.hit' },
+    { layer: 'env', id: 'env.neon.sky' },
+    { layer: 'ui', id: 'ui.wardrobe.slide-in' },
+  ];
+  for (const { layer, id } of layerEntries) {
+    const layerEntry = byId.get(id);
+    assert(layerEntry && layerEntry.preview && layerEntry.preview.stage, 'five-layer entry missing stage: ' + id);
+    const stageMeta = layerEntry.preview.stage;
+    await page.eval(`(async () => {
+      const old = document.getElementById('wb-layer-test');
+      if (old) old.remove();
+      const ifr = document.createElement('iframe');
+      ifr.id = 'wb-layer-test';
+      ifr.style.cssText = 'position:fixed;left:0;top:0;width:800px;height:450px;border:0;z-index:99999;background:#181a1e;';
+      document.body.appendChild(ifr);
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('layer preview load timeout: ' + ${JSON.stringify(id)})), 15000);
+        ifr.addEventListener('load', () => { clearTimeout(timer); resolve(); }, { once: true });
+        ifr.src = '/preview.html?id=' + encodeURIComponent(${JSON.stringify(id)}) + '&controls=0&bg=0&loop=0&sound=0';
+      });
+      const deadline = Date.now() + 25000;
+      for (;;) {
+        const st = ifr.contentWindow && ifr.contentWindow.__previewState;
+        if (st && st.status === 'ready') return true;
+        if (st && st.status === 'error') throw new Error('layer preview error: ' + st.message);
+        if (Date.now() >= deadline) throw new Error('layer preview ready timeout: ' + ${JSON.stringify(id)});
+        await new Promise(r => setTimeout(r, 80));
+      }
+    })()`);
+    await sleep(260);
+    const png = await page.send('Page.captureScreenshot', {
+      format: 'png', fromSurface: true, captureBeyondViewport: false,
+      clip: { x: 0, y: 0, width: 800, height: 450, scale: 1 },
+    });
+    const shotFile = path.join(shotsDir, 'layer-' + layer + '.png');
+    fs.writeFileSync(shotFile, Buffer.from(png.data, 'base64'));
+    evidence.screenshots.push(path.relative(root, shotFile).replace(/\\/g, '/'));
+    const info = await page.eval(`(() => {
+      const ifr = document.getElementById('wb-layer-test');
+      const doc = ifr.contentDocument, win = ifr.contentWindow;
+      const inner = doc.getElementById('preview-frame').contentWindow;
+      const idoc = inner.document;
+      const game = inner.__game;
+      const eng = game.previewStageState();
+      const vis = (el) => el ? inner.getComputedStyle(el).visibility : null;
+      const rect = (el) => el ? el.getBoundingClientRect() : null;
+      const target = ${JSON.stringify(stageMeta.targetSelector || '')} ? idoc.querySelector(${JSON.stringify(stageMeta.targetSelector || '')}) : null;
+      const ctx = ${JSON.stringify(stageMeta.contextSelector || '')} ? idoc.querySelector(${JSON.stringify(stageMeta.contextSelector || '')}) : null;
+      const tr = rect(target), cr = rect(ctx);
+      return {
+        layer: eng.layer, target: eng.target, isolated: eng.isolated, background: eng.background,
+        carrier: eng.carrier, components: eng.components, context: eng.context,
+        targetSelector: eng.targetSelector, contextSelector: eng.contextSelector,
+        status: win.__previewState && win.__previewState.status,
+        fallback: !!(win.__previewState && win.__previewState.fallback),
+        stageActive: !!(win.__previewState && win.__previewState.stageActive),
+        muted: !!(game.AUDIO && game.AUDIO.muted),
+        wbStage: idoc.documentElement.dataset.wbStage || '',
+        wbBg: idoc.documentElement.dataset.wbBg || '',
+        htmlClass: idoc.documentElement.className,
+        glVis: vis(idoc.getElementById('gl')), uiVis: vis(idoc.getElementById('ui')),
+        targetVis: vis(target), ctxVis: vis(ctx),
+        targetRect: tr ? { w: tr.width, h: tr.height } : null,
+        ctxRect: cr ? { w: cr.width, h: cr.height } : null,
+        loopErr: inner.__loopErr || null,
+      };
+    })()`);
+    assert.equal(info.status, 'ready', 'five-layer status ' + layer);
+    assert.equal(info.fallback, false, 'five-layer fallback ' + layer);
+    assert.equal(info.stageActive, true, 'five-layer stageActive ' + layer);
+    assert.equal(info.layer, layer, 'five-layer layer mismatch ' + layer);
+    assert.equal(info.target, id, 'five-layer target mismatch ' + layer);
+    assert.equal(info.isolated, true, 'five-layer isolated ' + layer);
+    assert.equal(info.background, false, 'five-layer background ' + layer);
+    assert.equal(info.muted, true, 'five-layer muted ' + layer);
+    assert.equal(info.wbStage, layer, 'five-layer wbStage ' + layer);
+    assert.equal(info.wbBg, '0', 'five-layer wbBg ' + layer);
+    assert(info.htmlClass.includes('wb-pv-stage') && info.htmlClass.includes('wb-pv-bg-off'), 'five-layer html classes ' + layer + ': ' + info.htmlClass);
+    assert.equal(info.loopErr, null, 'five-layer iframe loop error ' + layer);
+    if (layer === 'ui') {
+      assert.equal(info.glVis, 'hidden', 'ui isolated should hide #gl');
+      assert.equal(info.uiVis, 'visible', 'ui isolated should show #ui');
+      assert.equal(info.context, stageMeta.context, 'ui context mismatch');
+      assert.equal(info.targetSelector, stageMeta.targetSelector, 'ui targetSelector mismatch');
+      assert.equal(info.contextSelector, stageMeta.contextSelector, 'ui contextSelector mismatch');
+      assert.equal(info.targetVis, 'visible', 'ui target node should be visible');
+      assert.equal(info.ctxVis, 'visible', 'ui context node should be visible');
+      assert(info.targetRect && info.targetRect.w > 0 && info.ctxRect && info.ctxRect.h > 0, 'ui target/context not visible in layout: ' + JSON.stringify({ targetRect: info.targetRect, ctxRect: info.ctxRect }));
+    } else {
+      assert.equal(info.uiVis, 'hidden', layer + ' isolated should hide #ui');
+      assert.equal(info.glVis, 'visible', layer + ' isolated should show #gl');
+      if (layer === 'fx') assert.equal(info.carrier, stageMeta.carrier || 'none', 'fx carrier mismatch');
+      if (layer === 'env') assert.deepEqual(info.components, stageMeta.components || [], 'env components mismatch');
+    }
+    layerChecks.push({
+      layer, id, isolated: info.isolated, carrier: info.carrier, components: info.components,
+      context: info.context, targetSelector: info.targetSelector, contextSelector: info.contextSelector,
+      glVis: info.glVis, uiVis: info.uiVis, targetVis: info.targetVis, screenshot: path.basename(shotFile),
+    });
+    await page.eval(`document.getElementById('wb-layer-test')?.remove()`);
+  }
+  layerChecks.push({
+    layer: 'cosmetic', id: liveSuccess.entry.id, isolated: stageInitial.engine.isolated,
+    carrier: stageInitial.engine.carrier, components: stageInitial.engine.components,
+    context: stageInitial.engine.context, glVis: 'visible', uiVis: 'hidden', screenshot: '06-live-preview.png',
+  });
+
+  // Regression checks for ui.wardrobe.mythic-shimmer (stage CSS vs openWardrobe check) and fx.scarf.lightband (drawScarves).
+  const extraStages = [];
+  for (const [id, kind] of [['ui.wardrobe.mythic-shimmer', 'mythic'], ['fx.scarf.lightband', 'scarf']]) {
+    const extraEntry = byId.get(id);
+    assert(extraEntry && extraEntry.preview && extraEntry.preview.stage, 'extra stage entry missing: ' + id);
+    await page.eval(`(async () => {
+      const old = document.getElementById('wb-extra-stage'); if (old) old.remove();
+      const ifr = document.createElement('iframe');
+      ifr.id = 'wb-extra-stage';
+      ifr.style.cssText = 'position:fixed;left:0;top:0;width:800px;height:450px;border:0;z-index:99999;background:#181a1e;';
+      document.body.appendChild(ifr);
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('extra preview load timeout: ' + ${JSON.stringify(id)})), 15000);
+        ifr.addEventListener('load', () => { clearTimeout(timer); resolve(); }, { once: true });
+        ifr.src = '/preview.html?id=' + encodeURIComponent(${JSON.stringify(id)}) + '&controls=0&bg=0&loop=0&sound=0';
+      });
+      const deadline = Date.now() + 25000;
+      for (;;) {
+        const st = ifr.contentWindow && ifr.contentWindow.__previewState;
+        if (st && st.status === 'ready') return true;
+        if (st && st.status === 'error') throw new Error('extra preview error: ' + st.message);
+        if (Date.now() >= deadline) throw new Error('extra preview timeout: ' + ${JSON.stringify(id)});
+        await new Promise(r => setTimeout(r, 80));
+      }
+    })()`);
+    await sleep(220);
+    const info = await page.eval(`(() => {
+      const ifr = document.getElementById('wb-extra-stage');
+      const doc = ifr.contentDocument, win = ifr.contentWindow;
+      const inner = doc.getElementById('preview-frame').contentWindow;
+      const g = inner.__game;
+      const eng = g.previewStageState();
+      const vis = (el) => el ? inner.getComputedStyle(el).visibility : null;
+      const drawer = inner.document.getElementById('wardrobe-drawer');
+      const banner = inner.document.getElementById('wd-hell-banner');
+      const br = banner ? banner.getBoundingClientRect() : null;
+      return {
+        status: win.__previewState.status, fallback: !!win.__previewState.fallback, stageActive: !!win.__previewState.stageActive,
+        layer: eng.layer, target: eng.target, isolated: eng.isolated, carrier: eng.carrier, muted: !!g.AUDIO.muted,
+        drawerClass: drawer ? drawer.className : '', drawerHiddenClass: !!(drawer && drawer.classList.contains('hidden')),
+        bannerVis: vis(banner), bannerRect: br ? { w: br.width, h: br.height } : null,
+        glVis: vis(inner.document.getElementById('gl')), uiVis: vis(inner.document.getElementById('ui')),
+        loopErr: inner.__loopErr || null,
+      };
+    })()`);
+    assert.equal(info.status, 'ready', 'extra stage status ' + id);
+    assert.equal(info.fallback, false, 'extra stage unexpectedly fell back ' + id + ': engine=' + JSON.stringify(info));
+    assert.equal(info.stageActive, true, 'extra stage not active ' + id);
+    assert.equal(info.layer, extraEntry.layer, 'extra stage layer ' + id);
+    assert.equal(info.target, id, 'extra stage target ' + id);
+    assert.equal(info.isolated, true, 'extra stage isolated ' + id);
+    assert.equal(info.muted, true, 'extra stage muted ' + id);
+    assert.equal(info.loopErr, null, 'extra stage loop error ' + id);
+    if (kind === 'mythic') {
+      assert.equal(info.drawerHiddenClass, false, 'mythic wardrobe drawer should be open');
+      assert.equal(info.bannerVis, 'visible', 'mythic #wd-hell-banner should be visible');
+      assert(info.bannerRect && info.bannerRect.w > 0 && info.bannerRect.h > 0, 'mythic banner layout missing: ' + JSON.stringify(info.bannerRect));
+      assert.equal(info.uiVis, 'visible', 'mythic #ui should be visible');
+      assert.equal(info.glVis, 'hidden', 'mythic #gl should be hidden');
+    } else {
+      assert.equal(info.carrier, 'rider', 'scarf stage carrier');
+      assert.equal(info.glVis, 'visible', 'scarf #gl should be visible');
+      assert.equal(info.uiVis, 'hidden', 'scarf #ui should be hidden');
+    }
+    const png = await page.send('Page.captureScreenshot', {
+      format: 'png', fromSurface: true, captureBeyondViewport: false,
+      clip: { x: 0, y: 0, width: 800, height: 450, scale: 1 },
+    });
+    const shotFile = path.join(shotsDir, 'layer-' + kind + '.png');
+    fs.writeFileSync(shotFile, Buffer.from(png.data, 'base64'));
+    evidence.screenshots.push(path.relative(root, shotFile).replace(/\\/g, '/'));
+    extraStages.push({ id, kind, ...info, screenshot: path.basename(shotFile) });
+    await page.eval(`document.getElementById('wb-extra-stage')?.remove()`);
+  }
+
+  // Continuous stage keeps playing with loop=1 (no discrete hard retrigger).
+  const continuousState = await page.eval(`(async () => {
+    const old = document.getElementById('wb-layer-test'); if (old) old.remove();
+    const ifr = document.createElement('iframe');
+    ifr.id = 'wb-layer-test';
+    ifr.style.cssText = 'position:fixed;left:0;top:0;width:640px;height:360px;border:0;z-index:99999;';
+    document.body.appendChild(ifr);
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('continuous preview load timeout')), 15000);
+      ifr.addEventListener('load', () => { clearTimeout(timer); resolve(); }, { once: true });
+      ifr.src = '/preview.html?id=post.bloom&controls=1&bg=0&loop=1&sound=0';
+    });
+    const deadline = Date.now() + 20000;
+    for (;;) {
+      const st = ifr.contentWindow && ifr.contentWindow.__previewState;
+      if (st && st.status === 'ready') break;
+      if (st && st.status === 'error') throw new Error('continuous preview error: ' + st.message);
+      if (Date.now() >= deadline) throw new Error('continuous preview ready timeout');
+      await new Promise(r => setTimeout(r, 80));
+    }
+    const doc = ifr.contentDocument, win = ifr.contentWindow;
+    const inner = doc.getElementById('preview-frame').contentWindow;
+    const first = { iterations: win.__previewState.iterations, gameTime: inner.__game.G.time, loop: win.__previewState.loop, stageKind: win.__previewState.stageKind, loopMs: win.__previewState.loopMs, loopChecked: doc.getElementById('preview-loop').checked };
+    await new Promise(r => setTimeout(r, 2300));
+    const second = { iterations: win.__previewState.iterations, gameTime: inner.__game.G.time, status: win.__previewState.status, loopErr: inner.__loopErr || null };
+    ifr.remove();
+    return { first, second };
+  })()`);
+  assert.equal(continuousState.first.stageKind, 'continuous', 'post.bloom stage should be continuous');
+  assert.equal(continuousState.first.loop, true, 'continuous preview loop pref should be on');
+  assert.equal(continuousState.first.loopChecked, true, 'continuous preview loop checkbox should be checked');
+  assert.equal(continuousState.first.iterations, 1, 'continuous preview initial iterations');
+  assert.equal(continuousState.second.iterations, 1, 'continuous preview should not hard-retrigger with loop=1: ' + JSON.stringify(continuousState));
+  assert(continuousState.second.gameTime > continuousState.first.gameTime + 1.0, 'continuous preview animation time did not advance: ' + JSON.stringify(continuousState));
+  assert.equal(continuousState.second.status, 'ready', 'continuous preview status after wait');
+  assert.equal(continuousState.second.loopErr, null, 'continuous preview loop error');
+
+  // Preferences persist across preview.html reloads and clear back to defaults.
+  const prefsPersist = await page.eval(`(async () => {
+    const old = document.getElementById('wb-layer-test'); if (old) old.remove();
+    localStorage.setItem('workbench.preview', JSON.stringify({ background: true, loop: false, sound: true }));
+    const ifr = document.createElement('iframe');
+    ifr.id = 'wb-layer-test';
+    ifr.style.cssText = 'position:fixed;left:0;top:0;width:640px;height:360px;border:0;z-index:99999;';
+    document.body.appendChild(ifr);
+    const load = (src) => new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('prefs preview load timeout')), 15000);
+      ifr.addEventListener('load', () => { clearTimeout(timer); resolve(); }, { once: true });
+      ifr.src = src;
+    });
+    const waitReady = async () => {
+      const deadline = Date.now() + 20000;
+      for (;;) {
+        const st = ifr.contentWindow && ifr.contentWindow.__previewState;
+        if (st && st.status === 'ready') return st;
+        if (st && st.status === 'error') throw new Error('prefs preview error: ' + st.message);
+        if (Date.now() >= deadline) throw new Error('prefs preview ready timeout');
+        await new Promise(r => setTimeout(r, 80));
+      }
+    };
+    const readState = () => {
+      const doc = ifr.contentDocument, win = ifr.contentWindow;
+      const inner = doc.getElementById('preview-frame').contentWindow;
+      const eng = inner.__game.previewStageState();
+      return {
+        bgChecked: doc.getElementById('preview-bg').checked,
+        loopChecked: doc.getElementById('preview-loop').checked,
+        soundChecked: doc.getElementById('preview-sound').checked,
+        engine: eng,
+        muted: !!(inner.__game.AUDIO && inner.__game.AUDIO.muted),
+        status: win.__previewState.status,
+      };
+    };
+    await load('/preview.html?id=post.bloom&controls=1');
+    await waitReady();
+    const stored = readState();
+    localStorage.removeItem('workbench.preview');
+    await load('/preview.html?id=post.bloom&controls=1');
+    await waitReady();
+    const cleared = readState();
+    ifr.remove();
+    return { stored, cleared };
+  })()`);
+  assert.equal(prefsPersist.stored.bgChecked, true, 'stored background pref not applied');
+  assert.equal(prefsPersist.stored.loopChecked, false, 'stored loop pref not applied');
+  assert.equal(prefsPersist.stored.soundChecked, true, 'stored sound pref not applied');
+  assert.equal(prefsPersist.stored.engine.background, true, 'stored background pref did not enable background');
+  assert.equal(prefsPersist.stored.muted, false, 'stored sound pref did not unmute');
+  assert.equal(prefsPersist.cleared.bgChecked, false, 'default background should be off');
+  assert.equal(prefsPersist.cleared.loopChecked, true, 'default loop should be on');
+  assert.equal(prefsPersist.cleared.soundChecked, false, 'default sound should be off');
+  assert.equal(prefsPersist.cleared.engine.background, false, 'cleared prefs did not restore isolated default');
+  assert.equal(prefsPersist.cleared.muted, true, 'cleared prefs did not restore mute default');
+
+  // Recipe failure after fallback reports error (never fake ready) and retry can recover.
+  const postEntry = byId.get('post.bloom');
+  const errorRecovery = await page.eval(`(async () => {
+    const mod = await import('/preview-controller.js');
+    const old = document.getElementById('wb-layer-test'); if (old) old.remove();
+    const ifr = document.createElement('iframe');
+    ifr.id = 'wb-layer-test';
+    ifr.style.cssText = 'position:fixed;left:0;top:0;width:640px;height:360px;border:0;z-index:99999;';
+    document.body.appendChild(ifr);
+    const entry = ${JSON.stringify(postEntry)};
+    entry.preview.steps = [{ op: 'waitReady' }, { op: 'waitState', state: 'results', timeoutMs: 120 }];
+    let last = null;
+    const session = new mod.PreviewSession({
+      frame: ifr, entry, forcePrefs: { background: false, loop: false, sound: false },
+      onUpdate: (s) => { last = s; },
+    });
+    await session.start();
+    const failed = { status: session.status, message: session.message, fallback: session.fallback, snapshotStatus: last && last.status, snapshotMessage: last && last.message, loopErr: ifr.contentWindow && ifr.contentWindow.__loopErr || null };
+    entry.preview.steps = [{ op: 'waitReady' }, { op: 'setQuality', id: 'fast' }, { op: 'wait', ms: 10 }];
+    await session.restart();
+    const recovered = { status: session.status, fallback: session.fallback, stageActive: session.stageActive, message: session.message, iterations: session.iterations };
+    session.destroy();
+    ifr.remove();
+    return { failed, recovered };
+  })()`);
+  assert.equal(errorRecovery.failed.status, 'error', 'recipe failure should end in error status: ' + JSON.stringify(errorRecovery));
+  assert(/waitState/.test(errorRecovery.failed.message) && /timed out/.test(errorRecovery.failed.message), 'recipe error message missing reason: ' + errorRecovery.failed.message);
+  assert(errorRecovery.failed.snapshotStatus === 'error', 'recipe failure emitted non-error status: ' + JSON.stringify(errorRecovery));
+  assert.equal(errorRecovery.recovered.status, 'ready', 'retry after recipe error did not recover: ' + JSON.stringify(errorRecovery));
+  assert.equal(errorRecovery.recovered.fallback, false, 'recovered retry should use stage again');
+  assert.equal(errorRecovery.recovered.stageActive, true, 'recovered retry stageActive');
+
+  evidence.stage = {
+    id: liveSuccess.entry.id,
+    kind: liveStage.kind,
+    initial: { engine: stageInitial.engine, muted: stageInitial.muted, note: stageInitial.noteText },
+    pause: { pausedTime, pausedAfterTime: pausedAfter.gameTime, resumedTime, resumedAfterTime: resumedAfter.gameTime },
+    loop: loopStageInfo,
+    click: { iterationsBefore: beforeClick.iterations, iterationsAfter: afterClick.iterations, sameDocument: afterClick.timeOrigin === beforeClick.timeOrigin },
+    background: { onIterations: bgOn.iterations, offIterations: bgOff.iterations, sameDocument: bgOn.timeOrigin === beforeBg.timeOrigin && bgOff.timeOrigin === beforeBg.timeOrigin, persisted: bgOff.storage },
+    sound: { mutedDefault: true, unmutedOnToggle: !soundOn.muted, mutedOffToggle: soundOff.muted, persisted: soundOff.storage },
+    fallback: { badge: fallbackState.badgeText, note: fallbackState.noteText, enabled: fallbackState.engine.enabled },
+    fallbackLoop: { beforeIterations: fallbackState.iterations, afterIterations: fallbackLoop.iterations, sameDocument: fallbackLoop.timeOrigin === fallbackState.timeOrigin, loopOffIterations: fallbackLoopOff.iterations },
+    uiErrorRecovery: { errorText: uiErrorState.errorText.slice(0, 200), errorFallback: uiErrorState.fallback, recovered: { statusState: uiRecovered.statusState, stage: uiRecovered.stage, fallback: uiRecovered.fallback, wrapVisible: uiRecovered.wrapVisible, clickVisible: uiRecovered.clickVisible } },
+    standalone: { first: standalone.first, scene: standalone.scene },
+    layers: layerChecks,
+    extraStages,
+    loopOff: { iterations: loopOffIterations, afterWait: loopOffAfterWait.iterations, clickWithLoopOff: clickWithLoopOff.iterations },
+    continuous: continuousState,
+    prefsPersist,
+    errorRecovery,
+  };
 
   // Final loop error / console error assertions.
   const mainLoopErr = await page.eval('window.__loopErr || null');
@@ -1587,6 +2309,57 @@ try {
   const pageErrors = page.errors();
   evidence.pageErrors = pageErrors;
   assert.equal(pageErrors.length, 0, 'page/console errors:\n' + pageErrors.join('\n'));
+
+  // shots CLI: help text, isolated stage vs --scene, and --changed selection on the isolated fixture.
+  const shotsHelp = spawnSync(process.execPath, [path.join(root, 'tools/workbench/lib/shots.mjs'), '--help'], { encoding: 'utf8', timeout: 30000 });
+  assert.equal(shotsHelp.status, 0, 'shots --help exit: ' + shotsHelp.stderr);
+  assert(/--scene/.test(shotsHelp.stdout), 'shots help missing --scene: ' + shotsHelp.stdout);
+  assert(/--changed/.test(shotsHelp.stdout), 'shots help missing --changed: ' + shotsHelp.stdout);
+  const runFixtureShots = (args) => spawnSync(process.execPath, [path.join(fixtureRoot, 'tools/workbench/lib/shots.mjs'), ...args], {
+    cwd: fixtureRoot, encoding: 'utf8', timeout: 120000, env: { ...process.env },
+  });
+  const fixtureSnap = JSON.parse(fs.readFileSync(path.join(fixtureRoot, 'tools/workbench/data/vfx.snapshot.json'), 'utf8'));
+  const fixtureHex = String(fixtureSnap.fingerprint || '').replace(/^sha256:/, '');
+  const fixtureBloomWebp = path.join(fixtureRoot, 'tools/workbench/data/media', fixtureHex, 'post.bloom.webp');
+  fs.rmSync(fixtureBloomWebp, { force: true });
+  const stageShot = runFixtureShots(['--id', 'post.bloom']);
+  assert.equal(stageShot.status, 0, 'shots default stage failed: ' + stageShot.stdout + '\n' + stageShot.stderr);
+  assert(/generated .*post\.bloom\.webp/.test(stageShot.stdout), 'shots default log missing generated post.bloom: ' + stageShot.stdout);
+  assert(fs.existsSync(fixtureBloomWebp), 'shots default did not write post.bloom.webp');
+  const stageBuf = fs.readFileSync(fixtureBloomWebp);
+  assert.equal(stageBuf.subarray(0, 4).toString('latin1'), 'RIFF', 'stage webp RIFF');
+  assert.equal(stageBuf.subarray(8, 12).toString('latin1'), 'WEBP', 'stage webp WEBP');
+  const sceneShot = runFixtureShots(['--id', 'post.bloom', '--scene']);
+  assert.equal(sceneShot.status, 0, 'shots --scene failed: ' + sceneShot.stdout + '\n' + sceneShot.stderr);
+  assert(/generated .*· scene/.test(sceneShot.stdout), 'shots --scene log missing scene marker: ' + sceneShot.stdout);
+  const sceneBuf = fs.readFileSync(fixtureBloomWebp);
+  assert(sceneBuf.length > 1000, 'scene capture too small: ' + sceneBuf.length);
+  assert(!sceneBuf.equals(stageBuf), 'shots --scene produced identical bytes to isolated stage');
+  const fixtureCatalogPath = path.join(fixtureRoot, 'tools/workbench/data/vfx.catalog.json');
+  const originalCatalogRaw = fs.readFileSync(fixtureCatalogPath, 'utf8');
+  const fixtureCatalog = JSON.parse(originalCatalogRaw);
+  const fixtureBloom = fixtureCatalog.entries.find(e => e.id === 'post.bloom');
+  assert(fixtureBloom && fixtureBloom.preview && fixtureBloom.preview.stage, 'fixture post.bloom stage missing');
+  fixtureBloom.preview.stage.loopMs = 2100;
+  fs.writeFileSync(fixtureCatalogPath, JSON.stringify(fixtureCatalog, null, 2) + '\n');
+  let changedShot;
+  try {
+    changedShot = runFixtureShots(['--changed']);
+  } finally {
+    fs.writeFileSync(fixtureCatalogPath, originalCatalogRaw);
+  }
+  assert.equal(changedShot.status, 0, 'shots --changed failed: ' + changedShot.stdout + '\n' + changedShot.stderr);
+  assert(/generated .*post\.bloom\.webp/.test(changedShot.stdout), 'shots --changed did not capture changed live entry: ' + changedShot.stdout);
+  assert(!/generated .*cos\.boost/.test(changedShot.stdout), 'shots --changed captured unrelated entry: ' + changedShot.stdout);
+  evidence.shots = {
+    helpHasScene: /--scene/.test(shotsHelp.stdout),
+    helpHasChanged: /--changed/.test(shotsHelp.stdout),
+    stageBytes: stageBuf.length,
+    sceneBytes: sceneBuf.length,
+    stageLog: stageShot.stdout.trim().split('\n').slice(-2),
+    sceneLog: sceneShot.stdout.trim().split('\n').slice(-2),
+    changedLog: changedShot.stdout.trim().split('\n'),
+  };
 
   evidence.ok = true;
   evidence.ui.live = {
@@ -1605,6 +2378,8 @@ try {
     catalog: evidence.api.catalog,
     diff: evidence.api.diff,
     live: { id: liveSuccess.entry.id, proof: liveSuccess.attempt.proof, statusText: liveSuccess.attempt.statusText, parts: liveSuccess.attempt.parts },
+    stage: { kind: evidence.stage.kind, loop: evidence.stage.loop, click: evidence.stage.click, fallback: evidence.stage.fallback.badge, layers: evidence.stage.layers.map(l => l.layer + ':' + l.id) },
+    shots: evidence.shots ? { stageBytes: evidence.shots.stageBytes, sceneBytes: evidence.shots.sceneBytes, changed: evidence.shots.changedLog.slice(-2) } : null,
     imageOnly: evidence.imageOnly,
     screenshots: evidence.screenshots,
     pageErrors,

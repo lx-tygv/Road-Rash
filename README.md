@@ -43,16 +43,19 @@ node build.mjs --only chixiu --out test.html
 ```bash
 npm run workbench                 # 启动本地服务 http://127.0.0.1:4173（可用 WB_PORT 或 --port 覆盖）
 npm run workbench:check           # 严格校验语义侧车、锚点、24/24 换装与 4/4 地图 atmosphere
-npm run workbench:shots -- --id cos.boost.boost_hellfire,post.bloom   # 按需生成 WebP 缩略图入库
-npm run workbench:shots -- --changed   # 对比 HEAD 快照，仅捕获 preview/extracted 变化的 live 条目
+npm run workbench:shots -- --id cos.boost.boost_hellfire,post.bloom   # 按需生成 WebP 缩略图入库（默认独立特效舞台）
+npm run workbench:shots -- --scene --id post.bloom   # 捕获完整背景场景（可选对比）
+npm run workbench:shots -- --changed                 # 对比 HEAD 快照，仅捕获 preview（含 stage）/extracted 变化的 live 条目
 ```
+
+详情页实时预览默认进入独立特效舞台（背景关、循环开、静音），支持在详情页或 `preview.html` 中切换背景场景、循环/暂停/声音并点击舞台重播；舞台配置无效或失败时自动回退完整场景并提示。偏好保存在 `localStorage.workbench.preview`，不记录播放进度。
 
 工作台入口 `tools/workbench/`：
 
 - `tools/workbench/server.mjs`：零依赖 HTTP 服务（静态 SPA、`/game/` 构建产物、只读 API、`/api/media/`）。
-- `tools/workbench/public/`：中性灰阶 SPA、实时预览 recipe 执行器与 `preview.html`。
+- `tools/workbench/public/`：中性灰阶 SPA、实时预览 recipe 执行器、共享预览控制器 `preview-controller.js` 与 `preview.html`（含精简控件与 URL 参数）。
 - `tools/workbench/lib/`：`extract`（语义侧车 + 锚点抽取）、`snapshot`（快照/去重/状态）、`diff`、`git`、`check`、`shots`（无头 Chromium + CDP WebP 捕获）。
-- `tools/workbench/data/`：`vfx.catalog.json`（人工语义侧车）、`vfx.snapshot.json`（自动快照，入库）、`changelog.md`、`media/<64hex fingerprint>/<id>.webp`（按需生成并入库）。
+- `tools/workbench/data/`：`vfx.catalog.json`（人工语义侧车，含 163 条 live 的 `preview.stage`）、`vfx.snapshot.json`（自动快照，入库）、`changelog.md`、`media/<64hex fingerprint>/<id>.webp`（按需生成并入库）。
 
 快照指纹格式为 `sha256:<64hex>`；Windows 安全的媒体目录与 `/api/media/` URL 使用去掉冒号前缀的 `<64hex>`。历史媒体缺失时按版本回退到最近的历史 fingerprint。
 
@@ -107,4 +110,4 @@ RR_LAN_MAP=chixiu RR_LAN_NEXT_MAP=yunque node tests/features/lan-mp.mjs
 - `RR_LAN_MAP` / `RR_LAN_NEXT_MAP`：LAN 测试使用的地图与下一局地图
 - `RR_SHOT` / `RR_SHOT_DIR` / `RR_CHIXIU_SHOTS`：截图开关与输出目录
 
-`artifacts/` 已被 Git 忽略：`tests/features/mobile-layout.mjs` 的截图与校验 JSON 写入 `artifacts/verification/`，`tests/features/achievements.mjs` 的截图默认写入 `artifacts/screenshots/achievements/`，`tests/features/workbench.mjs` 的截图与证据写入 `artifacts/workbench/`；其他测试的截图输出由各自环境变量指定，未指定时写到系统临时目录。
+`artifacts/` 已被 Git 忽略：`tests/features/mobile-layout.mjs` 的截图与校验 JSON 写入 `artifacts/verification/`，`tests/features/achievements.mjs` 的截图默认写入 `artifacts/screenshots/achievements/`，`tests/features/workbench.mjs` 的截图与证据写入 `artifacts/workbench/`（含五层独立舞台截图与校验 JSON）；其他测试的截图输出由各自环境变量指定，未指定时写到系统临时目录。

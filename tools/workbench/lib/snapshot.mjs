@@ -82,11 +82,13 @@ export function canonicalizeSnapshot(snapshot) {
 function normalizePreviewForSnapshot(preview) {
   if (!isPlainObject(preview)) return {};
   if (preview.mode === 'live') {
-    return {
+    const out = {
       mode: 'live',
       url: preview.url,
       steps: Array.isArray(preview.steps) ? deepClone(preview.steps) : [],
     };
+    if (isPlainObject(preview.stage)) out.stage = deepClone(preview.stage);
+    return out;
   }
   if (preview.mode === 'image-only') {
     return { mode: 'image-only' };

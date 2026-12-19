@@ -9,6 +9,48 @@ const R = {
   stats: { calls: 0, postPasses: 0 },
 };
 const _WHITE3 = [1, 1, 1];
+// Debug-only preview stage state. Inactive unless the workbench calls
+// __game.previewStage(); normal gameplay never enters these paths.
+const PREVIEW = {
+  enabled: false, layer: '', target: '', background: false, carrier: 'none',
+  components: [], context: '', targetSelector: '', contextSelector: '', muted: false,
+};
+function previewIsolated(layer) {
+  return !!(PREVIEW.enabled && !PREVIEW.background && (!layer || PREVIEW.layer === layer));
+}
+function previewSkyMasks() {
+  if (!previewIsolated('env')) return [1, 1, 1, 1];
+  const c = PREVIEW.components || [];
+  if (c.includes('sky') || c.includes('atmosphere') || c.includes('theme')) return [1, 1, 1, 1];
+  const specific = ['stars', 'clouds', 'moon', 'lightning'].some(x => c.includes(x));
+  if (!specific) return [0, 0, 0, 0];
+  return [c.includes('stars') ? 1 : 0, c.includes('clouds') ? 1 : 0, c.includes('moon') ? 1 : 0, c.includes('lightning') ? 1 : 0];
+}
+function previewRoadMasks() {
+  if (!previewIsolated('env')) return [1, 1, 1, 1];
+  const c = PREVIEW.components || [];
+  const subs = ['road-puddles', 'road-lane', 'road-tunnel', 'road-finish'];
+  if (!c.includes('road') && !subs.some(x => c.includes(x))) return [1, 1, 1, 1];
+  if (!subs.some(x => c.includes(x))) return [1, 1, 1, 1];
+  return [c.includes('road-puddles') ? 1 : 0, c.includes('road-lane') ? 1 : 0, c.includes('road-tunnel') ? 1 : 0, c.includes('road-finish') ? 1 : 0];
+}
+function previewCityMasks() {
+  if (!previewIsolated('env')) return [1, 1, 1];
+  const c = PREVIEW.components || [];
+  const subs = ['city-windows', 'city-shop', 'city-neon'];
+  if (!c.includes('city') && !subs.some(x => c.includes(x))) return [1, 1, 1];
+  if (!subs.some(x => c.includes(x))) return [1, 1, 1];
+  return [c.includes('city-windows') ? 1 : 0, c.includes('city-shop') ? 1 : 0, c.includes('city-neon') ? 1 : 0];
+}
+function previewBoardMode() {
+  if (!previewIsolated('env')) return -1;
+  const c = PREVIEW.components || [];
+  if (c.includes('board-glitch')) return 0;
+  if (c.includes('board-holo')) return 1;
+  if (c.includes('board-warning')) return 2;
+  if (c.includes('board-ring')) return 3;
+  return -1;
+}
 
 // ---------------------------------------------------------------------------
 // Hot-switchable 3-tier quality system (ultra / high default / fast)
@@ -127,6 +169,7 @@ precision highp float;
 in vec2 vUV; out vec4 outColor;
 uniform vec3 uCamRight, uCamUp, uCamForward;
 uniform float uTanHalfFov, uAspect, uTime, uSkyFlash, uSkyMix, uPerfMode;
+uniform float uMaskStars, uMaskClouds, uMaskMoon, uMaskLightning;
 uniform vec3 uEdgeA, uEdgeB;
 uniform vec3 uSkyZen, uSkyHorA, uSkyHorB, uSkyGlowA, uSkyGlowB;
 uniform vec3 uSkyCloudDark, uSkyCloudLitA, uSkyCloudLitB, uSkyMoon, uSkyMoonHalo;
@@ -150,7 +193,7 @@ void main(){
   vec2 sid = floor(sp); vec2 sf = fract(sp) - 0.5;
   float sh = hash21(sid);
   float star = step(0.93, sh) * smoothstep(0.12, 0.02, length(sf)) * smoothstep(0.08, 0.42, y);
-  col += vec3(0.72,0.82,1.0) * star * (0.45 + 0.55*sin(uTime*2.2 + sh*60.0)) * 0.9;
+  col += vec3(0.72,0.82,1.0) * star * (0.45 + 0.55*sin(uTime*2.2 + sh*60.0)) * 0.9 * uMaskStars;
   // clouds
   vec2 cp = dir.xz / (max(dir.y, 0.0) + 0.2);
   float t = uTime*0.016;
@@ -168,7 +211,7 @@ void main(){
   vec3 cloudLit = mix(uSkyCloudLitA, uSkyCloudLitB, uSkyMix) * (0.35 + 0.75*n2);
   cloudLit += glow * 0.20 * exp(-hy*2.6);
   vec3 cloudCol = mix(cloudDark, cloudLit, 0.35 + 0.55*n2);
-  col = mix(col, cloudCol, cloud*0.86);
+  col = mix(col, cloudCol, cloud*0.86*uMaskClouds);
   // moon
   vec3 md = normalize(vec3(0.30,0.34,0.89));
   float mdot = dot(dir, md);
@@ -177,13 +220,13 @@ void main(){
   // crescent cutout
   vec3 md2 = normalize(vec3(0.275,0.36,0.89));
   float cut = smoothstep(0.9988, 0.9993, dot(dir, md2));
-  col += uSkyMoonHalo * halo * 1.1;
-  col += uSkyMoon * disc * (1.0-cut*0.82) * 1.15;
+  col += uSkyMoonHalo * halo * 1.1 * uMaskMoon;
+  col += uSkyMoon * disc * (1.0-cut*0.82) * 1.15 * uMaskMoon;
   // lightning veins
   if (uSkyFlash > 0.002) {
     vec2 lp = dir.xz/(dir.y+0.25)*3.5 + 11.0;
     float bolt = pow(vnoise(vec2(lp.x*3.0, lp.y*0.5)) * vnoise(vec2(lp.x*7.0, lp.y*1.2)), 3.0) * 4.0;
-    col += vec3(0.55,0.5,1.0) * uSkyFlash * (0.35 + bolt) * smoothstep(-0.05, 0.3, y);
+    col += vec3(0.55,0.5,1.0) * uSkyFlash * (0.35 + bolt) * smoothstep(-0.05, 0.3, y) * uMaskLightning;
   }
   outColor = vec4(col, 1.0);
 }`;
@@ -277,6 +320,7 @@ flat in vec3 vNormal; flat in vec3 vSize; flat in vec3 vColor; flat in vec4 vPar
 out vec4 outColor;
 uniform vec3 uCamPos, uFogColor, uEdgeA, uEdgeB;
 uniform float uTime, uFogDensity, uFlash, uPerfMode;
+uniform float uMaskWindows, uMaskShop, uMaskNeon;
 ${GLSL_COMMON_NOISE}
 void main(){
   vec3 N = normalize(vNormal);
@@ -293,7 +337,7 @@ void main(){
     float mx = max(abs(vLocal.x), abs(vLocal.z));
     float edge = smoothstep(0.40, 0.485, mx);
     float crown = smoothstep(0.478, 0.5, mx);
-    col = base * 0.7 + accent * edge * 0.55 + accent * crown * 1.25;
+    col = base * 0.7 + accent * edge * 0.55 * uMaskNeon + accent * crown * 1.25 * uMaskNeon;
     if (uPerfMode < 0.5) {
       float pn = step(0.55, hash21(floor(vLocal.xz * vec2(vSize.x, vSize.z) * 0.33) + seed));
       col += accent * pn * 0.07 * smoothstep(0.48, 0.2, mx);
@@ -348,34 +392,34 @@ void main(){
     float seam = smoothstep(0.0, 0.06, f.y) * (1.0 - smoothstep(0.94, 1.0, f.y));
     col = mix(facade, glass + refl*fres*0.62 + facade*0.35, winMask*0.88);
     col *= mix(0.5, 1.0, seam);
-    col += winCol * winMask * isLit * bright * flick * 0.95;
+    col += winCol * winMask * isLit * bright * flick * 0.95 * uMaskWindows;
     // far buildings: soft averaged window glow instead of noisy sub-pixel cells
     float farPulse = 0.86;
     if (uPerfMode < 0.5) farPulse = 0.72 + 0.28*sin(v*0.06 + u*0.025 + seed);
-    col += mix(winCol, accent, 0.4) * far * (0.045 + 0.085*lit) * farPulse;
+    col += mix(winCol, accent, 0.4) * far * (0.045 + 0.085*lit) * farPulse * uMaskWindows;
     // ground-level shop glow
     if (v < 5.2) {
       float bays = fract(u/4.4 + seed*0.17);
       float bayMask = smoothstep(0.07, 0.14, bays) * (1.0 - smoothstep(0.86, 0.93, bays));
       float shopOn = step(0.22, hash21(vec2(floor(u/4.4 + seed*0.17), seed)));
       vec3 shopCol = mix(vec3(1.0,0.55,0.24), accent, step(0.5, r2));
-      col += shopCol * bayMask * shopOn * (1.0 - smoothstep(2.8, 5.2, v)) * 0.62;
+      col += shopCol * bayMask * shopOn * (1.0 - smoothstep(2.8, 5.2, v)) * 0.62 * uMaskShop;
     }
     // crown band near the top
     float topBand = smoothstep(H - 1.5, H - 1.15, v);
-    col += accent * topBand * 1.25;
+    col += accent * topBand * 1.25 * uMaskNeon;
     // corner neon strips
     float cornerDist = faceW*0.5 - abs(u);
     float cornerLine = (1.0 - smoothstep(0.10, 0.42, cornerDist));
-    if (style < 1.5) col += accent * cornerLine * 0.50;
-    else col += accent * cornerLine * 0.22;
+    if (style < 1.5) col += accent * cornerLine * 0.50 * uMaskNeon;
+    else col += accent * cornerLine * 0.22 * uMaskNeon;
     // horizontal floor-line neon for style >= 2
     float bandLine = (1.0 - smoothstep(0.04, 0.12, abs(f.y - 0.94))) * step(1.5, style);
-    col += accent * bandLine * 0.28;
+    col += accent * bandLine * 0.28 * uMaskNeon;
     float midBand = (1.0 - smoothstep(0.04, 0.12, abs(fract(v/22.0 + seed*0.3) - 0.5))) * step(2.5, style);
-    col += accent * midBand * 0.45;
+    col += accent * midBand * 0.45 * uMaskNeon;
     // height-based vertical gradient & top highlight
-    col += accent * smoothstep(H*0.85, H, v) * 0.14;
+    col += accent * smoothstep(H*0.85, H, v) * 0.14 * uMaskNeon;
   }
   col += uFlash * accent * 0.12;
   float fog = 1.0 - exp(-dist0 * uFogDensity);
@@ -397,6 +441,7 @@ in vec3 vWorld; in vec2 vUV;
 out vec4 outColor;
 uniform vec3 uCamPos, uFogColor, uEdgeA, uEdgeB;
 uniform float uTime, uFogDensity, uTunnel, uFinishZ, uStartZ, uFlash, uPerfMode;
+uniform float uMaskPuddle, uMaskLane, uMaskTunnel, uMaskFinish;
 ${GLSL_COMMON_NOISE}
 float lineM(float d, float w, float aa){ return 1.0 - smoothstep(w, w + aa, d); }
 void main(){
@@ -419,8 +464,8 @@ void main(){
   vec3 asphalt = mix(vec3(0.015,0.016,0.028), vec3(0.05,0.048,0.078), n1*0.62 + n2*0.38);
   asphalt += (grain - 0.5) * 0.014;
   // wet puddles
-  float puddle = smoothstep(0.43, 0.68, wetN);
-  float wet = 0.35 + 0.65*puddle;
+  float puddle = smoothstep(0.43, 0.68, wetN) * uMaskPuddle;
+  float wet = (0.35 + 0.65*puddle) * uMaskPuddle;
   vec3 col = asphalt * (1.0 - puddle*0.30);
   // sky reflection (Fresnel)
   vec3 V = normalize(uCamPos - vWorld);
@@ -445,7 +490,7 @@ void main(){
     refl += c * colAt * pulse * (0.22 + 0.34*hash21(vec2(zc+9.0, fk)));
   }
   refl *= 0.70 + 0.30*sin(lat*5.0 + z*1.3 + uTime*2.0) * wetN;
-  col += refl * (0.24 + puddle*0.65) * 0.92;
+  col += refl * (0.24 + puddle*0.65) * 0.92 * uMaskPuddle;
   // rain rings in puddles (fast tier skips the extra per-cell hashes)
   if (uPerfMode < 0.5) {
     vec2 rp = vec2(lat, z) * 1.1;
@@ -461,16 +506,16 @@ void main(){
   float laneDash = (lineM(abs(lat + 3.6), 0.075, aa) + lineM(abs(lat - 3.6), 0.075, aa)) * dash;
   float centerDash = lineM(ax, 0.085, aa) * step(fract(z/6.0 + 0.25), 0.62);
   vec3 markCol = mix(vec3(0.65,0.72,0.8), uEdgeA, 0.25);
-  col += markCol * laneDash * 0.52;
-  col += mix(uEdgeA, vec3(1.0), 0.25) * centerDash * 0.95;
+  col += markCol * laneDash * 0.52 * uMaskLane;
+  col += mix(uEdgeA, vec3(1.0), 0.25) * centerDash * 0.95 * uMaskLane;
   // edge line
   float edgeLine = lineM(abs(ax - 7.05), 0.11, aa);
-  col += vec3(0.75,0.78,0.83) * edgeLine * 0.34 * (0.7 + 0.3*dash);
+  col += vec3(0.75,0.78,0.83) * edgeLine * 0.34 * (0.7 + 0.3*dash) * uMaskLane;
   // neon shoulder strips at |lat| 7.95..8.38
   float strip = smoothstep(7.95, 8.06, ax) * (1.0 - smoothstep(8.28, 8.39, ax));
   float sp = 0.78 + 0.22*sin(z*0.35 - uTime*5.0 + lat*1.5);
-  col += uEdgeA * strip * 1.55 * sp;
-  col += uEdgeB * strip * 0.32 * (0.5 + 0.5*sin(z*0.9 + uTime*3.0));
+  col += uEdgeA * strip * 1.55 * sp * uMaskLane;
+  col += uEdgeB * strip * 0.32 * (0.5 + 0.5*sin(z*0.9 + uTime*3.0)) * uMaskLane;
   // lane chevrons every 42m
   float az = mod(z, 42.0);
   if (az < 5.2) {
@@ -480,19 +525,20 @@ void main(){
     float chev = abs(abs(lx) - (1.35 - ay*0.26));
     float arrow = (1.0 - smoothstep(0.07, 0.21, chev)) * step(0.0, ay) * step(ay, 2.7);
     float gate = step(0.5, fract(laneC*0.27 + 0.2 + floor(z/42.0)*0.31));
-    col += uEdgeA * arrow * 0.85 * gate;
+    col += uEdgeA * arrow * 0.85 * gate * uMaskLane;
   }
   // tunnel adaptation: hazard edges
-  if (uTunnel > 0.01) {
+  float tunnelM = uTunnel * uMaskTunnel;
+  if (tunnelM > 0.01) {
     float hz = step(0.5, fract(z*0.5 + sign(lat)*0.5));
     float edgeBand = smoothstep(7.42, 7.52, ax) * (1.0 - smoothstep(7.95, 8.05, ax));
     vec3 hzCol = mix(uEdgeB, vec3(0.95,0.78,0.18), hz) * edgeBand * 1.5;
-    col = mix(col, col*0.8 + hzCol, uTunnel*0.6);
-    col += uEdgeB * strip * uTunnel * 1.2;
+    col = mix(col, col*0.8 + hzCol, tunnelM*0.6);
+    col += uEdgeB * strip * tunnelM * 1.2 * uMaskLane;
   }
   // finish checker line
   float fz = abs(z - uFinishZ);
-  if (fz < 2.3) {
+  if (fz < 2.3 && uMaskFinish > 0.5) {
     vec2 ck = floor(vec2(lat*0.72, z*0.72));
     float chk = mod(ck.x + ck.y, 2.0);
     float inside = 1.0 - smoothstep(2.0, 2.08, fz);
@@ -501,7 +547,7 @@ void main(){
     col += uEdgeA * (1.0 - smoothstep(0.0, 0.22, abs(fz - 2.14))) * 2.2;
   }
   float sz = abs(z - uStartZ);
-  if (sz < 0.4) col += vec3(0.8,0.85,0.9) * (1.0 - smoothstep(0.1, 0.4, sz)) * 1.2;
+  if (sz < 0.4) col += vec3(0.8,0.85,0.9) * (1.0 - smoothstep(0.1, 0.4, sz)) * 1.2 * uMaskFinish;
   col += uFlash * 0.1 * (0.3 + 0.7*fres);
   float dist = length(uCamPos - vWorld);
   float fog = 1.0 - exp(-dist * uFogDensity);
@@ -557,7 +603,7 @@ in vec3 vWorld; in vec2 vUV; in vec4 vRect; in vec3 vColor; in vec3 vParams;
 out vec4 outColor;
 uniform sampler2D uAtlas;
 uniform vec3 uCamPos, uFogColor, uEdgeA, uEdgeB;
-uniform float uTime, uFogDensity, uFlash;
+uniform float uTime, uFogDensity, uFlash, uModeFilter;
 ${GLSL_COMMON_NOISE}
 vec4 sampleTile(vec2 uv, float ca){
   vec2 u1 = vec2(mix(vRect.x, vRect.z, clamp(uv.x + ca, 0.0, 1.0)), mix(vRect.y, vRect.w, uv.y));
@@ -567,6 +613,7 @@ vec4 sampleTile(vec2 uv, float ca){
 }
 void main(){
   float mode = vParams.x; float seed = vParams.y; float glow = vParams.z;
+  if (uModeFilter >= 0.0 && abs(mode - uModeFilter) > 0.25) discard;
   float t = uTime;
   vec2 uv = vUV;
   // glitch slices
@@ -987,6 +1034,55 @@ void main(){
   outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }`;
 
+const FS_PREVIEW_CARD = `#version 300 es
+precision highp float;
+in vec2 vUV; out vec4 outColor;
+uniform float uMode, uTime, uShake, uFovKick;
+${GLSL_COMMON_NOISE}
+void main(){
+  vec2 uv = vUV;
+  if (uMode < 0.5) {
+    // neutral post-processing test card; preview-only camera shake / fov kick shifts the card
+    uv = (uv - 0.5) / (1.0 + max(0.0, uFovKick) * 0.08) + 0.5;
+    uv += vec2(sin(uTime*73.0), cos(uTime*61.0)) * uShake * 0.012; // gradient, grid, colour bars, text-like marks, HDR highlights
+    vec3 bg = mix(vec3(0.045,0.047,0.052), vec3(0.085,0.088,0.096), uv.y);
+    vec2 g = abs(fract(uv*vec2(16.0,9.0))-0.5);
+    bg += vec3(0.09)*smoothstep(0.485,0.5,max(g.x,g.y))*0.35;
+    if (uv.y > 0.12 && uv.y < 0.24 && uv.x > 0.08 && uv.x < 0.92) {
+      float bi = floor((uv.x-0.08)/0.84*6.0);
+      vec3 bc = bi<0.5 ? vec3(0.86,0.18,0.32) : bi<1.5 ? vec3(0.95,0.55,0.15) : bi<2.5 ? vec3(0.92,0.82,0.25) : bi<3.5 ? vec3(0.2,0.72,0.36) : bi<4.5 ? vec3(0.16,0.5,0.85) : vec3(0.58,0.3,0.82);
+      bg = mix(bg, bc*0.72, 0.85);
+    }
+    float txt = step(0.35, hash21(vec2(floor(uv.x*36.0), floor(uv.y*18.0)))) * step(0.30,uv.y)*step(uv.y,0.46)*step(0.14,uv.x)*step(uv.x,0.86);
+    bg += vec3(0.55,0.60,0.68)*txt*0.15;
+    float h1 = exp(-pow(length((uv-vec2(0.24,0.68))*vec2(1.78,1.0))*9.0, 2.0));
+    float h2 = exp(-pow(length((uv-vec2(0.72,0.62))*vec2(1.78,1.0))*11.0, 2.0));
+    float h3 = exp(-pow(length((uv-vec2(0.50,0.83))*vec2(1.78,1.0))*14.0, 2.0));
+    bg += vec3(1.35,1.24,1.08)*h1*1.4 + vec3(0.4,1.1,1.45)*h2*1.2 + vec3(1.4,0.5,1.1)*h3*1.1;
+    bg += vec3(0.7)*smoothstep(0.03,0.0,abs(uv.y-0.5))*0.35;
+    outColor = vec4(bg, 1.0);
+  } else if (uMode < 1.5) {
+    // minimal horizon + dark floor grid spatial reference for env components
+    vec3 col = vec3(0.038,0.041,0.048);
+    col += vec3(0.22,0.25,0.30)*smoothstep(0.008,0.0,abs(uv.y-0.38))*0.5;
+    if (uv.y < 0.38) {
+      float d = 0.38 - uv.y;
+      float z = 0.06 / max(d, 0.02);
+      float lz = abs(fract(z*0.18)-0.5);
+      float gx = abs(fract((uv.x-0.5)*24.0/(0.5+d*2.5))-0.5);
+      float line = min(smoothstep(0.48,0.5,gx), smoothstep(0.47,0.5,lz));
+      col += vec3(0.18,0.21,0.26)*line*(0.8-d);
+    }
+    outColor = vec4(col, 1.0);
+  } else {
+    // dark neutral studio backdrop for carrier shots
+    vec2 c = uv - 0.5;
+    vec3 col = mix(vec3(0.052,0.055,0.062), vec3(0.024,0.026,0.032), smoothstep(0.0,0.75,length(vec2(c.x*1.2,c.y))));
+    col += vec3(0.08,0.085,0.095)*smoothstep(0.02,0.0,abs(uv.y-0.18))*0.35;
+    outColor = vec4(col, 1.0);
+  }
+}`;
+
 // ---------------------------------------------------------------------------
 // Target management
 // ---------------------------------------------------------------------------
@@ -1134,6 +1230,7 @@ function initRenderer(canvas) {
   R.programs.down = makeProgram(gl, 'down', VS_FULLSCREEN, FS_DOWN);
   R.programs.streak = makeProgram(gl, 'streak', VS_FULLSCREEN, FS_STREAK);
   R.programs.composite = makeProgram(gl, 'composite', VS_FULLSCREEN, FS_COMPOSITE);
+  R.programs.previewCard = makeProgram(gl, 'previewCard', VS_FULLSCREEN, FS_PREVIEW_CARD);
   R.quadVAO = gl.createVertexArray();
   // particle system + rain buffers + blob shadow batch
   initParticles(gl);
@@ -1476,6 +1573,15 @@ function setSceneGlobals(p, cam, fx) {
   if (U(p, 'uSkyMix')) u1f(p, 'uSkyMix', fx.skyMix ?? 0.5);
   if (U(p, 'uAlpha')) u1f(p, 'uAlpha', 1.0);
   if (U(p, 'uPerfMode')) u1f(p, 'uPerfMode', getQualityPreset().perfMode);
+  if (U(p, 'uModeFilter')) u1f(p, 'uModeFilter', previewBoardMode());
+  if (U(p, 'uMaskPuddle')) {
+    const rm = previewRoadMasks();
+    u1f(p, 'uMaskPuddle', rm[0]); u1f(p, 'uMaskLane', rm[1]); u1f(p, 'uMaskTunnel', rm[2]); u1f(p, 'uMaskFinish', rm[3]);
+  }
+  if (U(p, 'uMaskWindows')) {
+    const cm = previewCityMasks();
+    u1f(p, 'uMaskWindows', cm[0]); u1f(p, 'uMaskShop', cm[1]); u1f(p, 'uMaskNeon', cm[2]);
+  }
 }
 
 function beginScene() {
@@ -1488,8 +1594,22 @@ function beginScene() {
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.LEQUAL);
   gl.depthMask(true);
-  gl.clearColor(0.012, 0.008, 0.03, 1.0);
+  if (PREVIEW.enabled && !PREVIEW.background) gl.clearColor(0.052, 0.055, 0.062, 1.0);
+  else gl.clearColor(0.012, 0.008, 0.03, 1.0);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+}
+
+function drawPreviewBackdrop(mode) {
+  const gl = R.gl, p = R.programs.previewCard;
+  if (!p) return;
+  gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
+  gl.useProgram(p.program);
+  u1f(p, 'uMode', mode); u1f(p, 'uTime', G.time || 0);
+  u1f(p, 'uShake', (G.fx && G.fx.shake) || 0); u1f(p, 'uFovKick', (G.fx && G.fx.camKick) || 0);
+  gl.bindVertexArray(R.quadVAO);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  R.stats.calls++;
+  gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
 }
 
 function drawMesh(p, mesh, model, tint, emisBoost) {
@@ -1512,6 +1632,8 @@ function drawSky(cam, fx) {
   u1f(p, 'uTanHalfFov', Math.tan(cam.fov * 0.5)); u1f(p, 'uAspect', cam.aspect);
   u1f(p, 'uTime', fx.time); u1f(p, 'uSkyFlash', fx.skyFlash ?? 0); u1f(p, 'uSkyMix', fx.skyMix ?? 0.5);
   if (U(p, 'uPerfMode')) u1f(p, 'uPerfMode', getQualityPreset().perfMode);
+  const sm = previewSkyMasks();
+  u1f(p, 'uMaskStars', sm[0]); u1f(p, 'uMaskClouds', sm[1]); u1f(p, 'uMaskMoon', sm[2]); u1f(p, 'uMaskLightning', sm[3]);
   u3f(p, 'uEdgeA', fx.edgeA); u3f(p, 'uEdgeB', fx.edgeB);
   const sky = SKY_THEME || NEON_SKY;
   u3f(p, 'uSkyZen', sky.zen || NEON_SKY.zen);
@@ -1665,6 +1787,143 @@ function drawWorldTransparent(cam, fx, cMin, cMax, passBoost = 1) {
     }
   }
   gl.depthMask(true); gl.disable(gl.BLEND);
+}
+
+// ---------------------------------------------------------------------------
+// Preview-only component renderer for env entries. Normal gameplay never calls
+// this path; PREVIEW stays inactive unless __game.previewStage() enables it.
+// ---------------------------------------------------------------------------
+function drawPreviewEnvStage(cam, fxU, cMin, cMax) {
+  const gl = R.gl;
+  const comps = PREVIEW.components || [];
+  const has = (...names) => names.some(n => comps.includes(n));
+  if (has('sky', 'stars', 'clouds', 'moon', 'lightning', 'theme', 'atmosphere')) drawSky(cam, fxU);
+  if (has('rain')) {
+    const rf = Object.assign({}, fxU, { rainAmount: Math.max(0.85, fxU.rainAmount || 0) });
+    drawRain(cam, rf);
+  }
+  if (has('road', 'road-puddles', 'road-lane', 'road-tunnel', 'road-finish')) {
+    const p = R.programs.road;
+    gl.useProgram(p.program); setSceneGlobals(p, cam, fxU);
+    gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.disable(gl.BLEND); gl.depthMask(true);
+    if (WORLD.roadMesh && WORLD.roadMesh.count) {
+      const firstCh = WORLD.chunks[cMin], lastCh = WORLD.chunks[cMax];
+      const start = firstCh && typeof firstCh.roadStart === 'number' ? firstCh.roadStart : 0;
+      const end = lastCh && typeof lastCh.roadStart === 'number' ? (lastCh.roadStart + lastCh.roadCount) : WORLD.roadMesh.count;
+      const cnt = Math.max(0, end - start);
+      if (cnt > 0) {
+        gl.bindVertexArray(WORLD.roadMesh.vao);
+        gl.drawArrays(gl.TRIANGLES, start, cnt);
+        R.stats.calls++;
+      }
+    } else {
+      for (let c = cMin; c <= cMax; c++) {
+        const ch = WORLD.chunks[c];
+        if (!ch || !ch.road || !ch.road.vao) continue;
+        gl.bindVertexArray(ch.road.vao);
+        gl.drawArrays(gl.TRIANGLES, 0, ch.road.count);
+        R.stats.calls++;
+      }
+    }
+  }
+  if (has('city', 'city-windows', 'city-shop', 'city-neon')) {
+    const p = R.programs.city;
+    gl.useProgram(p.program); setSceneGlobals(p, cam, fxU);
+    gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.disable(gl.BLEND); gl.depthMask(true);
+    for (let c = cMin; c <= cMax; c++) {
+      const ch = WORLD.chunks[c];
+      if (!ch || !ch.city) continue;
+      gl.bindVertexArray(ch.city.vao);
+      gl.drawArrays(gl.TRIANGLES, 0, ch.city.count);
+      R.stats.calls++;
+    }
+  }
+  if (has('props')) {
+    const p = R.programs.scene;
+    gl.useProgram(p.program); setSceneGlobals(p, cam, fxU);
+    uM4(p, 'uModel', IDENTITY_M4); u3f(p, 'uTint', _WHITE3); u1f(p, 'uEmisBoost', fxU.emisBoost ?? 1.0);
+    gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.disable(gl.BLEND); gl.depthMask(true);
+    for (let c = cMin; c <= cMax; c++) {
+      const ch = WORLD.chunks[c];
+      if (!ch) continue;
+      if (ch.staticScene && ch.staticScene.count) {
+        gl.bindVertexArray(ch.staticScene.vao);
+        gl.drawArrays(gl.TRIANGLES, 0, ch.staticScene.count);
+        R.stats.calls++;
+      } else {
+        if (ch.side && ch.side.vao && ch.side.count) { gl.bindVertexArray(ch.side.vao); gl.drawArrays(gl.TRIANGLES, 0, ch.side.count); R.stats.calls++; }
+        if (ch.props && ch.props.vao && ch.props.count) { gl.bindVertexArray(ch.props.vao); gl.drawArrays(gl.TRIANGLES, 0, ch.props.count); R.stats.calls++; }
+      }
+    }
+  }
+  if (has('boards', 'board-glitch', 'board-holo', 'board-warning', 'board-ring')) {
+    const p = R.programs.board;
+    gl.useProgram(p.program); setSceneGlobals(p, cam, fxU);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, WORLD.atlasTex); u1i(p, 'uAtlas', 0);
+    gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(true);
+    for (let c = cMin; c <= cMax; c++) {
+      const ch = WORLD.chunks[c];
+      if (!ch || !ch.boards) continue;
+      gl.bindVertexArray(ch.boards.vao);
+      gl.drawArrays(gl.TRIANGLES, 0, ch.boards.count);
+      R.stats.calls++;
+    }
+  }
+  if (has('signs')) {
+    const p = R.programs.sign;
+    gl.useProgram(p.program); setSceneGlobals(p, cam, fxU);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, WORLD.atlasTex); u1i(p, 'uAtlas', 0);
+    gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST);
+    for (let c = cMin; c <= cMax; c++) {
+      const ch = WORLD.chunks[c];
+      if (!ch || !ch.signs) continue;
+      gl.bindVertexArray(ch.signs.vao);
+      gl.drawArrays(gl.TRIANGLES, 0, ch.signs.count);
+      R.stats.calls++;
+    }
+    gl.depthMask(true); gl.disable(gl.BLEND);
+  }
+  if (has('holo')) {
+    const p = R.programs.holo;
+    gl.useProgram(p.program); setSceneGlobals(p, cam, fxU);
+    u1f(p, 'uHoloBoost', fxU.holoBoost ?? 1.0);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST);
+    const drawHolo = (mesh) => {
+      if (!mesh || !mesh.count) return;
+      uM4(p, 'uModel', IDENTITY_M4);
+      gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); R.stats.calls++;
+    };
+    for (let c = cMin; c <= cMax; c++) {
+      const ch = WORLD.chunks[c];
+      if (!ch) continue;
+      if (ch.holo) drawHolo(ch.holo);
+      if (ch.extraHolo) for (const h of ch.extraHolo) drawHolo(h.mesh);
+    }
+    if (WORLD.koi && WORLD.koi.mesh && cam.pos[2] > 2650 && cam.pos[2] < 4150) {
+      const t = fxU.time;
+      for (let i = 0; i < 3; i++) {
+        const kz = 3055 + i * 300 + 70 * Math.sin(t * 0.045 + i * 1.8);
+        const dir = i % 2 === 0 ? -1 : 1;
+        const klat = dir * (2.2 + 3.2 * Math.sin(t * 0.075 + i * 1.5 + 0.6));
+        const ky = baseElev(kz) + 12.4 + 2.4 * Math.sin(t * 0.07 + i * 1.15);
+        const kx = centerX(kz) - klat;
+        const yaw = (i % 2 === 0 ? 0.72 : Math.PI - 0.55) + Math.sin(t * 0.055 + i) * 0.24;
+        const pitch = 0.14 * Math.sin(t * 0.08 + i * 1.4);
+        const roll = 0.24 * Math.sin(t * 0.065 + i * 1.9) + (i % 2 === 0 ? 0.22 : -0.22);
+        const sc = i === 0 ? 1.42 : i === 1 ? 1.20 : 1.32;
+        const M = _koiM[i];
+        m4.translation(_koiT, kx, ky, kz);
+        m4.rotY(_koiA, yaw); m4.mul(M, _koiT, _koiA);
+        m4.rotX(_koiB, pitch); m4.mul(M, M, _koiB);
+        m4.rotZ(_koiC, roll); m4.mul(M, M, _koiC);
+        m4.scale(_koiB, sc, sc, sc); m4.mul(M, M, _koiB);
+        if (WORLD.koi.mesh) { uM4(p, 'uModel', M); gl.bindVertexArray(WORLD.koi.mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, WORLD.koi.mesh.count); R.stats.calls++; }
+      }
+    }
+    gl.depthMask(true); gl.disable(gl.BLEND);
+  }
+  if (has('lightning')) drawParticles(cam);
 }
 
 function drawParticles(cam) {
