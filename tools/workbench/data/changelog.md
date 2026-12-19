@@ -1,3 +1,9 @@
+## 2026-12-19 — feat(workbench): static backdrop frozen stages
+
+- Effects: 163 live entries (`preview.plate` presets + `plates.json` 14 scenes / 24 WebP plates), representative thumbnails `post.bloom`, `cos.boost.boost_hellfire`
+- Why: 把实时预览升级为模拟冻结 + 静态底图分层合成：背景开时 post/fx/cosmetic/env/ui 按层合成静态底图（3 档风格 raw/dim/clean，post 恒 raw；post 支持 pulse/compare），彻底停止 AI/物理/计分/随机事件等玩法模拟，仅目标特效继续动画；新增底图预设/风格/后处理控件与 `/api/plates`。
+- Verification: `npm run workbench:check`；`npm run workbench:plates`；`npm run test:smoke`；`npm run test:features`；`npm run test:perf`；`npm run workbench:shots -- --id post.bloom,cos.boost.boost_hellfire`（含 `--scene`）。
+
 ## 2026-12-19 — feat(workbench): isolated preview stages
 
 - Effects: 163 live entries (`preview.stage`), representative thumbnails `cos.boost.boost_hellfire`, `post.bloom`

@@ -1,7 +1,7 @@
 # 项目可视化工作台设计文档
 
-> 状态：**已实施**（2026-12-19；初始偏差见 §11，独立特效舞台更新见 §12）
-> 范围：项目驾驶舱骨架 + 特效档案与演变历史 + 独立特效舞台
+> 状态：**已实施**（2026-12-19；初始偏差见 §11，独立特效舞台更新见 §12，静态底图冻结舞台升级见 §13）
+> 范围：项目驾驶舱骨架 + 特效档案与演变历史 + 模拟冻结的静态底图独立特效舞台
 > 关联文件：`build.mjs`、`package.json`、`src/engine/*`、`tools/workbench/*`、`README.md`
 
 ## 1. 目标与非目标
@@ -325,7 +325,9 @@ tools/workbench/
 | `/` | 工作台静态页面与资源 |
 | `/game/` | 以同源方式提供根目录 `Road Rash.html`（只读流式返回） |
 | `/preview-controller.js` | 共享预览舞台控制器模块（详情页与 `preview.html` 复用） |
-| `/preview.html` | 独立预览页（精简控件、URL 参数 `id/bg/loop/sound/controls/capture`；与详情页共享 `/preview-controller.js`） |
+| `/preview.html` | 独立预览页（精简控件、URL 参数 `id/bg/loop/sound/preset/style/postmode/controls/capture`；与详情页共享 `/preview-controller.js`） |
+| `/api/plates` | 静态底图清单 `tools/workbench/data/plates.json`（no-store） |
+| `/api/plates/<layer>/<file>.webp` | 静态底图读取（仅允许清单中的 `post|env|hud` 场景，拒绝遍历/未知场景） |
 | `/api/overview` | 项目摘要、地图、脚本、HEAD/分支、快照状态 |
 | `/api/catalog` | 当前语义侧车 + 自动快照合并后的完整条目 |
 | `/api/history` | 触碰过快照/日志/媒体的提交列表与摘要 |
@@ -344,6 +346,7 @@ tools/workbench/
 {
   "workbench": "node tools/workbench/server.mjs",
   "workbench:shots": "node tools/workbench/lib/shots.mjs",
+  "workbench:plates": "node tools/workbench/lib/capture-plates.mjs",
   "workbench:check": "node tools/workbench/lib/check.mjs"
 }
 ```
@@ -459,3 +462,41 @@ tools/workbench/
 
 - 只读 reviewer 子 Agent 审阅发现并已修复的阻断项：`ui.wardrobe.mythic-shimmer` 在 UI 舞台 CSS 下被 `isDrawerVisible` 误判回退（`recipe.js` 在隔离 UI 舞台忽略由舞台 CSS 导致的祖先 `visibility:hidden`，仍检查 `.hidden`/`display:none`）；默认静音未静音引擎怠速/引擎声（`audio.js` 检查 `AUDIO.muted` 并在 `main.js` 同步 master gain）；fx/cosmetic 棚拍漏画围巾（补 `drawScarves`）；详情页错误重试后舞台仍隐藏（`hidePreviewFailure` 恢复 frame/wrap/click-layer）。同时把回退循环改为 iframe 内重放 recipe（不再每周期整页重载），并修正 `check.mjs` stages 计数。
 - 已知近似：`env.*.theme` / `env.*.atmosphere` 的隔离舞台以天空/氛围组件与雨/雾视觉近似呈现（不重新定义 CSS 主题变量或地图整体氛围参数）；部分 `ui.countdown/finish/results` 循环重触发会恢复对应预览状态以展示目标 UI；这些条目仍通过显式 `preview.stage` 与背景开/关共享同一 iframe 状态工作，回退提示保持可见。
+
+## 13. 静态底图与模拟冻结舞台升级（2026-12-19）
+
+> 依据 `artifacts/workbench/STAGE_STATIC_PLAN.md`（v2）实施；先用独立原型 `artifacts/workbench/stage-demo/` 验证方向，再按引擎 / 底图数据 / 前端 / 测试文档四条 lane 并行落地后合并。
+
+### 13.1 数据与校验
+
+- **底图清单**：新增 `tools/workbench/data/plates.json`（`schemaVersion: 1`），定义 14 个场景（neon 5、yunque 3、chixiu 3、youchao 3；含 `label/en/map/z/order`）与 3 个底图层允许表（`post` 5、`env` 14、`hud` 5）。
+- **底图资产**：`tools/workbench/data/plates/<layer>/<scene key 点换横线>.webp`，共 24 张 960×540 WebP（质量 78），均入库：post/env/hud 的 24 个允许组合。
+- **`preview.plate`**：163 条 live 条目全部由确定性生成器写入 `{ default, presets }`：presets 3–5 个且必须包含 default；post/fx/cosmetic/env/ui 按层映射到 post/env/hud；22 条 image-only 禁止 `preview.plate`。快照 `normalizePreviewForSnapshot` 克隆 `plate`，因此 fingerprint 跟踪底图配置。
+- **校验**：`extract.mjs` 新增 `validatePlate` / `validatePlateManifest` / `validateCatalogSchema(catalog,{root})` / `loadPlateManifest`，校验清单结构、场景键/地图、层允许表、catalog 引用以及 `data/plates` 文件存在性；`check.mjs` 汇总并打印 `plates: 163/163 live plated (...)`；`snapshot.mjs` 写快照前做完整校验。
+- **采集脚本**：`tools/workbench/lib/capture-plates.mjs`（`npm run workbench:plates`），零依赖，复用 `shots.mjs` 的 Chromium 发现逻辑；在真实游戏中按清单 z 值冻结画面并截取 960×540 WebP（env 用 `previewStage` env 组件环境-only；post 隐藏 `#ui` 保留高光场景；hud 隐藏 banner/feed/world-ui/成就等保留安静 HUD），校验 RIFF/WEBP/VP8 头，支持 `--id <scene...>` 过滤。
+- **API**：`GET /api/plates` 返回清单（no-store）；`GET /api/plates/<layer>/<file>.webp` 只允许清单允许且文件名对应场景的静态文件，拒绝遍历、未知层/场景与非 `.webp`（400/404 安全 JSON）。
+
+### 13.2 引擎预览钩子
+
+- **`src/engine/render.js`**：`PREVIEW` 扩展 `plateUrl/plateId/plateStyle/plateTex/plateLoaded/plateError/postMode/pulseLoopMs/pulseT/simFrozen`；新增 `FS_PLATE`（raw/dim/clean；dim=亮度 0.68/饱和 0.68/对比 0.96，clean=0.46/0.32/0.86 + 9-tap 模糊；post 恒 raw）、`previewUploadPlateImage` / `drawPreviewPlate`；`FS_COMPOSITE` 新增 `uPreviewCompare/uPreviewSplit`（左半原始 scene 纹理、右半处理后输出、中央亮分隔线）与 pulse 强调 uniforms（bloom 量/阈值、streak 量/扩散、speed-lines、曝光/饱和、vignette、grain/扫描线、letterbox、shake、fov-kick）；`FS_SKY` 新增 `uPreviewOverlay`，env 背景开时以加法混合叠加星/云/月/闪电/地平线辉光而不覆盖底图；`FS_PREVIEW_CARD` mode 0 替换为深灰高光载体（post.streak 为横向光条，其余为霓虹高光点/条）。`previewIsolated` 改为按层判断，使 env 组件掩码在背景开时同样生效。
+- **`src/engine/main.js`**：`previewStage(cfg)` 校验并支持 `plate {url,id,style}`（url 必须匹配 `/api/plates/(post|env|hud)/[a-z0-9-]+\.webp`）、`postMode`、`pulseLoopMs`（300–10000ms）；异步加载底图，加载期间保留旧纹理实现无缝预设切换，失败记录 `plateError`；同 layer/target 配置更新保留游戏时间、粒子、暂停与 pulse 相位。新增 `previewWaitPlate(timeoutMs=6000)`、`previewFreezeSim(v)`、`previewUpdateFlow(dt)` 与 `previewPostParams()`；`previewStageState()` 增加 `isolated`（背景开也为 true）、`plateId/plateUrl/plateStyle/plateStyleEffective/plateLoaded/plateError/postMode/pulseLoopMs/pulse/compare/simFrozen`。
+- **模拟冻结**：`_frame` 在 `PREVIEW.enabled && PREVIEW.simFrozen` 时只调用 `previewUpdateFlow(dt)`（否则正常 `updateFlow(dt)`）；`buildCamera` 收到 dt=0。`previewUpdateFlow` 只推进视觉时间 `G.time`、post pulse 相位、确定性衰减 `G.fx` 视觉字段、更新预览目标特效计时器/连续发射（boost/aura/shield/ram/weapon/combat 等）与 `updateParticles(dt)`；不修改玩家物理/位置/速度/生命/氮气/计分/`raceTime`/`G.state`/AI/车流/障碍/拾取物等玩法状态；post compare 模式完全静止（不推进时间/pulse）；冻结预览下 `emitRiderFX` 抑制非目标轮胎水雾（仅 `fx.tire.spray` 目标保留）。
+- **渲染路径**：`renderFrame` 对 `PREVIEW.enabled` 的所有背景开/关情况都走舞台分支（不再回退完整场景渲染）：post 背景关深灰载体 + post 管线、背景开静态 post 底图 + post 管线；fx/cosmetic 棚拍取景在背景开时同样生效，背景开静态 env 底图 + 真实载体/围巾/粒子；env 背景关深色网格 + 目标组件、背景开 env 底图 + 目标环境组件（天空组件走加法叠加）；ui 背景关灰底/背景开在 `#ui` 后注入 `#wb-preview-plate` 固定图片并只显示 context/target 节点；`previewApplyDomStage` 统一设置 `wb-pv-stage/wb-pv-bg-on|off/wb-pv-ui` 与 `wbStage/wbBg/wbTarget` dataset 并清理图片/样式。
+- **post pulse/compare**：pulse 以 `pulseT / pulseLoopMs` 循环，包络 8% attack / 8% hold / 34% decay / 其余 baseline；15 个 post 目标分别映射到 bloom、streak、motion-blur、speed-lines、aces-grade、vignette、grain-scanlines、letterbox 与离散型 chroma/glitch/damage/slowMo/hit/ flash/shake/fov-kick；`previewResetEffect` 重置 post pulse 相位（不解除冻结），点击重播/离散循环按此重启。compare 固定 0.5 竖线左右对比，控制器停止 post compare 自动循环。
+- **兼容性**：`previewSetMuted` / `previewResetEffect` / `previewRetriggerStage` 保留；`previewStage(null)` 清理底图纹理、状态、DOM 图片与样式并恢复静音状态；`freeze(v)` 仍作为完整暂停（冻结包括目标动画与时间），暂停按钮继续使用。
+
+### 13.3 控制器、详情页与 `preview.html`
+
+- **偏好**：`normalizePrefs` 新增 `style`（`raw|dim|clean`，默认 `dim`）与 `postMode`（`pulse|compare`，默认 `pulse`），与既有 `background/loop/sound` 一起保存到 `localStorage.workbench.preview`；旧偏好缺新字段自动补默认；非法值回退默认；`platePreset` 仅会话内保存（按条目默认重置），可由 `preview.html` 的 `preset` URL 参数临时覆盖。
+- **`PreviewSession`**：新增 `platePreset/platePresets/style/postMode/plateLayer/simFrozen` 快照字段；`stageConfig` 发送 `plate`、`postMode` 与 `pulseLoopMs`；`applyStage` 调用 `previewStage` 并在背景开时 `await previewWaitPlate(6000)`；recipe 完成后调用 `previewFreezeSim(true)` 再上报 ready；新增 `setPlatePreset/setStyle/setPostMode` 原地无缝应用（不重载 iframe、不重置进度/迭代）；`setBackground` 同样等待底图加载并保留时间/迭代；失败/回退/销毁/重启时重置冻结并 `previewStage(null)`；compare 模式禁止自动离散循环。
+- **详情页**：预览操作行新增 `#preview-plate-preset`（底图预设，标签取 `/api/plates` 场景名 + key）、`#preview-bg-style`（raw 真实原色 / dim 轻压暗降饱和 / clean 简化降噪；post 禁用并提示固定原亮度）、`#preview-post-mode`（pulse 周期强调 / compare 静帧对比；仅 post 启用）；`updatePreviewControls` 同步选择值与 `dataset.plate/style/postMode/simFrozen`，状态说明区分 `独立特效舞台`（背景关）与 `独立特效舞台 · 静态底图`（背景开）；回退徽标/提示保持。
+- **`preview.html`**：新增 `#preview-preset/#preview-style/#preview-post-mode` 控件；URL 参数新增 `preset/style/postmode`；`capture=1` 强制 `bg=0/loop=0/sound=0/style=dim/postmode=pulse` 并隐藏控件/点击层；状态文案背景开为 `ready · 静态底图`；`window.__previewState` 暴露新字段，`dataset` 新增 `previewPlate/previewStyle/previewPostMode`。
+- **shots**：默认隔离截图 URL 加 `style=dim&postmode=pulse`；`--scene` 导航 `id=<id>&controls=0&bg=1&loop=0&sound=0&preset=<default>`，现要求 `stageActive && effectiveBackground && engine.background && plateLoaded && !plateError`（回退或底图失败直接报错）；日志保留 `· scene` 标记；`PREVIEW_STATUS_EXPR` 扩展读取引擎底图/风格/postMode/simFrozen 状态。
+
+### 13.4 验证、测试与已知近似
+
+- **测试扩展**：`tests/features/workbench.mjs` 新增 `/api/plates` 清单与 24 文件服务/坏路径校验；快照/catalog 163 live 全有合法 `preview.plate`、image-only 无 plate；详情页默认独立舞台且 `simFrozen`、模拟冻结探针（G.time 前进而 player.z/raceTime/AI/车流/得分不变、帧画面变化、粒子活动）、底图风格干净/轻压切换与预设切换的无缝性（`timeOrigin/gameTime/iterations` 保持、预设不持久化）、post 控件与 compare/pulse 相位重置、post 底图有效风格恒 raw、`preview.html` 新控件/URL 参数/静态底图文案、`--scene` 需真实底图且输出字节与默认舞台不同；隔离夹具运行 `workbench:check` 校验 `plates: 163/163`。
+- **命令验证**（日志/证据在忽略目录 `artifacts/workbench/`）：`node build.mjs`（快照同步/重复构建 unchanged）；`npm run workbench:check`（185 条、185 anchors、163/163 staged、163/163 plated、snapshot fresh）；`npm run test:smoke`、`npm run test:features`、`npm run test:perf`；`node artifacts/workbench/verify-static-stage.mjs`（8 个代表条目背景开/关冻结探针 + 预设/compare 无缝，`STATIC STAGE VERIFY OK`、`pageErrors=[]`）；`npm run workbench:shots -- --id post.bloom,cos.boost.boost_hellfire` 默认与 `--scene` 均成功；零新增 npm 依赖；无 `artifacts/`/日志入库。
+- **合并记录**：四条 lane 分支 `wb3/engine`、`wb3/frontend`、`wb3/plates`、`wb3/tests-docs` 在本地合并回 `master`（未 push）；`vfx.snapshot.json` 预期冲突在合并后用最终源码与 catalog 重建解决。
+- **已知近似**：底图采集来自真实游戏冻结帧（960×540 WebP q78），不是逐像素无后处理的离屏通道；env 底图本身经过游戏内渲染管线，背景开叠加时仍会再经过舞台 post，因此风格 dim/clean 与目标组件叠加以视觉近似为准；ui 背景开底图包含安静 HUD 画面（隐藏 banner/feed/world-ui/成就等），目标节点在原 DOM 上叠加并与底图 HUD 位置一致；env 天空叠加采用加法混合，可能比原始不透明天空更亮；post compare 左半为当前 scene 输入纹理（底图或深灰载体）未经 tonemap，右半为完整后处理输出，二者亮度基准不同属于对比语义。
+
