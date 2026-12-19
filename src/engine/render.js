@@ -941,7 +941,7 @@ uniform sampler2D uScene, uB0, uB1, uB2, uB3, uStreak;
 uniform vec2 uRes;
 uniform int uBlurTaps, uBloomCount;
 uniform float uUseStreak, uPerfMode;
-uniform float uTime, uSpeed, uBoost, uHit, uFlash, uDamage, uGlitch, uLetterbox, uSlowMo, uChroma, uExposure, uFade, uFocus;
+uniform float uTime, uSpeed, uBoost, uSpeedLines, uHit, uFlash, uDamage, uGlitch, uLetterbox, uSlowMo, uChroma, uExposure, uFade, uFocus;
 uniform float uPreviewCompare, uPreviewSplit, uBloomAmt, uStreakAmt, uSatAmt, uVignetteAmt, uGrainAmt, uPreviewShake, uPreviewFovKick;
 ${GLSL_COMMON_NOISE}
 float hash21b(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
@@ -1014,8 +1014,8 @@ void main(){
     vec3 streak = texture(uStreak, vUV).rgb;
     col += streak * vec3(0.42, 0.72, 1.12) * uStreakAmt;
   }
-  // anime speed lines during boost
-  if (uBoost > 0.01) {
+  // anime speed lines during boost (preview stages isolate this to post.speed-lines)
+  if (uSpeedLines > 0.01) {
     float ang = atan(c.y, c.x);
     float rad = length(vec2(c.x*aspect*0.75, c.y));
     float lines = 58.0;
@@ -1025,7 +1025,7 @@ void main(){
     float present = step(0.60, h);
     float thin = smoothstep(0.16, 0.0, abs(f - 0.5)) * smoothstep(0.26, 0.5, rad) * smoothstep(0.78, 0.52, rad);
     float flick = 0.5 + 0.5*sin(uTime*33.0 + id*3.0);
-    col += vec3(0.55, 0.82, 1.15) * thin * present * flick * uBoost * 0.32;
+    col += vec3(0.55, 0.82, 1.15) * thin * present * flick * uSpeedLines * 0.32;
   }
   col *= 1.0 + uBoost * 0.04;
   col *= uExposure;
@@ -2170,6 +2170,10 @@ function runPost(cam, post) {
   u1f(comp, 'uTime', post.time);
   u1f(comp, 'uSpeed', speed);
   u1f(comp, 'uBoost', boost);
+  // Isolated previews only draw speed lines for the speed-lines target; normal
+  // gameplay keeps the original boost-coupled behavior.
+  const speedLines = PREVIEW.enabled && !(PREVIEW.layer === 'post' && PREVIEW.target === 'post.speed-lines') ? 0 : boost;
+  u1f(comp, 'uSpeedLines', speedLines);
   u1f(comp, 'uHit', hit);
   u1f(comp, 'uFlash', post.flash ?? 0);
   u1f(comp, 'uDamage', post.damage ?? 0);

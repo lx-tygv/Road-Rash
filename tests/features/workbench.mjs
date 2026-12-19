@@ -2385,6 +2385,73 @@ try {
   assert.equal(standalone.scene.styleValue, 'clean', 'preview.html style select value');
   assert.equal(standalone.scene.postModeValue, 'compare', 'preview.html postmode select value');
 
+  // Speed-line isolation: boost/overdrive previews keep their target visuals but
+  // never inherit the 58-sector speed-line overlay; only post.speed-lines draws it.
+  const speedIsolation = await page.eval(`(async () => {
+    const ifr = document.createElement('iframe');
+    ifr.id = 'wb-speed-isolation';
+    ifr.style.cssText = 'position:fixed;left:0;top:0;width:800px;height:450px;border:0;z-index:99999;';
+    document.body.appendChild(ifr);
+    const ids = ['post.motion-blur', 'post.speed-lines', 'fx.overdrive.activation', 'fx.nitro.flame-plume'];
+    const out = {};
+    for (const id of ids) {
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('speed-isolation load timeout: ' + id)), 15000);
+        ifr.addEventListener('load', () => { clearTimeout(timer); resolve(); }, { once: true });
+        ifr.src = '/preview.html?id=' + encodeURIComponent(id) + '&controls=0&bg=0&loop=0&sound=0';
+      });
+      const deadline = Date.now() + 25000;
+      let st = null;
+      for (;;) {
+        st = ifr.contentWindow && ifr.contentWindow.__previewState;
+        if (st && st.status === 'ready') break;
+        if (st && st.status === 'error') throw new Error('speed-isolation preview error (' + id + '): ' + st.message);
+        if (Date.now() >= deadline) throw new Error('speed-isolation ready timeout: ' + id);
+        await new Promise(r => setTimeout(r, 80));
+      }
+      const inner = ifr.contentDocument.getElementById('preview-frame').contentWindow;
+      const game = inner.__game;
+      const eng = game.previewStageState();
+      const post = typeof game.previewPostParams === 'function' ? game.previewPostParams() : null;
+      const parts = game.PARTS && typeof game.PARTS.count === 'number' ? game.PARTS.count : 0;
+      out[id] = {
+        status: st.status,
+        layer: eng.layer,
+        target: eng.target,
+        simFrozen: !!eng.simFrozen,
+        speedLines: !!eng.speedLines,
+        boostVis: game.G.fx.boostVis,
+        overdriveFlash: game.G.fx.overdriveFlash,
+        boosting: !!game.G.player.boosting,
+        overdriveT: game.G.player.overdriveT,
+        postBoost: post ? post.boost : null,
+        postSpeed: post ? post.speed : null,
+        parts,
+        loopErr: inner.__loopErr || null,
+      };
+    }
+    ifr.remove();
+    return out;
+  })()`);
+  for (const [id, r] of Object.entries(speedIsolation)) {
+    assert.equal(r.status, 'ready', 'speed isolation preview not ready: ' + id);
+    assert.equal(r.loopErr, null, 'speed isolation loop error: ' + id);
+    assert.equal(r.simFrozen, true, 'speed isolation not simFrozen: ' + id);
+    assert.equal(r.boostVis, 0, 'speed isolation boostVis leaked in ' + id + ': ' + r.boostVis);
+    assert.equal(r.overdriveFlash, 0, 'speed isolation overdriveFlash leaked in ' + id + ': ' + r.overdriveFlash);
+  }
+  assert.equal(speedIsolation['post.motion-blur'].speedLines, false, 'post.motion-blur must not draw speed lines');
+  assert(speedIsolation['post.motion-blur'].postSpeed > 0.5, 'post.motion-blur speed param missing: ' + speedIsolation['post.motion-blur'].postSpeed);
+  assert(speedIsolation['post.motion-blur'].postBoost > 0.01, 'post.motion-blur radial blur boost param missing: ' + speedIsolation['post.motion-blur'].postBoost);
+  assert.equal(speedIsolation['post.speed-lines'].speedLines, true, 'post.speed-lines must draw speed lines');
+  assert(speedIsolation['post.speed-lines'].postBoost > 0.4, 'post.speed-lines boost param missing: ' + speedIsolation['post.speed-lines'].postBoost);
+  assert.equal(speedIsolation['fx.overdrive.activation'].speedLines, false, 'overdrive activation must not draw speed lines');
+  assert(speedIsolation['fx.overdrive.activation'].overdriveT > 0, 'overdrive activation target state missing: ' + speedIsolation['fx.overdrive.activation'].overdriveT);
+  assert.equal(speedIsolation['fx.nitro.flame-plume'].speedLines, false, 'nitro flame plume must not draw speed lines');
+  assert.equal(speedIsolation['fx.nitro.flame-plume'].boosting, true, 'nitro flame plume boost state missing');
+  assert(speedIsolation['fx.nitro.flame-plume'].parts > 0, 'nitro flame plume particles missing: ' + speedIsolation['fx.nitro.flame-plume'].parts);
+  evidence.speedIsolation = speedIsolation;
+
   // Five-layer isolated stage verification (post/fx/cosmetic/env/ui real entries).
   const layerChecks = [];
   const layerEntries = [

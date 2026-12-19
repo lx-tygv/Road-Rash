@@ -31,7 +31,7 @@
       },
       "preview": {
         "mode": "live",
-        "url": "state=race&invuln=1&z=300&w=1&boost=1",
+        "url": "state=race&invuln=1&z=300&w=1",
         "steps": [
           {
             "op": "waitReady"
@@ -101,7 +101,7 @@
       },
       "preview": {
         "mode": "live",
-        "url": "state=race&invuln=1&z=300&w=1&boost=1",
+        "url": "state=race&invuln=1&z=300&w=1",
         "steps": [
           {
             "op": "waitReady"
@@ -171,7 +171,7 @@
       },
       "preview": {
         "mode": "live",
-        "url": "state=race&invuln=1&z=300&w=1&boost=1",
+        "url": "state=race&invuln=1&z=300&w=1",
         "steps": [
           {
             "op": "waitReady"
@@ -241,7 +241,7 @@
       },
       "preview": {
         "mode": "live",
-        "url": "state=race&invuln=1&z=300&w=1&boost=1",
+        "url": "state=race&invuln=1&z=300&w=1",
         "steps": [
           {
             "op": "waitReady"
@@ -395,17 +395,17 @@
           "file": "src/engine/render.js",
           "extractor": "range",
           "start": "// anime speed lines during boost",
-          "end": "col \\+= vec3\\(0\\.55, 0\\.82, 1\\.15\\) \\* thin \\* present \\* flick \\* uBoost \\* 0\\.32;\\r?\\n  \\}"
+          "end": "col \\+= vec3\\(0\\.55, 0\\.82, 1\\.15\\) \\* thin \\* present \\* flick \\* uSpeedLines \\* 0\\.32;\\r?\\n  \\}"
         }
       ],
       "qualityNotes": {
-        "ultra": "同标准：解析速度线仅由 uBoost 驱动，HDR/Bloom 让线条更亮。",
+        "ultra": "同标准：解析速度线仅由 uSpeedLines 驱动（正常玩法随 boost，预览仅 post.speed-lines），HDR/Bloom 让线条更亮。",
         "high": "同标准：速度线与 ultra 一致（3 级 Bloom）。",
         "fast": "同标准：速度线保留；无 HDR/Streak 加持。"
       },
       "preview": {
         "mode": "live",
-        "url": "state=race&invuln=1&z=300&w=1&boost=1",
+        "url": "state=race&invuln=1&z=300&w=1",
         "steps": [
           {
             "op": "waitReady"
@@ -1106,7 +1106,7 @@
       },
       "preview": {
         "mode": "live",
-        "url": "state=race&invuln=1&z=300&w=1&boost=1",
+        "url": "state=race&invuln=1&z=300&w=1",
         "steps": [
           {
             "op": "waitReady"

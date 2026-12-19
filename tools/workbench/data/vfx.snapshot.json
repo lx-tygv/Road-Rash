@@ -13943,7 +13943,7 @@
             "op": "wait"
           }
         ],
-        "url": "state=race&invuln=1&z=300&w=1&boost=1"
+        "url": "state=race&invuln=1&z=300&w=1"
       },
       "qualityNotes": {
         "fast": "仅 1 级 1/4 分辨率 Bloom、无 HDR、阈值降至 0.72，泛光范围明显收窄。",
@@ -14127,7 +14127,7 @@
             "op": "wait"
           }
         ],
-        "url": "state=race&invuln=1&z=300&w=1&boost=1"
+        "url": "state=race&invuln=1&z=300&w=1"
       },
       "qualityNotes": {
         "fast": "perfMode=1 时跳过色散分支，仅保留单次采样。",
@@ -14321,7 +14321,7 @@
             "op": "wait"
           }
         ],
-        "url": "state=race&invuln=1&z=300&w=1&boost=1"
+        "url": "state=race&invuln=1&z=300&w=1"
       },
       "qualityNotes": {
         "fast": "同标准：一致；低帧率时 damp 视觉变化略生硬。",
@@ -14761,7 +14761,7 @@
             "op": "wait"
           }
         ],
-        "url": "state=race&invuln=1&z=300&w=1&boost=1"
+        "url": "state=race&invuln=1&z=300&w=1"
       },
       "qualityNotes": {
         "fast": "仅 1 次场景采样，径向运动模糊完全跳过。",
@@ -14884,13 +14884,13 @@
       "en": "ANIME SPEED LINES",
       "extracted": {
         "params": {
-          "$text": "// anime speed lines during boost\n  if (uBoost > 0.01) {\n    float ang = atan(c.y, c.x);\n    float rad = length(vec2(c.x*aspect*0.75, c.y));\n    float lines = 58.0;\n    float a01 = (ang / 6.2831853 + 0.5) * lines;\n    float id = floor(a01); float f = fract(a01);\n    float h = hash21b(vec2(id, floor(uTime*18.0)));\n    float present = step(0.60, h);\n    float thin = smoothstep(0.16, 0.0, abs(f - 0.5)) * smoothstep(0.26, 0.5, rad) * smoothstep(0.78, 0.52, rad);\n    float flick = 0.5 + 0.5*sin(uTime*33.0 + id*3.0);\n    col += vec3(0.55, 0.82, 1.15) * thin * present * flick * uBoost * 0.32;\n  }"
+          "$text": "// anime speed lines during boost (preview stages isolate this to post.speed-lines)\n  if (uSpeedLines > 0.01) {\n    float ang = atan(c.y, c.x);\n    float rad = length(vec2(c.x*aspect*0.75, c.y));\n    float lines = 58.0;\n    float a01 = (ang / 6.2831853 + 0.5) * lines;\n    float id = floor(a01); float f = fract(a01);\n    float h = hash21b(vec2(id, floor(uTime*18.0)));\n    float present = step(0.60, h);\n    float thin = smoothstep(0.16, 0.0, abs(f - 0.5)) * smoothstep(0.26, 0.5, rad) * smoothstep(0.78, 0.52, rad);\n    float flick = 0.5 + 0.5*sin(uTime*33.0 + id*3.0);\n    col += vec3(0.55, 0.82, 1.15) * thin * present * flick * uSpeedLines * 0.32;\n  }"
         },
         "sources": [
           {
             "endLine": 1029,
             "file": "src/engine/render.js",
-            "sha256": "5ab6374e4fe64ae7902d669ddec76fe0bfc8cd9f2f667794de33d5c91e560ef7",
+            "sha256": "1bbe3da166e4d1b398194b4c321cd1a2469838f751930b895bca4c441f5b624b",
             "startLine": 1017
           }
         ]
@@ -14933,12 +14933,12 @@
             "op": "wait"
           }
         ],
-        "url": "state=race&invuln=1&z=300&w=1&boost=1"
+        "url": "state=race&invuln=1&z=300&w=1"
       },
       "qualityNotes": {
         "fast": "同标准：速度线保留；无 HDR/Streak 加持。",
         "high": "同标准：速度线与 ultra 一致（3 级 Bloom）。",
-        "ultra": "同标准：解析速度线仅由 uBoost 驱动，HDR/Bloom 让线条更亮。"
+        "ultra": "同标准：解析速度线仅由 uSpeedLines 驱动（正常玩法随 boost，预览仅 post.speed-lines），HDR/Bloom 让线条更亮。"
       },
       "related": [
         "fx.nitro.flame-plume",
@@ -15013,7 +15013,7 @@
             "op": "wait"
           }
         ],
-        "url": "state=race&invuln=1&z=300&w=1&boost=1"
+        "url": "state=race&invuln=1&z=300&w=1"
       },
       "qualityNotes": {
         "fast": "useStreak=false，完全关闭横向光晕。",
@@ -18648,6 +18648,6 @@
       }
     }
   },
-  "fingerprint": "sha256:82d23fbc467fec8533a4d2104877d6effefbed8c819511ad1d82fd64aeeb4502",
+  "fingerprint": "sha256:bf3ddce2f5d4c58e4da30f6007b316c388d8279be26cb895dc36b6e36aeded7a",
   "schemaVersion": 1
 }

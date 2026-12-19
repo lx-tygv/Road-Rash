@@ -1178,6 +1178,12 @@ function previewWaitPlate(timeoutMs = 6000) {
 function previewFreezeSim(v) {
   if (!PREVIEW.enabled) return previewStageState();
   PREVIEW.simFrozen = !!v;
+  // Frozen stages keep boost/overdrive emitters via player timers, but drop the
+  // sustained boost screen visuals so they do not leak into unrelated targets.
+  if (PREVIEW.simFrozen && G.fx) {
+    G.fx.boostVis = 0;
+    G.fx.overdriveFlash = 0;
+  }
   return previewStageState();
 }
 
@@ -1208,6 +1214,7 @@ function previewStageState() {
     pulse: PREVIEW.layer === 'post' ? PREVIEW.pulseT : 0,
     compare: !!(PREVIEW.enabled && PREVIEW.layer === 'post' && PREVIEW.postMode === 'compare'),
     simFrozen: !!(PREVIEW.enabled && PREVIEW.simFrozen),
+    speedLines: !PREVIEW.enabled || (PREVIEW.layer === 'post' && PREVIEW.target === 'post.speed-lines'),
   };
 }
 
@@ -1313,7 +1320,7 @@ function previewResetEffect(opts) {
   const f = G.fx;
   if (f) {
     f.shake = 0; f.hitFlash = 0; f.flash = 0; f.glitch = 0; f.chroma = 0; f.camKick = 0;
-    f.damageFlash = 0; f.slowMo = 0; f.hitStop = 0; f.lightning = 0;
+    f.damageFlash = 0; f.slowMo = 0; f.hitStop = 0; f.lightning = 0; f.boostVis = 0; f.overdriveFlash = 0;
     if (G.state !== 'finish' && G.state !== 'results') f.letterbox = 0;
   }
   const p = G.player;
@@ -1414,6 +1421,10 @@ function previewUpdateFlow(dt) {
   if (f.slowMo > 0) f.slowMo = Math.max(0, f.slowMo - dt);
   f.lightning *= Math.exp(-dt * 3.0);
   if (f.lightning < 1e-4) f.lightning = 0;
+  f.boostVis *= Math.exp(-dt * 6.0);
+  f.overdriveFlash *= Math.exp(-dt * 4.0);
+  if (Math.abs(f.boostVis) < 1e-4) f.boostVis = 0;
+  if (Math.abs(f.overdriveFlash) < 1e-4) f.overdriveFlash = 0;
   if (Math.abs(f.shake) < 1e-4) f.shake = 0;
   if (Math.abs(f.hitFlash) < 1e-4) f.hitFlash = 0;
   if (Math.abs(f.flash) < 1e-4) f.flash = 0;
@@ -1654,6 +1665,7 @@ function exposeDebug() {
     previewWaitPlate,
     previewFreezeSim,
     previewSetMuted,
+    previewPostParams,
     previewResetEffect,
     previewRetriggerStage,
     perfStats: () => ({ fps: G._fps || 0, ft: G._ft || 0, jsMs: G._jsMs || 0, calls: R.stats.calls || 0, parts: PARTS.count ?? PARTS.list.length, chunksBuilt: WORLD.builtCount ?? WORLD.chunks.length, chunksTotal: WORLD.chunks.length, quality: typeof getQualityId === 'function' ? getQualityId() : 'high', renderScale: R.renderScale, msaa: R.msaaSamples, useMSAA: R.useMSAA }),

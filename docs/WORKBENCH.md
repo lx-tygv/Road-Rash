@@ -502,3 +502,11 @@ tools/workbench/
 - **测试稳定性**：`tests/features/workbench.mjs` 的显式 A/B diff 等待上限提高至 20s（Windows 无头浏览器 CDP 轮询 + fixture git 读取偶发慢于 10s），其余断言与原语义不变。
 - **已知近似**：底图采集来自真实游戏冻结帧（960×540 WebP q78），不是逐像素无后处理的离屏通道；env 底图本身经过游戏内渲染管线，背景开叠加时仍会再经过舞台 post，因此风格 dim/clean 与目标组件叠加以视觉近似为准；ui 背景开底图包含安静 HUD 画面（隐藏 banner/feed/world-ui/成就等），目标节点在原 DOM 上叠加并与底图 HUD 位置一致；env 天空叠加采用加法混合，可能比原始不透明天空更亮；post compare 左半为当前 scene 输入纹理（底图或深灰载体）未经 tonemap，右半为完整后处理输出，二者亮度基准不同属于对比语义。
 
+### 13.5 预览速度线隔离修复（2026-12-20）
+
+- **问题**：`FS_COMPOSITE` 的 58 条周向速度线只在 `uBoost > 0.01` 时绘制；隔离舞台里 post recipe 的 `boost=1` 使 `boostVis≈1`，冻结后不衰减，且 `motion-blur` 复用同一个 `uBoost` 驱动径向模糊，导致 `post.motion-blur` 等无关后处理以及 `fx.overdrive.*` / `fx.nitro.flame-plume` / boost 类换装预览都带上了四周放射线。
+- **渲染隔离**：`FS_COMPOSITE` 新增独立 `uSpeedLines` uniform（速度线强度不再与径向模糊/色散共享 `uBoost`）；`runPost` 正常玩法保持 `uSpeedLines = boost`，独立舞台仅在 `layer === 'post' && target === 'post.speed-lines'` 时取 `boost`，其余层/目标恒为 0。
+- **预览状态**：`previewFreezeSim(true)` 与 `previewResetEffect()` 清零 `G.fx.boostVis / overdriveFlash`，`previewUpdateFlow()` 对二者做确定性指数衰减（粒子/光环发射仍由 `player.boosting / overdriveT / _previewBoostT / _previewAuraT` 驱动，不依赖这两个屏幕字段）；`previewStageState()` 增加 `speedLines` 标志，`__game.previewPostParams` 暴露给测试探针。
+- **Recipe**：`post.bloom / post.streak / post.motion-blur / post.chromatic-aberration / post.speed-lines / post.fov-kick` 六条 recipe 移除多余的 `boost=1`；`fx.nitro.flame-plume` 与 `ui.hud.boost-blink` 保留 `boost=1` 以触发自身发射器/HUD 闪烁，但隔离舞台不绘制速度线。
+- **验证与媒体**：`tests/features/workbench.mjs` 新增速度线隔离断言（`post.motion-blur` 保留 speed/blur 参数但 `speedLines=false`，`post.speed-lines` 为 `true`，`fx.overdrive.activation` 与 `fx.nitro.flame-plume` 为 `false` 且仍产生目标粒子/状态、`boostVis/overdriveFlash=0`）；快照 fingerprint 更新为 `sha256:bf3ddce2f5d4c58e4da30f6007b316c388d8279be26cb895dc36b6e36aeded7a`，重新生成 `post.bloom.webp` / `cos.boost.boost_hellfire.webp` 到新指纹目录并删除旧目录；抽测 `post.motion-blur`、`post.speed-lines`、`fx.overdrive.activation` 截图确认仅 `post.speed-lines` 保留四周放射线。
+

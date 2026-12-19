@@ -1,3 +1,9 @@
+## 2026-12-20 — fix(workbench): isolate speed lines from unrelated previews
+
+- Effects: 163 live entries; post recipes `post.bloom`, `post.streak`, `post.motion-blur`, `post.chromatic-aberration`, `post.speed-lines`, `post.fov-kick`
+- Why: 隔离舞台的速度线后处理此前与 `uBoost` 耦合，`boost=1` recipe 与冻结后不衰减的 `boostVis/overdriveFlash` 让四周放射线泄漏到 motion-blur/overdrive/nitro 等无关条目；现将速度线拆为独立 `uSpeedLines`（正常玩法随 boost，舞台仅 `post.speed-lines` 点亮）、冻结/重置清零并衰减 boost 屏幕字段、post recipe 移除 `boost=1`。
+- Verification: `node build.mjs`；`npm run workbench:check`；`npm run test:smoke`；`npm run test:features`；`npm run test:perf`；`workbench:shots --id post.bloom,cos.boost.boost_hellfire` 与抽测截图（motion-blur/overdrive 无速度线，speed-lines 保留）。
+
 ## 2026-12-19 — feat(workbench): static backdrop frozen stages
 
 - Effects: 163 live entries (`preview.plate` presets + `plates.json` 14 scenes / 24 WebP plates), representative thumbnails `post.bloom`, `cos.boost.boost_hellfire`
