@@ -10,7 +10,11 @@ import {
 } from '/recipe.js';
 
 export const PREVIEW_PREFS_KEY = 'workbench.preview';
-export const PREVIEW_DEFAULT_PREFS = Object.freeze({ background: false, loop: true, sound: false });
+export const PREVIEW_STYLES = Object.freeze(['raw', 'dim', 'clean']);
+export const PREVIEW_POST_MODES = Object.freeze(['pulse', 'compare']);
+export const PREVIEW_STYLE_LABELS = Object.freeze({ raw: '真实原色', dim: '轻压暗降饱和', clean: '简化降噪' });
+export const PREVIEW_POST_MODE_LABELS = Object.freeze({ pulse: '周期强调', compare: '静帧对比' });
+export const PREVIEW_DEFAULT_PREFS = Object.freeze({ background: false, loop: true, sound: false, style: 'dim', postMode: 'pulse' });
 
 export function normalizePrefs(raw) {
   const out = { ...PREVIEW_DEFAULT_PREFS };
@@ -18,6 +22,8 @@ export function normalizePrefs(raw) {
     if (typeof raw.background === 'boolean') out.background = raw.background;
     if (typeof raw.loop === 'boolean') out.loop = raw.loop;
     if (typeof raw.sound === 'boolean') out.sound = raw.sound;
+    if (PREVIEW_STYLES.includes(raw.style)) out.style = raw.style;
+    if (PREVIEW_POST_MODES.includes(raw.postMode)) out.postMode = raw.postMode;
   }
   return out;
 }
@@ -40,8 +46,25 @@ export function savePreviewPrefs(prefs) {
   }
 }
 
-function stageConfig(entry, background, soundOn) {
+const PLATE_SCENE_KEY_RE = /^[a-z0-9]+(\.[a-z0-9-]+)+$/;
+const PLATE_LAYERS = ['post', 'env', 'hud'];
+
+export function plateLayerFor(layer) {
+  if (layer === 'post') return 'post';
+  if (layer === 'ui') return 'hud';
+  if (layer === 'fx' || layer === 'cosmetic' || layer === 'env') return 'env';
+  return '';
+}
+
+export function plateUrlFor(layer, presetId) {
+  if (!PLATE_LAYERS.includes(layer)) return '';
+  if (typeof presetId !== 'string' || !PLATE_SCENE_KEY_RE.test(presetId)) return '';
+  return `/api/plates/${layer}/${presetId.replace(/\./g, '-')}.webp`;
+}
+
+function stageConfig(entry, { background, soundOn, plateLayer, platePreset, style, postMode, loopMs } = {}) {
   const st = entry && entry.preview && entry.preview.stage ? entry.preview.stage : {};
+  const plateUrl = background && platePreset ? plateUrlFor(plateLayer, platePreset) : '';
   return {
     layer: entry.layer,
     target: st.target || entry.id,
@@ -52,6 +75,9 @@ function stageConfig(entry, background, soundOn) {
     targetSelector: st.targetSelector || '',
     contextSelector: st.contextSelector || '',
     muted: !soundOn,
+    plate: plateUrl ? { url: plateUrl, id: platePreset, style } : null,
+    postMode: entry.layer === 'post' ? postMode : 'pulse',
+    pulseLoopMs: loopMs,
   };
 }
 
@@ -113,6 +139,14 @@ export class PreviewSession {
     if (forcePrefs) Object.assign(this.prefs, normalizePrefs({ ...this.prefs, ...forcePrefs }));
     this.preview = entry && entry.preview && typeof entry.preview === 'object' ? entry.preview : {};
     this.stage = this.preview.stage && typeof this.preview.stage === 'object' ? this.preview.stage : null;
+    this.plate = this.preview.plate && typeof this.preview.plate === 'object' ? this.preview.plate : null;
+    const rawPresets = this.plate && Array.isArray(this.plate.presets) ? this.plate.presets : [];
+    this.platePresets = rawPresets.filter((key) => typeof key === 'string' && key.length > 0).slice();
+    this.plateLayer = plateLayerFor(entry ? entry.layer : '');
+    const rawDefault = this.plate && typeof this.plate.default === 'string' ? this.plate.default : '';
+    const defaultPreset = rawDefault && this.platePresets.includes(rawDefault) ? rawDefault : (this.platePresets[0] || '');
+    const forcedPreset = forcePrefs && typeof forcePrefs.platePreset === 'string' ? forcePrefs.platePreset : '';
+    this.platePreset = forcedPreset && this.platePresets.includes(forcedPreset) ? forcedPreset : defaultPreset;
     this.loopMs = this.stage && Number.isFinite(this.stage.loopMs) ? this.stage.loopMs : 2000;
     this.controller = null;
     this.runToken = 0;
@@ -129,6 +163,10 @@ export class PreviewSession {
     this.cycling = false;
     this.pauseStyle = null;
     this.appliedBackground = null;
+    this.appliedPlatePreset = '';
+    this.appliedStyle = '';
+    this.appliedPostMode = '';
+    this.simFrozenFlag = false;
   }
 
   snapshot() {
@@ -151,11 +189,41 @@ export class PreviewSession {
       loopMs: this.loopMs,
       stageKind: this.stage ? this.stage.kind : '',
       layer: this.entry ? this.entry.layer : '',
+      platePreset: this.platePreset,
+      platePresets: this.platePresets.slice(),
+      style: this.prefs.style,
+      postMode: this.prefs.postMode,
+      plateLayer: this.plateLayer,
+      simFrozen: !!(this.simFrozenFlag && this.stageActive && !this.fallback),
     };
   }
 
   effectiveBackground() {
     return this.fallback ? true : !!this.prefs.background;
+  }
+
+  effectivePostMode() {
+    return this.entry && this.entry.layer === 'post' ? this.prefs.postMode : 'pulse';
+  }
+
+  isComparePost() {
+    return !!(this.entry && this.entry.layer === 'post' && this.prefs.postMode === 'compare');
+  }
+
+  appliedMatches() {
+    return this.appliedBackground === !!this.prefs.background
+      && this.appliedPlatePreset === this.platePreset
+      && this.appliedStyle === this.prefs.style
+      && this.appliedPostMode === this.effectivePostMode();
+  }
+
+  setSimFreeze(frozen) {
+    this.simFrozenFlag = !!frozen;
+    try {
+      const win = this.frame && this.frame.contentWindow;
+      const game = win && win.__game;
+      if (game && typeof game.previewFreezeSim === 'function') game.previewFreezeSim(!!frozen);
+    } catch { /* ignore */ }
   }
 
   emit() {
@@ -245,12 +313,33 @@ export class PreviewSession {
     if (!game || typeof game.previewStage !== 'function') {
       throw new Error('preview stage hook unavailable');
     }
-    const cfg = stageConfig(this.entry, background, this.prefs.sound);
+    const requested = {
+      background: !!background,
+      platePreset: this.platePreset,
+      style: this.prefs.style,
+      postMode: this.effectivePostMode(),
+    };
+    const cfg = stageConfig(this.entry, {
+      background: requested.background,
+      soundOn: this.prefs.sound,
+      plateLayer: this.plateLayer,
+      platePreset: requested.platePreset,
+      style: requested.style,
+      postMode: requested.postMode,
+      loopMs: this.loopMs,
+    });
     const state = game.previewStage(cfg);
     if (!state || state.enabled !== true) throw new Error('preview stage did not activate');
-    if (typeof game.previewSetMuted === 'function') game.previewSetMuted(!this.prefs.sound);
     if (this.entry.layer === 'ui' && state.layer !== 'ui') throw new Error('preview stage layer mismatch');
-    this.appliedBackground = !!background;
+    if (requested.background && typeof game.previewWaitPlate === 'function') {
+      const waited = await game.previewWaitPlate(6000);
+      if (waited && waited.ok === false) throw new Error(waited.error || waited.message || 'plate load failed');
+    }
+    if (typeof game.previewSetMuted === 'function') game.previewSetMuted(!this.prefs.sound);
+    this.appliedBackground = requested.background;
+    this.appliedPlatePreset = requested.platePreset;
+    this.appliedStyle = requested.style;
+    this.appliedPostMode = requested.postMode;
   }
 
   async setBackground(background) {
@@ -271,6 +360,52 @@ export class PreviewSession {
     } catch (err) {
       await this.handleStageFailure(err);
     }
+  }
+
+  async setPlatePreset(presetId) {
+    if (!this.platePresets.includes(presetId)) return;
+    this.platePreset = presetId;
+    if (this.started && !this.destroyed && this.status !== 'error' && !this.fallback && this.stageActive) {
+      try {
+        await this.applyStage(this.prefs.background);
+      } catch (err) {
+        await this.handleStageFailure(err);
+        return;
+      }
+    }
+    this.emit();
+  }
+
+  async setStyle(style) {
+    if (!PREVIEW_STYLES.includes(style)) return;
+    this.prefs.style = style;
+    savePreviewPrefs(this.prefs);
+    if (this.started && !this.destroyed && this.status !== 'error' && !this.fallback && this.stageActive) {
+      try {
+        await this.applyStage(this.prefs.background);
+      } catch (err) {
+        await this.handleStageFailure(err);
+        return;
+      }
+    }
+    this.emit();
+  }
+
+  async setPostMode(mode) {
+    if (!PREVIEW_POST_MODES.includes(mode)) return;
+    this.prefs.postMode = mode;
+    savePreviewPrefs(this.prefs);
+    if (this.started && !this.destroyed && this.status !== 'error' && !this.fallback && this.stageActive) {
+      try {
+        await this.applyStage(this.prefs.background);
+      } catch (err) {
+        await this.handleStageFailure(err);
+        return;
+      }
+      if (this.isComparePost() || !this.prefs.loop || this.paused) this.clearLoopTimer();
+      else this.scheduleLoop();
+    }
+    this.emit();
   }
 
   setLoop(loop) {
@@ -308,6 +443,11 @@ export class PreviewSession {
     this.started = false;
     this.status = 'loading';
     this.message = '';
+    this.appliedBackground = null;
+    this.appliedPlatePreset = '';
+    this.appliedStyle = '';
+    this.appliedPostMode = '';
+    this.setSimFreeze(false);
     this.emit();
     await this.attempt(false, this.runToken, this.controller.signal);
   }
@@ -353,10 +493,16 @@ export class PreviewSession {
       if (token !== this.runToken || signal.aborted) return;
       const win = frame.contentWindow;
       if (win && win.__loopErr) throw new Error('游戏循环错误：' + String(win.__loopErr).split('\n')[0]);
-      if (!isFallback && this.stage && this.appliedBackground !== this.prefs.background) {
-        // Background preference changed while the recipe was running; sync in place before reporting ready.
-        await this.applyStage(this.prefs.background);
-        if (token !== this.runToken || signal.aborted) return;
+      if (!isFallback) {
+        // Recipe reached the target state: freeze simulation flow before reporting ready.
+        this.setSimFreeze(true);
+        if (this.stage && !this.appliedMatches()) {
+          // Preferences changed while the recipe was running; sync in place before reporting ready.
+          await this.applyStage(this.prefs.background);
+          if (token !== this.runToken || signal.aborted) return;
+        }
+      } else {
+        this.setSimFreeze(false);
       }
       this.started = true;
       this.paused = false;
@@ -365,10 +511,12 @@ export class PreviewSession {
       if (isFallback) {
         this.fallback = true;
         this.stageActive = false;
+        this.simFrozenFlag = false;
         if (!this.fallbackReason) this.fallbackReason = '独立舞台不可用';
       } else {
         this.fallback = false;
         this.stageActive = true;
+        this.simFrozenFlag = true;
       }
       this.iterations = 1;
       this.setStatus('ready', '');
@@ -393,9 +541,15 @@ export class PreviewSession {
     this.fallback = true;
     this.fallbackReason = errMsg(err);
     this.clearLoopTimer();
+    this.simFrozenFlag = false;
+    this.setSimFreeze(false);
     this.freezeGame(false);
     this.applyPauseCss(false);
     this.paused = false;
+    this.appliedBackground = null;
+    this.appliedPlatePreset = '';
+    this.appliedStyle = '';
+    this.appliedPostMode = '';
     try {
       const win = this.frame && this.frame.contentWindow;
       if (win && win.__game && typeof win.__game.previewStage === 'function') win.__game.previewStage(null);
@@ -410,6 +564,7 @@ export class PreviewSession {
     this.clearLoopTimer();
     if (this.destroyed || this.paused || !this.prefs.loop || !this.started || this.fallback) return;
     if (!this.stage || this.stage.kind === 'continuous') return;
+    if (this.isComparePost()) return;
     this.loopTimer = setTimeout(() => {
       this.loopTimer = null;
       this.runCycle().catch((err) => {
@@ -491,6 +646,7 @@ export class PreviewSession {
       await this.restart();
       return;
     }
+    if (this.isComparePost()) return;
     this.cycling = true;
     try {
       await this.retriggerTarget();
@@ -551,6 +707,13 @@ export class PreviewSession {
       this.controller = null;
     }
     this.applyPauseCss(false);
+    this.simFrozenFlag = false;
+    try {
+      const win = this.frame && this.frame.contentWindow;
+      const game = win && win.__game;
+      if (game && typeof game.previewFreezeSim === 'function') game.previewFreezeSim(false);
+      if (game && typeof game.previewStage === 'function') game.previewStage(null);
+    } catch { /* ignore */ }
     try {
       if (this.frame) this.frame.src = 'about:blank';
     } catch { /* ignore */ }

@@ -661,6 +661,18 @@ pre { margin: 0; }
 .preview-actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .preview-toggle { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--text-dim); cursor: pointer; user-select: none; white-space: nowrap; }
 .preview-toggle input { accent-color: var(--accent); }
+.preview-select { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--text-dim); white-space: nowrap; }
+.preview-select select {
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: 2px 4px;
+  max-width: 190px;
+}
+.preview-select select:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .preview-stage { display: flex; flex-direction: column; gap: 8px; }
 .preview-frame-wrap { position: relative; }
