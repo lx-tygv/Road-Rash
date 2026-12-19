@@ -26,7 +26,7 @@ Options:
   --changed         Capture live entries added/changed since HEAD snapshot (default)
   --all             Capture all live entries
   --id <id[,id...]> Capture specific entry IDs (repeatable, comma-separated)
-  --scene           Capture full background scene instead of isolated effect stage
+  --scene           Capture static-backdrop scene (requires loaded plate, no fallback) instead of isolated effect stage
   --help            Show this help
 Environment:
   CHROME_PATH       Override Chromium/Chrome/Edge executable path`;
@@ -36,6 +36,12 @@ const PREVIEW_STATUS_EXPR = `(() => {
   const ds = root && root.dataset ? root.dataset : {};
   const status = ds.previewStatus || null;
   const ps = window.__previewState || null;
+  let engine = null;
+  try {
+    const frame = document.getElementById('preview-frame');
+    const game = frame && frame.contentWindow && frame.contentWindow.__game;
+    if (game && typeof game.previewStageState === 'function') engine = game.previewStageState();
+  } catch { engine = null; }
   return {
     href: String(location.href),
     readyState: document.readyState,
@@ -44,6 +50,26 @@ const PREVIEW_STATUS_EXPR = `(() => {
     background: ds.previewBackground || null,
     fallback: ds.previewFallback === '1',
     iterations: Number(ds.previewIterations || 0),
+    previewPlate: ds.previewPlate || null,
+    previewStyle: ds.previewStyle || null,
+    previewPostMode: ds.previewPostMode || null,
+    engine: engine ? {
+      enabled: engine.enabled === true,
+      layer: engine.layer || '',
+      target: engine.target || '',
+      background: engine.background === true,
+      isolated: engine.isolated === true,
+      plateId: engine.plateId || '',
+      plateUrl: engine.plateUrl || '',
+      plateStyle: engine.plateStyle || '',
+      plateStyleEffective: engine.plateStyleEffective || '',
+      plateLoaded: engine.plateLoaded === true,
+      plateError: engine.plateError || '',
+      postMode: engine.postMode || '',
+      pulseLoopMs: Number(engine.pulseLoopMs || 0),
+      compare: engine.compare === true,
+      simFrozen: engine.simFrozen === true,
+    } : null,
     state: ps ? {
       id: ps.id || null,
       mode: ps.mode || null,
@@ -56,6 +82,12 @@ const PREVIEW_STATUS_EXPR = `(() => {
       fallbackReason: ps.fallbackReason || '',
       paused: ps.paused === true,
       iterations: Number(ps.iterations || 0),
+      platePreset: ps.platePreset || '',
+      platePresets: Array.isArray(ps.platePresets) ? ps.platePresets.slice() : [],
+      style: ps.style || '',
+      postMode: ps.postMode || '',
+      plateLayer: ps.plateLayer || '',
+      simFrozen: ps.simFrozen === true,
     } : null,
   };
 })()`;
@@ -375,9 +407,15 @@ async function captureEntry(page, baseUrl, root, snapshot, entry, id, opts = {})
     throw new Error(`invalid snapshot fingerprint: ${snapshot.fingerprint ?? '(missing)'}`);
   }
   const expectedQuery = `id=${encodeURIComponent(id)}`;
-  const previewQuery = opts.scene
-    ? `${expectedQuery}&controls=0&bg=1&loop=0&sound=0`
-    : `${expectedQuery}&controls=0&bg=0&loop=0&sound=0&capture=1`;
+  let previewQuery;
+  if (opts.scene) {
+    const plate = entry && entry.preview && entry.preview.plate && typeof entry.preview.plate === 'object' ? entry.preview.plate : null;
+    const preset = plate && typeof plate.default === 'string' ? plate.default : '';
+    if (!preset) throw new Error('entry has no preview.plate.default for --scene capture');
+    previewQuery = `${expectedQuery}&controls=0&bg=1&loop=0&sound=0&preset=${encodeURIComponent(preset)}`;
+  } else {
+    previewQuery = `${expectedQuery}&controls=0&bg=0&loop=0&sound=0&capture=1&style=dim&postmode=pulse`;
+  }
   const previewUrl = `${baseUrl}/preview.html?${previewQuery}`;
   const onExpectedPage = (state) => state && typeof state.href === 'string'
     && state.href.includes('/preview.html') && state.href.includes(expectedQuery);
@@ -412,16 +450,20 @@ async function captureEntry(page, baseUrl, root, snapshot, entry, id, opts = {})
     if (onExpectedPage(last)) {
       if (last.status === 'ready') {
         const ps = last.state || {};
+        const eng = last.engine || {};
+        if (ps.fallback === true) {
+          throw new Error(`preview fell back to full scene: ${ps.fallbackReason || 'stage unavailable'}`);
+        }
         if (opts.scene) {
-          if (ps.fallback || ps.effectiveBackground === true) {
+          if (eng.plateError) throw new Error(`plate load failed: ${eng.plateError}`);
+          if (ps.stageActive === true && ps.effectiveBackground === true
+            && eng.enabled === true && eng.background === true
+            && eng.plateLoaded === true && !eng.plateError) {
             ready = true;
             break;
           }
-          lastError = 'scene mode did not activate (effectiveBackground=false)';
+          lastError = `static plate scene not ready (effectiveBackground=${ps.effectiveBackground === true}, stageActive=${ps.stageActive === true}, plateLoaded=${eng.plateLoaded === true}, plateError=${eng.plateError || 'none'})`;
         } else {
-          if (ps.fallback === true) {
-            throw new Error(`preview fell back to full scene: ${ps.fallbackReason || 'stage unavailable'}`);
-          }
           if (ps.stageActive === true && ps.effectiveBackground !== true && ps.stageMode && ps.stageMode !== 'scene') {
             ready = true;
             break;

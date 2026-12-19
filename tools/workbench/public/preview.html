@@ -14,6 +14,8 @@
   #pbar input { accent-color: #8b96a8; }
   #pbar button { background: #2b2f37; color: #d8dde5; border: 1px solid #414650; border-radius: 4px; padding: 4px 9px; font-size: 12px; cursor: pointer; }
   #pbar button:hover { background: #353a44; }
+  #pbar select { background: #2b2f37; color: #d8dde5; border: 1px solid #414650; border-radius: 4px; padding: 3px 5px; font-size: 12px; max-width: 140px; }
+  #pbar select:disabled { opacity: 0.55; cursor: not-allowed; }
   #preview-status { margin-left: auto; color: #9aa3b2; max-width: 45vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #preview-fallback-badge { background: #4a3a1d; color: #f0cf8e; border: 1px solid #6c5727; border-radius: 4px; padding: 2px 6px; font-size: 11px; }
   #preview-fallback-badge.hidden { display: none; }
@@ -33,6 +35,9 @@
   <button type="button" id="preview-play">暂停</button>
   <button type="button" id="preview-restart">从头播放</button>
   <label><input type="checkbox" id="preview-sound"> 声音</label>
+  <label>底图预设 <select id="preview-preset"></select></label>
+  <label>底图风格 <select id="preview-style"></select></label>
+  <label>后处理 <select id="preview-post-mode"></select></label>
   <span id="preview-fallback-badge" class="hidden"></span>
   <span id="preview-status">loading…</span>
 </div>
@@ -42,7 +47,15 @@
 </div>
 <script type="module">
 import { validateRecipe, validateStage } from '/recipe.js';
-import { PreviewSession, normalizePrefs, loadPreviewPrefs } from '/preview-controller.js';
+import {
+  PreviewSession,
+  normalizePrefs,
+  loadPreviewPrefs,
+  PREVIEW_STYLES,
+  PREVIEW_POST_MODES,
+  PREVIEW_STYLE_LABELS,
+  PREVIEW_POST_MODE_LABELS,
+} from '/preview-controller.js';
 
 const params = new URLSearchParams(location.search);
 const frame = document.getElementById('preview-frame');
@@ -52,6 +65,9 @@ const loopEl = document.getElementById('preview-loop');
 const playEl = document.getElementById('preview-play');
 const restartEl = document.getElementById('preview-restart');
 const soundEl = document.getElementById('preview-sound');
+const presetEl = document.getElementById('preview-preset');
+const styleEl = document.getElementById('preview-style');
+const postModeEl = document.getElementById('preview-post-mode');
 const statusEl = document.getElementById('preview-status');
 const fallbackEl = document.getElementById('preview-fallback-badge');
 const clickLayer = document.getElementById('preview-click-layer');
@@ -71,19 +87,66 @@ loopEl.addEventListener('change', () => { const s = window.__previewSession; if 
 playEl.addEventListener('click', () => { const s = window.__previewSession; if (s) s.togglePause(); });
 restartEl.addEventListener('click', () => { const s = window.__previewSession; if (s) s.restart().catch(() => {}); else location.reload(); });
 soundEl.addEventListener('change', () => { const s = window.__previewSession; if (s) s.setSound(soundEl.checked); });
+presetEl.addEventListener('change', () => { const s = window.__previewSession; if (s) s.setPlatePreset(presetEl.value).catch(() => {}); });
+styleEl.addEventListener('change', () => { const s = window.__previewSession; if (s) s.setStyle(styleEl.value).catch(() => {}); });
+postModeEl.addEventListener('change', () => { const s = window.__previewSession; if (s) s.setPostMode(postModeEl.value).catch(() => {}); });
 clickLayer.addEventListener('click', () => { const s = window.__previewSession; if (s) s.restart().catch(() => {}); });
 
 function extractForcePrefs() {
-  if (capture) return { background: false, loop: false, sound: false };
   const out = {};
-  if (params.get('bg') === '1') out.background = true;
-  else if (params.get('bg') === '0') out.background = false;
-  if (params.get('loop') === '1') out.loop = true;
-  else if (params.get('loop') === '0') out.loop = false;
-  if (params.get('sound') === '1') out.sound = true;
-  else if (params.get('sound') === '0') out.sound = false;
+  if (capture) {
+    out.background = false;
+    out.loop = false;
+    out.sound = false;
+    out.style = 'dim';
+    out.postMode = 'pulse';
+  } else {
+    if (params.get('bg') === '1') out.background = true;
+    else if (params.get('bg') === '0') out.background = false;
+    if (params.get('loop') === '1') out.loop = true;
+    else if (params.get('loop') === '0') out.loop = false;
+    if (params.get('sound') === '1') out.sound = true;
+    else if (params.get('sound') === '0') out.sound = false;
+    const style = params.get('style');
+    if (PREVIEW_STYLES.includes(style)) out.style = style;
+    const postMode = params.get('postmode');
+    if (PREVIEW_POST_MODES.includes(postMode)) out.postMode = postMode;
+  }
+  const preset = params.get('preset');
+  if (preset) out.platePreset = preset;
   return out;
 }
+
+function fillSelect(el, options, value) {
+  if (!el) return;
+  el.replaceChildren(...options.map((o) => {
+    const opt = document.createElement('option');
+    opt.value = o.value;
+    opt.textContent = o.label;
+    return opt;
+  }));
+  if (value && options.some((o) => o.value === value)) el.value = value;
+}
+
+function styleOptions() {
+  return PREVIEW_STYLES.map((key) => ({ value: key, label: `${key} · ${PREVIEW_STYLE_LABELS[key]}` }));
+}
+
+function postModeOptions() {
+  return PREVIEW_POST_MODES.map((key) => ({ value: key, label: `${key} · ${PREVIEW_POST_MODE_LABELS[key]}` }));
+}
+
+function presetOptions(entry, platesManifest) {
+  const plate = entry.preview && entry.preview.plate && typeof entry.preview.plate === 'object' ? entry.preview.plate : null;
+  const presets = plate && Array.isArray(plate.presets) ? plate.presets.filter((key) => typeof key === 'string' && key) : [];
+  const scenes = platesManifest && platesManifest.scenes && typeof platesManifest.scenes === 'object' ? platesManifest.scenes : {};
+  return presets.map((key) => {
+    const meta = scenes[key];
+    const label = meta && typeof meta.label === 'string' && meta.label ? `${meta.label} · ${key}` : key;
+    return { value: key, label };
+  });
+}
+
 
 function applyState(snap) {
   const state = Object.assign(window.__previewState && typeof window.__previewState === 'object' ? window.__previewState : {}, snap);
@@ -95,14 +158,20 @@ function applyState(snap) {
   root.dataset.previewLoop = snap.loop ? '1' : '0';
   root.dataset.previewFallback = snap.fallback ? '1' : '0';
   root.dataset.previewIterations = String(snap.iterations || 0);
+  root.dataset.previewPlate = snap.platePreset || '';
+  root.dataset.previewStyle = snap.style || '';
+  root.dataset.previewPostMode = snap.postMode || '';
   bgEl.checked = !!snap.background;
   loopEl.checked = !!snap.loop;
   soundEl.checked = !!snap.sound;
+  if (snap.platePreset && presetEl) presetEl.value = snap.platePreset;
+  if (snap.style && styleEl) styleEl.value = snap.style;
+  if (snap.postMode && postModeEl) postModeEl.value = snap.postMode;
   playEl.textContent = snap.paused ? '继续' : '暂停';
   playEl.disabled = snap.status === 'error' || snap.status === 'loading';
   restartEl.disabled = snap.status === 'error' && !snap.id;
   if (snap.status === 'ready' || snap.status === 'paused') {
-    statusEl.textContent = snap.paused ? 'paused' : (snap.stageActive ? (snap.effectiveBackground ? 'ready · 完整场景' : 'ready · 独立舞台') : 'ready · 完整场景');
+    statusEl.textContent = snap.paused ? 'paused' : (snap.stageActive ? (snap.effectiveBackground ? 'ready · 静态底图' : 'ready · 独立舞台') : 'ready · 完整场景');
   } else if (snap.status === 'running') {
     statusEl.textContent = snap.message || 'running…';
   } else {
@@ -159,8 +228,24 @@ async function main() {
     statusEl.textContent = 'error: invalid recipe';
     return;
   }
+  let platesManifest = null;
+  try {
+    const pres = await fetch('/api/plates', { cache: 'no-store', headers: { Accept: 'application/json' } });
+    if (pres.ok) platesManifest = await pres.json();
+  } catch {
+    platesManifest = null;
+  }
   const basePrefs = loadPreviewPrefs();
   const forcePrefs = extractForcePrefs();
+  const presetOpts = presetOptions(entry, platesManifest);
+  fillSelect(
+    presetEl,
+    presetOpts.length ? presetOpts : [{ value: '', label: '无底图预设' }],
+    forcePrefs.platePreset
+  );
+  if (presetEl) presetEl.disabled = presetOpts.length === 0;
+  fillSelect(styleEl, styleOptions(), forcePrefs.style || basePrefs.style);
+  fillSelect(postModeEl, postModeOptions(), forcePrefs.postMode || basePrefs.postMode);
   const session = new PreviewSession({
     frame,
     entry,

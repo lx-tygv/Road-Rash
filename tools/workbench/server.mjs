@@ -20,6 +20,11 @@ const LAYER_ORDER = ['post', 'fx', 'cosmetic', 'env', 'ui'];
 const SNAPSHOT_STATUSES = ['clean', 'working tree', 'stale', 'error'];
 const ID_RE = /^(post|fx|cos|env|ui)(\.[a-z0-9][a-z0-9_-]*)+$/;
 const REV_HEX_RE = /^[0-9a-f]{4,40}$/i;
+const PLATES_MANIFEST_REL = 'tools/workbench/data/plates.json';
+const PLATES_REL = 'tools/workbench/data/plates';
+const PLATE_LAYERS = ['post', 'env', 'hud'];
+const PLATE_PATH_RE = /^\/api\/plates\/([a-z0-9-]+)\/([a-z0-9-]+)\.webp$/;
+const PLATE_SCENE_KEY_RE = /^[a-z0-9]+(\.[a-z0-9-]+)+$/;
 const MEDIA_PATH_RE = /^\/api\/media\/([0-9a-f]{64})\/([^/]+)\.webp$/;
 const MAX_SOURCE_LINES = 500;
 const MAX_SOURCE_BYTES = 128 * 1024;
@@ -1266,6 +1271,30 @@ async function buildSourceResponse(root, query) {
 // HTTP plumbing
 // ---------------------------------------------------------------------------
 
+function readPlatesManifest(root) {
+  const file = path.join(root, PLATES_MANIFEST_REL);
+  let raw;
+  try {
+    raw = fs.readFileSync(file, 'utf8');
+  } catch (err) {
+    if (err && err.code === 'ENOENT') {
+      throw new ApiError(503, 'PLATES_MANIFEST_MISSING', 'Plate manifest not found: ' + PLATES_MANIFEST_REL);
+    }
+    throw err;
+  }
+  let manifest;
+  try {
+    manifest = JSON.parse(raw);
+  } catch {
+    throw new ApiError(503, 'PLATES_MANIFEST_INVALID', 'Plate manifest is not valid JSON');
+  }
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)
+    || !manifest.layers || typeof manifest.layers !== 'object' || Array.isArray(manifest.layers)) {
+    throw new ApiError(503, 'PLATES_MANIFEST_INVALID', 'Plate manifest has no layers');
+  }
+  return manifest;
+}
+
 function sendJson(res, status, payload) {
   if (res.headersSent) {
     try { res.end(); } catch { /* already closed */ }
@@ -1384,6 +1413,25 @@ async function handleRequest(req, res, ctx) {
     }
     if (pathname === '/api/source') {
       sendJson(res, 200, await buildSourceResponse(root, query));
+      return;
+    }
+    if (pathname === '/api/plates') {
+      sendJson(res, 200, readPlatesManifest(root));
+      return;
+    }
+    if (pathname.startsWith('/api/plates/')) {
+      const match = PLATE_PATH_RE.exec(pathname);
+      if (!match) throw new ApiError(400, 'INVALID_PLATE_PATH', 'Invalid plate path');
+      const layer = match[1];
+      const fileBase = match[2];
+      if (!PLATE_LAYERS.includes(layer)) throw new ApiError(404, 'PLATE_NOT_FOUND', 'Plate not found');
+      const manifest = readPlatesManifest(root);
+      const allowed = Array.isArray(manifest.layers[layer]) ? manifest.layers[layer] : [];
+      const allowedFile = allowed.some((key) => typeof key === 'string'
+        && PLATE_SCENE_KEY_RE.test(key)
+        && key.replace(/\./g, '-') === fileBase);
+      if (!allowedFile) throw new ApiError(404, 'PLATE_NOT_FOUND', 'Plate not found');
+      serveFile(res, path.join(root, PLATES_REL, layer, `${fileBase}.webp`), 'image/webp', { notFoundCode: 'PLATE_NOT_FOUND' });
       return;
     }
     if (pathname.startsWith('/api/media/')) {

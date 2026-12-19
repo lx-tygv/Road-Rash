@@ -1,7 +1,14 @@
 // Road Rash Workbench — SPA controller (zero dependencies, ES module).
 // Renders the read-only workbench over the local HTTP API and runs live previews via recipe.js.
 
-import { PreviewSession } from '/preview-controller.js';
+import {
+  PreviewSession,
+  loadPreviewPrefs,
+  PREVIEW_STYLES,
+  PREVIEW_POST_MODES,
+  PREVIEW_STYLE_LABELS,
+  PREVIEW_POST_MODE_LABELS,
+} from '/preview-controller.js';
 
 // ---------------------------------------------------------------------------
 // Constants & small helpers
@@ -144,6 +151,8 @@ const state = {
   catalogError: null,
   catalogPromise: null,
   catalogRendered: false,
+  platesManifest: null,
+  platesManifestPromise: null,
   search: '',
   filterLayer: '',
   filterStatus: '',
@@ -297,7 +306,7 @@ async function handleRoute() {
       return;
     }
     if (parsed.route === 'catalog') {
-      await loadCatalog();
+      await Promise.all([loadCatalog(), loadPlatesManifest()]);
       if (seq !== state.routeSeq) return;
       if (!state.catalogRendered) renderCatalogView();
       const entryParam = parsed.params.get('entry');
@@ -529,6 +538,34 @@ async function loadCatalog(force = false) {
     });
   state.catalogPromise = promise;
   return promise;
+}
+
+function loadPlatesManifest(force = false) {
+  if (state.platesManifest && !force) return Promise.resolve(state.platesManifest);
+  if (state.platesManifestPromise && !force) return state.platesManifestPromise;
+  const promise = apiGet('/api/plates')
+    .then((data) => {
+      state.platesManifest = data && typeof data === 'object' && !Array.isArray(data) ? data : { scenes: {}, layers: {} };
+      return state.platesManifest;
+    })
+    .catch(() => {
+      state.platesManifest = { scenes: {}, layers: {} };
+      return state.platesManifest;
+    })
+    .finally(() => {
+      if (state.platesManifestPromise === promise) state.platesManifestPromise = null;
+    });
+  state.platesManifestPromise = promise;
+  return promise;
+}
+
+function plateSceneLabel(key) {
+  const scenes = state.platesManifest && typeof state.platesManifest === 'object' && state.platesManifest.scenes && typeof state.platesManifest.scenes === 'object'
+    ? state.platesManifest.scenes
+    : {};
+  const meta = scenes[key];
+  const label = meta && typeof meta.label === 'string' ? meta.label : '';
+  return label ? `${label} · ${key}` : String(key);
 }
 
 function mediaUrlFor(entry) {
@@ -944,12 +981,38 @@ function renderDetail(entry) {
     ? '<div id="preview-placeholder" class="preview-placeholder" data-mode="image-only"></div>'
     : '<div id="preview-placeholder" class="preview-placeholder hidden"></div>';
   const stageMeta = preview.stage && typeof preview.stage === 'object' ? preview.stage : null;
+  const plateMeta = mode === 'live' && preview.plate && typeof preview.plate === 'object' ? preview.plate : null;
+  const platePresets = plateMeta && Array.isArray(plateMeta.presets)
+    ? plateMeta.presets.filter((key) => typeof key === 'string' && key)
+    : [];
+  const defaultPreset = plateMeta && typeof plateMeta.default === 'string' && platePresets.includes(plateMeta.default)
+    ? plateMeta.default
+    : (platePresets[0] || '');
+  let existingSnap = null;
+  if (previewSession && previewSession.entry && previewSession.entry.id === entry.id) {
+    try { existingSnap = previewSession.snapshot(); } catch { existingSnap = null; }
+  }
+  const initPrefs = existingSnap || loadPreviewPrefs();
+  const initPreset = existingSnap ? existingSnap.platePreset : defaultPreset;
+  const initStyle = PREVIEW_STYLES.includes(initPrefs.style) ? initPrefs.style : 'dim';
+  const initPostMode = PREVIEW_POST_MODES.includes(initPrefs.postMode) ? initPrefs.postMode : 'pulse';
+  const optionHtml = (value, label, selected) => `<option value="${esc(value)}"${value === selected ? ' selected' : ''}>${esc(label)}</option>`;
+  const presetOptionsHtml = platePresets.length
+    ? platePresets.map((key) => optionHtml(key, plateSceneLabel(key), key === initPreset)).join('')
+    : optionHtml('', '无底图预设', '');
+  const styleOptionsHtml = PREVIEW_STYLES.map((key) => optionHtml(key, `${key} · ${PREVIEW_STYLE_LABELS[key]}`, key === initStyle)).join('');
+  const postModeOptionsHtml = PREVIEW_POST_MODES.map((key) => optionHtml(key, `${key} · ${PREVIEW_POST_MODE_LABELS[key]}`, key === initPostMode)).join('');
+  const plateSummary = platePresets.length ? ` · 底图预设 ${platePresets.length}` : '';
   const stageSummary = mode === 'live'
     ? (stageMeta
-      ? `独立舞台 · ${stageMeta.kind === 'discrete' ? '离散重触发' : '连续播放'}${Number.isFinite(stageMeta.loopMs) ? ` · ${stageMeta.loopMs}ms` : ''}`
-      : '独立舞台未配置 · 将回退完整场景')
+      ? `独立特效舞台 · ${stageMeta.kind === 'discrete' ? '离散重触发' : '连续播放'}${Number.isFinite(stageMeta.loopMs) ? ` · ${stageMeta.loopMs}ms` : ''}${plateSummary}`
+      : '独立特效舞台未配置 · 将回退完整场景')
     : 'image-only · 仅静态占位';
   const liveDisabled = mode === 'live' ? '' : ' disabled';
+  const presetDisabled = (mode !== 'live' || !platePresets.length) ? ' disabled' : '';
+  const styleDisabled = (mode !== 'live' || entry.layer === 'post') ? ' disabled' : '';
+  const styleTitle = entry.layer === 'post' ? ' title="post 固定原亮度"' : '';
+  const postModeDisabled = (mode !== 'live' || entry.layer !== 'post') ? ' disabled' : '';
 
   setHtml(detailEl, `
     <header class="detail-head">
@@ -992,6 +1055,9 @@ function renderDetail(entry) {
           <button type="button" id="preview-play" class="btn btn-ghost"${liveDisabled}>暂停</button>
           <button type="button" id="preview-run" class="btn"${liveDisabled}>从头播放</button>
           <label class="preview-toggle"><input type="checkbox" id="preview-sound"${liveDisabled}> 声音</label>
+          <label class="preview-select">底图预设 <select id="preview-plate-preset"${presetDisabled}>${presetOptionsHtml}</select></label>
+          <label class="preview-select">底图风格 <select id="preview-bg-style"${styleDisabled}${styleTitle}>${styleOptionsHtml}</select></label>
+          <label class="preview-select">后处理 <select id="preview-post-mode"${postModeDisabled}>${postModeOptionsHtml}</select></label>
           <button type="button" id="preview-reset" class="btn btn-ghost">重置预览存档</button>
           <button type="button" id="preview-open" class="btn btn-ghost"${(mode === 'live' || media) ? '' : ' disabled'}>新窗口打开</button>
         </div>
@@ -1180,9 +1246,18 @@ function updatePreviewControls(snap) {
   const status = $('#preview-status');
   const note = $('#preview-note');
   const badge = $('#preview-fallback-badge');
+  const presetSel = $('#preview-plate-preset');
+  const styleSel = $('#preview-bg-style');
+  const postModeSel = $('#preview-post-mode');
   if (bg) bg.checked = !!snap.background;
   if (loop) loop.checked = !!snap.loop;
   if (sound) sound.checked = !!snap.sound;
+  if (presetSel) {
+    presetSel.disabled = !(Array.isArray(snap.platePresets) && snap.platePresets.length);
+    if (snap.platePreset && Array.from(presetSel.options).some((opt) => opt.value === snap.platePreset)) presetSel.value = snap.platePreset;
+  }
+  if (styleSel && snap.style) styleSel.value = snap.style;
+  if (postModeSel && snap.postMode) postModeSel.value = snap.postMode;
   if (play) {
     play.textContent = snap.paused ? '继续' : '暂停';
     play.disabled = !(snap.status === 'ready' || snap.status === 'paused');
@@ -1194,6 +1269,10 @@ function updatePreviewControls(snap) {
     status.dataset.fallback = snap.fallback ? '1' : '0';
     status.dataset.paused = snap.paused ? '1' : '0';
     status.dataset.iterations = String(snap.iterations || 0);
+    status.dataset.plate = snap.platePreset || '';
+    status.dataset.style = snap.style || '';
+    status.dataset.postMode = snap.postMode || '';
+    status.dataset.simFrozen = snap.simFrozen ? '1' : '0';
     let text;
     if (snap.status === 'ready' || snap.status === 'paused') text = snap.paused ? 'paused' : 'ready';
     else if (snap.status === 'error') text = 'error: ' + (snap.message || '');
@@ -1204,7 +1283,7 @@ function updatePreviewControls(snap) {
   if (note) {
     note.textContent = snap.fallback
       ? (snap.fallbackReason || '已回退完整场景')
-      : (snap.stageActive ? (snap.effectiveBackground ? '完整场景 + 循环控制' : '独立特效舞台') : '');
+      : (snap.stageActive ? (snap.effectiveBackground ? '独立特效舞台 · 静态底图' : '独立特效舞台') : '');
   }
   if (badge) {
     if (snap.fallback) {
@@ -1880,7 +1959,7 @@ function handleAction(action) {
     }).catch(reportError);
   } else if (action === 'retry-catalog') {
     state.catalogRendered = false;
-    loadCatalog(true).then((data) => {
+    Promise.all([loadCatalog(true), loadPlatesManifest(true)]).then(([data]) => {
       if (state.route !== 'catalog') return;
       renderCatalogView();
       const entryParam = parseHash().params.get('entry');
@@ -2020,6 +2099,9 @@ function bindEvents() {
     if (target.id === 'preview-bg') previewSession.setBackground(target.checked).catch(reportError);
     else if (target.id === 'preview-loop') previewSession.setLoop(target.checked);
     else if (target.id === 'preview-sound') previewSession.setSound(target.checked);
+    else if (target.id === 'preview-plate-preset') previewSession.setPlatePreset(target.value).catch(reportError);
+    else if (target.id === 'preview-bg-style') previewSession.setStyle(target.value).catch(reportError);
+    else if (target.id === 'preview-post-mode') previewSession.setPostMode(target.value).catch(reportError);
   });
 
   document.addEventListener('click', (event) => {
