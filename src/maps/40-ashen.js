@@ -409,7 +409,7 @@ function ashRoseWindow(sideB, propsB, holoB, x, y, z, radius, facing, warm) {
   const base = [0.05, 0.06, 0.08];
   propsB.torus(x, y, z, radius, radius * 0.11, axis, ASH_STONE_L, 0, 0, 16, 5, TAU);
   propsB.torus(x, y, z, radius * 0.86, radius * 0.06, axis, ASH_BRASS, 0.05, 0.65, 16, 4, TAU);
-  holoB.torus(x, y, z + (axis === 'z' ? 0.3 : 0), radius * 1.08, 0.18, axis, ASH_HOLO_GOLD, 1.0, 0, 20, 4, TAU);
+  holoB.torus(x, y, z + (axis === 'z' ? 0.3 : 0), radius * 1.08, 0.18, axis, ASH_HOLO_GOLD, 1.0, 0, 8, 2, TAU);
   propsB.cylinder([x, y, z - 0.25], [x, y, z + 0.05], radius * 0.94, radius * 0.94, base, 0, 0, 16, false);
   const spokes = 12;
   for (let i = 0; i < spokes; i++) {
@@ -478,9 +478,9 @@ function ashGuardian(sideB, propsB, holoB, z, side, lat, height, variant, accent
   }
   if (variant === 'complete' && holoB) {
     propsB.torus(x, yb + figureH * 1.04, z, height * 0.13, 0.32, 'z', ASH_BRASS, 0.2, 0.65, 18, 4, TAU);
-    holoB.torus(x, yb + figureH * 1.04, z + 0.12, height * 0.145, 0.22, 'z', ASH_HOLO_GOLD, 1.1, 0, 18, 4, TAU);
+    holoB.torus(x, yb + figureH * 1.04, z + 0.12, height * 0.145, 0.22, 'z', ASH_HOLO_GOLD, 1.1, 0, 12, 2, TAU);
   }
-  if (glow && holoB) holoB.sphere(x, yb + figureH * 0.88, z, height * 0.11, height * 0.11, height * 0.05, accent, 0.45, 0, 8, 4);
+  if (glow && holoB) holoB.box(x, yb + figureH * 0.88, z, height * 0.18, height * 0.12, 0.03, accent, 0.45, 0);
 }
 
 function ashAurelia(sideB, propsB, holoB, x, y, z, height, facing, accent) {
@@ -500,7 +500,7 @@ function ashAurelia(sideB, propsB, holoB, x, y, z, height, facing, accent) {
       const len = H * (0.44 - k * 0.07);
       const wy = yb + H * (0.62 + k * 0.06);
       propsB.box(x + sx * (H * 0.13 + k * H * 0.09), wy, z + k * 0.2, len, H * 0.075, 0.45, k % 2 ? ASH_STONE : ASH_STONE_L, 0, 0, 0, 0, sx * (0.35 + k * 0.16));
-      holoB.box(x + sx * (H * 0.2 + k * H * 0.09), wy + H * 0.02, z + 0.35, len * 0.7, H * 0.02, 0.02, ASH_HOLO_GOLD, 0.8, 0);
+      if (k === 0) holoB.box(x + sx * (H * 0.2 + k * H * 0.09), wy + H * 0.02, z + 0.35, len * 0.7, H * 0.02, 0.02, ASH_HOLO_GOLD, 0.8, 0);
     }
   }
   // great sword
@@ -508,8 +508,8 @@ function ashAurelia(sideB, propsB, holoB, x, y, z, height, facing, accent) {
   propsB.box(x, yb + H * 0.84, z - H * 0.1, H * 0.15, 0.5, 0.5, ASH_BRASS, 0.05, 0.65);
   // large halo
   propsB.torus(x, yb + H * 0.98, z, H * 0.2, 0.45, 'z', ASH_BRASS, 0.25, 0.65, 20, 4, TAU);
-  holoB.torus(x, yb + H * 0.98, z + 0.15, H * 0.23, 0.3, 'z', ASH_HOLO_GOLD, 1.3, 0, 22, 4, TAU);
-  holoB.sphere(x, yb + H * 0.86, z, H * 0.14, H * 0.14, H * 0.06, accent, 0.6, 0, 8, 4);
+  holoB.torus(x, yb + H * 0.98, z + 0.15, H * 0.23, 0.3, 'z', ASH_HOLO_GOLD, 1.3, 0, 8, 2, TAU);
+  holoB.box(x, yb + H * 0.86, z, H * 0.22, H * 0.16, 0.03, accent, 0.6, 0);
 }
 
 function ashFallHead(sideB, propsB, holoB, z, side, lat, length, accent) {
@@ -520,7 +520,7 @@ function ashFallHead(sideB, propsB, holoB, z, side, lat, length, accent) {
   propsB.box(x, y0 + length * 0.34, z - length * 0.4, length * 0.1, length * 0.24, length * 0.16, ASH_STONE_L, 0, 0);
   for (const sx of [-1, 1]) propsB.box(x + sx * length * 0.23, y0 + length * 0.42, z - length * 0.26, length * 0.15, length * 0.1, length * 0.18, ASH_STONE, 0, 0);
   propsB.box(x, y0 + length * 0.45, z - length * 0.34, length * 0.36, length * 0.06, 0.3, [0.02, 0.025, 0.035], 0, 0);
-  if (holoB) holoB.sphere(x, y0 + length * 0.46, z, length * 0.2, length * 0.12, length * 0.1, accent, 0.35, 0, 8, 4);
+  if (holoB) holoB.box(x, y0 + length * 0.46, z, length * 0.3, length * 0.14, 0.03, accent, 0.35, 0);
 }
 
 function ashBrazier(propsB, holoB, x, y, z, height, warm, scale) {
@@ -531,10 +531,7 @@ function ashBrazier(propsB, holoB, x, y, z, height, warm, scale) {
   propsB.cylinder([x, y + H * 0.66, z], [x, y + H * 0.76, z], 0.68 * scale, 0.42 * scale, [0.22, 0.11, 0.06], 0.9, 0, 9);
   propsB.cylinder([x, y + H * 0.76, z], [x, y + H * 0.94, z], 0.34 * scale, 0.08 * scale, ASH_FLAME, 2.8, 0, 7);
   propsB.cylinder([x, y + H * 0.76, z], [x, y + H * 0.88, z], 0.2 * scale, 0.05 * scale, ASH_FLAME_CORE, 3.0, 0, 6);
-  if (holoB) {
-    holoB.sphere(x, y + H * 0.86, z, 0.75 * scale, 0.85 * scale, 0.75 * scale, warm || ASH_HOLO_GOLD, 0.9, 0, 8, 4);
-    holoB.box(x, y + H * 1.35, z, 0.5 * scale, H * 0.8, 0.4 * scale, ASH_HOLO_GOLD, 0.6, 0);
-  }
+  if (holoB) holoB.box(x, y + H * 0.95, z, 1.0 * scale, H * 0.9, 0.04, warm || ASH_HOLO_GOLD, 0.8, 0);
 }
 
 function ashChandelier(propsB, holoB, x, y, z, radius) {
@@ -548,7 +545,7 @@ function ashChandelier(propsB, holoB, x, y, z, radius) {
     const a = (k / 10) * TAU;
     const cx = x + Math.cos(a) * radius, cz = z + Math.sin(a) * radius;
     propsB.box(cx, y + 0.32, cz, 0.2, 0.5, 0.2, ASH_GLASS_WARM, 1.9, 0);
-    if (k % 2 === 0 && holoB) holoB.sphere(cx, y + 0.7, cz, 0.38, 0.42, 0.38, ASH_HOLO_GOLD, 0.9, 0, 6, 4);
+    if (k % 2 === 0 && holoB) holoB.box(cx, y + 0.7, cz, 0.5, 0.5, 0.04, ASH_HOLO_GOLD, 0.9, 0);
   }
 }
 
@@ -588,7 +585,7 @@ function ashDeadTree(sideB, propsB, holoB, x, y, z, height, accent, rng) {
     const a = (k / 4) * TAU + 0.4;
     propsB.cylinder([x, y + 0.2, z], [x + Math.cos(a) * H * 0.28, y - 0.2, z + Math.sin(a) * H * 0.22], H * 0.05, H * 0.02, ASH_OAK_DARK, 0, 0, 5);
   }
-  if (holoB && accent) holoB.sphere(x, y + H * 0.72, z, H * 0.14, H * 0.16, H * 0.1, ASH_HOLO_COOL, 0.45, 0, 7, 4);
+  if (holoB && accent) holoB.box(x, y + H * 0.72, z, H * 0.22, H * 0.2, 0.03, ASH_HOLO_COOL, 0.45, 0);
 }
 
 function ashRuinArch(sideB, propsB, holoB, z, side, lat, height, accent) {
@@ -610,8 +607,8 @@ function ashGraceRoot(sideB, propsB, holoB, x, y, z, height, gold) {
   }
   propsB.sphere(x, y + H * 1.12, z, H * 0.16, H * 0.16, H * 0.16, ASH_GRACE, 3.2, 0, 8, 5);
   propsB.torus(x, y + H * 1.12, z, H * 0.3, 0.07, 'y', ASH_BRASS, 0.3, 0.65, 14, 3, TAU);
-  holoB.torus(x, y + H * 1.12, z, H * 0.42, 0.14, 'y', ASH_HOLO_GOLD, 1.1, 0, 16, 4, TAU);
-  holoB.sphere(x, y + H * 1.12, z, H * 0.4, H * 0.4, H * 0.4, gold || ASH_HOLO_GOLD, 0.9, 0, 8, 4);
+  holoB.torus(x, y + H * 1.12, z, H * 0.42, 0.14, 'y', ASH_HOLO_GOLD, 1.1, 0, 6, 2, TAU);
+  holoB.box(x, y + H * 1.12, z, H * 0.5, H * 0.5, H * 0.3, gold || ASH_HOLO_GOLD, 0.9, 0);
   propsB.box(x, y + 0.03, z, H * 1.4, 0.05, 0.18, ASH_GRACE, 2.4, 0);
   holoB.box(x, y + 0.1, z - 2, H * 0.08, 0.03, 6, ASH_HOLO_GOLD, 0.8, 0);
 }
@@ -622,8 +619,8 @@ function ashRelicCore(sideB, propsB, holoB, x, y, z, height, gold) {
   propsB.cylinder([x, y + H * 0.5, z], [x, y + H * 0.82, z], H * 0.06, H * 0.02, ASH_STONE_L, 0, 0, 6);
   propsB.sphere(x, y + H * 1.02, z, H * 0.13, H * 0.16, H * 0.13, ASH_GRACE, 3.0, 0, 8, 5);
   propsB.torus(x, y + H * 1.02, z, H * 0.23, 0.05, 'z', ASH_BRASS, 0.3, 0.65, 14, 3, TAU);
-  holoB.torus(x, y + H * 1.02, z, H * 0.34, 0.11, 'z', ASH_HOLO_GOLD, 1.0, 0, 16, 4, TAU);
-  holoB.sphere(x, y + H * 1.02, z, H * 0.3, H * 0.3, H * 0.3, gold || ASH_HOLO_GOLD, 0.85, 0, 7, 4);
+  holoB.torus(x, y + H * 1.02, z, H * 0.34, 0.11, 'z', ASH_HOLO_GOLD, 1.0, 0, 8, 2, TAU);
+  holoB.box(x, y + H * 1.02, z, H * 0.42, H * 0.42, H * 0.12, gold || ASH_HOLO_GOLD, 0.85, 0);
 }
 
 function ashBellTower(sideB, propsB, holoB, x, y, z, height, tilt, accent) {
@@ -670,11 +667,7 @@ function ashWaterMirror(sideB, propsB, holoB, z0, z1, side, lat0, lat1, gold) {
       const rx = x + (k - 1) * wide * 0.22 + ((k % 2) ? 1.2 : -0.8);
       const rz = zm + (k - 0.5) * len * 0.15;
       propsB.box(rx, y + 0.08, rz, wide * 0.06, 0.03, len * 0.22, gold ? ASH_GRACE : ASH_GLASS_COOL, gold ? 1.3 : 0.9, 0);
-      holoB.box(rx, y + 0.16, rz, wide * 0.09, 0.02, len * 0.26, gold ? ASH_HOLO_GOLD : ASH_HOLO_COOL, 0.7, 0);
-    }
-    // ripple ring
-    if (Math.floor(z / 24) % 2 === 0) {
-      holoB.torus(x + side * wide * 0.1, y + 0.15, zm + len * 0.2, 2.6, 0.08, 'y', gold ? ASH_HOLO_GOLD : ASH_HOLO_COOL, 0.6, 0, 12, 3, TAU);
+      if (k === 1) holoB.box(rx, y + 0.16, rz, wide * 0.09, 0.02, len * 0.26, gold ? ASH_HOLO_GOLD : ASH_HOLO_COOL, 0.7, 0);
     }
   }
   // wet shoulder edge strip
@@ -774,10 +767,10 @@ function ashenDressChunk(ctx) {
   // district-specific dressing
   if (kind === 'forecourt') {
     // Water mirrors + gold reflections both sides
-    if (inR(60, 820) || zMid < 820) {
-      ashWaterMirror(sideB, propsB, holoB, Math.max(60, z0), Math.min(820, z1), 1, 36, 62, true);
-      ashWaterMirror(sideB, propsB, holoB, Math.max(80, z0), Math.min(700, z1), -1, 34, 56, false);
-    }
+    const w1a = Math.max(60, z0), w1b = Math.min(820, z1);
+    if (w1a < w1b) ashWaterMirror(sideB, propsB, holoB, w1a, w1b, 1, 36, 62, true);
+    const w2a = Math.max(80, z0), w2b = Math.min(700, z1);
+    if (w2a < w2b) ashWaterMirror(sideB, propsB, holoB, w2a, w2b, -1, 34, 56, false);
     // Cathedral facade + rose window visible within first 50m (z ~ 40)
     if (at(40)) {
       const cx = centerX(40) - 40;
@@ -957,7 +950,7 @@ function ashenDressChunk(ctx) {
         for (const s of [-1, 1]) {
           const x = ashSideX(z, s, 13.8), y = roadY(z, s * 13.8);
           ashBrazier(propsB, holoB, x, y, z, 2.6, ASH_HOLO_GOLD, 0.8);
-          if (rng() < 0.5) holoB.sphere(x + (rng() - 0.5) * 4, y + 3 + rng() * 4, z + rng() * 6, 0.14, 0.14, 0.14, ASH_EMBER, 1.8, 0, 5, 3);
+          if (rng() < 0.5) holoB.box(x + (rng() - 0.5) * 4, y + 3 + rng() * 4, z + rng() * 6, 0.2, 0.2, 0.04, ASH_EMBER, 1.8, 0);
         }
       }
     }
