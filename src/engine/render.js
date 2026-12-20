@@ -84,7 +84,7 @@ function previewCityMasks() {
 }
 function previewBoardMode() {
   if (!previewIsolated('env')) return -1;
-  const c = PREVIEW.components || [];
+  const c = PREVIEW.components || _PV_NO_COMPONENTS;
   if (c.includes('board-glitch')) return 0;
   if (c.includes('board-holo')) return 1;
   if (c.includes('board-warning')) return 2;
@@ -1950,6 +1950,34 @@ function fxSmoke(x, y, z, count, color, size = 0.8, speed = 3) {
 const _fxRateAcc = new Float32Array(72 * 32);
 function fxResetRateAcc() { _fxRateAcc.fill(0); }
 // Layered descriptor emitter (zero-GC: numeric opts only, preallocated scratch).
+// Role/tier particle count scaling shared by burst mode and heavy activations in continuous mode.
+function _fxScaleCount(count, role, L, tier, q, isAuraSpec) {
+  if (role === FX_ROLE.SECONDARY) {
+    if (tier === FX_TIER.HIGH) {
+      count = Math.round(count * (q.secondaryScale ?? 0.6));
+      if (isAuraSpec) {
+        if (count > 3) count = 3;
+      } else {
+        if (count < 4 && count > 0 && L.count !== undefined && L.count >= 4) count = 4;
+      }
+      if (count < 1) count = 1;
+    } else if (tier === FX_TIER.FAST) {
+      count = Math.round(count * (q.secondaryScale ?? 0.35));
+      if (isAuraSpec) {
+        if (count > 3) count = 3;
+        if (count < 1) count = 1;
+      } else {
+        if (count < 2 && count > 0) count = 2;
+        if (count < 6 && L.count !== undefined && L.count >= 6) count = 6;
+        if (count < 1) count = 1;
+      }
+    }
+  } else if (role === FX_ROLE.AMBIENT) {
+    count = Math.round(count * q.ambientScale);
+    if (count < 1) count = 1;
+  }
+  return count <= 0 ? 0 : count;
+}
 function fxEmitLayered(spec, wx, wy, wz, opts) {
   if (!spec || !spec.layers) return 0;
   const q = getQualityPreset();
@@ -1973,6 +2001,7 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
   const hasDir = dl > 1e-6;
   if (hasDir) { dirX /= dl; dirY /= dl; dirZ /= dl; }
   const layers = spec.layers;
+  const isAuraSpec = spec.slot === 'fxAura';
   const phases = spec.phases;
   const aEnd = phases && Number.isFinite(phases.a) ? phases.a : 0.09;
   const iEnd = phases && Number.isFinite(phases.i) ? phases.i : 0.31;
@@ -1989,16 +2018,19 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
     const rate = L.rate !== undefined ? L.rate : 0;
     const hasAct = L.activationCount !== undefined && L.activationCount > 0;
     let count = 0;
+    let scaled = false;
     if (continuous) {
       // Continuous mode: only rate-driven layers accumulate; burst-only layers
       // fire on activation (heavy) calls instead of every frame.
       if (!(rate > 0)) continue;
       if (heavy > 0 && hasAct) {
         count = L.activationCount | 0;
+        scaled = true;
       } else {
         let rateMul = 1;
         if (role === FX_ROLE.SECONDARY) rateMul = q.secondaryScale ?? 0.6;
         else if (role === FX_ROLE.AMBIENT) rateMul = q.ambientScale ?? 0.35;
+        if (isAuraSpec && tier === FX_TIER.HIGH && role === FX_ROLE.SECONDARY) rateMul *= 0.42;
         const ai = accSlot * 32 + (li & 31);
         let acc = _fxRateAcc[ai] + rate * rateMul * rateScale * dt;
         count = Math.floor(acc);
@@ -2016,21 +2048,10 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
         count = L.count !== undefined ? (L.count | 0) : 0;
         if (count <= 0) continue;
       }
-      if (role === FX_ROLE.SECONDARY) {
-        if (tier === FX_TIER.HIGH) {
-          count = Math.round(count * (q.secondaryScale ?? 0.6));
-          if (count < 4 && count > 0 && L.count !== undefined && L.count >= 4) count = 4;
-          if (count < 1) count = 1;
-        } else if (tier === FX_TIER.FAST) {
-          count = Math.round(count * (q.secondaryScale ?? 0.35));
-          if (count < 2 && count > 0) count = 2;
-          if (count < 6 && L.count !== undefined && L.count >= 6) count = 6;
-          if (count < 1) count = 1;
-        }
-      } else if (role === FX_ROLE.AMBIENT) {
-        count = Math.round(count * q.ambientScale);
-        if (count < 1) count = 1;
-      }
+      scaled = true;
+    }
+    if (scaled) {
+      count = _fxScaleCount(count, role, L, tier, q, isAuraSpec);
       count = Math.round(count * tierScale);
       if (count <= 0) continue;
     }

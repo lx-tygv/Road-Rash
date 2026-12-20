@@ -166,7 +166,9 @@ try {
       if (dbg.PARTS && dbg.PARTS.owner) { for (let i = 0; i < dbg.PARTS.count; i++) { const o = dbg.PARTS.owner[i]; if (o > 0) { oc[o] = (oc[o] || 0) + 1; if (oc[o] > ownerMax) ownerMax = oc[o]; } } }
       const kindCounts = {};
       if (dbg.PARTS && dbg.PARTS.kind) { for (let i = 0; i < dbg.PARTS.count; i++) { const k = dbg.PARTS.kind[i] | 0; kindCounts[k] = (kindCounts[k] || 0) + 1; } }
-      return { stats: s, ownerMax, kindCounts, glErrors: (() => { const gl = dbg.R.gl, e = []; let x; while ((x = gl.getError()) !== gl.NO_ERROR) e.push(x); return e; })() };
+      const secondaryKinds = {};
+      if (dbg.PARTS && dbg.PARTS.kind && dbg.PARTS.prio) { for (let i = 0; i < dbg.PARTS.count; i++) { if ((dbg.PARTS.prio[i] | 0) === 1) { const k = dbg.PARTS.kind[i] | 0; secondaryKinds[k] = (secondaryKinds[k] || 0) + 1; } } }
+      return { stats: s, ownerMax, kindCounts, secondaryKinds, glErrors: (() => { const gl = dbg.R.gl, e = []; let x; while ((x = gl.getError()) !== gl.NO_ERROR) e.push(x); return e; })() };
     })()`);
   }
   const pilotCfg = [
@@ -186,7 +188,7 @@ try {
       assert(r.glErrors.length === 0, `${q}/${target} WebGL errors: ${r.glErrors.join(',')}`);
       assert(s.partsCount > 0, `${q}/${target} produced no particles`);
       assert(s.coreCount > 0, `${q}/${target} Core layer missing`);
-      assert(s.secondaryCount > 0, `${q}/${target} Secondary layer missing`);
+      if (!(q === 'fast' && target === 'fx.overdrive.rings')) assert(s.secondaryCount > 0, `${q}/${target} Secondary layer missing`);
       assert(s.partsCount <= s.particleCap, `${q}/${target} exceeded particleCap`, { count: s.partsCount, cap: s.particleCap });
       assert(s.particleDrawCalls === 1, `${q}/${target} main particle draw calls expected 1, got ${s.particleDrawCalls}`);
       if (q === 'fast') {
@@ -207,11 +209,59 @@ try {
         assert(s.distortionCount === 0 && s.distortionDrawCalls === 0, 'fast hit must not emit distortion', s);
         assert(s.activeLights === 0, 'fast hit must not emit local lights', s);
       }
+      if (q === 'fast' && target === 'fx.overdrive.rings') {
+        // Overdrive fast path: Core ring + Ambient embers only; Secondary orbit/flame/sparks
+        // (and smoke) are skipped via minTier, and there is no distortion or point light.
+        assert(s.secondaryCount === 0, 'fast overdrive must keep only Core ring + Ambient embers (no Secondary)', s);
+        assert(!r.secondaryKinds[1] && !r.secondaryKinds[3] && !r.secondaryKinds[5], 'fast overdrive emitted Secondary orbit/flame/sparks', r.secondaryKinds);
+        assert(!r.kindCounts[10], 'fast overdrive must skip smoke particles (kind 10)', r.kindCounts);
+        assert(s.distortionCount === 0 && s.distortionDrawCalls === 0, 'fast overdrive must not emit distortion', s);
+        assert(s.activeLights === 0, 'fast overdrive must not emit local lights', s);
+        assert(s.ambientCount > 0, 'fast overdrive Ambient embers missing', s);
+      }
       if (q !== 'fast' && target === 'fx.combat.hit') assert(s.activeLights > 0, `${q}/hit local light should be active`, s);
       if (target === 'fx.nitro.flame-plume') assert(s.ambientCount > 0, `${q}/plume Ambient embers missing`, s);
       if (target === 'fx.overdrive.rings') assert(s.ambientCount > 0, `${q}/overdrive Ambient embers missing`, s);
     }
   }
+
+  // ---- 2b. High overdrive steady-state Secondary budget: orbit/flame stay in the 2-3 band on average ----
+  const highAuraSamples = await page.eval(`(async () => {
+    const dbg = window.__game;
+    dbg.setQuality('high');
+    dbg.previewStage({ layer: 'fx', target: 'fx.overdrive.rings', carrier: 'rider', background: false, muted: true });
+    dbg.previewFreezeSim(true);
+    dbg.previewResetEffect({ layer: 'fx', target: 'fx.overdrive.rings' });
+    dbg.previewRiderFx('aura');
+    const sample = () => {
+      const out = { core: 0, orbit: 0, flame: 0, sparks: 0, phantoms: 0, secondary: 0, ambient: 0 };
+      const P = dbg.PARTS;
+      for (let i = 0; i < P.count; i++) {
+        const pr = P.prio[i] | 0, k = P.kind[i] | 0;
+        if (pr === 1) { out.secondary++; if (k === 3) out.orbit++; else if (k === 5) out.flame++; else if (k === 1) out.sparks++; else if (k === 4) out.phantoms++; }
+        else if (pr === 2) out.ambient++;
+        else if (pr === 0) out.core++;
+      }
+      return out;
+    };
+    const samples = [];
+    await new Promise(r => setTimeout(r, 520)); // let the activation burst expire; sample steady-state emitters
+    for (let i = 0; i < 8; i++) { samples.push(sample()); await new Promise(r => setTimeout(r, 70)); }
+    dbg.previewResetEffect({ layer: 'fx', target: 'fx.overdrive.rings' });
+    return samples;
+  })()`);
+  const auraSums = highAuraSamples.map(s => s.orbit + s.flame);
+  const auraAvg = auraSums.reduce((a, b) => a + b, 0) / Math.max(1, auraSums.length);
+  const auraMax = Math.max(...auraSums);
+  evidence.overdriveHigh = { samples: highAuraSamples, orbitFlameSums: auraSums, avgOrbitFlame: +auraAvg.toFixed(2), maxOrbitFlame: auraMax };
+  assert(highAuraSamples.length === 8, 'high overdrive sample count mismatch');
+  for (const s of highAuraSamples) {
+    assert(s.orbit <= 4, 'high overdrive orbit count exceeded bound: ' + s.orbit, s);
+    assert(s.flame <= 5, 'high overdrive flame count exceeded bound: ' + s.flame, s);
+    assert(s.secondary <= 10, 'high overdrive Secondary total exceeded bound: ' + s.secondary, s);
+  }
+  assert(auraAvg <= 3.5, 'high overdrive steady orbit+flame average too high: ' + auraAvg.toFixed(2), evidence.overdriveHigh);
+  assert(auraMax <= 6, 'high overdrive steady orbit+flame peak exceeded bound: ' + auraMax, evidence.overdriveHigh);
 
   // ---- 3. Pool eviction priority: overflow must never evict Core ----
   const eviction = await page.eval(`(async () => {
@@ -257,19 +307,20 @@ try {
     dbg.previewResetEffect({ layer: 'fx', target: 'fx.nitro.flame-plume' });
     return { stats: s, glErrors: errs };
   })()`);
-  const hotNames = new Set(['fxPhaseScale','fxPhaseAlpha','fxRamp3','fxEaseOutCubic','fxEaseOutExpo','fxEaseInOutSine','_pSpawnRaw','_pSpawnFxRaw','fxEmitLayered','emitRiderFX','prepareParticles','updateParticles','runPost','fxLight','fxImpactEvent','fxResetFrameStats']);
+  const hotNames = new Set(['fxPhaseScale','fxPhaseAlpha','fxRamp3','fxEaseOutCubic','fxEaseOutExpo','fxEaseInOutSine','_pSpawnRaw','_pSpawnFxRaw','fxEmitLayered','emitRiderFX','prepareParticles','updateParticles','runPost','fxLight','fxImpactEvent','fxResetFrameStats','getRiderLoadout','_riderCos','getCosmeticFx','achGetEquipped','achSanitizeEquipped','achGetEffectiveLoadout','achEnsureData','defaultLoadout','achBumpLoadoutRev']);
   const profile = profRes.profile || profRes;
   const topAllocs = [];
   let hotBytes = 0;
-  function walk(node) {
+  function walk(node, inHot) {
     if (!node) return;
     const fn = node.callFrame && node.callFrame.functionName || '';
     const self = node.selfSize || 0;
+    const hot = inHot || hotNames.has(fn);
     if (self > 0) topAllocs.push({ fn, self, url: (node.callFrame && node.callFrame.url) || '' });
-    if (self > 0 && hotNames.has(fn)) hotBytes += self;
-    if (Array.isArray(node.children)) for (const c of node.children) walk(c);
+    if (self > 0 && hot) hotBytes += self;
+    if (Array.isArray(node.children)) for (const c of node.children) walk(c, hot);
   }
-  walk(profile.head);
+  walk(profile.head, false);
   topAllocs.sort((a, b) => b.self - a.self);
   evidence.heap = {
     frames, heapBefore: heap0, heapAfter: heap1,
@@ -321,18 +372,19 @@ try {
   await page.send('HeapProfiler.collectGarbage');
   const worldHeap1 = await page.send('Runtime.getHeapUsage');
   const worldAfter = await page.eval(`(() => { const dbg = window.__game; const gl = dbg.R.gl, errs = []; let x; while ((x = gl.getError()) !== gl.NO_ERROR) errs.push(x); return { state: dbg.G.state, glErrors: errs }; })()`);
-  const worldHotNames = new Set(['previewSkyMasks','previewRoadMasks','previewCityMasks','previewBoardMode','setSceneGlobals','drawSky']);
+  const worldHotNames = new Set(['previewSkyMasks','previewRoadMasks','previewCityMasks','previewBoardMode','setSceneGlobals','drawSky','getRiderLoadout','drawRacer','achGetEquipped','achSanitizeEquipped','achGetEffectiveLoadout','achEnsureData','defaultLoadout','achBumpLoadoutRev']);
   const worldTopAllocs = [];
   let worldHotBytes = 0;
-  function walkWorld(node) {
+  function walkWorld(node, inHot) {
     if (!node) return;
     const fn = node.callFrame && node.callFrame.functionName || '';
     const self = node.selfSize || 0;
+    const hot = inHot || worldHotNames.has(fn);
     if (self > 0) worldTopAllocs.push({ fn, self, url: (node.callFrame && node.callFrame.url) || '' });
-    if (self > 0 && worldHotNames.has(fn)) worldHotBytes += self;
-    if (Array.isArray(node.children)) for (const c of node.children) walkWorld(c);
+    if (self > 0 && hot) worldHotBytes += self;
+    if (Array.isArray(node.children)) for (const c of node.children) walkWorld(c, hot);
   }
-  walkWorld((worldProfRes.profile || worldProfRes).head);
+  walkWorld((worldProfRes.profile || worldProfRes).head, false);
   worldTopAllocs.sort((a, b) => b.self - a.self);
   evidence.worldHeap = {
     frames: worldFrames, heapBefore: worldHeap0, heapAfter: worldHeap1,
@@ -496,7 +548,7 @@ try {
   try { page?.ws?.close(); } catch {}
   try { proc.kill(); } catch {}
   await sleep(250);
-  try { if (server) await server.close(); } catch {}
+  try { if (server) { server.closeAllConnections?.(); await server.close(); } } catch {}
   try { fs.rmSync(userDir, { recursive: true, force: true }); } catch {}
   try { fs.writeFileSync(path.join(outDir, 'fx-system.json'), JSON.stringify(evidence, null, 2)); } catch {}
 }

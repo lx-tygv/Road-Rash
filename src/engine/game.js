@@ -2940,7 +2940,6 @@ function emitRiderFX(p, dt, isPlayer) {
   const fxOwnerTag = 1 + ((p.seat | 0) & 3);
   let fxOwnerRoom = dt > 0 ? fxRiderOwnerRoom(fxOwnerTag) : 0;
   const seatBase = ((p.seat | 0) & 3) * 6;
-  const cos = _riderCos(p);
   const boosting = p.boosting || (p._previewBoostT > 0);
   const over = (p.overdriveT > 0) || (p._previewAuraT > 0);
   p._fxAcc = (p._fxAcc || 0) + dt;
@@ -2959,8 +2958,6 @@ function emitRiderFX(p, dt, isPlayer) {
     fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(FX_TIRE_SPRAY_SPEC, fx0, fy0 + 0.35, p.z - 1.0, _fxTireOpts));
   }
   // nitro / overdrive flames & embers from exhausts (layered descriptors)
-  const boostId = cos && cos.fxBoost;
-  const boostFxP = (typeof getCosmeticFx === 'function') ? getCosmeticFx('fxBoost', boostId) : null;
   // Boost envelope: 80ms preheat (scale 0.6->0.9, rate 0.6->0.9), 120ms burst
   // (rate x1.6, length x1.2), steady, then 180ms easeOutCubic release to zero.
   let boostEnvMode = 0, boostEnvRate = 1, boostEnvScale = 1, boostEnvLen = 1;
@@ -2993,6 +2990,9 @@ function emitRiderFX(p, dt, isPlayer) {
     }
   }
   if (boosting || over || boostEnvMode === 2) {
+    const cos = _riderCos(p);
+    const boostId = cos && cos.fxBoost;
+    const boostFxP = (typeof getCosmeticFx === 'function') ? getCosmeticFx('fxBoost', boostId) : null;
     const auraIdP = cos && cos.fxAura;
     const auraFxP = (typeof getCosmeticFx === 'function') ? getCosmeticFx('fxAura', auraIdP) : null;
     if (boostEnvMode > 0) {

@@ -179,13 +179,14 @@ const FX_NITRO_PLUME_SPEC = {
 };
 
 const FX_OVERDRIVE_RINGS_SPEC = {
+  slot: 'fxAura',
   shape: 'round',
   phases: { a: 0.145, i: 0.348, overshoot: 1.25 },
   layers: [
     { role: 0, kind: 2, count: 1, rate: 1 / 1.2, activationCount: 3, life: [0.52, 0.58], size: [1.5, 1.5], sizeY: [1.5, 1.5], speed: [0, 0], growX: 28, growY: 28, ramp: FX_OVER_RAMP_CORE, alpha: 0.95, erosion: 0.35, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 0, drag: 0, endScale: 1.0 },
-    { role: 1, kind: 3, count: 4, rate: 10, activationCount: 4, life: [0.26, 0.44], size: [0.12, 0.2], sizeY: [0.12, 0.2], speed: [2.2, 3.0], ramp: FX_OVER_RAMP_SECONDARY, alpha: 0.9, erosion: 0.25, disturb: 0.2, fresnel: 0, distort: 0, mode: 0, flow: 0.6, gravity: 0, drag: 0.8, endScale: 1.0 },
-    { role: 1, kind: 5, count: 1, rate: 14, activationCount: 8, life: [0.30, 0.50], size: [0.12, 0.18], sizeY: [0.25, 0.36], speed: [1.5, 3.0], ramp: FX_OVER_RAMP_SECONDARY, alpha: 0.85, erosion: 0.2, disturb: 0.2, fresnel: 0, distort: 0, mode: 0, flow: 0.8, gravity: -1.0, drag: 1.0, endScale: 1.15 },
-    { role: 1, kind: 1, count: 1, rate: 12, activationCount: 6, life: [0.34, 0.52], size: [0.05, 0.08], sizeY: [1.2, 2.0], speed: [1.5, 3.0], ramp: FX_OVER_RAMP_SECONDARY, alpha: 0.75, erosion: 0.25, disturb: 0.2, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: -2.0, drag: 1.1, endScale: 1.15 },
+    { role: 1, kind: 3, count: 4, rate: 10, activationCount: 4, life: [0.26, 0.44], size: [0.12, 0.2], sizeY: [0.12, 0.2], speed: [2.2, 3.0], ramp: FX_OVER_RAMP_SECONDARY, alpha: 0.9, erosion: 0.25, disturb: 0.2, fresnel: 0, distort: 0, mode: 0, flow: 0.6, gravity: 0, drag: 0.8, endScale: 1.0, minTier: 1 },
+    { role: 1, kind: 5, count: 1, rate: 14, activationCount: 8, life: [0.30, 0.50], size: [0.12, 0.18], sizeY: [0.25, 0.36], speed: [1.5, 3.0], ramp: FX_OVER_RAMP_SECONDARY, alpha: 0.85, erosion: 0.2, disturb: 0.2, fresnel: 0, distort: 0, mode: 0, flow: 0.8, gravity: -1.0, drag: 1.0, endScale: 1.15, minTier: 1 },
+    { role: 1, kind: 1, count: 1, rate: 12, activationCount: 6, life: [0.34, 0.52], size: [0.05, 0.08], sizeY: [1.2, 2.0], speed: [1.5, 3.0], ramp: FX_OVER_RAMP_SECONDARY, alpha: 0.75, erosion: 0.25, disturb: 0.2, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: -2.0, drag: 1.1, endScale: 1.15, minTier: 1 },
     { role: 2, kind: 5, count: 1, rate: 14, activationCount: 6, life: [0.30, 0.50], size: [0.07, 0.12], sizeY: [0.14, 0.22], speed: [1.0, 2.4], ramp: FX_OVER_RAMP_EMBER, alpha: 0.7, erosion: 0.3, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: -1.4, drag: 1.2, endScale: 0.9 },
     { role: 2, kind: 10, count: 2, rate: 2 / 1.2, activationCount: 2, life: [0.30, 0.50], size: [0.25, 0.55], sizeY: [0.25, 0.55], speed: [0.5, 1.2], ramp: FX_OVER_RAMP_SMOKE, alpha: 0.12, erosion: 0.45, disturb: 0.25, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 1.4, endScale: 1.3, minTier: 1 },
   ],

@@ -349,7 +349,16 @@ const ACH = {
   previewSetId: null,
   unread: 0,
   _cursor: null, // per-run incremental delta tracker
+  _loadoutRev: 0,
+  _equippedRev: -1,
+  _equippedCache: null,
+  _effectiveRev: -1,
+  _effectiveCache: null,
 };
+const ACH_FLAG_MAPS = ['mapsCleared', 'bikesCleared', 'bossesDefeated', 'hellMapsCleared'];
+function achBumpLoadoutRev() {
+  ACH._loadoutRev = (ACH._loadoutRev | 0) + 1;
+}
 
 function achFreshCareer() {
   return {
@@ -449,17 +458,20 @@ function achEnsureData() {
   if (!ACH.data || typeof ACH.data !== 'object') ACH.data = achFreshData();
   if (!ACH.data.career || typeof ACH.data.career !== 'object' || Array.isArray(ACH.data.career)) ACH.data.career = achFreshCareer();
   if (!ACH.data.unlocked || typeof ACH.data.unlocked !== 'object' || Array.isArray(ACH.data.unlocked)) ACH.data.unlocked = {};
-  if (!ACH.data.equipped || typeof ACH.data.equipped !== 'object' || Array.isArray(ACH.data.equipped)) ACH.data.equipped = achNewDefaultLoadout();
+  if (!ACH.data.equipped || typeof ACH.data.equipped !== 'object' || Array.isArray(ACH.data.equipped)) {
+    ACH.data.equipped = achNewDefaultLoadout();
+    achBumpLoadoutRev();
+  }
   const c = ACH.data.career;
-  const flagMaps = ['mapsCleared', 'bikesCleared', 'bossesDefeated', 'hellMapsCleared'];
-  for (let i = 0; i < flagMaps.length; i++) {
-    const k = flagMaps[i];
+  for (let i = 0; i < ACH_FLAG_MAPS.length; i++) {
+    const k = ACH_FLAG_MAPS[i];
     if (!c[k] || typeof c[k] !== 'object' || Array.isArray(c[k])) c[k] = {};
   }
   return ACH.data;
 }
 
 function achSyncPlayerCosmetics() {
+  achBumpLoadoutRev();
   if (typeof G !== 'undefined' && G && G.player) {
     G.player.cosmetics = achGetEffectiveLoadout();
   }
@@ -957,15 +969,23 @@ function achToggleCheatUnlockAll() {
 }
 
 function achGetEquipped() {
+  if (ACH._equippedCache && ACH._equippedRev === ACH._loadoutRev && ACH.data) return ACH._equippedCache;
   achEnsureData();
-  return achSanitizeEquipped(ACH.data.equipped);
+  const rev = ACH._loadoutRev;
+  ACH._equippedCache = achSanitizeEquipped(ACH.data.equipped);
+  ACH._equippedRev = rev;
+  return ACH._equippedCache;
 }
 
 function achGetEffectiveLoadout() {
+  if (ACH._effectiveCache && ACH._effectiveRev === ACH._loadoutRev && ACH.data) return ACH._effectiveCache;
   achEnsureData();
   const eq = achGetEquipped();
-  const pv = (ACH.preview && typeof ACH.preview === 'object') ? ACH.preview : {};
-  return { ...eq, ...pv };
+  const rev = ACH._loadoutRev;
+  const pv = (ACH.preview && typeof ACH.preview === 'object') ? ACH.preview : null;
+  ACH._effectiveCache = pv ? { ...eq, ...pv } : eq;
+  ACH._effectiveRev = rev;
+  return ACH._effectiveCache;
 }
 
 function achEquip(slot, itemId) {
