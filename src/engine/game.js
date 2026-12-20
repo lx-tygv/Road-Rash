@@ -680,6 +680,7 @@ function fxHitFlash(v) { G.fx.hitFlash = Math.max(G.fx.hitFlash, v); }
 function fxGlitch(v) { G.fx.glitch = Math.max(G.fx.glitch, v); }
 function fxChroma(v) { G.fx.chroma = Math.max(G.fx.chroma, v); }
 const _fxOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, tierScale: 1, dirX: 0, dirY: 0, dirZ: 0, personal: 1, emit: 1 };
+const _FX_DEFAULT_LIGHT_COLOR = [1, 0.8, 0.5];
 // Dedicated scratch option objects for vehicle emitters (avoid cross-talk and per-frame GC).
 const _fxBoostOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxTireOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
@@ -712,7 +713,7 @@ function fxLight(x, y, z, lightArr, colorArr) {
   }
   if (!slot) return;
   const radius = lightArr[0], intensity = lightArr[1], life = lightArr[2] > 0 ? lightArr[2] : 0.1;
-  const c = colorArr || [1, 0.8, 0.5];
+  const c = colorArr || _FX_DEFAULT_LIGHT_COLOR;
   slot.x = x; slot.y = y; slot.z = z;
   slot.r = c[0] * intensity; slot.g = c[1] * intensity; slot.b = c[2] * intensity;
   slot.radius = radius; slot.life = life; slot.maxLife = life;
@@ -3055,7 +3056,8 @@ function emitAIBikeGlow(ai, dt) {
   const p = nearestHumanTo(ai);
   const dz = Math.abs(ai.z - p.z);
   const playerDz = G.player ? Math.abs(ai.z - G.player.z) : dz;
-  const aiSlot = 24 + ((ai.id | 0) % 24);
+  const aiTireSlot = 24 + ((ai.id | 0) % 24);
+  const aiFlameSlot = 48 + ((ai.id | 0) % 24);
   const aiOwnerTag = 100 + (ai.id | 0);
   const fx0 = centerX(ai.z) - ai.lat, fy0 = roadY(ai.z, ai.lat);
   const dx = centerXd(ai.z), yaw = Math.atan(dx);
@@ -3063,7 +3065,7 @@ function emitAIBikeGlow(ai, dt) {
   let aiRoom = ((dz < 40 || (ai.boosting && playerDz <= 100)) && dt > 0) ? fxRiderOwnerRoom(aiOwnerTag) : 0;
   // tires spray for nearby AIs (LOD: only within 40m, scaled rate)
   if (dz < 40 && dt > 0) {
-    _fxAiOpts.heavy = 0; _fxAiOpts.dt = dt; _fxAiOpts.accSlot = aiSlot;
+    _fxAiOpts.heavy = 0; _fxAiOpts.dt = dt; _fxAiOpts.accSlot = aiTireSlot;
     _fxAiOpts.scale = 1; _fxAiOpts.scaleY = 1; _fxAiOpts.tierScale = 1;
     _fxAiOpts.rateScale = 0.5 + ai.speed * 0.008; _fxAiOpts.noSmoke = 0; _fxAiOpts.rot = 0;
     _fxAiOpts.dirX = backX; _fxAiOpts.dirY = 0.2; _fxAiOpts.dirZ = backZ;
@@ -3078,7 +3080,7 @@ function emitAIBikeGlow(ai, dt) {
     const far = dz > 60;
     ai._flameFlip = !ai._flameFlip;
     const side = ai._flameFlip ? -1 : 1;
-    _fxAiOpts.heavy = 0; _fxAiOpts.dt = dt; _fxAiOpts.accSlot = aiSlot;
+    _fxAiOpts.heavy = 0; _fxAiOpts.dt = dt; _fxAiOpts.accSlot = aiFlameSlot;
     _fxAiOpts.scale = far ? 0.8 : 1; _fxAiOpts.scaleY = 1; _fxAiOpts.tierScale = 1;
     _fxAiOpts.rateScale = far ? 0.6 : 1; _fxAiOpts.noSmoke = far ? 1 : 0; _fxAiOpts.rot = 0;
     _fxAiOpts.dirX = backX; _fxAiOpts.dirY = 0.16; _fxAiOpts.dirZ = backZ;
@@ -3455,9 +3457,15 @@ function previewRiderFx(kind) {
     _overdriveBurstFx(p.z, p.lat, p);
     if (typeof SFX !== 'undefined' && SFX && typeof SFX.overdrive === 'function') SFX.overdrive();
   } else if (kind === 'combat') {
-    combatHitFxAt(1, 'kick', false, p.z + 0.6, p.lat + 0.7, 25, false, p);
-    wreckFxAt(3, false, p.z + 1.1, p.lat + 1.2, p);
-    if (typeof SFX !== 'undefined' && SFX && typeof SFX.hit === 'function') SFX.hit('kick', false);
+    const lightOnly = typeof PREVIEW !== 'undefined' && PREVIEW.enabled && PREVIEW.target === 'fx.combat.hit';
+    if (lightOnly) {
+      combatHitFxAt(1, 'punch', false, p.z + 0.6, p.lat + 0.7, 25, false, p);
+      if (typeof SFX !== 'undefined' && SFX && typeof SFX.hit === 'function') SFX.hit('punch', false);
+    } else {
+      combatHitFxAt(1, 'kick', false, p.z + 0.6, p.lat + 0.7, 25, false, p);
+      wreckFxAt(3, false, p.z + 1.1, p.lat + 1.2, p);
+      if (typeof SFX !== 'undefined' && SFX && typeof SFX.hit === 'function') SFX.hit('kick', false);
+    }
   }
 }
 

@@ -72,7 +72,7 @@ function assert(ok, msg, detail) {
 }
 const evidence = {
   generatedAt: new Date().toISOString(),
-  tiers: {}, pilots: {}, specs: null, eviction: null, heap: null,
+  tiers: {}, pilots: {}, specs: null, eviction: null, heap: null, worldHeap: null, masks: null, guest: null,
   previews: {}, errors: [],
 };
 
@@ -164,7 +164,9 @@ try {
       const s = dbg.__fxStats();
       const oc = {}; let ownerMax = 0;
       if (dbg.PARTS && dbg.PARTS.owner) { for (let i = 0; i < dbg.PARTS.count; i++) { const o = dbg.PARTS.owner[i]; if (o > 0) { oc[o] = (oc[o] || 0) + 1; if (oc[o] > ownerMax) ownerMax = oc[o]; } } }
-      return { stats: s, ownerMax, glErrors: (() => { const gl = dbg.R.gl, e = []; let x; while ((x = gl.getError()) !== gl.NO_ERROR) e.push(x); return e; })() };
+      const kindCounts = {};
+      if (dbg.PARTS && dbg.PARTS.kind) { for (let i = 0; i < dbg.PARTS.count; i++) { const k = dbg.PARTS.kind[i] | 0; kindCounts[k] = (kindCounts[k] || 0) + 1; } }
+      return { stats: s, ownerMax, kindCounts, glErrors: (() => { const gl = dbg.R.gl, e = []; let x; while ((x = gl.getError()) !== gl.NO_ERROR) e.push(x); return e; })() };
     })()`);
   }
   const pilotCfg = [
@@ -194,7 +196,17 @@ try {
         assert(s.distortionDrawCalls === 0 || s.distortionDrawCalls === 1, `${q}/${target} distortion draw calls >1`, s);
       }
       // Ambient smoke is skipped on fast; embers/sparks remain for boost/overdrive.
-      if (target === 'fx.combat.hit' && q === 'fast') assert(s.ambientCount >= 0, 'fast hit ambient count');
+      if (target === 'fx.combat.hit' && q === 'fast') {
+        // Light hit fast path keeps Core (2) + exactly 6 Secondary sparks + 1 Ambient shard,
+        // no smoke (kind 10), no erosion/noise (tier 0), no distortion, no local lights.
+        assert(s.fxTier === 0, 'fast hit fxTier must be 0', s);
+        assert(s.coreCount === 2, 'fast hit Core count expected 2, got ' + s.coreCount, s);
+        assert(s.secondaryCount === 6, 'fast hit Secondary sparks expected 6, got ' + s.secondaryCount, s);
+        assert(s.ambientCount === 1, 'fast hit Ambient shards expected 1, got ' + s.ambientCount, s);
+        assert(!r.kindCounts[10], 'fast hit must skip smoke particles (kind 10)', r.kindCounts);
+        assert(s.distortionCount === 0 && s.distortionDrawCalls === 0, 'fast hit must not emit distortion', s);
+        assert(s.activeLights === 0, 'fast hit must not emit local lights', s);
+      }
       if (q !== 'fast' && target === 'fx.combat.hit') assert(s.activeLights > 0, `${q}/hit local light should be active`, s);
       if (target === 'fx.nitro.flame-plume') assert(s.ambientCount > 0, `${q}/plume Ambient embers missing`, s);
       if (target === 'fx.overdrive.rings') assert(s.ambientCount > 0, `${q}/overdrive Ambient embers missing`, s);
@@ -272,6 +284,123 @@ try {
   assert(hotBytes < 16384, 'hot FX functions allocated during 300 frames: ' + hotBytes + ' bytes', evidence.heap.topAllocations);
   assert(evidence.heap.heapDeltaBytes < 2 * 1024 * 1024, 'JS heap grew excessively over 300 frames: ' + evidence.heap.heapDeltaBytes + ' bytes');
 
+  // ---- 4b. Preview masks are pooled: identical references and zero per-call allocation ----
+  const maskCheck = await page.eval(`(() => {
+    const dbg = window.__game;
+    const stage = (components) => dbg.previewStage({ layer: 'env', target: 'env.sky.stars', components, background: false, muted: true });
+    stage(['stars', 'road-puddles', 'city-windows']);
+    const s1 = dbg.previewSkyMasks(), r1 = dbg.previewRoadMasks(), c1 = dbg.previewCityMasks();
+    const isoValues = { sky: [s1[0], s1[1], s1[2], s1[3]], road: [r1[0], r1[1], r1[2], r1[3]], city: [c1[0], c1[1], c1[2]] };
+    const s2 = dbg.previewSkyMasks(), r2 = dbg.previewRoadMasks(), c2 = dbg.previewCityMasks();
+    const sameIsolated = s1 === s2 && r1 === r2 && c1 === c2;
+    stage(['clouds', 'road-lane', 'city-neon']);
+    const s3 = dbg.previewSkyMasks(), r3 = dbg.previewRoadMasks(), c3 = dbg.previewCityMasks();
+    const isoAlt = { sky: [s3[0], s3[1], s3[2], s3[3]], road: [r3[0], r3[1], r3[2], r3[3]], city: [c3[0], c3[1], c3[2]] };
+    stage(['sky']);
+    const s4 = dbg.previewSkyMasks(), r4 = dbg.previewRoadMasks(), c4 = dbg.previewCityMasks();
+    const isoAll = { sky: [s4[0], s4[1], s4[2], s4[3]], road: [r4[0], r4[1], r4[2], r4[3]], city: [c4[0], c4[1], c4[2]] };
+    dbg.previewStage(null);
+    const ns1 = dbg.previewSkyMasks(), nr1 = dbg.previewRoadMasks(), nc1 = dbg.previewCityMasks();
+    const ns2 = dbg.previewSkyMasks(), nr2 = dbg.previewRoadMasks(), nc2 = dbg.previewCityMasks();
+    const sameNormal = ns1 === ns2 && nr1 === nr2 && nc1 === nc2;
+    return { isoValues, isoAlt, isoAll, sameIsolated, sameNormal, normal: { sky: [ns1[0], ns1[1], ns1[2], ns1[3]], road: [nr1[0], nr1[1], nr1[2], nr1[3]], city: [nc1[0], nc1[1], nc1[2]] } };
+  })()`);
+  evidence.masks = maskCheck;
+  assert(maskCheck.sameIsolated === true && maskCheck.sameNormal === true, 'preview mask helpers must return pooled arrays', maskCheck);
+  assert(JSON.stringify(maskCheck.isoValues) === JSON.stringify({ sky: [1, 0, 0, 0], road: [1, 0, 0, 0], city: [1, 0, 0] }), 'isolated preview mask values', maskCheck);
+  assert(JSON.stringify(maskCheck.isoAlt) === JSON.stringify({ sky: [0, 1, 0, 0], road: [0, 1, 0, 0], city: [0, 0, 1] }), 'alternate isolated preview mask values', maskCheck);
+  assert(JSON.stringify(maskCheck.isoAll) === JSON.stringify({ sky: [1, 1, 1, 1], road: [1, 1, 1, 1], city: [1, 1, 1] }), 'broad component preview masks', maskCheck);
+  assert(JSON.stringify(maskCheck.normal) === JSON.stringify({ sky: [1, 1, 1, 1], road: [1, 1, 1, 1], city: [1, 1, 1] }), 'normal render masks', maskCheck);
+
+  // ---- 4c. Normal world render heap sample (non-preview title scene: sky/road/city masks active) ----
+  await page.send('HeapProfiler.collectGarbage');
+  const worldHeap0 = await page.send('Runtime.getHeapUsage');
+  await page.send('HeapProfiler.startSampling', { samplingInterval: 4096 });
+  const worldFrames = await page.eval(`new Promise(resolve => { let n = 0; const t0 = performance.now(); function tick() { if (++n >= 180) resolve({ frames: n, ms: +(performance.now() - t0).toFixed(1) }); else requestAnimationFrame(tick); } requestAnimationFrame(tick); })`);
+  const worldProfRes = await page.send('HeapProfiler.stopSampling');
+  await page.send('HeapProfiler.collectGarbage');
+  const worldHeap1 = await page.send('Runtime.getHeapUsage');
+  const worldAfter = await page.eval(`(() => { const dbg = window.__game; const gl = dbg.R.gl, errs = []; let x; while ((x = gl.getError()) !== gl.NO_ERROR) errs.push(x); return { state: dbg.G.state, glErrors: errs }; })()`);
+  const worldHotNames = new Set(['previewSkyMasks','previewRoadMasks','previewCityMasks','previewBoardMode','setSceneGlobals','drawSky']);
+  const worldTopAllocs = [];
+  let worldHotBytes = 0;
+  function walkWorld(node) {
+    if (!node) return;
+    const fn = node.callFrame && node.callFrame.functionName || '';
+    const self = node.selfSize || 0;
+    if (self > 0) worldTopAllocs.push({ fn, self, url: (node.callFrame && node.callFrame.url) || '' });
+    if (self > 0 && worldHotNames.has(fn)) worldHotBytes += self;
+    if (Array.isArray(node.children)) for (const c of node.children) walkWorld(c);
+  }
+  walkWorld((worldProfRes.profile || worldProfRes).head);
+  worldTopAllocs.sort((a, b) => b.self - a.self);
+  evidence.worldHeap = {
+    frames: worldFrames, heapBefore: worldHeap0, heapAfter: worldHeap1,
+    heapDeltaBytes: worldHeap1.usedSize - worldHeap0.usedSize,
+    hotBytes: worldHotBytes, hotFunctions: [...worldHotNames], topAllocations: worldTopAllocs.slice(0, 12),
+    state: worldAfter.state, glErrors: worldAfter.glErrors,
+  };
+  assert(worldAfter.glErrors.length === 0, 'world render sample WebGL errors', worldAfter.glErrors);
+  assert(worldAfter.state === 'title', 'world render sample expected title scene, got ' + worldAfter.state);
+  assert(worldHotBytes < 16384, 'world render hot functions allocated during 180 frames: ' + worldHotBytes + ' bytes', evidence.worldHeap.topAllocations);
+  assert(evidence.worldHeap.heapDeltaBytes < 2 * 1024 * 1024, 'world render heap grew excessively: ' + evidence.worldHeap.heapDeltaBytes + ' bytes');
+
+  // ---- 4d. Guest visual clock matches host hitstop/slow-mo and persistent rider FX emit ----
+  const guest = await page.eval(`(() => {
+    const dbg = window.__game;
+    const MP = dbg.MP, G = dbg.G, P = dbg.PARTS;
+    dbg.previewStage(null);
+    dbg.setQuality('high');
+    dbg.previewResetEffect({ layer: 'fx', target: 'fx.guest' });
+    const savedMP = { active: MP.active, role: MP.role, leaveOpen: MP.leaveOpen, waiting: MP.waiting, snapCur: MP.snapCur, metaSnap: MP.metaSnap };
+    const p = G.player;
+    const savedP = { alive: p.alive, boosting: p.boosting, speed: p.speed, _plumeOnT: p._plumeOnT, _plumeOffT: p._plumeOffT, _previewBoostT: p._previewBoostT, _previewAuraT: p._previewAuraT };
+    const savedFx = { hitStop: G.fx.hitStop, slowMo: G.fx.slowMo };
+    const savedState = G.state;
+    try {
+      MP.active = true; MP.role = 'guest';
+      MP.leaveOpen = true; MP.waiting = false; MP.snapCur = null; MP.metaSnap = null;
+      function runClock(hitStop, slowMo) {
+        G.fx.hitStop = hitStop; G.fx.slowMo = slowMo;
+        P.count = 1; P.life[0] = 10; P.maxLife[0] = 10;
+        dbg.mpGuestFrame(0.1);
+        return +(10 - P.life[0]).toFixed(4);
+      }
+      const frozenDelta = runClock(0.2, 0);
+      const slowDelta = runClock(0, 0.5);
+      const normalDelta = runClock(0, 0);
+      G.fx.hitStop = 0; G.fx.slowMo = 0;
+      dbg.previewResetEffect({ layer: 'fx', target: 'fx.guest' });
+      p.alive = true; p.speed = 0; p.boosting = true;
+      p._plumeOnT = 0; p._plumeOffT = 0; p._previewBoostT = 0; p._previewAuraT = 0;
+      P.count = 0;
+      dbg.mpGuestFrame(0.2);
+      const tag = 1 + ((p.seat | 0) & 3);
+      let owned = 0, boostKind = 0;
+      const total = P.count;
+      for (let i = 0; i < P.count; i++) {
+        if ((P.owner[i] | 0) === tag) { owned++; if ((P.kind[i] | 0) === 5) boostKind++; }
+      }
+      return { frozenDelta, slowDelta, normalDelta, owned, boostKind, total, tag };
+    } finally {
+      P.count = 0;
+      G.fx.hitStop = savedFx.hitStop; G.fx.slowMo = savedFx.slowMo;
+      p.alive = savedP.alive; p.boosting = savedP.boosting; p.speed = savedP.speed;
+      p._plumeOnT = savedP._plumeOnT; p._plumeOffT = savedP._plumeOffT;
+      p._previewBoostT = savedP._previewBoostT; p._previewAuraT = savedP._previewAuraT;
+      MP.active = savedMP.active; MP.role = savedMP.role;
+      MP.leaveOpen = savedMP.leaveOpen; MP.waiting = savedMP.waiting;
+      MP.snapCur = savedMP.snapCur; MP.metaSnap = savedMP.metaSnap;
+      G.state = savedState;
+      dbg.previewResetEffect({ layer: 'fx', target: 'fx.guest' });
+    }
+  })()`);
+  evidence.guest = guest;
+  assert(Math.abs(guest.frozenDelta - 0.015) < 1e-3, 'guest hitstop visual clock should advance 0.15x, got ' + guest.frozenDelta, guest);
+  assert(Math.abs(guest.slowDelta - 0.036) < 1e-3, 'guest slow-mo visual clock should advance 0.36x, got ' + guest.slowDelta, guest);
+  assert(Math.abs(guest.normalDelta - 0.1) < 1e-3, 'guest normal visual clock should advance 1.0x, got ' + guest.normalDelta, guest);
+  assert(guest.owned > 0 && guest.boostKind > 0, 'guest mpGuestFrame must emit own persistent rider FX (boost plume)', guest);
+
   // ---- 5. Legacy paths remain callable ----
   const legacy = await page.eval(`(() => {
     const dbg = window.__game;
@@ -305,7 +434,11 @@ try {
     assert(info.stageActive === true, `workbench preview ${id} stage inactive`, info);
     assert(info.engine && info.engine.isolated === true && info.engine.simFrozen === true, `workbench preview ${id} not isolated`, info);
     assert(info.glErrors.length === 0, `workbench preview ${id} WebGL errors`, info.glErrors);
-    await sleep(420);
+    if (id === 'fx.combat.hit') {
+      // Light-hit sparks live 0.06–0.32s; retrigger and capture inside the burst window.
+      await page.eval(`(() => { const ifr = document.getElementById('preview-frame'); const g = ifr && ifr.contentWindow && ifr.contentWindow.__game; if (g) { g.previewResetEffect({ layer: 'fx', target: 'fx.combat.hit' }); g.previewRiderFx('combat'); } return true; })()`);
+      await sleep(45);
+    } else await sleep(420);
     const png = await page.send('Page.captureScreenshot', { format: 'png', fromSurface: true, captureBeyondViewport: false });
     const shot = path.join(shotDir, id.replace(/\./g, '_') + '.png');
     fs.writeFileSync(shot, Buffer.from(png.data, 'base64'));

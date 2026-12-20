@@ -1731,6 +1731,10 @@ function exposeDebug() {
     renderOnce: () => renderFrame(1 / 60, performance.now()),
     previewStage,
     previewStageState,
+    previewSkyMasks,
+    previewRoadMasks,
+    previewCityMasks,
+    previewBoardMode,
     previewWaitPlate,
     previewFreezeSim,
     previewSetMuted,
@@ -3193,17 +3197,20 @@ function mpGuestFrame(dtReal) {
   const now = performance.now();
   if (MP.snapCur && MP.metaSnap !== MP.snapCur) mpGuestApplyMeta(MP.snapCur);
   const frozen = G.fx.hitStop > 0;
+  const activeSlowMo = !frozen && G.fx.slowMo > 0;
+  const visDt = frozen ? dtReal * 0.15 : (activeSlowMo ? dtReal * 0.36 : dtReal);
   if (MP.snapCur && !frozen) mpGuestVisual(now);
   if (G.fx.hitStop > 0) G.fx.hitStop = Math.max(0, G.fx.hitStop - dtReal);
   if (G.fx.slowMo > 0) G.fx.slowMo = Math.max(0, G.fx.slowMo - dtReal);
-  G.time += frozen ? 0 : dtReal;
+  G.time += frozen ? 0 : visDt;
   if (!frozen) {
-    updateWrecks(dtReal);
-    updateParticles(dtReal);
+    updateWrecks(visDt);
+    if (G.player && G.player.alive) emitRiderFX(G.player, visDt, true);
     for (const ai of G.ais) {
-      if (ai.alive) emitAIBikeGlow(ai, dtReal);
+      if (ai.alive) emitAIBikeGlow(ai, visDt);
     }
-  } else updateParticles(0);
+    updateParticles(visDt);
+  } else updateParticles(visDt);
   // Bubble countdown is UI timing; keep it ticking during local hitstop so guest tags expire on real time.
   for (const ai of G.ais) ai.bubbleT = Math.max(0, (ai.bubbleT || 0) - dtReal);
   SFX.engine(G.player, dtReal);

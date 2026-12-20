@@ -10365,10 +10365,10 @@
         },
         "sources": [
           {
-            "endLine": 727,
+            "endLine": 748,
             "file": "src/engine/render.js",
             "sha256": "6c04cfbb133f3781debd0180528dba17be3758cabd61734d2bbbc236f9847456",
-            "startLine": 718
+            "startLine": 739
           }
         ]
       },
@@ -10490,10 +10490,10 @@
         },
         "sources": [
           {
-            "endLine": 740,
+            "endLine": 761,
             "file": "src/engine/render.js",
             "sha256": "26c6cb6c77979b430622ab5752f6e2a8fc23277dbd8e3b249c614376fcde7cd4",
-            "startLine": 727
+            "startLine": 748
           }
         ]
       },
@@ -10578,10 +10578,10 @@
         },
         "sources": [
           {
-            "endLine": 769,
+            "endLine": 790,
             "file": "src/engine/render.js",
             "sha256": "821694340d1fc2fe461c0ce211f45cecd2c605c11fe13b2223039812364b5c8c",
-            "startLine": 756
+            "startLine": 777
           }
         ]
       },
@@ -10703,10 +10703,10 @@
         },
         "sources": [
           {
-            "endLine": 756,
+            "endLine": 777,
             "file": "src/engine/render.js",
             "sha256": "5777f8bdb39bbadcfc1b262059cc3fe1069f1030f63d27792bb082259f335781",
-            "startLine": 740
+            "startLine": 761
           }
         ]
       },
@@ -11995,10 +11995,10 @@
         },
         "sources": [
           {
-            "endLine": 490,
+            "endLine": 511,
             "file": "src/engine/render.js",
             "sha256": "848fa99691a4c493df41a5c0fe27223d22cf5c23dede06a08942bb91bade59f1",
-            "startLine": 476
+            "startLine": 497
           }
         ]
       },
@@ -12079,10 +12079,10 @@
         },
         "sources": [
           {
-            "endLine": 476,
+            "endLine": 497,
             "file": "src/engine/render.js",
             "sha256": "7fad37e519bec7d6f7216178adfd4a354c6baaa304b27d63ba4949aa18637fe8",
-            "startLine": 468
+            "startLine": 489
           }
         ]
       },
@@ -12163,10 +12163,10 @@
         },
         "sources": [
           {
-            "endLine": 451,
+            "endLine": 472,
             "file": "src/engine/render.js",
             "sha256": "94ecffa79e305caa9c6770f67a20882e0dc3fac0efeb13664c7039fdecc74302",
-            "startLine": 421
+            "startLine": 442
           }
         ]
       },
@@ -12426,10 +12426,10 @@
         },
         "sources": [
           {
-            "endLine": 816,
+            "endLine": 837,
             "file": "src/engine/render.js",
             "sha256": "693c0147bf7e04c900e092910e13beb4c3c6b6b691d9efd6ab32cc49c8cac155",
-            "startLine": 794
+            "startLine": 815
           }
         ]
       },
@@ -13195,10 +13195,10 @@
         },
         "sources": [
           {
-            "endLine": 307,
+            "endLine": 328,
             "file": "src/engine/render.js",
             "sha256": "3e9d53d373045603f8ebb9bfada11c15286da75487ae1e4e6342d920a7671354",
-            "startLine": 302
+            "startLine": 323
           }
         ]
       },
@@ -13479,10 +13479,10 @@
         },
         "sources": [
           {
-            "endLine": 624,
+            "endLine": 645,
             "file": "src/engine/render.js",
             "sha256": "23239c58fe3cd9955b12783e5c2f1f2baae3e1405265dcf3feab9112c3bb1eb4",
-            "startLine": 614
+            "startLine": 635
           }
         ]
       },
@@ -13570,10 +13570,10 @@
         },
         "sources": [
           {
-            "endLine": 605,
+            "endLine": 626,
             "file": "src/engine/render.js",
             "sha256": "5b0e7ffc59b2441fb4d7d531fb451ca8a9f7f92aed739c5e091de74fb9d7a5d0",
-            "startLine": 579
+            "startLine": 600
           }
         ]
       },
@@ -13654,10 +13654,10 @@
         },
         "sources": [
           {
-            "endLine": 579,
+            "endLine": 600,
             "file": "src/engine/render.js",
             "sha256": "4c2eded1e7253e4ca9e7b0790bd01e040c720cb03b6c9c46258c4dfb2ee677ac",
-            "startLine": 569
+            "startLine": 590
           }
         ]
       },
@@ -13739,10 +13739,10 @@
         },
         "sources": [
           {
-            "endLine": 569,
+            "endLine": 590,
             "file": "src/engine/render.js",
             "sha256": "e2e240697caa0e27a42fd7ea019bc46fc6869655c72d8aa71236b438ac6f4852",
-            "startLine": 543
+            "startLine": 564
           }
         ]
       },
@@ -13823,10 +13823,10 @@
         },
         "sources": [
           {
-            "endLine": 614,
+            "endLine": 635,
             "file": "src/engine/render.js",
             "sha256": "5717fe452b33efcb1d2cbbab450a5522807fb2ce3ff3818db4fd96970a8b5237",
-            "startLine": 605
+            "startLine": 626
           }
         ]
       },
@@ -13912,10 +13912,10 @@
         },
         "sources": [
           {
-            "endLine": 543,
+            "endLine": 564,
             "file": "src/engine/render.js",
             "sha256": "291a85d9ab365ffef029f8f47225dcde87b6b4a4a62c31c4cfc3e14f0cb4de89",
-            "startLine": 539
+            "startLine": 560
           }
         ]
       },
@@ -13998,10 +13998,10 @@
         },
         "sources": [
           {
-            "endLine": 678,
+            "endLine": 699,
             "file": "src/engine/render.js",
             "sha256": "58bdc3c5346df14649d924d3f41180c2c6d8b9f506e05a9e6f233328b6b74a64",
-            "startLine": 654
+            "startLine": 675
           }
         ]
       },
@@ -14164,10 +14164,10 @@
         },
         "sources": [
           {
-            "endLine": 249,
+            "endLine": 270,
             "file": "src/engine/render.js",
             "sha256": "8e435e754290fe1b517b3989b7a3b6651122f555297f8bb96fa95b050704a1d2",
-            "startLine": 230
+            "startLine": 251
           }
         ]
       },
@@ -14248,10 +14248,10 @@
         },
         "sources": [
           {
-            "endLine": 230,
+            "endLine": 251,
             "file": "src/engine/render.js",
             "sha256": "49426df5b468423f1332eeb927e71fa40c1df189b9190289c1a383b3f1af91cb",
-            "startLine": 213
+            "startLine": 234
           }
         ]
       },
@@ -14332,10 +14332,10 @@
         },
         "sources": [
           {
-            "endLine": 270,
+            "endLine": 291,
             "file": "src/engine/render.js",
             "sha256": "c17cfbca29317a32c618bc8d9d95b82f492b82f6e3299d592d44e240d16ba499",
-            "startLine": 259
+            "startLine": 280
           }
         ]
       },
@@ -14427,10 +14427,10 @@
         },
         "sources": [
           {
-            "endLine": 259,
+            "endLine": 280,
             "file": "src/engine/render.js",
             "sha256": "6f5a6faa0ac091d722781ea8723a2cbef2ec617d9986980328d01506fc599fe2",
-            "startLine": 249
+            "startLine": 270
           }
         ]
       },
@@ -14511,10 +14511,10 @@
         },
         "sources": [
           {
-            "endLine": 1009,
+            "endLine": 1030,
             "file": "src/engine/render.js",
             "sha256": "6ad3317a7149926ca3391eb22e0146feb18d2e1b7cc7cc4bafd757eda069c53b",
-            "startLine": 998
+            "startLine": 1019
           }
         ]
       },
@@ -14596,10 +14596,10 @@
         },
         "sources": [
           {
-            "endLine": 996,
+            "endLine": 1017,
             "file": "src/engine/render.js",
             "sha256": "9d869225dc2fae5eedba733788ebfdcdde99df71815ebf359d7dc2d6fb8f2f9d",
-            "startLine": 962
+            "startLine": 983
           }
         ]
       },
@@ -17174,14 +17174,14 @@
       "en": "AI NITRO EXHAUST & SPRAY",
       "extracted": {
         "params": {
-          "$text": "function emitAIBikeGlow(ai, dt) {\n  if (!ai.alive || ai.finished) return;\n  const p = nearestHumanTo(ai);\n  const dz = Math.abs(ai.z - p.z);\n  const playerDz = G.player ? Math.abs(ai.z - G.player.z) : dz;\n  const aiSlot = 24 + ((ai.id | 0) % 24);\n  const aiOwnerTag = 100 + (ai.id | 0);\n  const fx0 = centerX(ai.z) - ai.lat, fy0 = roadY(ai.z, ai.lat);\n  const dx = centerXd(ai.z), yaw = Math.atan(dx);\n  const backX = -Math.sin(yaw), backZ = -Math.cos(yaw);\n  let aiRoom = ((dz < 40 || (ai.boosting && playerDz <= 100)) && dt > 0) ? fxRiderOwnerRoom(aiOwnerTag) : 0;\n  // tires spray for nearby AIs (LOD: only within 40m, scaled rate)\n  if (dz < 40 && dt > 0) {\n    _fxAiOpts.heavy = 0; _fxAiOpts.dt = dt; _fxAiOpts.accSlot = aiSlot;\n    _fxAiOpts.scale = 1; _fxAiOpts.scaleY = 1; _fxAiOpts.tierScale = 1;\n    _fxAiOpts.rateScale = 0.5 + ai.speed * 0.008; _fxAiOpts.noSmoke = 0; _fxAiOpts.rot = 0;\n    _fxAiOpts.dirX = backX; _fxAiOpts.dirY = 0.2; _fxAiOpts.dirZ = backZ;\n    _fxAiOpts.personal = 0; _fxAiOpts.emit = 1;\n    _fxAiOpts.owner = aiOwnerTag; _fxAiOpts.ownerRoom = aiRoom;\n    aiRoom = Math.max(0, aiRoom - fxEmitLayered(FX_TIRE_SPRAY_SPEC, fx0, fy0 + 0.35, ai.z - 0.9, _fxAiOpts));\n  }\n  // visible AI nitro / summon exhaust flames & sparks (descriptor-driven, LOD > 60m: x0.6 rate, no smoke)\n  if (ai.boosting && playerDz <= 100 && dt > 0) {\n    const fiery = ai.boss || ai.nitroKind === 'summon';\n    const spec = fiery ? FX_AI_EXHAUST_FIERY_SPEC : FX_AI_EXHAUST_CYAN_SPEC;\n    const far = dz > 60;\n    ai._flameFlip = !ai._flameFlip;\n    const side = ai._flameFlip ? -1 : 1;\n    _fxAiOpts.heavy = 0; _fxAiOpts.dt = dt; _fxAiOpts.accSlot = aiSlot;\n    _fxAiOpts.scale = far ? 0.8 : 1; _fxAiOpts.scaleY = 1; _fxAiOpts.tierScale = 1;\n    _fxAiOpts.rateScale = far ? 0.6 : 1; _fxAiOpts.noSmoke = far ? 1 : 0; _fxAiOpts.rot = 0;\n    _fxAiOpts.dirX = backX; _fxAiOpts.dirY = 0.16; _fxAiOpts.dirZ = backZ;\n    _fxAiOpts.personal = 0; _fxAiOpts.emit = 1;\n    _fxAiOpts.owner = aiOwnerTag; _fxAiOpts.ownerRoom = aiRoom;\n    aiRoom = Math.max(0, aiRoom - fxEmitLayered(spec, fx0 + side * 0.31, fy0 + 0.86, ai.z - 1.08, _fxAiOpts));\n  }\n}\n\n// ---------------------------------------------------------------------------\n// Update loops\n// ---------------------------------------------------------------------------"
+          "$text": "function emitAIBikeGlow(ai, dt) {\n  if (!ai.alive || ai.finished) return;\n  const p = nearestHumanTo(ai);\n  const dz = Math.abs(ai.z - p.z);\n  const playerDz = G.player ? Math.abs(ai.z - G.player.z) : dz;\n  const aiTireSlot = 24 + ((ai.id | 0) % 24);\n  const aiFlameSlot = 48 + ((ai.id | 0) % 24);\n  const aiOwnerTag = 100 + (ai.id | 0);\n  const fx0 = centerX(ai.z) - ai.lat, fy0 = roadY(ai.z, ai.lat);\n  const dx = centerXd(ai.z), yaw = Math.atan(dx);\n  const backX = -Math.sin(yaw), backZ = -Math.cos(yaw);\n  let aiRoom = ((dz < 40 || (ai.boosting && playerDz <= 100)) && dt > 0) ? fxRiderOwnerRoom(aiOwnerTag) : 0;\n  // tires spray for nearby AIs (LOD: only within 40m, scaled rate)\n  if (dz < 40 && dt > 0) {\n    _fxAiOpts.heavy = 0; _fxAiOpts.dt = dt; _fxAiOpts.accSlot = aiTireSlot;\n    _fxAiOpts.scale = 1; _fxAiOpts.scaleY = 1; _fxAiOpts.tierScale = 1;\n    _fxAiOpts.rateScale = 0.5 + ai.speed * 0.008; _fxAiOpts.noSmoke = 0; _fxAiOpts.rot = 0;\n    _fxAiOpts.dirX = backX; _fxAiOpts.dirY = 0.2; _fxAiOpts.dirZ = backZ;\n    _fxAiOpts.personal = 0; _fxAiOpts.emit = 1;\n    _fxAiOpts.owner = aiOwnerTag; _fxAiOpts.ownerRoom = aiRoom;\n    aiRoom = Math.max(0, aiRoom - fxEmitLayered(FX_TIRE_SPRAY_SPEC, fx0, fy0 + 0.35, ai.z - 0.9, _fxAiOpts));\n  }\n  // visible AI nitro / summon exhaust flames & sparks (descriptor-driven, LOD > 60m: x0.6 rate, no smoke)\n  if (ai.boosting && playerDz <= 100 && dt > 0) {\n    const fiery = ai.boss || ai.nitroKind === 'summon';\n    const spec = fiery ? FX_AI_EXHAUST_FIERY_SPEC : FX_AI_EXHAUST_CYAN_SPEC;\n    const far = dz > 60;\n    ai._flameFlip = !ai._flameFlip;\n    const side = ai._flameFlip ? -1 : 1;\n    _fxAiOpts.heavy = 0; _fxAiOpts.dt = dt; _fxAiOpts.accSlot = aiFlameSlot;\n    _fxAiOpts.scale = far ? 0.8 : 1; _fxAiOpts.scaleY = 1; _fxAiOpts.tierScale = 1;\n    _fxAiOpts.rateScale = far ? 0.6 : 1; _fxAiOpts.noSmoke = far ? 1 : 0; _fxAiOpts.rot = 0;\n    _fxAiOpts.dirX = backX; _fxAiOpts.dirY = 0.16; _fxAiOpts.dirZ = backZ;\n    _fxAiOpts.personal = 0; _fxAiOpts.emit = 1;\n    _fxAiOpts.owner = aiOwnerTag; _fxAiOpts.ownerRoom = aiRoom;\n    aiRoom = Math.max(0, aiRoom - fxEmitLayered(spec, fx0 + side * 0.31, fy0 + 0.86, ai.z - 1.08, _fxAiOpts));\n  }\n}\n\n// ---------------------------------------------------------------------------\n// Update loops\n// ---------------------------------------------------------------------------"
         },
         "sources": [
           {
-            "endLine": 3094,
+            "endLine": 3096,
             "file": "src/engine/game.js",
-            "sha256": "a4b6ca8048bbf9188fa6fa2eab1bf20cadfca1dd0f628853d3ba790befd0eef5",
-            "startLine": 3053
+            "sha256": "c5255f6a5fdcf783619eda8cc40b266d8227fea376dcaa58c1247fd5ab40779e",
+            "startLine": 3054
           }
         ]
       },
@@ -17225,10 +17225,10 @@
         },
         "sources": [
           {
-            "endLine": 1471,
+            "endLine": 1472,
             "file": "src/engine/game.js",
             "sha256": "a8ca96ab37a52e725d12e65cbd455e78fc7272abfa489394e132ec92c9c13d24",
-            "startLine": 1462
+            "startLine": 1463
           }
         ]
       },
@@ -17331,10 +17331,10 @@
         },
         "sources": [
           {
-            "endLine": 1444,
+            "endLine": 1445,
             "file": "src/engine/game.js",
             "sha256": "602fc0dc7b4033b021fce6cf7494096fb651d46034fde9a470346cc9a16092bd",
-            "startLine": 1435
+            "startLine": 1436
           }
         ]
       },
@@ -17377,10 +17377,10 @@
         },
         "sources": [
           {
-            "endLine": 1382,
+            "endLine": 1383,
             "file": "src/engine/game.js",
             "sha256": "505e95af8115ea9861161f79f9c0fc504b2ac59a26e95967a2e75754df8001ba",
-            "startLine": 1263
+            "startLine": 1264
           }
         ]
       },
@@ -17484,10 +17484,10 @@
         },
         "sources": [
           {
-            "endLine": 1390,
+            "endLine": 1391,
             "file": "src/engine/game.js",
             "sha256": "92ac0959edcd8a8e2bc69a258b98c2ae38c55b05bc1bfc1a2e944b291ed482ab",
-            "startLine": 1382
+            "startLine": 1383
           }
         ]
       },
@@ -17590,10 +17590,10 @@
         },
         "sources": [
           {
-            "endLine": 1435,
+            "endLine": 1436,
             "file": "src/engine/game.js",
             "sha256": "6f790aebc88a8e3785632acf52b6034e0ad0d32288b7225bd643d8fe9772a253",
-            "startLine": 1424
+            "startLine": 1425
           }
         ]
       },
@@ -17638,10 +17638,10 @@
         },
         "sources": [
           {
-            "endLine": 1397,
+            "endLine": 1398,
             "file": "src/engine/game.js",
             "sha256": "2e6aa3e7d55bf48f50a498bf296eba92190b9a61b98738f1980389d2d621e009",
-            "startLine": 1390
+            "startLine": 1391
           }
         ]
       },
@@ -17686,10 +17686,10 @@
         },
         "sources": [
           {
-            "endLine": 1595,
+            "endLine": 1596,
             "file": "src/engine/game.js",
             "sha256": "e1d943e4d4f356e1d73bcb4f00a65590a7edc4f34d34f7de7a7c6b4b7c9776eb",
-            "startLine": 1567
+            "startLine": 1568
           }
         ]
       },
@@ -17735,10 +17735,10 @@
         },
         "sources": [
           {
-            "endLine": 1918,
+            "endLine": 1939,
             "file": "src/engine/render.js",
             "sha256": "e81257bb4e792d7dbbb550571eccba57e86c60f06d9b773eddd61f6aa9926977",
-            "startLine": 1903
+            "startLine": 1924
           }
         ]
       },
@@ -17839,10 +17839,10 @@
         },
         "sources": [
           {
-            "endLine": 1903,
+            "endLine": 1924,
             "file": "src/engine/render.js",
             "sha256": "5474418988c933363b0c6052beb4d79b1afc36c74dda91545333a3df65383d75",
-            "startLine": 1892
+            "startLine": 1913
           }
         ]
       },
@@ -17886,10 +17886,10 @@
         },
         "sources": [
           {
-            "endLine": 1880,
+            "endLine": 1901,
             "file": "src/engine/render.js",
             "sha256": "48e3f8460f4011f2fd066583c6e0884baf179b2686ab7e8d77b8c2eb257698f7",
-            "startLine": 1866
+            "startLine": 1887
           }
         ]
       },
@@ -17974,10 +17974,10 @@
         },
         "sources": [
           {
-            "endLine": 1892,
+            "endLine": 1913,
             "file": "src/engine/render.js",
             "sha256": "bce17ae3567297a65fb3bbc412f22b996be3fc4a4c2b289cea348120f215ca2c",
-            "startLine": 1880
+            "startLine": 1901
           }
         ]
       },
@@ -18058,14 +18058,14 @@
       "en": "FXSMOKE EMITTER",
       "extracted": {
         "params": {
-          "$text": "function fxSmoke(x, y, z, count, color, size = 0.8, speed = 3) {\n  for (let i = 0; i < count; i++) {\n    _pSpawnRaw(x + (Math.random() - 0.5) * 0.6, y + Math.random() * 0.3, z + (Math.random() - 0.5) * 0.6,\n      (Math.random() - 0.5) * speed, 1 + Math.random() * speed, (Math.random() - 0.5) * speed,\n      0.55 + Math.random() * 0.5, size * (0.6 + Math.random() * 0.6), size * (0.6 + Math.random() * 0.6),\n      color[0], color[1], color[2], 0.38, 4, 0, 1.2, size * 1.2, size * 1.2, 0, 0.6, 1.6, 1.0);\n  }\n}\n// Preallocated per-rider/per-kind layer rate accumulators for continuous emitters.\n// Layout: 8 slots x 32 layers; zero allocations on the per-frame emission path.\nconst _fxRateAcc = new Float32Array(48 * 32);\nfunction fxResetRateAcc() { _fxRateAcc.fill(0); }\n// Layered descriptor emitter (zero-GC: numeric opts only, preallocated scratch).\nfunction fxEmitLayered(spec, wx, wy, wz, opts) {\n  if (!spec || !spec.layers) return 0;\n  const q = getQualityPreset();\n  const tier = q.fxTier | 0;\n  const heavy = opts && Number.isFinite(opts.heavy) ? opts.heavy : 0;\n  const dt = opts && Number.isFinite(opts.dt) && opts.dt > 0 ? opts.dt : 0;\n  const continuous = dt > 0;\n  const accSlot = opts && Number.isFinite(opts.accSlot) ? Math.max(0, Math.min(47, opts.accSlot | 0)) : 0;\n  const scale = opts && Number.isFinite(opts.scale) ? opts.scale : 1;\n  const scaleY = opts && Number.isFinite(opts.scaleY) ? opts.scaleY : 1;\n  const tierScale = opts && Number.isFinite(opts.tierScale) ? opts.tierScale : 1;\n  const rateScale = opts && Number.isFinite(opts.rateScale) ? opts.rateScale : 1;\n  const noSmoke = opts && Number.isFinite(opts.noSmoke) ? opts.noSmoke : 0;\n  const fixedRot = opts && Number.isFinite(opts.rot) ? opts.rot : NaN;\n  const ownerTag = opts && Number.isFinite(opts.owner) ? (opts.owner | 0) : 0;\n  let ownerRoom = opts && Number.isFinite(opts.ownerRoom) ? (opts.ownerRoom | 0) : 0;\n  let dirX = opts && Number.isFinite(opts.dirX) ? opts.dirX : 0;\n  let dirY = opts && Number.isFinite(opts.dirY) ? opts.dirY : 0;\n  let dirZ = opts && Number.isFinite(opts.dirZ) ? opts.dirZ : 0;\n  const dl = Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);\n  const hasDir = dl > 1e-6;\n  if (hasDir) { dirX /= dl; dirY /= dl; dirZ /= dl; }\n  const layers = spec.layers;\n  const phases = spec.phases;\n  const aEnd = phases && Number.isFinite(phases.a) ? phases.a : 0.09;\n  const iEnd = phases && Number.isFinite(phases.i) ? phases.i : 0.31;\n  const overshoot = phases && Number.isFinite(phases.overshoot) ? phases.overshoot : 1.22;\n  let emitted = 0;\n  for (let li = 0; li < layers.length; li++) {\n    const L = layers[li];\n    if (!L) continue;\n    const minTier = L.minTier !== undefined ? (L.minTier | 0) : 0;\n    if (tier < minTier) continue;\n    const kind = L.kind !== undefined ? (L.kind | 0) : 0;\n    if (noSmoke > 0 && kind === 10) continue;\n    const role = L.role | 0;\n    const rate = L.rate !== undefined ? L.rate : 0;\n    const hasAct = L.activationCount !== undefined && L.activationCount > 0;\n    let count = 0;\n    if (continuous) {\n      // Continuous mode: only rate-driven layers accumulate; burst-only layers\n      // fire on activation (heavy) calls instead of every frame.\n      if (!(rate > 0)) continue;\n      if (heavy > 0 && hasAct) {\n        count = L.activationCount | 0;\n      } else {\n        let rateMul = 1;\n        if (role === FX_ROLE.SECONDARY) rateMul = q.secondaryScale ?? 0.6;\n        else if (role === FX_ROLE.AMBIENT) rateMul = q.ambientScale ?? 0.35;\n        const ai = accSlot * 32 + (li & 31);\n        let acc = _fxRateAcc[ai] + rate * rateMul * rateScale * dt;\n        count = Math.floor(acc);\n        if (count > 24) count = 24;\n        _fxRateAcc[ai] = acc - count;\n      }\n      if (count <= 0) continue;\n    } else {\n      // Burst mode: rate-only layers are skipped unless they define an\n      // activationCount and this is an activation (heavy) event.\n      if (rate > 0) {\n        if (!(heavy > 0 && hasAct)) continue;\n        count = L.activationCount | 0;\n      } else {\n        count = L.count !== undefined ? (L.count | 0) : 0;\n        if (count <= 0) continue;\n      }\n      if (role === FX_ROLE.SECONDARY) {\n        if (tier === FX_TIER.HIGH) {\n          count = Math.round(count * (q.secondaryScale ?? 0.6));\n          if (count < 4 && count > 0 && L.count !== undefined && L.count >= 4) count = 4;\n          if (count < 1) count = 1;\n        } else if (tier === FX_TIER.FAST) {\n          count = Math.round(count * (q.secondaryScale ?? 0.35));\n          if (count < 2 && count > 0) count = 2;\n          if (count < 1) count = 1;\n        }\n      } else if (role === FX_ROLE.AMBIENT) {\n        count = Math.round(count * q.ambientScale);\n        if (count < 1) count = 1;\n      }\n      count = Math.round(count * tierScale);\n      if (count <= 0) continue;\n    }\n    const life = L.life, size = L.size, sizeY = L.sizeY || L.size, speed = L.speed;\n    const lifeMin = life ? life[0] : 0.3, lifeMax = life ? life[1] : lifeMin;\n    const sizeMin = size ? size[0] : 0.3, sizeMax = size ? size[1] : sizeMin;\n    const sizeYMin = sizeY ? sizeY[0] : sizeMin, sizeYMax = sizeY ? sizeY[1] : sizeYMin;\n    const speedMin = speed ? speed[0] : 0, speedMax = speed ? speed[1] : speedMin;\n    const ramp = L.ramp;\n    let r0, g0, b0, r1, g1, b1, r2, g2, b2;\n    if (ramp && ramp.length >= 3) {\n      r0 = ramp[0][0]; g0 = ramp[0][1]; b0 = ramp[0][2];\n      r1 = ramp[1][0]; g1 = ramp[1][1]; b1 = ramp[1][2];\n      r2 = ramp[2][0]; g2 = ramp[2][1]; b2 = ramp[2][2];\n    } else {\n      r0 = 1; g0 = 1; b0 = 1; r1 = r0; g1 = g0; b1 = b0; r2 = r0; g2 = g0; b2 = b0;\n    }\n    const alpha = L.alpha !== undefined ? L.alpha : 1;\n    const erosion = L.erosion || 0, disturb = L.disturb || 0, fresnel = L.fresnel || 0, distort = L.distort || 0;\n    const mode = L.mode !== undefined ? (L.mode | 0) : 0;\n    const flow = L.flow || 0;\n    const gravity = L.gravity || 0, drag = L.drag || 0, growX = L.growX || 0, growY = L.growY || 0;\n    const endScale = L.endScale !== undefined ? L.endScale : 1;\n    const prio = L.priority !== undefined ? (L.priority | 0) : role;\n    for (let i = 0; i < count; i++) {\n      if (ownerTag > 0 && ownerRoom <= 0) break;\n      const tLife = lifeMin + Math.random() * (lifeMax - lifeMin);\n      const tSize = (sizeMin + Math.random() * (sizeMax - sizeMin)) * scale;\n      const tSizeY = (sizeYMin + Math.random() * (sizeYMax - sizeYMin)) * scale * scaleY;\n      const sp = speedMin + Math.random() * (speedMax - speedMin);\n      const rx = Math.random() * 2 - 1, ry = Math.random() * 2 - 1, rz = Math.random() * 2 - 1;\n      let vx, vy, vz;\n      if (hasDir) {\n        vx = dirX * sp + rx * sp * 0.35;\n        vy = dirY * sp + ry * sp * 0.35;\n        vz = dirZ * sp + rz * sp * 0.35;\n      } else {\n        const ang = Math.random() * TAU, el = (Math.random() - 0.35) * 1.3;\n        const ce = Math.cos(el);\n        vx = Math.cos(ang) * ce * sp;\n        vy = Math.sin(el) * sp;\n        vz = Math.sin(ang) * ce * sp;\n      }\n      const seed = Math.random() * 8.0;\n      const rot = Number.isFinite(fixedRot) ? fixedRot + (Math.random() - 0.5) * 0.2 : Math.random() * TAU;\n      const idx = _pSpawnFxRaw(wx, wy, wz, vx, vy, vz, tLife, tSize, tSizeY,\n        r0, g0, b0, alpha, kind, gravity, drag, growX, growY, rot, 0, endScale,\n        prio, mode, erosion, disturb, seed, fresnel, distort, flow,\n        aEnd, iEnd, overshoot, r0, g0, b0, r1, g1, b1, r2, g2, b2, ownerTag);\n      if (idx >= 0) { emitted++; if (ownerTag > 0) ownerRoom--; }\n    }\n  }\n  return emitted;\n}\n\n// Dynamic blob-shadow batch (grounding shadows under bikes & cars)"
+          "$text": "function fxSmoke(x, y, z, count, color, size = 0.8, speed = 3) {\n  for (let i = 0; i < count; i++) {\n    _pSpawnRaw(x + (Math.random() - 0.5) * 0.6, y + Math.random() * 0.3, z + (Math.random() - 0.5) * 0.6,\n      (Math.random() - 0.5) * speed, 1 + Math.random() * speed, (Math.random() - 0.5) * speed,\n      0.55 + Math.random() * 0.5, size * (0.6 + Math.random() * 0.6), size * (0.6 + Math.random() * 0.6),\n      color[0], color[1], color[2], 0.38, 4, 0, 1.2, size * 1.2, size * 1.2, 0, 0.6, 1.6, 1.0);\n  }\n}\n// Preallocated per-rider/per-kind layer rate accumulators for continuous emitters.\n// Layout: 72 slots x 32 layers (4 riders x 6 + 24 AI tire + 24 AI flame);\n// zero allocations on the per-frame emission path.\nconst _fxRateAcc = new Float32Array(72 * 32);\nfunction fxResetRateAcc() { _fxRateAcc.fill(0); }\n// Layered descriptor emitter (zero-GC: numeric opts only, preallocated scratch).\nfunction fxEmitLayered(spec, wx, wy, wz, opts) {\n  if (!spec || !spec.layers) return 0;\n  const q = getQualityPreset();\n  const tier = q.fxTier | 0;\n  const heavy = opts && Number.isFinite(opts.heavy) ? opts.heavy : 0;\n  const dt = opts && Number.isFinite(opts.dt) && opts.dt > 0 ? opts.dt : 0;\n  const continuous = dt > 0;\n  const accSlot = opts && Number.isFinite(opts.accSlot) ? Math.max(0, Math.min(71, opts.accSlot | 0)) : 0;\n  const scale = opts && Number.isFinite(opts.scale) ? opts.scale : 1;\n  const scaleY = opts && Number.isFinite(opts.scaleY) ? opts.scaleY : 1;\n  const tierScale = opts && Number.isFinite(opts.tierScale) ? opts.tierScale : 1;\n  const rateScale = opts && Number.isFinite(opts.rateScale) ? opts.rateScale : 1;\n  const noSmoke = opts && Number.isFinite(opts.noSmoke) ? opts.noSmoke : 0;\n  const fixedRot = opts && Number.isFinite(opts.rot) ? opts.rot : NaN;\n  const ownerTag = opts && Number.isFinite(opts.owner) ? (opts.owner | 0) : 0;\n  let ownerRoom = opts && Number.isFinite(opts.ownerRoom) ? (opts.ownerRoom | 0) : 0;\n  let dirX = opts && Number.isFinite(opts.dirX) ? opts.dirX : 0;\n  let dirY = opts && Number.isFinite(opts.dirY) ? opts.dirY : 0;\n  let dirZ = opts && Number.isFinite(opts.dirZ) ? opts.dirZ : 0;\n  const dl = Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);\n  const hasDir = dl > 1e-6;\n  if (hasDir) { dirX /= dl; dirY /= dl; dirZ /= dl; }\n  const layers = spec.layers;\n  const phases = spec.phases;\n  const aEnd = phases && Number.isFinite(phases.a) ? phases.a : 0.09;\n  const iEnd = phases && Number.isFinite(phases.i) ? phases.i : 0.31;\n  const overshoot = phases && Number.isFinite(phases.overshoot) ? phases.overshoot : 1.22;\n  let emitted = 0;\n  for (let li = 0; li < layers.length; li++) {\n    const L = layers[li];\n    if (!L) continue;\n    const minTier = L.minTier !== undefined ? (L.minTier | 0) : 0;\n    if (tier < minTier) continue;\n    const kind = L.kind !== undefined ? (L.kind | 0) : 0;\n    if (noSmoke > 0 && kind === 10) continue;\n    const role = L.role | 0;\n    const rate = L.rate !== undefined ? L.rate : 0;\n    const hasAct = L.activationCount !== undefined && L.activationCount > 0;\n    let count = 0;\n    if (continuous) {\n      // Continuous mode: only rate-driven layers accumulate; burst-only layers\n      // fire on activation (heavy) calls instead of every frame.\n      if (!(rate > 0)) continue;\n      if (heavy > 0 && hasAct) {\n        count = L.activationCount | 0;\n      } else {\n        let rateMul = 1;\n        if (role === FX_ROLE.SECONDARY) rateMul = q.secondaryScale ?? 0.6;\n        else if (role === FX_ROLE.AMBIENT) rateMul = q.ambientScale ?? 0.35;\n        const ai = accSlot * 32 + (li & 31);\n        let acc = _fxRateAcc[ai] + rate * rateMul * rateScale * dt;\n        count = Math.floor(acc);\n        if (count > 24) count = 24;\n        _fxRateAcc[ai] = acc - count;\n      }\n      if (count <= 0) continue;\n    } else {\n      // Burst mode: rate-only layers are skipped unless they define an\n      // activationCount and this is an activation (heavy) event.\n      if (rate > 0) {\n        if (!(heavy > 0 && hasAct)) continue;\n        count = L.activationCount | 0;\n      } else {\n        count = L.count !== undefined ? (L.count | 0) : 0;\n        if (count <= 0) continue;\n      }\n      if (role === FX_ROLE.SECONDARY) {\n        if (tier === FX_TIER.HIGH) {\n          count = Math.round(count * (q.secondaryScale ?? 0.6));\n          if (count < 4 && count > 0 && L.count !== undefined && L.count >= 4) count = 4;\n          if (count < 1) count = 1;\n        } else if (tier === FX_TIER.FAST) {\n          count = Math.round(count * (q.secondaryScale ?? 0.35));\n          if (count < 2 && count > 0) count = 2;\n          if (count < 6 && L.count !== undefined && L.count >= 6) count = 6;\n          if (count < 1) count = 1;\n        }\n      } else if (role === FX_ROLE.AMBIENT) {\n        count = Math.round(count * q.ambientScale);\n        if (count < 1) count = 1;\n      }\n      count = Math.round(count * tierScale);\n      if (count <= 0) continue;\n    }\n    const life = L.life, size = L.size, sizeY = L.sizeY || L.size, speed = L.speed;\n    const lifeMin = life ? life[0] : 0.3, lifeMax = life ? life[1] : lifeMin;\n    const sizeMin = size ? size[0] : 0.3, sizeMax = size ? size[1] : sizeMin;\n    const sizeYMin = sizeY ? sizeY[0] : sizeMin, sizeYMax = sizeY ? sizeY[1] : sizeYMin;\n    const speedMin = speed ? speed[0] : 0, speedMax = speed ? speed[1] : speedMin;\n    const ramp = L.ramp;\n    let r0, g0, b0, r1, g1, b1, r2, g2, b2;\n    if (ramp && ramp.length >= 3) {\n      r0 = ramp[0][0]; g0 = ramp[0][1]; b0 = ramp[0][2];\n      r1 = ramp[1][0]; g1 = ramp[1][1]; b1 = ramp[1][2];\n      r2 = ramp[2][0]; g2 = ramp[2][1]; b2 = ramp[2][2];\n    } else {\n      r0 = 1; g0 = 1; b0 = 1; r1 = r0; g1 = g0; b1 = b0; r2 = r0; g2 = g0; b2 = b0;\n    }\n    const alpha = L.alpha !== undefined ? L.alpha : 1;\n    const erosion = L.erosion || 0, disturb = L.disturb || 0, fresnel = L.fresnel || 0, distort = L.distort || 0;\n    const mode = L.mode !== undefined ? (L.mode | 0) : 0;\n    const flow = L.flow || 0;\n    const gravity = L.gravity || 0, drag = L.drag || 0, growX = L.growX || 0, growY = L.growY || 0;\n    const endScale = L.endScale !== undefined ? L.endScale : 1;\n    const prio = L.priority !== undefined ? (L.priority | 0) : role;\n    for (let i = 0; i < count; i++) {\n      if (ownerTag > 0 && ownerRoom <= 0) break;\n      const tLife = lifeMin + Math.random() * (lifeMax - lifeMin);\n      const tSize = (sizeMin + Math.random() * (sizeMax - sizeMin)) * scale;\n      const tSizeY = (sizeYMin + Math.random() * (sizeYMax - sizeYMin)) * scale * scaleY;\n      const sp = speedMin + Math.random() * (speedMax - speedMin);\n      const rx = Math.random() * 2 - 1, ry = Math.random() * 2 - 1, rz = Math.random() * 2 - 1;\n      let vx, vy, vz;\n      if (hasDir) {\n        vx = dirX * sp + rx * sp * 0.35;\n        vy = dirY * sp + ry * sp * 0.35;\n        vz = dirZ * sp + rz * sp * 0.35;\n      } else {\n        const ang = Math.random() * TAU, el = (Math.random() - 0.35) * 1.3;\n        const ce = Math.cos(el);\n        vx = Math.cos(ang) * ce * sp;\n        vy = Math.sin(el) * sp;\n        vz = Math.sin(ang) * ce * sp;\n      }\n      const seed = Math.random() * 8.0;\n      const rot = Number.isFinite(fixedRot) ? fixedRot + (Math.random() - 0.5) * 0.2 : Math.random() * TAU;\n      const idx = _pSpawnFxRaw(wx, wy, wz, vx, vy, vz, tLife, tSize, tSizeY,\n        r0, g0, b0, alpha, kind, gravity, drag, growX, growY, rot, 0, endScale,\n        prio, mode, erosion, disturb, seed, fresnel, distort, flow,\n        aEnd, iEnd, overshoot, r0, g0, b0, r1, g1, b1, r2, g2, b2, ownerTag);\n      if (idx >= 0) { emitted++; if (ownerTag > 0) ownerRoom--; }\n    }\n  }\n  return emitted;\n}\n\n// Dynamic blob-shadow batch (grounding shadows under bikes & cars)"
         },
         "sources": [
           {
-            "endLine": 2067,
+            "endLine": 2090,
             "file": "src/engine/render.js",
-            "sha256": "c6382eb17c15f34c4b8e4f01b52387402ff15f209e4d8bccf494a6b942833366",
-            "startLine": 1918
+            "sha256": "752af35148adcdefca7bd0a2e5491968f190492f3188c337a9524dd3ec20e42e",
+            "startLine": 1939
           }
         ]
       },
@@ -18166,10 +18166,10 @@
         },
         "sources": [
           {
-            "endLine": 1866,
+            "endLine": 1887,
             "file": "src/engine/render.js",
             "sha256": "5056fd107971b7dad584528aee8977d54427e825cf2129dd8f24befcc65691c7",
-            "startLine": 1851
+            "startLine": 1872
           }
         ]
       },
@@ -18270,10 +18270,10 @@
         },
         "sources": [
           {
-            "endLine": 3425,
+            "endLine": 3427,
             "file": "src/engine/game.js",
             "sha256": "96144b0001f1120ab9559c6e0503f6aab10754d96d068679a9b681c4e235646a",
-            "startLine": 3416
+            "startLine": 3418
           }
         ]
       },
@@ -18358,10 +18358,10 @@
         },
         "sources": [
           {
-            "endLine": 2642,
+            "endLine": 2643,
             "file": "src/engine/game.js",
             "sha256": "cb0885af41cd1072101352545215ee06e9ff65e65a44a9214cce94bdcba22091",
-            "startLine": 2605
+            "startLine": 2606
           }
         ]
       },
@@ -18446,10 +18446,10 @@
         },
         "sources": [
           {
-            "endLine": 2666,
+            "endLine": 2667,
             "file": "src/engine/game.js",
             "sha256": "ed5705e62926430ef5f072ddf8e16889f4cb7052d3b53102e1988680ddfed2eb",
-            "startLine": 2648
+            "startLine": 2649
           }
         ]
       },
@@ -18535,10 +18535,10 @@
         },
         "sources": [
           {
-            "endLine": 3010,
+            "endLine": 3011,
             "file": "src/engine/game.js",
             "sha256": "9b58a3910cd2a123299ed9cdfc849cb44da8bd34f6e40edbf11aca267290dc31",
-            "startLine": 2960
+            "startLine": 2961
           }
         ]
       },
@@ -18622,10 +18622,10 @@
         },
         "sources": [
           {
-            "endLine": 1208,
+            "endLine": 1209,
             "file": "src/engine/game.js",
             "sha256": "04657f33e6fac0d2309e12d95ac0a96d931bbb9ef0d39cdb75db951df4208550",
-            "startLine": 1185
+            "startLine": 1186
           }
         ]
       },
@@ -18715,10 +18715,10 @@
         },
         "sources": [
           {
-            "endLine": 1408,
+            "endLine": 1409,
             "file": "src/engine/game.js",
             "sha256": "ae0c30fce45ac2159c2d1859c4325e85365065344b13849b544ee7b6ea9adf48",
-            "startLine": 1397
+            "startLine": 1398
           }
         ]
       },
@@ -18820,10 +18820,10 @@
         },
         "sources": [
           {
-            "endLine": 3021,
+            "endLine": 3022,
             "file": "src/engine/game.js",
             "sha256": "aeef0e33bd85c77a58118eee91ff3c5654309c96cbc7e5719e5d2820767b7e92",
-            "startLine": 3010
+            "startLine": 3011
           }
         ]
       },
@@ -18923,10 +18923,10 @@
         },
         "sources": [
           {
-            "endLine": 1404,
+            "endLine": 1405,
             "file": "src/engine/game.js",
             "sha256": "eeeca60a188da15210e5e64cf0747027986afd3474e1b8cd764a703b48e984ce",
-            "startLine": 1403
+            "startLine": 1404
           }
         ]
       },
@@ -19028,10 +19028,10 @@
         },
         "sources": [
           {
-            "endLine": 1407,
+            "endLine": 1408,
             "file": "src/engine/game.js",
             "sha256": "96ee407ee8db726d5db637be317697024da135c45ead44f22e1bb2500d67522b",
-            "startLine": 1404
+            "startLine": 1405
           }
         ]
       },
@@ -19133,10 +19133,10 @@
         },
         "sources": [
           {
-            "endLine": 1403,
+            "endLine": 1404,
             "file": "src/engine/game.js",
             "sha256": "8edbd5fbd3a9bdac97206718ff3a3908662fd1808076c2a6766841d794e2522a",
-            "startLine": 1397
+            "startLine": 1398
           }
         ]
       },
@@ -19239,10 +19239,10 @@
         },
         "sources": [
           {
-            "endLine": 917,
+            "endLine": 938,
             "file": "src/engine/render.js",
             "sha256": "b40c2d21aa4a6bb7cff930c2c3b9e4c4445599f96df35c56bf4c274322e62338",
-            "startLine": 914
+            "startLine": 935
           }
         ]
       },
@@ -19344,10 +19344,10 @@
         },
         "sources": [
           {
-            "endLine": 883,
+            "endLine": 904,
             "file": "src/engine/render.js",
             "sha256": "bdfa1b44577cc13c4fc9374a374bf00d2dc0f71e558e3669f9e7eb4e03f19549",
-            "startLine": 879
+            "startLine": 900
           }
         ]
       },
@@ -19449,10 +19449,10 @@
         },
         "sources": [
           {
-            "endLine": 876,
+            "endLine": 897,
             "file": "src/engine/render.js",
             "sha256": "07fd62341aae1ad72e43c8c55d30f5026318adf053a6e733606534b9357d85da",
-            "startLine": 873
+            "startLine": 894
           }
         ]
       },
@@ -19538,10 +19538,10 @@
         },
         "sources": [
           {
-            "endLine": 870,
+            "endLine": 891,
             "file": "src/engine/render.js",
             "sha256": "a15cc6041c2dc6ef79482a8d5326afec3f262e54576cc9a8a52f09231ae0c65a",
-            "startLine": 867
+            "startLine": 888
           }
         ]
       },
@@ -19627,10 +19627,10 @@
         },
         "sources": [
           {
-            "endLine": 873,
+            "endLine": 894,
             "file": "src/engine/render.js",
             "sha256": "c22ea0c53dc50c968eddc2b24e4eff2e82c4803304c1d8b0f07cf7f9f51751ef",
-            "startLine": 870
+            "startLine": 891
           }
         ]
       },
@@ -19720,10 +19720,10 @@
         },
         "sources": [
           {
-            "endLine": 879,
+            "endLine": 900,
             "file": "src/engine/render.js",
             "sha256": "9eacc33fc776119c6058eb8e8fe7e170ca728adcea05e1b6f55c31a3fc508c21",
-            "startLine": 876
+            "startLine": 897
           }
         ]
       },
@@ -19801,10 +19801,10 @@
         },
         "sources": [
           {
-            "endLine": 886,
+            "endLine": 907,
             "file": "src/engine/render.js",
             "sha256": "b167e3b2a8920cc3375b81932608b6868eb0395804d3edc8c90540d4a782c37e",
-            "startLine": 883
+            "startLine": 904
           }
         ]
       },
@@ -19848,10 +19848,10 @@
         },
         "sources": [
           {
-            "endLine": 3041,
+            "endLine": 3042,
             "file": "src/engine/game.js",
             "sha256": "afc50fd6a01f61a818a643f60bdb5928b19bff9f75543b497484349f46883df8",
-            "startLine": 3031
+            "startLine": 3032
           }
         ]
       },
@@ -20021,10 +20021,10 @@
         },
         "sources": [
           {
-            "endLine": 1646,
+            "endLine": 1647,
             "file": "src/engine/game.js",
             "sha256": "f3e60f9ad10ed700519831a3676048b3406395875916993de1d9c15a154f4f9b",
-            "startLine": 1619
+            "startLine": 1620
           }
         ]
       },
@@ -20068,10 +20068,10 @@
         },
         "sources": [
           {
-            "endLine": 3031,
+            "endLine": 3032,
             "file": "src/engine/game.js",
             "sha256": "3d340048775718233e117ff466ff96fda7626252e59184aee87a8bbb6a8d7a6d",
-            "startLine": 3021
+            "startLine": 3022
           }
         ]
       },
@@ -20160,10 +20160,10 @@
         },
         "sources": [
           {
-            "endLine": 1240,
+            "endLine": 1241,
             "file": "src/engine/game.js",
             "sha256": "4eade1133ec59e942e6814bb82c0f48557544c71fcce195b5a8c5236898162f1",
-            "startLine": 1217
+            "startLine": 1218
           }
         ]
       },
@@ -20208,10 +20208,10 @@
         },
         "sources": [
           {
-            "endLine": 2960,
+            "endLine": 2961,
             "file": "src/engine/game.js",
             "sha256": "21b90198ad31b873d99f75b032bdbb912e04550ff7b2935fd7f0ac0d0d9f2ac1",
-            "startLine": 2946
+            "startLine": 2947
           }
         ]
       },
@@ -20289,10 +20289,10 @@
         },
         "sources": [
           {
-            "endLine": 1922,
+            "endLine": 1923,
             "file": "src/engine/game.js",
             "sha256": "8e00d1aa9cf40d9f84748c704e155ccf5fd84f0a7c998387ba3e6a11a111a1a7",
-            "startLine": 1910
+            "startLine": 1911
           }
         ]
       },
@@ -20395,10 +20395,10 @@
         },
         "sources": [
           {
-            "endLine": 3053,
+            "endLine": 3054,
             "file": "src/engine/game.js",
             "sha256": "29117cb25eb3d72c506e41dc272bcde942a42e56e78d1727c47793030ad8c92f",
-            "startLine": 3041
+            "startLine": 3042
           }
         ]
       },
@@ -20487,10 +20487,10 @@
         },
         "sources": [
           {
-            "endLine": 1973,
+            "endLine": 1974,
             "file": "src/engine/game.js",
             "sha256": "9a69699e591a6f95f2f73cf868104558140f13f75fd9cebaacaa140bab2d03c0",
-            "startLine": 1953
+            "startLine": 1954
           }
         ]
       },
@@ -20593,10 +20593,10 @@
         },
         "sources": [
           {
-            "endLine": 1186,
+            "endLine": 1207,
             "file": "src/engine/render.js",
             "sha256": "3f4b2404ac4f43eea88393cd51ee85576f18949b314614a7b324ff1f5b36f1a7",
-            "startLine": 1177
+            "startLine": 1198
           }
         ]
       },
@@ -20673,10 +20673,10 @@
         },
         "sources": [
           {
-            "endLine": 1157,
+            "endLine": 1178,
             "file": "src/engine/render.js",
             "sha256": "e633bd36aa5b05b7dd9a3ad19636e4c99112b72650961efc89d19e29b9a9f5e4",
-            "startLine": 1147
+            "startLine": 1168
           }
         ]
       },
@@ -20845,10 +20845,10 @@
         },
         "sources": [
           {
-            "endLine": 1123,
+            "endLine": 1144,
             "file": "src/engine/render.js",
             "sha256": "c1555d5a304251ef38f37ab3cf1287d215a8c9ffdddd9116ff0b4793cc2beceb",
-            "startLine": 1121
+            "startLine": 1142
           }
         ]
       },
@@ -20937,10 +20937,10 @@
         },
         "sources": [
           {
-            "endLine": 1193,
+            "endLine": 1214,
             "file": "src/engine/render.js",
             "sha256": "b626b3d4695a9bc086e11ace57ccc68558fbebd319c9e3bb26e14e52e448585c",
-            "startLine": 1191
+            "startLine": 1212
           }
         ]
       },
@@ -21130,10 +21130,10 @@
         },
         "sources": [
           {
-            "endLine": 1117,
+            "endLine": 1138,
             "file": "src/engine/render.js",
             "sha256": "4575430d494472797f53b75727cf10a2c9eac25cf7331b8b5f9e3080ffb4cccd",
-            "startLine": 1111
+            "startLine": 1132
           }
         ]
       },
@@ -21222,10 +21222,10 @@
         },
         "sources": [
           {
-            "endLine": 1209,
+            "endLine": 1230,
             "file": "src/engine/render.js",
             "sha256": "6d3e2bdd9afcdeb4e4506a81a4bda5e8f885c8b5a5ecc298a24b7f627f2ec9f0",
-            "startLine": 1203
+            "startLine": 1224
           }
         ]
       },
@@ -21302,10 +21302,10 @@
         },
         "sources": [
           {
-            "endLine": 1202,
+            "endLine": 1223,
             "file": "src/engine/render.js",
             "sha256": "f7cb9dd460602f3788bbd92159a4433652f077ee18325fc8154f5645be9b178f",
-            "startLine": 1200
+            "startLine": 1221
           }
         ]
       },
@@ -21404,10 +21404,10 @@
         },
         "sources": [
           {
-            "endLine": 1214,
+            "endLine": 1235,
             "file": "src/engine/render.js",
             "sha256": "5c3a494db7d022f8788326e38e8fd6717c6b940dac1592c1664131e47a2ff2bd",
-            "startLine": 1210
+            "startLine": 1231
           }
         ]
       },
@@ -21491,10 +21491,10 @@
         },
         "sources": [
           {
-            "endLine": 1145,
+            "endLine": 1166,
             "file": "src/engine/render.js",
             "sha256": "5e242494e7cbe7397748affbbbf4cbf2ef6a90bb6e1c4be6d713083719e3f2f2",
-            "startLine": 1124
+            "startLine": 1145
           }
         ]
       },
@@ -21571,10 +21571,10 @@
         },
         "sources": [
           {
-            "endLine": 1199,
+            "endLine": 1220,
             "file": "src/engine/render.js",
             "sha256": "3900afb360637823855afc0da6979b984d68786d5093fd67f055971b81bc5300",
-            "startLine": 1194
+            "startLine": 1215
           }
         ]
       },
@@ -21663,10 +21663,10 @@
         },
         "sources": [
           {
-            "endLine": 1174,
+            "endLine": 1195,
             "file": "src/engine/render.js",
             "sha256": "d71d426bc090ea891f663d2f48ae5fd0143bb441f42c92e29c06960c353b0256",
-            "startLine": 1162
+            "startLine": 1183
           }
         ]
       },
@@ -21743,10 +21743,10 @@
         },
         "sources": [
           {
-            "endLine": 1075,
+            "endLine": 1096,
             "file": "src/engine/render.js",
             "sha256": "adac8757b9c220ba3f121877272d81a729a09275a0d1e0f24a70e8e80389c4a3",
-            "startLine": 1058
+            "startLine": 1079
           }
         ]
       },
@@ -21823,10 +21823,10 @@
         },
         "sources": [
           {
-            "endLine": 1190,
+            "endLine": 1211,
             "file": "src/engine/render.js",
             "sha256": "d3e4976a41aa04e65866e0475fb1beed0479e2768f8d760ae21072f7526918ce",
-            "startLine": 1187
+            "startLine": 1208
           }
         ]
       },
@@ -25423,6 +25423,6 @@
       }
     }
   },
-  "fingerprint": "sha256:e8cbdc660b904c335173d5275df57432197dfae197b6c3df07069c3bfe0108b7",
+  "fingerprint": "sha256:eac581c494ace641ea2a7f61c348585cabdbc7abf6283a0fe37e9864e8cb9841",
   "schemaVersion": 1
 }

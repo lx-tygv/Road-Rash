@@ -16,7 +16,7 @@ const FX_SHAPE_FAMILY = [
   'fluid', 'sharp', 'fluid', 'sharp', 'broken', 'round',
 ];
 
-// HDR ceilings per layer role (Core allows heavy-hit 2.2, others stay lower).
+// HDR ceilings per layer role (Core <= 2.2; ordinary strikes target <= 1.9, high-energy/heavy may reach 2.2).
 function fxRoleLimit(role) {
   return role === FX_ROLE.CORE ? 2.2 : (role === FX_ROLE.SECONDARY ? 1.35 : 0.6);
 }

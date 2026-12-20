@@ -10,6 +10,16 @@ const R = {
   stats: { calls: 0, postPasses: 0 },
 };
 const _WHITE3 = [1, 1, 1];
+// Pooled preview component masks: the normal render path and isolated preview
+// stages both reuse these arrays so per-frame uniform setup never allocates.
+const _PV_MASK_ALL4 = [1, 1, 1, 1];
+const _PV_MASK_ZERO4 = [0, 0, 0, 0];
+const _PV_MASK_SKY4 = [1, 1, 1, 1];
+const _PV_MASK_ROAD4 = [1, 1, 1, 1];
+const _PV_MASK_ALL3 = [1, 1, 1];
+const _PV_MASK_ZERO3 = [0, 0, 0];
+const _PV_MASK_CITY3 = [1, 1, 1];
+const _PV_NO_COMPONENTS = [];
 // Debug-only preview stage state. Inactive unless the workbench calls
 // __game.previewStage(); normal gameplay never enters these paths.
 const PREVIEW = {
@@ -38,28 +48,39 @@ function previewPulseEnv(phase) {
   return 0;
 }
 function previewSkyMasks() {
-  if (!previewIsolated('env')) return [1, 1, 1, 1];
-  const c = PREVIEW.components || [];
-  if (c.includes('sky') || c.includes('atmosphere') || c.includes('theme')) return [1, 1, 1, 1];
-  const specific = ['stars', 'clouds', 'moon', 'lightning'].some(x => c.includes(x));
-  if (!specific) return [0, 0, 0, 0];
-  return [c.includes('stars') ? 1 : 0, c.includes('clouds') ? 1 : 0, c.includes('moon') ? 1 : 0, c.includes('lightning') ? 1 : 0];
+  if (!previewIsolated('env')) return _PV_MASK_ALL4;
+  const c = PREVIEW.components || _PV_NO_COMPONENTS;
+  if (c.includes('sky') || c.includes('atmosphere') || c.includes('theme')) return _PV_MASK_ALL4;
+  const stars = c.includes('stars'), clouds = c.includes('clouds');
+  const moon = c.includes('moon'), lightning = c.includes('lightning');
+  if (!stars && !clouds && !moon && !lightning) return _PV_MASK_ZERO4;
+  _PV_MASK_SKY4[0] = stars ? 1 : 0;
+  _PV_MASK_SKY4[1] = clouds ? 1 : 0;
+  _PV_MASK_SKY4[2] = moon ? 1 : 0;
+  _PV_MASK_SKY4[3] = lightning ? 1 : 0;
+  return _PV_MASK_SKY4;
 }
 function previewRoadMasks() {
-  if (!previewIsolated('env')) return [1, 1, 1, 1];
-  const c = PREVIEW.components || [];
-  const subs = ['road-puddles', 'road-lane', 'road-tunnel', 'road-finish'];
-  if (!c.includes('road') && !subs.some(x => c.includes(x))) return [1, 1, 1, 1];
-  if (!subs.some(x => c.includes(x))) return [1, 1, 1, 1];
-  return [c.includes('road-puddles') ? 1 : 0, c.includes('road-lane') ? 1 : 0, c.includes('road-tunnel') ? 1 : 0, c.includes('road-finish') ? 1 : 0];
+  if (!previewIsolated('env')) return _PV_MASK_ALL4;
+  const c = PREVIEW.components || _PV_NO_COMPONENTS;
+  const puddles = c.includes('road-puddles'), lane = c.includes('road-lane');
+  const tunnel = c.includes('road-tunnel'), finish = c.includes('road-finish');
+  if (!puddles && !lane && !tunnel && !finish) return _PV_MASK_ALL4;
+  _PV_MASK_ROAD4[0] = puddles ? 1 : 0;
+  _PV_MASK_ROAD4[1] = lane ? 1 : 0;
+  _PV_MASK_ROAD4[2] = tunnel ? 1 : 0;
+  _PV_MASK_ROAD4[3] = finish ? 1 : 0;
+  return _PV_MASK_ROAD4;
 }
 function previewCityMasks() {
-  if (!previewIsolated('env')) return [1, 1, 1];
-  const c = PREVIEW.components || [];
-  const subs = ['city-windows', 'city-shop', 'city-neon'];
-  if (!c.includes('city') && !subs.some(x => c.includes(x))) return [1, 1, 1];
-  if (!subs.some(x => c.includes(x))) return [1, 1, 1];
-  return [c.includes('city-windows') ? 1 : 0, c.includes('city-shop') ? 1 : 0, c.includes('city-neon') ? 1 : 0];
+  if (!previewIsolated('env')) return _PV_MASK_ALL3;
+  const c = PREVIEW.components || _PV_NO_COMPONENTS;
+  const windows = c.includes('city-windows'), shop = c.includes('city-shop'), neon = c.includes('city-neon');
+  if (!windows && !shop && !neon) return _PV_MASK_ALL3;
+  _PV_MASK_CITY3[0] = windows ? 1 : 0;
+  _PV_MASK_CITY3[1] = shop ? 1 : 0;
+  _PV_MASK_CITY3[2] = neon ? 1 : 0;
+  return _PV_MASK_CITY3;
 }
 function previewBoardMode() {
   if (!previewIsolated('env')) return -1;
@@ -1655,8 +1676,8 @@ function _pAcquireSlot(prio) {
       victim = i; victimPrio = pr; victimAge = age;
     }
   }
-  FX_FRAME.overflowEvictions++;
   if (victim < 0) return -1;
+  FX_FRAME.overflowEvictions++;
   if (victimPrio === 0) FX_FRAME.coreEvictions++;
   return victim;
 }
@@ -1924,8 +1945,9 @@ function fxSmoke(x, y, z, count, color, size = 0.8, speed = 3) {
   }
 }
 // Preallocated per-rider/per-kind layer rate accumulators for continuous emitters.
-// Layout: 8 slots x 32 layers; zero allocations on the per-frame emission path.
-const _fxRateAcc = new Float32Array(48 * 32);
+// Layout: 72 slots x 32 layers (4 riders x 6 + 24 AI tire + 24 AI flame);
+// zero allocations on the per-frame emission path.
+const _fxRateAcc = new Float32Array(72 * 32);
 function fxResetRateAcc() { _fxRateAcc.fill(0); }
 // Layered descriptor emitter (zero-GC: numeric opts only, preallocated scratch).
 function fxEmitLayered(spec, wx, wy, wz, opts) {
@@ -1935,7 +1957,7 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
   const heavy = opts && Number.isFinite(opts.heavy) ? opts.heavy : 0;
   const dt = opts && Number.isFinite(opts.dt) && opts.dt > 0 ? opts.dt : 0;
   const continuous = dt > 0;
-  const accSlot = opts && Number.isFinite(opts.accSlot) ? Math.max(0, Math.min(47, opts.accSlot | 0)) : 0;
+  const accSlot = opts && Number.isFinite(opts.accSlot) ? Math.max(0, Math.min(71, opts.accSlot | 0)) : 0;
   const scale = opts && Number.isFinite(opts.scale) ? opts.scale : 1;
   const scaleY = opts && Number.isFinite(opts.scaleY) ? opts.scaleY : 1;
   const tierScale = opts && Number.isFinite(opts.tierScale) ? opts.tierScale : 1;
@@ -2002,6 +2024,7 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
         } else if (tier === FX_TIER.FAST) {
           count = Math.round(count * (q.secondaryScale ?? 0.35));
           if (count < 2 && count > 0) count = 2;
+          if (count < 6 && L.count !== undefined && L.count >= 6) count = 6;
           if (count < 1) count = 1;
         }
       } else if (role === FX_ROLE.AMBIENT) {
