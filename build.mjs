@@ -13,7 +13,7 @@ const mapFiles = {
   chixiu: '20-chixiu.js',
   youchao: '30-youchao.js',
 };
-const engineFiles = ['math', 'builder', 'cosmetics', 'achievements', 'world', 'render', 'entities', 'game', 'ui', 'audio', 'mapruntime', 'main']
+const engineFiles = ['math', 'fx', 'builder', 'cosmetics', 'achievements', 'world', 'render', 'entities', 'game', 'ui', 'audio', 'mapruntime', 'main']
   .map(n => `src/engine/${n}.js`);
 
 function option(name) {
