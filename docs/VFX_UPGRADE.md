@@ -291,14 +291,14 @@ function fxImpactEvent(spec, wx, wy, wz, opts) {
 
 - [x] **0.1 冻结基线**：记录 high/ultra/fast 的粒子数、draw calls、postPasses、renderMs，以及 3 条试点工作台截图（存 `artifacts/`）；基线构建 `artifacts/visual-evidence/baseline/road-rash-baseline.html` 可复现基线对照。
 - [x] **0.2 底座**：新增 `fx.js`、噪声纹理、22 float 粒子格式与 Shader v2、预乘混合、优先级淘汰、distortion target、局部点光、Bloom 预算与档位参数；实现 Zero-GC 热路径（预绑定描述符、事件环、scratch out 参数）与单次实例化粒子绘制；构建 + 着色器零报错。
-- [x] **0.3 试点**：命中/尾焰/超频光环按 §4 参数接入，工作台独立舞台 + 实机截图对照，确认轮廓清晰、无过曝、high 性能回退在预算内后锁定。视觉实证：`artifacts/visual-evidence/index.html`（`manifest.json` + `README.md`，由 `node artifacts/capture-visual-evidence.mjs all` 生成，基线 `2839d85` vs 当前构建）包含 12 组独立舞台前后对照、17 组四地图实景真实流程前后对照，以及 4 组试点三段节奏帧序列（A 轻击/重击、B、C，8 套 `contact.png` + `player.html` + `meta.json`，560 保存帧/622 原始 screencast 帧）；全部当前 after 采样无 WebGL/console 错误。
+- [x] **0.3 试点**：命中/尾焰/超频光环按 §4 参数接入，工作台独立舞台 + 实机截图对照，确认轮廓清晰、无过曝、high 性能回退在预算内后锁定。视觉实证：`artifacts/visual-evidence/index.html`（`manifest.json` + `README.md`，由 `tools/visual-evidence/` 生成并持续维护；基线 `2839d85` vs 当前构建）包含 `r0001` 的 12 组独立舞台前后对照、17 组四地图实景真实流程前后对照，以及 4 组试点三段节奏帧序列（A 轻击/重击、B、C，8 套 `contact.png` + `player.html` + `meta.json`，560 保存帧/622 原始 screencast 帧）；全部当前 after 采样无 WebGL/console 错误。合并 master 后的 `r0002` 已追加新增 `env.ashen.atmosphere` 通用舞台与 6 组环境实景对照。
 - [x] **1 战斗打击批**：27 条全量接入统一描述符与 `fxImpactEvent`；武器 7 套/战斗 6 套预设映射；紫雷/撞毁/烟花/冲撞；完成回归。
 - [x] **2 竞速载具批**：11 条 + 6 套 boost；尾焰包络、AI LOD、围巾/尾流/水雾预算。
 - [x] **3 常驻状态批**：13 条；护盾 BUBBLE/菲涅尔、超频节拍、常驻每车手粒子上限。
 - [x] **4 环境氛围批**：A 类约 15–20 条 Shader 深改；B 类地标灯光节奏与每档降级；四地图逐一性能采样。
 - [x] **5 UI/屏幕批**：46 条 CSS 曲线/关键帧与时长对齐；15 条 post 全量受控化，保留地图调色与现有预览行为。
 - [x] **6 工作台与文档**：更新锚点/提取器/快照，`npm run workbench:check` 163 条 live 阶段与底图校验通过；更新 README 指向 `docs/VFX_UPGRADE.md`，并同步 package scripts。
-- [x] **7 最终验收**：全套构建与测试通过，视觉验收证据包与 3 轮独立评审原始输出已归档到 `artifacts/visual-evidence/`（`reviews/`，含 sha256），更新实现日志并本地 commit（不自动 push/merge）。
+- [x] **7 最终验收**：全套构建与测试通过，视觉验收证据包与 3 轮独立评审原始输出已归档到 `artifacts/visual-evidence/`（`reviews/`，含 sha256），生成器与版本面板已沉淀为仓库跟踪工具 `tools/visual-evidence/`（`npm run visual:update` 自动检测变更并追加 release，`visual:update:all` 全量巡检，`visual:verify` 校验），更新实现日志并本地 commit（不自动 push/merge）。
 
 ## 8. 验证与验收标准
 
@@ -311,7 +311,7 @@ npm run test:perf
 ```
 
 - **结构验收**：所有 live 效果有显式三层/三段参数（或通过共享发射器继承）；`FX_SHAPE` 与形状属性匹配；cosmetic 24 套全部映射；`workbench:check` 零 error。
-- **视觉验收**：每批在工作台独立舞台 + 对应地图实景截图对照（升级前/后，`artifacts/` 不提交）；Core 轮廓可读、Ambient 不抢焦、无持续全屏过曝；三段节奏在录制帧序列中可见（前摇收缩/爆发过冲/侵蚀消散）。实证归档在 `artifacts/visual-evidence/`（入口 `index.html`，清单 `manifest.json`，说明 `README.md`）：12 组工作台舞台对、17 组四地图实景真实流程对、`pilot-a-combat`/`pilot-a-heavy`/`pilot-b-nitro`/`pilot-c-overdrive` 四组 before/after 帧序列（原始 JPEG 帧 + 3×3 接触表 + 可逐帧播放的 `player.html`）与 `reviews/` 三轮评审原文。
+- **视觉验收**：每批在工作台独立舞台 + 对应地图实景截图对照（升级前/后，`artifacts/` 不提交）；Core 轮廓可读、Ambient 不抢焦、无持续全屏过曝；三段节奏在录制帧序列中可见（前摇收缩/爆发过冲/侵蚀消散）。实证归档在 `artifacts/visual-evidence/`（入口 `index.html`，追加式版本清单 `manifest.json` schema v2，说明 `README.md`；持续维护命令 `npm run visual:update` / `visual:update:all` / `visual:index` / `visual:verify`，生成器在 `tools/visual-evidence/`）：`r0001` 含 12 组工作台舞台对、17 组四地图实景真实流程对、`pilot-a-combat`/`pilot-a-heavy`/`pilot-b-nitro`/`pilot-c-overdrive` 四组 before/after 帧序列（原始 JPEG 帧 + 3×3 接触表 + 可逐帧播放的 `player.html`）与 `reviews/` 三轮评审原文；`r0002` 追加合并 master 新增的 `env.ashen.atmosphere` 自动舞台与 6 组环境实景对照（before 自动继承历史 after，旧版本资产不覆盖）。
 - **反馈验收**：轻/重命中 hitstop、shake、局部灯、闪白/色散参数符合表值；顿帧内仍能看到 Core 峰值；命中逻辑/伤害与旧版一致。
 - **性能与批处理验收**：零 WebGL/console 错误；high `avgCalls < 120`；`fast.postPasses < ultra.postPasses`、`fast.renderMs < ultra.renderMs` 保持；粒子池不超 caps、Core 不被淘汰；主粒子仅 1 次实例化 draw call（distortion 另计且 fast 为 0）；`prepareParticles` 不重建 VBO/VAO；FX 热路径无逐帧对象/数组分配；300 帧持续发射后无 JS 堆持续增长；新增测试 `tests/features/fx-system.mjs` 覆盖：
   - 三档切换后 `fxTier` 与 distortion target/灯数正确；
@@ -335,6 +335,7 @@ npm run test:perf
 - **独立评审第 2 轮修复**（`328b5f1`）：装备/预览 loadout 增加 revision 缓存（`achGetEquipped` / `achGetEffectiveLoadout`）、`defaultLoadout` 共享常量，`emitRiderFX` 仅 boost/over 时解析装饰；超频 Secondary 层（默认描述符 + 5 套 aura 预设）加 `minTier: 1`，fast 只保留 Core 环 + Ambient 余烬；high 激活/稳态将轨道/火柱收敛到 2–3 个，连续 heavy 激活分支复用统一 role/tier 缩放；堆采样统计热函数后代并纳入 loadout 调用链，补充超频 fast/high 断言。
 - **独立评审第 3 轮**（基线 `697bb22`）：全新只读评审结论 `PASS`，无阻塞项；确认第 2 轮 loadout 缓存、fast/high 超频收敛、后代堆采样与 `previewBoardMode` 修复，以及实例化绘制、档位/HDR 预算、185 锚点与快照 fresh、UI 节点池/CSS token、文档与脚本集成。保留两条非阻塞提示：事件驱动 `fxGlow` 计时路径的临时 opts 字面量、历史 media 指纹目录不影响工作台检查。
 - **视觉验收证据与评审存档**（`908b570`）：新增 `artifacts/capture-visual-evidence.mjs`（零依赖 Chrome headless + CDP），以基线 `2839d85` 与当前构建 `1880e4e` 生成并归档 `artifacts/visual-evidence/`：`index.html` 画廊 + `manifest.json` + `README.md`、12 组独立舞台前后对照（24 PNG）、17 组四地图实景真实流程前后对照（34 PNG，含四地图环境与结算页 DOM）、4 组试点三段节奏帧序列（8 套 contact/player/meta，560 保存帧/622 原始 screencast 帧）、3 份原始独立评审存档（`round1-needs-fix.md` / `round2-needs-fix.md` / `round3-pass.md`，未改写并记录 sha256）。当前构建全部对照 after 采样 `glErrors=[]`/`errors=null`；按 §8 复核 Core 轮廓、Ambient 不抢焦、过曝收敛与三段节奏可见，并记录基线统计口径、`fx.combat.hit` 预览语义、环境闪电同级设置等限制。证据目录位于已忽略的 `artifacts/`，不随提交入库。
+- **持续视觉证据面板与跟踪工具**（`tools/visual-evidence/`）：将上述一次性证据包无损迁移为 schema v2 追加式版本清单（`r0001` 基线 `2839d85 → 1880e4e`，保留原布局与 12/17/4 组及评审原文），新增零依赖生成器 `capture.mjs` 与 `lib/{browser,scenarios,detect,manifest,capture,index-render}.mjs`：`npm run visual:update` 自动检测 `vfx.catalog.json` / `vfx.snapshot.json` / 锚点源文件变化并追加 release（before 继承历史最新 after），`visual:update:all` 全量巡检并对未预置的 live catalog 条目自动执行工作台通用舞台（`preview.html` + `retriggerTarget`），`visual:verify` 校验清单资产/序列帧/面板链接；面板支持版本切换、导航仅滚动当前版本、评审原文常驻展示。合并 master（`77e4e3d`）新增 `env.ashen.atmosphere` 已由自动检测生成 `r0002`：通用舞台 1 组 + 环境实景 6 组，`visual:verify` 106 文件/100 链接/0 error；新增零浏览器快速测试 `tests/features/visual-evidence-tool.mjs` 并纳入 `npm run test:features`；同步 `README.md`、`docs/WORKBENCH.md`、`package.json` 与 `tools/visual-evidence/README.md`。面板与截图仍位于被忽略的 `artifacts/visual-evidence/`，不随提交入库。
 
 ## 10. 已确认执行基线
 

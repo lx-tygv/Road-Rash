@@ -53,6 +53,16 @@ npm run workbench:shots -- --changed                 # 对比 HEAD 快照，仅�
 
 全量特效升级的设计、分层粒子契约与验收标准见 [`docs/VFX_UPGRADE.md`](docs/VFX_UPGRADE.md)：`src/engine/fx.js` 提供纯数据描述符与质量档位参数，运行时通过 `fxEmitLayered` / `fxImpactEvent` 接入 40 条 `fx.*`、24 套换装、61 条 `env.*`（含合并自 master 的 `env.ashen.atmosphere`）、46 条 `ui.*` 与 15 条 `post.*` 条目；五张地图中 neon/yunque/chixiu/youchao 通过 `fxProfile` 声明环境氛围预算与节奏，ashen 使用默认 `ENV_DEFAULT_FX_PROFILE` 回退。
 
+视觉验收证据与持续维护面板见 `tools/visual-evidence/`（零依赖 Chrome headless + CDP，说明见 [`tools/visual-evidence/README.md`](tools/visual-evidence/README.md)）：产物写入忽略目录 `artifacts/visual-evidence/`，入口 `index.html` 以追加式版本清单（schema v2：`r0001` 为基线 `2839d85 → 1880e4e`；后续每次特效更新追加 `r0002`…，before 自动继承上一版对应条目的 after）展示工作台独立舞台、对应地图实机对照、试点三段节奏帧序列与原始独立评审存档。
+
+```bash
+npm run visual:update          # 自动检测 catalog/snapshot/锚点变更并追加一个版本
+npm run visual:update:all      # 完整巡检（全部预置场景 + live catalog 通用工作台舞台）
+npm run visual:index           # 只重建 artifacts/visual-evidence/index.html
+npm run visual:verify          # 校验 manifest 资产、序列帧与面板链接
+npm run visual:update -- --entries fx.combat.hit --label "命中调参"   # 显式条目
+```
+
 工作台入口 `tools/workbench/`：
 
 - `tools/workbench/server.mjs`：零依赖 HTTP 服务（静态 SPA、`/game/` 构建产物、只读 API、`/api/media/`、`/api/plates` 与静态底图）。
@@ -80,7 +90,8 @@ Road-Rash/
 │  └─ perf/              # 性能基准（perf-bench.mjs）
 ├─ tools/
 │  ├─ split-source.mjs   # 旧版反向拆分工具：从单文件还原 src/
-│  └─ workbench/         # 可视化工作台（server.mjs / public / lib / data）
+│  ├─ workbench/         # 可视化工作台（server.mjs / public / lib / data）
+│  └─ visual-evidence/   # 视觉证据归档与持续维护面板生成器（零依赖）
 ├─ docs/
 │  ├─ MAP_CONTRACT.md    # 地图模块契约（字段、主题、世界钩子、音乐）
 │  ├─ VFX_UPGRADE.md     # 全量 VFX 升级设计与验收契约
@@ -95,7 +106,7 @@ Road-Rash/
 
 ```bash
 npm run test:smoke      # 地图运行时 + 5 张地图冒烟
-npm run test:features   # 功能与回归测试（含 tests/features/workbench.mjs、tests/features/fx-system.mjs）
+npm run test:features   # 功能与回归测试（含 tests/features/workbench.mjs、tests/features/visual-evidence-tool.mjs、tests/features/fx-system.mjs）
 npm run test:perf       # 性能基准（对比基线）
 npm run test:fx         # 单独运行分层特效与三档预算验证
 ```
@@ -116,4 +127,4 @@ RR_LAN_MAP=chixiu RR_LAN_NEXT_MAP=yunque node tests/features/lan-mp.mjs
 - `RR_LAN_MAP` / `RR_LAN_NEXT_MAP`：LAN 测试使用的地图与下一局地图
 - `RR_SHOT` / `RR_SHOT_DIR` / `RR_CHIXIU_SHOTS`：截图开关与输出目录
 
-`artifacts/` 已被 Git 忽略：`tests/features/mobile-layout.mjs` 的截图与校验 JSON 写入 `artifacts/verification/`，`tests/features/achievements.mjs` 的截图默认写入 `artifacts/screenshots/achievements/`，`tests/features/workbench.mjs` 的截图与证据写入 `artifacts/workbench/`（含五层独立舞台截图与校验 JSON）；其他测试的截图输出由各自环境变量指定，未指定时写到系统临时目录。
+`artifacts/` 已被 Git 忽略：`tests/features/mobile-layout.mjs` 的截图与校验 JSON 写入 `artifacts/verification/`，`tests/features/achievements.mjs` 的截图默认写入 `artifacts/screenshots/achievements/`，`tests/features/workbench.mjs` 的截图与证据写入 `artifacts/workbench/`（含五层独立舞台截图与校验 JSON），`tools/visual-evidence` 的舞台/实景/帧序列/面板写入 `artifacts/visual-evidence/`；其他测试的截图输出由各自环境变量指定，未指定时写到系统临时目录。
