@@ -510,3 +510,10 @@ tools/workbench/
 - **Recipe**：`post.bloom / post.streak / post.motion-blur / post.chromatic-aberration / post.speed-lines / post.fov-kick` 六条 recipe 移除多余的 `boost=1`；`fx.nitro.flame-plume` 与 `ui.hud.boost-blink` 保留 `boost=1` 以触发自身发射器/HUD 闪烁，但隔离舞台不绘制速度线。
 - **验证与媒体**：`tests/features/workbench.mjs` 新增速度线隔离断言（`post.motion-blur` 保留 speed/blur 参数但 `speedLines=false`，`post.speed-lines` 为 `true`，`fx.overdrive.activation` 与 `fx.nitro.flame-plume` 为 `false` 且仍产生目标粒子/状态、`boostVis/overdriveFlash=0`）；快照 fingerprint 更新为 `sha256:bf3ddce2f5d4c58e4da30f6007b316c388d8279be26cb895dc36b6e36aeded7a`，重新生成 `post.bloom.webp` / `cos.boost.boost_hellfire.webp` 到新指纹目录并删除旧目录；抽测 `post.motion-blur`、`post.speed-lines`、`fx.overdrive.activation` 截图确认仅 `post.speed-lines` 保留四周放射线。
 
+## 14. VFX 升级工作台集成（2026-12-20）
+
+- **覆盖与锚点**：185 条（post 15 / fx 40 / cosmetic 24 / env 60 / ui 46；live 163 / image-only 22）随全量 VFX 升级同步锚点与快照；`fx.particle.streamline-ribbon`、`fx.combat.hit`、`fx.boost.flame-plume`、`fx.overdrive.rings`、五层 UI/post 选择器与四地图 atmosphere 锚点均唯一匹配，`npm run workbench:check` 零 error。
+- **环境 profile**：`src/engine/world.js` 暴露 `envFxProfile()/envFxTierId()/envGlowScale()/envPulseHz()/envPulseRhythm()`，四张地图 `defineMap({ fxProfile })` 声明 sky/weather/road/signs/boards/holo/city/landmarks/tierBudget；`env.neon.atmosphere` 与四张地图 atmosphere 继续由工作台校验。
+- **UI 节点池**：结果页 `#grade-sparks`（76 个 `span.spark`）与单一 `.res-confetti-layer`（130 个 `span.shard`）由结果页节点池复用，不改变工作台 `ui.results.sparks-confetti` 的 `contextSelector`/`targetSelector` 与重触发行为。
+- **测试与文档**：`tests/features/fx-system.mjs` 纳入 `test:features`，并新增 `npm run test:fx`；`README.md` 与 `docs/VFX_UPGRADE.md` 已同步构建模块顺序、目录结构与实施日志。
+

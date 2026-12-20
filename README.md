@@ -30,7 +30,7 @@ node build.mjs --only chixiu --out test.html
 `build.mjs` 按固定顺序拼接源码：
 
 - `src/template.html` + `src/style.css`
-- `src/runtime/head.js` → `src/engine/*.js`（math、builder、cosmetics、achievements、world、render、entities、game、ui、audio、mapruntime、main）→ `src/maps/registry.js` → `src/maps/*.js` → `src/runtime/tail.js`
+- `src/runtime/head.js` → `src/engine/*.js`（math、fx、builder、cosmetics、achievements、world、render、entities、game、ui、audio、mapruntime、main）→ `src/maps/registry.js` → `src/maps/*.js` → `src/runtime/tail.js`
 
 所有引擎模块与地图模块共用同一个 IIFE，通过 `defineMap({...})` 注册地图。新增或修改地图前请阅读 [`docs/MAP_CONTRACT.md`](docs/MAP_CONTRACT.md)。
 
@@ -50,6 +50,8 @@ npm run workbench:shots -- --changed                 # 对比 HEAD 快照，仅�
 ```
 
 详情页实时预览默认进入模拟冻结的独立特效舞台（深灰底，背景关、循环开、静音）；背景开时按层合成静态底图（post 完整高光底图、fx/cosmetic/env 环境底图、ui HUD 底图），并彻底停止 AI/物理/计分/随机事件等玩法模拟，只保留目标特效动画。支持底图预设、底图风格（raw/dim/clean；post 恒 raw）、post 的 pulse/compare 模式，以及循环/暂停/声音/点击重播；舞台配置无效或底图/舞台失败时自动回退完整场景并提示。偏好保存在 `localStorage.workbench.preview`（`background/loop/sound/style/postMode`），底图预设按条目重置，不记录播放进度。
+
+全量特效升级的设计、分层粒子契约与验收标准见 [`docs/VFX_UPGRADE.md`](docs/VFX_UPGRADE.md)：`src/engine/fx.js` 提供纯数据描述符与质量档位参数，运行时通过 `fxEmitLayered` / `fxImpactEvent` 接入 40 条 `fx.*`、24 套换装、60 条 `env.*`、46 条 `ui.*` 与 15 条 `post.*` 条目；四张地图通过 `fxProfile` 声明环境氛围预算与节奏。
 
 工作台入口 `tools/workbench/`：
 
@@ -81,6 +83,7 @@ Road-Rash/
 │  └─ workbench/         # 可视化工作台（server.mjs / public / lib / data）
 ├─ docs/
 │  ├─ MAP_CONTRACT.md    # 地图模块契约（字段、主题、世界钩子、音乐）
+│  ├─ VFX_UPGRADE.md     # 全量 VFX 升级设计与验收契约
 │  └─ WORKBENCH.md       # 工作台设计契约与实施偏差
 ├─ artifacts/            # 测试截图/报告/日志输出（gitignore）
 └─ package.json          # npm scripts
@@ -92,14 +95,16 @@ Road-Rash/
 
 ```bash
 npm run test:smoke      # 地图运行时 + 4 张地图冒烟
-npm run test:features   # 功能与回归测试（含 tests/features/workbench.mjs）
+npm run test:features   # 功能与回归测试（含 tests/features/workbench.mjs、tests/features/fx-system.mjs）
 npm run test:perf       # 性能基准（对比基线）
+npm run test:fx         # 单独运行分层特效与三档预算验证
 ```
 
 也可以单独运行：
 
 ```bash
 node tests/smoke/map-runtime.mjs
+node tests/features/fx-system.mjs
 CHROME_PATH="C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" node tests/features/near-miss.mjs
 RR_LAN_MAP=chixiu RR_LAN_NEXT_MAP=yunque node tests/features/lan-mp.mjs
 ```
