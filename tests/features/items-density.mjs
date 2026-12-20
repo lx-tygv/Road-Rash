@@ -149,7 +149,7 @@ try {
   })()`);
 
   // -------------------------------------------------------------------------
-  // 1. Four-map density & multi-lane heterogeneous pickup nodes
+  // 1. Five-map density & multi-lane heterogeneous pickup nodes
   // -------------------------------------------------------------------------
   const density = await page.eval(`(() => {
     const dbg = window.__game, G = dbg.G, assert = window.__it.assert;
@@ -158,6 +158,7 @@ try {
       yunque:  { traffic: 101, hazards: 42, minPickups: 75,  maxPickups: 100 },
       chixiu:  { traffic: 132, hazards: 26, minPickups: 140, maxPickups: 190 },
       youchao: { traffic: 187, hazards: 44, minPickups: 125, maxPickups: 175 },
+      ashen:   { traffic: 132, hazards: 36, minPickups: 90,  maxPickups: 155 },
     };
     const TYPES = ['health', 'nitro', 'shield', 'weapon', 'ram', 'emp', 'lightning'];
     for (const t of TYPES) assert(dbg.WORLD.pickupMeshes && dbg.WORLD.pickupMeshes[t], 'missing pickup mesh: ' + t);

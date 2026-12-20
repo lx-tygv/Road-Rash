@@ -1,7 +1,7 @@
 // ==================== maps/registry.js ====================
 // Map definitions are data-first. Each map module calls defineMap({...}) and
 // owns its theme copy, geometry, roster, scoring, sky/world hooks and music.
-const MAP_IDS = ['neon', 'yunque', 'chixiu', 'youchao'];
+const MAP_IDS = ['neon', 'yunque', 'chixiu', 'youchao', 'ashen'];
 const MAPS = Object.create(null);
 let activeMapId = 'neon';
 

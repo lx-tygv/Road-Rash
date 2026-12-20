@@ -6982,6 +6982,145 @@
       ]
     },
     {
+          "id": "env.ashen.atmosphere",
+          "layer": "env",
+          "group": "atmosphere",
+          "name": "烬殿 · 氛围配置",
+          "en": "ASHEN SANCTUM ATMOSPHERE",
+          "summary": "ASH_ATMOSPHERE 设定冷月薄雾 0.0024、银雨 1.1、冷银雨丝与 7 段 skyMix（金蚀 0.92 至风暴 0.22），营造沉没圣殿金蚀月夜。",
+          "trigger": "mapruntime 激活 ashen 地图后由 renderFrame/fxU 读取；rain>0.05 时 _decayFX 周期触发天空闪电。",
+          "tags": [
+            "env",
+            "atmosphere",
+            "map",
+            "ashen"
+          ],
+          "status": "active",
+          "anchors": [
+            {
+              "file": "src/maps/40-ashen.js",
+              "extractor": "atmosphere",
+              "symbol": "ashen"
+            }
+          ],
+          "qualityNotes": {
+            "ultra": "同标准：氛围参数（skyMix/雾/雨量）与画质档无关；雨丝与泛光按 ultra 全量绘制。",
+            "high": "同标准：氛围参数一致；雨丝 rainScale=0.72、3 级 Bloom。",
+            "fast": "同标准：氛围参数一致；雨丝 rainScale=0.35、无 HDR/Streak。"
+          },
+          "preview": {
+            "mode": "live",
+            "url": "",
+            "steps": [
+              {
+                "op": "waitReady"
+              },
+              {
+                "op": "setQuality",
+                "id": "high"
+              },
+              {
+                "op": "keys",
+                "keys": [
+                  "KeyE"
+                ]
+              },
+              {
+                "op": "wait",
+                "ms": 350
+              },
+              {
+                "op": "keys",
+                "keys": [
+                  "KeyE"
+                ]
+              },
+              {
+                "op": "wait",
+                "ms": 350
+              },
+              {
+                "op": "keys",
+                "keys": [
+                  "KeyE"
+                ]
+              },
+              {
+                "op": "wait",
+                "ms": 350
+              },
+              {
+                "op": "keys",
+                "keys": [
+                  "KeyE"
+                ]
+              },
+              {
+                "op": "wait",
+                "ms": 350
+              },
+              {
+                "op": "start"
+              },
+              {
+                "op": "waitState",
+                "state": "countdown"
+              },
+              {
+                "op": "skipCountdown"
+              },
+              {
+                "op": "waitState",
+                "state": "race"
+              },
+              {
+                "op": "warp",
+                "z": 760,
+                "lat": 0
+              },
+              {
+                "op": "keys",
+                "keys": [
+                  "KeyW"
+                ],
+                "holdMs": 700
+              },
+              {
+                "op": "wait",
+                "ms": 300
+              }
+            ],
+            "stage": {
+              "kind": "continuous",
+              "target": "env.ashen.atmosphere",
+              "loopMs": 2000,
+              "components": [
+                "sky",
+                "clouds",
+                "moon",
+                "stars",
+                "rain",
+                "lightning"
+              ]
+            },
+            "plate": {
+              "default": "youchao.dock",
+              "presets": [
+                "youchao.dock",
+                "youchao.wreckbank",
+                "youchao.lighthouse"
+              ]
+            }
+          },
+          "sourceId": "ashen",
+          "notes": "雨量 1.1 保持雨幕存在但不遮死赛道；skyMix 第 5 段 0.92 为金蚀高潮，第 6 段 0.22 为风暴近黑。",
+          "related": [
+            "env.youchao.atmosphere",
+            "env.weather.gpu-rain",
+            "env.weather.storm-lightning"
+          ]
+        },
+    {
       "id": "env.neon.sky",
       "layer": "env",
       "group": "sky",

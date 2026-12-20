@@ -71,7 +71,7 @@ Road-Rash/
 │  ├─ style.css          # 样式
 │  ├─ runtime/           # IIFE 前后缀（head.js / tail.js）
 │  ├─ engine/            # 引擎模块（世界、渲染、实体、游戏逻辑、UI、音频等）
-│  └─ maps/              # 地图定义：neon / yunque / chixiu / youchao + registry.js
+│  └─ maps/              # 地图定义：neon / yunque / chixiu / youchao / ashen + registry.js
 ├─ tests/
 │  ├─ smoke/             # 地图冒烟测试（map-*.mjs、yunque-smoke.mjs）
 │  ├─ features/          # 功能与回归测试（成就、AI、道具、LAN、移动端、近身擦碰等）
@@ -91,7 +91,7 @@ Road-Rash/
 测试均为独立的无头浏览器脚本（Node 内置 fetch + WebSocket 驱动 CDP，无 npm 依赖），先构建再运行。默认启动 `C:\Program Files\Google\Chrome\Application\chrome.exe`，所有测试都可用 `CHROME_PATH` 覆盖。
 
 ```bash
-npm run test:smoke      # 地图运行时 + 4 张地图冒烟
+npm run test:smoke      # 地图运行时 + 5 张地图冒烟
 npm run test:features   # 功能与回归测试（含 tests/features/workbench.mjs）
 npm run test:perf       # 性能基准（对比基线）
 ```

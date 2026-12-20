@@ -7,6 +7,7 @@ A map is one `defineMap({...})` call in one file:
 | `yunque` | `src/maps/10-yunque.js` | 9.6 km / 7 sector checks | 云阙 CLOUDSPINE — 东方仙山晨雾，青绿 + 鎏金，弯多路窄、起伏大。车流 0.65×，障碍 1.25×，补给 0.8×。技术高压。 |
 | `chixiu` | `src/maps/20-chixiu.js` | 12.0 km / 6 sector checks | 赤锈 RUSTLAND — 废土荒原黄昏，赭红 + 铁灰，长直道、大半径弯、低起伏。车流 0.55×，障碍 0.5×，补给 1.35×（氮气占比更高）。高速爽快。 |
 | `youchao` | `src/maps/30-youchao.js` | 10.4 km / 8 sector checks | 幽潮 DROWNED TIDE — 鬼海雨夜，墨蓝 + 磷绿，中等弯道、视野压暗。车流 1.3×，障碍 1.15×，补给 1.35×（维修包占比更高），AI 强度/攻击更凶。 |
+| `ashen` | `src/maps/40-ashen.js` | 10.8 km / 7 sector checks | 烬殿 ASHEN SANCTUM — 沉没圣殿金蚀月夜，冷石板蓝 + 烛金 + 暗红，7 区七幕递进。车流 132（~12.2/km），障碍 36（~3.3/km），12 人圣殿名册（末位 Boss 灰烬·圣灰典狱长）。 |
 
 Only edit your own map file (and optionally add your own test file under
 `tests/smoke/map-<id>.mjs`). Do not edit engine files, `src/maps/00-neon.js`,
@@ -43,7 +44,7 @@ accent:[r,g,b] }`. Cover `0..length` with no gap; last `end === length`.
 The engine blends `a/b/fog` from these colours. `key` may be any string; the
 neon-only geometry branches (`bazaar`, `skyway`, `axis`, `tunnel`, `finale`) are
 skipped when `world.dressChunk` is supplied. Supply 7 sector checkpoints for
-yunque, 6 for chixiu and 8 for youchao; each strictly between 0 and length.
+yunque and ashen, 6 for chixiu and 8 for youchao; each strictly between 0 and length.
 
 ### Roster
 
@@ -205,6 +206,7 @@ every placement on that map only.
 | `yunque` | 9600 m | 101 (~10.5/km) | 42 (~4.4/km) | [245, 320] | 0.50 | shield 0.22, weapon 0.20 |
 | `chixiu` | 12000 m | 132 (~11.0/km) | 26 (~2.2/km) | [160, 205] | 0.70 | nitro 0.32, ram 0.22 |
 | `youchao` | 10400 m | 187 (~18.0/km) | 44 (~4.2/km) | [155, 200] | 0.65 | health 0.28, shield 0.22, emp 0.16 |
+| `ashen` | 10800 m | 132 (~12.2/km) | 36 (~3.3/km) | [205, 265] | 0.62 | health 0.24, shield 0.22, nitro 0.18 |
 
 Counts and spacing follow the route briefs; per-km density is the count divided
 by track length in km.

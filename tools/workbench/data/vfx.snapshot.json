@@ -6,7 +6,7 @@
     },
     "layers": {
       "cosmetic": 24,
-      "env": 60,
+      "env": 61,
       "fx": 40,
       "post": 15,
       "ui": 46
@@ -3577,6 +3577,172 @@
         "weapon"
       ],
       "trigger": "解锁成就 boss_chixiu 后装备 slot=weapon；攻击或试挥时触发 fxWeaponSlash。",
+      "validation": {
+        "ok": true,
+        "warnings": []
+      }
+    },
+    "env.ashen.atmosphere": {
+      "en": "ASHEN SANCTUM ATMOSPHERE",
+      "extracted": {
+        "params": {
+          "fogBase": 0.0024,
+          "fogTunnel": 0,
+          "rain": 1.1,
+          "rainColor": [
+            0.58,
+            0.68,
+            0.82
+          ],
+          "skyMix": [
+            0.08,
+            0.24,
+            0.38,
+            0.42,
+            0.92,
+            0.22,
+            0.74
+          ],
+          "tunnelDry": 0.93
+        },
+        "sources": [
+          {
+            "endLine": 323,
+            "file": "src/maps/40-ashen.js",
+            "sha256": "1ae0f78a7a1a8fcbe26129039bcb812dfea0fd15959d0079395d37137f3a333a",
+            "startLine": 316
+          }
+        ]
+      },
+      "group": "atmosphere",
+      "id": "env.ashen.atmosphere",
+      "layer": "env",
+      "name": "烬殿 · 氛围配置",
+      "notes": "雨量 1.1 保持雨幕存在但不遮死赛道；skyMix 第 5 段 0.92 为金蚀高潮，第 6 段 0.22 为风暴近黑。",
+      "preview": {
+        "mode": "live",
+        "plate": {
+          "default": "youchao.dock",
+          "presets": [
+            "youchao.dock",
+            "youchao.wreckbank",
+            "youchao.lighthouse"
+          ]
+        },
+        "stage": {
+          "components": [
+            "sky",
+            "clouds",
+            "moon",
+            "stars",
+            "rain",
+            "lightning"
+          ],
+          "kind": "continuous",
+          "loopMs": 2000,
+          "target": "env.ashen.atmosphere"
+        },
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "id": "high",
+            "op": "setQuality"
+          },
+          {
+            "keys": [
+              "KeyE"
+            ],
+            "op": "keys"
+          },
+          {
+            "ms": 350,
+            "op": "wait"
+          },
+          {
+            "keys": [
+              "KeyE"
+            ],
+            "op": "keys"
+          },
+          {
+            "ms": 350,
+            "op": "wait"
+          },
+          {
+            "keys": [
+              "KeyE"
+            ],
+            "op": "keys"
+          },
+          {
+            "ms": 350,
+            "op": "wait"
+          },
+          {
+            "keys": [
+              "KeyE"
+            ],
+            "op": "keys"
+          },
+          {
+            "ms": 350,
+            "op": "wait"
+          },
+          {
+            "op": "start"
+          },
+          {
+            "op": "waitState",
+            "state": "countdown"
+          },
+          {
+            "op": "skipCountdown"
+          },
+          {
+            "op": "waitState",
+            "state": "race"
+          },
+          {
+            "lat": 0,
+            "op": "warp",
+            "z": 760
+          },
+          {
+            "holdMs": 700,
+            "keys": [
+              "KeyW"
+            ],
+            "op": "keys"
+          },
+          {
+            "ms": 300,
+            "op": "wait"
+          }
+        ],
+        "url": ""
+      },
+      "qualityNotes": {
+        "fast": "同标准：氛围参数一致；雨丝 rainScale=0.35、无 HDR/Streak。",
+        "high": "同标准：氛围参数一致；雨丝 rainScale=0.72、3 级 Bloom。",
+        "ultra": "同标准：氛围参数（skyMix/雾/雨量）与画质档无关；雨丝与泛光按 ultra 全量绘制。"
+      },
+      "related": [
+        "env.weather.gpu-rain",
+        "env.weather.storm-lightning",
+        "env.youchao.atmosphere"
+      ],
+      "sourceId": "ashen",
+      "status": "active",
+      "summary": "ASH_ATMOSPHERE 设定冷月薄雾 0.0024、银雨 1.1、冷银雨丝与 7 段 skyMix（金蚀 0.92 至风暴 0.22），营造沉没圣殿金蚀月夜。",
+      "tags": [
+        "ashen",
+        "atmosphere",
+        "env",
+        "map"
+      ],
+      "trigger": "mapruntime 激活 ashen 地图后由 renderFrame/fxU 读取；rain>0.05 时 _decayFX 周期触发天空闪电。",
       "validation": {
         "ok": true,
         "warnings": []
@@ -18648,6 +18814,6 @@
       }
     }
   },
-  "fingerprint": "sha256:bf3ddce2f5d4c58e4da30f6007b316c388d8279be26cb895dc36b6e36aeded7a",
+  "fingerprint": "sha256:4fe079a5a25bd61e539ad543ae8a223175b3569992d1588cafd2217f0beced4b",
   "schemaVersion": 1
 }

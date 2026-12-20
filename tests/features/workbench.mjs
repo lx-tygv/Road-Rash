@@ -317,7 +317,7 @@ try {
       assert(e.preview?.plate === undefined, 'snapshot image-only entry must not have preview.plate: ' + id);
     }
   }
-  assert.equal(snapPlatedLive, 163, 'snapshot live plated count 163: ' + snapPlatedLive);
+  assert.equal(snapPlatedLive, 164, 'snapshot live plated count 164: ' + snapPlatedLive);
   evidence.builds.snapshotPlatedLive = snapPlatedLive;
 
   // 2) Repeat default build does not rewrite snapshot (content + mtime stable).
@@ -390,8 +390,8 @@ try {
   // Fixture strict check: plates manifest/assets must validate with the catalog and snapshot.
   const fixtureCheck = spawnSync(process.execPath, [path.join(fixtureRoot, 'tools', 'workbench', 'lib', 'check.mjs')], { cwd: fixtureRoot, encoding: 'utf8', timeout: 120000 });
   assert.equal(fixtureCheck.status, 0, 'fixture workbench:check failed (' + fixtureCheck.status + '): ' + (fixtureCheck.stdout || '') + '\n' + (fixtureCheck.stderr || ''));
-  assert(/plates:\s*163\/163 live plated/.test(fixtureCheck.stdout), 'check summary missing "plates: 163/163 live plated": ' + fixtureCheck.stdout);
-  assert(/stages:\s*163\/163 live staged/.test(fixtureCheck.stdout), 'check summary missing "stages: 163/163 live staged": ' + fixtureCheck.stdout);
+  assert(/plates:\s*164\/164 live plated/.test(fixtureCheck.stdout), 'check summary missing "plates: 163/163 live plated": ' + fixtureCheck.stdout);
+  assert(/stages:\s*164\/164 live staged/.test(fixtureCheck.stdout), 'check summary missing "stages: 163/163 live staged": ' + fixtureCheck.stdout);
   evidence.builds.check = fixtureCheck.stdout.trim().split('\n').filter(l => /^(plates|stages|snapshot|result):/.test(l));
   evidence.builds.checkExit = fixtureCheck.status;
 
@@ -492,9 +492,9 @@ try {
   assert(/^\d{4}-\d{2}-\d{2}/.test(overview.snapshot?.updatedAt || ''), 'overview updatedAt: ' + overview.snapshot?.updatedAt);
   assert.equal(overview.snapshot?.cosmeticPresets?.expected, 24, 'overview cosmetic expected');
   assert.equal(overview.snapshot?.cosmeticPresets?.mapped, 24, 'overview cosmetic mapped');
-  assert.equal(overview.snapshot?.mapsAtmosphere?.expected, 4, 'overview atmosphere expected');
-  assert.equal(overview.snapshot?.mapsAtmosphere?.mapped, 4, 'overview atmosphere mapped');
-  assert.deepEqual((overview.maps || []).map(m => m.id), ['neon', 'yunque', 'chixiu', 'youchao'], 'overview maps ids');
+  assert.equal(overview.snapshot?.mapsAtmosphere?.expected, 5, 'overview atmosphere expected');
+  assert.equal(overview.snapshot?.mapsAtmosphere?.mapped, 5, 'overview atmosphere mapped');
+  assert.deepEqual((overview.maps || []).map(m => m.id), ['neon', 'yunque', 'chixiu', 'youchao', 'ashen'], 'overview maps ids');
   for (const m of overview.maps) {
     assert(typeof m.name === 'string' && m.name.length > 0, 'map name ' + m.id);
     assert(Number.isFinite(m.length) && m.length > 0, 'map length ' + m.id);
@@ -669,7 +669,7 @@ try {
   assert.deepEqual(cosmeticGroupCounts, { fxBoost: 6, fxCombat: 6, fxAura: 5, weapon: 7 }, 'cosmetic group counts 6/6/5/7');
   assert.equal(cosmeticSourceIds.size, 24, 'unique cosmetic sourceIds 24');
   for (const k of Object.keys(layerCounts)) assert.equal(catalogPayload.snapshot.coverage?.layers?.[k], layerCounts[k], 'snapshot coverage count ' + k);
-  for (const id of ['env.neon.atmosphere', 'env.yunque.atmosphere', 'env.chixiu.atmosphere', 'env.youchao.atmosphere']) {
+  for (const id of ['env.neon.atmosphere', 'env.yunque.atmosphere', 'env.chixiu.atmosphere', 'env.youchao.atmosphere', 'env.ashen.atmosphere']) {
     assert(catalogPayload.entries.some(e => e.id === id), 'catalog missing exact atmosphere id ' + id);
   }
   const byId = new Map(catalogPayload.entries.map(e => [e.id, e]));
@@ -712,9 +712,9 @@ try {
   }
   const liveCount = catalogPayload.entries.filter(e => e.preview.mode === 'live').length;
   const imageOnlyCount = catalogPayload.entries.filter(e => e.preview.mode === 'image-only').length;
-  assert.equal(liveCount, 163, 'live entries count 163: ' + liveCount);
+  assert.equal(liveCount, 164, 'live entries count 164: ' + liveCount);
   assert.equal(imageOnlyCount, 22, 'image-only entries count 22: ' + imageOnlyCount);
-  assert.deepEqual(stageCounts, { post: 15, fx: 31, cosmetic: 24, env: 60, ui: 33 }, 'stage coverage by layer');
+  assert.deepEqual(stageCounts, { post: 15, fx: 31, cosmetic: 24, env: 61, ui: 33 }, 'stage coverage by layer');
   apiEvidence.catalog = {
     entries: catalogPayload.entries.length,
     layers: layerCounts,
