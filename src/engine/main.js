@@ -3201,10 +3201,11 @@ function mpGuestFrame(dtReal) {
     updateWrecks(dtReal);
     updateParticles(dtReal);
     for (const ai of G.ais) {
-      ai.bubbleT = Math.max(0, (ai.bubbleT || 0) - dtReal);
       if (ai.alive) emitAIBikeGlow(ai, dtReal);
     }
   } else updateParticles(0);
+  // Bubble countdown is UI timing; keep it ticking during local hitstop so guest tags expire on real time.
+  for (const ai of G.ais) ai.bubbleT = Math.max(0, (ai.bubbleT || 0) - dtReal);
   SFX.engine(G.player, dtReal);
   if (MP.leaveOpen || MP.waiting) return;
   MP.inputAcc += dtReal;
