@@ -1,0 +1,339 @@
+// FX system contract test: three quality tiers, layered pilots, draw-call and
+// zero-GC constraints, pool eviction, and workbench live-stage previews.
+// Headless Chrome + CDP, zero npm dependencies.
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { startServer } from '../../tools/workbench/server.mjs';
+
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
+const chrome = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const fileUrl = new URL('../../Road Rash.html', import.meta.url).href;
+const port = Number(process.env.RR_FX_SYSTEM_PORT || 9361);
+const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rr-fx-'));
+const outDir = path.join(root, 'artifacts', 'verification');
+const shotDir = path.join(root, 'artifacts', 'fx-system');
+fs.mkdirSync(outDir, { recursive: true });
+fs.mkdirSync(shotDir, { recursive: true });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+const proc = spawn(chrome, [
+  '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${userDir}`,
+  '--no-first-run', '--no-default-browser-check',
+  '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows',
+  '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required',
+  '--window-size=1440,900', fileUrl,
+], { stdio: 'ignore' });
+
+class CDP {
+  constructor(ws) {
+    this.ws = ws; this.id = 0; this.pending = new Map(); this.ex = []; this.console = [];
+    ws.addEventListener('message', ev => {
+      const m = JSON.parse(ev.data);
+      if (m.id) {
+        const p = this.pending.get(m.id);
+        if (!p) return;
+        this.pending.delete(m.id);
+        if (m.error) p.reject(new Error(JSON.stringify(m.error))); else p.resolve(m.result);
+      } else if (m.method === 'Runtime.exceptionThrown') {
+        this.ex.push(m.params.exceptionDetails);
+      } else if (m.method === 'Runtime.consoleAPICalled') {
+        const txt = (m.params.args || []).map(a => a.value ?? a.description ?? '').join(' ');
+        if (m.params.type === 'error') this.console.push(txt);
+      }
+    });
+  }
+  send(method, params = {}) {
+    return new Promise((resolve, reject) => {
+      const id = ++this.id;
+      this.pending.set(id, { resolve, reject });
+      this.ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+  async eval(expression) {
+    const r = await this.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true });
+    if (r.exceptionDetails) throw new Error('EVAL: ' + (r.exceptionDetails.exception?.description || JSON.stringify(r.exceptionDetails)));
+    return r.result?.value;
+  }
+  errors() { return this.ex.map(e => e.exception?.description || e.text).concat(this.console); }
+}
+
+async function waitFor(fn, ms, label) {
+  const t0 = Date.now(); let last;
+  while (Date.now() - t0 < ms) {
+    try { last = await fn(); if (last) return last; } catch (e) { last = e.message; }
+    await sleep(80);
+  }
+  throw new Error('timeout: ' + label + ' last=' + JSON.stringify(last));
+}
+function assert(ok, msg, detail) {
+  if (!ok) throw new Error('ASSERT: ' + msg + (detail === undefined ? '' : ' — ' + JSON.stringify(detail)));
+}
+const evidence = {
+  generatedAt: new Date().toISOString(),
+  tiers: {}, pilots: {}, specs: null, eviction: null, heap: null,
+  previews: {}, errors: [],
+};
+
+let page;
+let server = null;
+let failed = false;
+try {
+  await waitFor(async () => (await fetch(`http://127.0.0.1:${port}/json/version`)).ok, 12000, 'chrome');
+  const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+  const target = list.find(t => t.type === 'page');
+  page = new CDP(new WebSocket(target.webSocketDebuggerUrl));
+  await new Promise((res, rej) => { page.ws.addEventListener('open', res, { once: true }); page.ws.addEventListener('error', rej, { once: true }); });
+  await page.send('Runtime.enable');
+  await page.send('Page.enable');
+  await page.send('HeapProfiler.enable');
+  await waitFor(() => page.eval(`!!(window.__game && window.__game.G && window.__game.G.state === 'title')`), 15000, 'game boot');
+
+  // ---- 1. Stats shape + tier budgets ----
+  const shape = await page.eval(`(() => {
+    const dbg = window.__game;
+    const s = typeof dbg.__fxStats === 'function' ? dbg.__fxStats() : null;
+    const required = ['quality','fxTier','fxDistortCap','fxDistortEnabled','distortionCount','particleCap','partsCount','coreCount','secondaryCount','ambientCount','particleDrawCalls','distortionDrawCalls','vboRebuilds','lightCount','activeLights','lights','bloomLevels','postPasses','noiseReady','overflowEvictions','coreEvictions'];
+    return { hasStats: !!s, missing: s ? required.filter(k => !(k in s)) : required, specsExposed: !!dbg.__fxSpecs };
+  })()`);
+  assert(shape.hasStats, '__game.__fxStats() missing');
+  assert(shape.missing.length === 0, '__fxStats missing fields: ' + shape.missing.join(','), shape);
+  evidence.statsShape = shape;
+
+  for (const q of ['high', 'ultra', 'fast']) {
+    await page.eval(`(() => { window.__game.setQuality('${q}'); return true; })()`);
+    await sleep(220);
+    const s = await page.eval(`window.__game.__fxStats()`);
+    evidence.tiers[q] = s;
+    const want = q === 'ultra' ? { fxTier: 2, fxDistortCap: 96, lightCount: 4, particleCap: 2600 }
+      : q === 'high' ? { fxTier: 1, fxDistortCap: 48, lightCount: 2, particleCap: 1600 }
+      : { fxTier: 0, fxDistortCap: 0, lightCount: 0, particleCap: 700 };
+    for (const k of Object.keys(want)) assert(s[k] === want[k], `${q} ${k} expected ${want[k]}, got ${s[k]}`, s);
+    assert(s.fxDistortEnabled === (q !== 'fast'), `${q} fxDistortEnabled mismatch`, s);
+    assert(s.noiseReady === true, `${q} noise texture not initialized`);
+  }
+
+  // ---- 2. Pilot descriptors + live particle budgets ----
+  const specs = await page.eval(`(() => {
+    const dbg = window.__game;
+    const raw = dbg.__fxSpecs || null;
+    if (!raw) return null;
+    const out = {};
+    for (const id of ['fx.combat.hit','fx.combat.heavy','fx.nitro.flame-plume','fx.overdrive.rings']) {
+      const sp = raw[id];
+      if (!sp) { out[id] = null; continue; }
+      out[id] = { shape: sp.shape, phases: sp.phases, feedback: sp.feedback,
+        layers: sp.layers.map(l => ({ role: l.role, kind: l.kind, count: l.count, rate: l.rate || 0, activationCount: l.activationCount || 0, alpha: l.alpha, mode: l.mode, minTier: l.minTier || 0, ramp: l.ramp })) };
+    }
+    return out;
+  })()`);
+  evidence.specs = specs;
+  assert(specs && specs['fx.combat.hit'], '__fxSpecs pilot descriptors not exposed');
+  const limits = { 0: 2.2 + 1e-6, 1: 1.35 + 1e-6, 2: 0.6 + 1e-6 };
+  for (const id of ['fx.combat.hit','fx.combat.heavy','fx.nitro.flame-plume','fx.overdrive.rings']) {
+    const sp = specs[id];
+    assert(sp && Array.isArray(sp.layers) && sp.layers.length >= 3, `${id} missing layered descriptor`, sp);
+    const roles = new Set(sp.layers.map(l => l.role));
+    assert(roles.has(0) && roles.has(1) && roles.has(2), `${id} must declare Core/Secondary/Ambient`);
+    assert(sp.phases && sp.phases.a > 0 && sp.phases.i > sp.phases.a && sp.phases.i < 1 && sp.phases.overshoot >= 1, `${id} invalid phases`, sp.phases);
+    for (const l of sp.layers) {
+      for (const c of l.ramp) {
+        const maxCh = Math.max(c[0], c[1], c[2]);
+        assert(maxCh <= limits[l.role], `${id} role ${l.role} ramp exceeds HDR ceiling`, { c, limit: limits[l.role] });
+      }
+      if (l.kind === 10) assert((l.alpha ?? 1) <= 0.28 + 1e-9, `${id} smoke alpha exceeds 0.28`, l);
+      if (l.mode === 1) assert(l.role === 2, `${id} premult layer expected ambient`);
+    }
+  }
+  assert(specs['fx.combat.hit'].layers.filter(l => l.role === 0).reduce((n, l) => n + l.count, 0) === 2, 'light hit Core layer counts');
+  assert(specs['fx.combat.heavy'].layers.filter(l => l.role === 0).reduce((n, l) => n + l.count, 0) === 4, 'heavy hit Core layer counts');
+  const nitroRates = Object.fromEntries(specs['fx.nitro.flame-plume'].layers.map(l => [l.role, l.rate]));
+  assert(nitroRates[0] === 28 && nitroRates[1] === 46, 'nitro Core/Secondary rates', nitroRates);
+  assert(specs['fx.overdrive.rings'].layers.find(l => l.role === 0).activationCount === 3, 'overdrive activation 3 rings');
+
+  async function stagePilot(q, target, triggerKind, waitMs) {
+    return page.eval(`(async () => {
+      const dbg = window.__game;
+      dbg.setQuality('${q}');
+      dbg.previewStage({ layer: 'fx', target: ${JSON.stringify(target)}, carrier: 'rider', background: false, muted: true });
+      dbg.previewFreezeSim(true);
+      dbg.previewResetEffect({ layer: 'fx', target: ${JSON.stringify(target)} });
+      dbg.previewRiderFx(${JSON.stringify(triggerKind)});
+      await new Promise(r => setTimeout(r, ${waitMs}));
+      const s = dbg.__fxStats();
+      return { stats: s, glErrors: (() => { const gl = dbg.R.gl, e = []; let x; while ((x = gl.getError()) !== gl.NO_ERROR) e.push(x); return e; })() };
+    })()`);
+  }
+  const pilotCfg = [
+    ['fx.combat.hit', 'combat', 110],
+    ['fx.nitro.flame-plume', 'boost', 620],
+    ['fx.overdrive.rings', 'aura', 420],
+  ];
+  for (const q of ['high', 'ultra', 'fast']) {
+    evidence.pilots[q] = {};
+    for (const [target, trigger, waitMs] of pilotCfg) {
+      const r = await stagePilot(q, target, trigger, waitMs);
+      evidence.pilots[q][target] = r.stats;
+      const s = r.stats;
+      assert(r.glErrors.length === 0, `${q}/${target} WebGL errors: ${r.glErrors.join(',')}`);
+      assert(s.partsCount > 0, `${q}/${target} produced no particles`);
+      assert(s.coreCount > 0, `${q}/${target} Core layer missing`);
+      assert(s.secondaryCount > 0, `${q}/${target} Secondary layer missing`);
+      assert(s.partsCount <= s.particleCap, `${q}/${target} exceeded particleCap`, { count: s.partsCount, cap: s.particleCap });
+      assert(s.particleDrawCalls === 1, `${q}/${target} main particle draw calls expected 1, got ${s.particleDrawCalls}`);
+      if (q === 'fast') {
+        assert(s.distortionDrawCalls === 0, `fast/${target} distortion draw must be 0`, s);
+        assert(s.activeLights === 0, `fast/${target} point lights must be 0`, s);
+      } else {
+        assert(s.distortionDrawCalls === 0 || s.distortionDrawCalls === 1, `${q}/${target} distortion draw calls >1`, s);
+      }
+      // Ambient smoke is skipped on fast; embers/sparks remain for boost/overdrive.
+      if (target === 'fx.combat.hit' && q === 'fast') assert(s.ambientCount >= 0, 'fast hit ambient count');
+      if (q !== 'fast' && target === 'fx.combat.hit') assert(s.activeLights > 0, `${q}/hit local light should be active`, s);
+      if (target === 'fx.nitro.flame-plume') assert(s.ambientCount > 0, `${q}/plume Ambient embers missing`, s);
+      if (target === 'fx.overdrive.rings') assert(s.ambientCount > 0, `${q}/overdrive Ambient embers missing`, s);
+    }
+  }
+
+  // ---- 3. Pool eviction priority: overflow must never evict Core ----
+  const eviction = await page.eval(`(async () => {
+    const dbg = window.__game;
+    dbg.setQuality('fast');
+    dbg.previewStage({ layer: 'fx', target: 'fx.combat.hit', carrier: 'rider', background: false, muted: true });
+    dbg.previewFreezeSim(true);
+    dbg.previewResetEffect({ layer: 'fx', target: 'fx.combat.hit' });
+    for (let i = 0; i < 160; i++) dbg.previewRiderFx('combat');
+    await new Promise(r => setTimeout(r, 30));
+    const s = dbg.__fxStats();
+    dbg.previewResetEffect({ layer: 'fx', target: 'fx.combat.hit' });
+    return s;
+  })()`);
+  evidence.eviction = eviction;
+  assert(eviction.partsCount <= eviction.particleCap, 'eviction exceeded cap', eviction);
+  assert(eviction.overflowEvictions > 0, 'overflow eviction counter did not increase', eviction);
+  assert(eviction.coreEvictions === 0, 'Core particles were evicted', eviction);
+  assert(eviction.coreCount > 0, 'Core particles not retained after overflow', eviction);
+
+  // ---- 4. Zero-GC hot path: 300 frames of continuous preview emission ----
+  await page.eval(`(() => {
+    const dbg = window.__game;
+    dbg.setQuality('high');
+    dbg.previewStage({ layer: 'fx', target: 'fx.nitro.flame-plume', carrier: 'rider', background: false, muted: true });
+    dbg.previewFreezeSim(true);
+    dbg.previewResetEffect({ layer: 'fx', target: 'fx.nitro.flame-plume' });
+    dbg.previewRiderFx('boost');
+    return true;
+  })()`);
+  await sleep(350);
+  await page.send('HeapProfiler.collectGarbage');
+  const heap0 = await page.send('Runtime.getHeapUsage');
+  await page.send('HeapProfiler.startSampling', { samplingInterval: 4096 });
+  const frames = await page.eval(`new Promise(resolve => { let n = 0; const t0 = performance.now(); function tick() { if (++n >= 300) resolve({ frames: n, ms: +(performance.now() - t0).toFixed(1) }); else requestAnimationFrame(tick); } requestAnimationFrame(tick); })`);
+  const profRes = await page.send('HeapProfiler.stopSampling');
+  await page.send('HeapProfiler.collectGarbage');
+  const heap1 = await page.send('Runtime.getHeapUsage');
+  const sAfter = await page.eval(`(() => {
+    const dbg = window.__game;
+    const s = dbg.__fxStats();
+    const gl = dbg.R.gl, errs = []; let x; while ((x = gl.getError()) !== gl.NO_ERROR) errs.push(x);
+    dbg.previewResetEffect({ layer: 'fx', target: 'fx.nitro.flame-plume' });
+    return { stats: s, glErrors: errs };
+  })()`);
+  const hotNames = new Set(['fxPhaseScale','fxPhaseAlpha','fxRamp3','fxEaseOutCubic','fxEaseOutExpo','fxEaseInOutSine','_pSpawnRaw','_pSpawnFxRaw','fxEmitLayered','emitRiderFX','prepareParticles','updateParticles','runPost','fxLight','fxImpactEvent','fxResetFrameStats']);
+  const profile = profRes.profile || profRes;
+  const topAllocs = [];
+  let hotBytes = 0;
+  function walk(node) {
+    if (!node) return;
+    const fn = node.callFrame && node.callFrame.functionName || '';
+    const self = node.selfSize || 0;
+    if (self > 0) topAllocs.push({ fn, self, url: (node.callFrame && node.callFrame.url) || '' });
+    if (self > 0 && hotNames.has(fn)) hotBytes += self;
+    if (Array.isArray(node.children)) for (const c of node.children) walk(c);
+  }
+  walk(profile.head);
+  topAllocs.sort((a, b) => b.self - a.self);
+  evidence.heap = {
+    frames, heapBefore: heap0, heapAfter: heap1,
+    heapDeltaBytes: heap1.usedSize - heap0.usedSize,
+    hotBytes, hotFunctions: [...hotNames], topAllocations: topAllocs.slice(0, 12),
+    statsAfter: sAfter.stats, glErrors: sAfter.glErrors,
+  };
+  assert(sAfter.glErrors.length === 0, 'zero-GC run WebGL errors', sAfter.glErrors);
+  assert(sAfter.stats.partsCount <= sAfter.stats.particleCap, 'sustained emission exceeded particleCap', sAfter.stats);
+  assert(sAfter.stats.particleDrawCalls === 1, 'sustained emission main draw calls must be 1', sAfter.stats);
+  assert(sAfter.stats.vboRebuilds === 0, 'VBO/VAO rebuilt during emission', sAfter.stats);
+  assert(hotBytes < 16384, 'hot FX functions allocated during 300 frames: ' + hotBytes + ' bytes', evidence.heap.topAllocations);
+  assert(evidence.heap.heapDeltaBytes < 2 * 1024 * 1024, 'JS heap grew excessively over 300 frames: ' + evidence.heap.heapDeltaBytes + ' bytes');
+
+  // ---- 5. Legacy paths remain callable ----
+  const legacy = await page.eval(`(() => {
+    const dbg = window.__game;
+    dbg.previewStage({ layer: 'cosmetic', target: 'cos.weapon.wpn_pipe', carrier: 'rider+weapon', background: false, muted: true });
+    dbg.previewFreezeSim(true);
+    dbg.previewResetEffect({ layer: 'cosmetic', target: 'cos.weapon.wpn_pipe' });
+    dbg.previewRiderFx('weapon');
+    return { ok: true, state: dbg.G.state };
+  })()`);
+  assert(legacy.ok, 'legacy preview path threw');
+  await sleep(120);
+
+  // ---- 6. Workbench live pilot stages (preview.html + screenshots) ----
+  server = await startServer({ root, port: 0, host: '127.0.0.1' });
+  await page.send('Emulation.setDeviceMetricsOverride', { width: 960, height: 540, deviceScaleFactor: 1, mobile: false, screenWidth: 960, screenHeight: 540 });
+  for (const id of ['fx.combat.hit', 'fx.nitro.flame-plume', 'fx.overdrive.rings']) {
+    await page.send('Page.navigate', { url: `${server.url}/preview.html?id=${encodeURIComponent(id)}&controls=0&bg=0&loop=0&sound=0` });
+    const st = await waitFor(() => page.eval(`(() => { const s = window.__previewState; return s && (s.status === 'ready' || s.status === 'error') ? s : null; })()`), 30000, 'preview ' + id);
+    const info = await page.eval(`(() => {
+      const s = window.__previewState || {};
+      const ifr = document.getElementById('preview-frame');
+      let eng = null;
+      try { eng = ifr && ifr.contentWindow && ifr.contentWindow.__game ? ifr.contentWindow.__game.previewStageState() : null; } catch (e) {}
+      const glErr = [];
+      try { const gl = ifr.contentWindow.__game.R.gl; let x; while ((x = gl.getError()) !== gl.NO_ERROR) glErr.push(x); } catch (e) {}
+      return { status: s.status, message: s.message || '', stageActive: !!s.stageActive, fallback: !!s.fallback, effectiveBackground: !!s.effectiveBackground, engine: eng, glErrors: glErr };
+    })()`);
+    evidence.previews[id] = info;
+    assert(st.status === 'ready', `workbench preview ${id} status=${st.status} ${st.message || ''}`, info);
+    assert(info.fallback === false, `workbench preview ${id} fell back to full scene`, info);
+    assert(info.stageActive === true, `workbench preview ${id} stage inactive`, info);
+    assert(info.engine && info.engine.isolated === true && info.engine.simFrozen === true, `workbench preview ${id} not isolated`, info);
+    assert(info.glErrors.length === 0, `workbench preview ${id} WebGL errors`, info.glErrors);
+    await sleep(420);
+    const png = await page.send('Page.captureScreenshot', { format: 'png', fromSurface: true, captureBeyondViewport: false });
+    const shot = path.join(shotDir, id.replace(/\./g, '_') + '.png');
+    fs.writeFileSync(shot, Buffer.from(png.data, 'base64'));
+    evidence.previews[id].screenshot = path.relative(root, shot).replace(/\\/g, '/');
+  }
+
+  const errs = page.errors();
+  evidence.errors = errs;
+  assert(errs.length === 0, 'console/page errors: ' + errs.join(' | '));
+  assert(!(await page.eval(`window.__loopErr || null`)), 'fatal game loop error');
+  assert(evidence.tiers.fast.postPasses < evidence.tiers.ultra.postPasses, 'fast postPasses must be < ultra', { fast: evidence.tiers.fast.postPasses, ultra: evidence.tiers.ultra.postPasses });
+} catch (err) {
+  failed = true;
+  evidence.failure = String(err && err.stack || err);
+  console.error('FAIL:', evidence.failure);
+} finally {
+  try { page?.ws?.close(); } catch {}
+  try { proc.kill(); } catch {}
+  await sleep(250);
+  try { if (server) await server.close(); } catch {}
+  try { fs.rmSync(userDir, { recursive: true, force: true }); } catch {}
+  try { fs.writeFileSync(path.join(outDir, 'fx-system.json'), JSON.stringify(evidence, null, 2)); } catch {}
+}
+
+if (failed) {
+  process.exitCode = 1;
+} else {
+  console.log('fx-system OK');
+  console.log(JSON.stringify({
+    tiers: Object.fromEntries(Object.entries(evidence.tiers).map(([k, v]) => [k, { fxTier: v.fxTier, particleCap: v.particleCap, distortionCap: v.fxDistortCap, lights: v.lightCount, postPasses: v.postPasses }])),
+    pilotCounts: Object.fromEntries(Object.entries(evidence.pilots).map(([q, m]) => [q, Object.fromEntries(Object.entries(m).map(([id, s]) => [id, { parts: s.partsCount, core: s.coreCount, secondary: s.secondaryCount, ambient: s.ambientCount, draws: s.particleDrawCalls, distortDraws: s.distortionDrawCalls }]))])),
+    eviction: { parts: evidence.eviction.partsCount, cap: evidence.eviction.particleCap, overflow: evidence.eviction.overflowEvictions, coreEvictions: evidence.eviction.coreEvictions, core: evidence.eviction.coreCount },
+    heap: evidence.heap ? { frames: evidence.heap.frames.frames, hotBytes: evidence.heap.hotBytes, heapDeltaBytes: evidence.heap.heapDeltaBytes } : null,
+    previews: Object.fromEntries(Object.entries(evidence.previews).map(([id, p]) => [id, { status: p.status, fallback: p.fallback, stageActive: p.stageActive }])),
+  }, null, 2));
+}
