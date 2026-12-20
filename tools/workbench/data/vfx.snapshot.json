@@ -3607,10 +3607,10 @@
         },
         "sources": [
           {
-            "endLine": 334,
+            "endLine": 442,
             "file": "src/maps/40-ashen.js",
             "sha256": "1ae0f78a7a1a8fcbe26129039bcb812dfea0fd15959d0079395d37137f3a333a",
-            "startLine": 327
+            "startLine": 435
           }
         ]
       },
@@ -18814,6 +18814,6 @@
       }
     }
   },
-  "fingerprint": "sha256:d08353ebf0b34cd04c963da57b59d9f0fd807380a5244a3bf417b1836c774103",
+  "fingerprint": "sha256:8ed2d680eca41f8d75790583bef33f4bf09dfe5422afaabc8427c450b2697c37",
   "schemaVersion": 1
 }

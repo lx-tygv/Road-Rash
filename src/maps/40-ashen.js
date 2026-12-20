@@ -50,10 +50,15 @@ const ASH_THEME = {
   css: `
 html[data-map="ashen"] #title{background:linear-gradient(180deg,rgba(7,11,18,.94) 0%,rgba(7,11,18,0) 42%,rgba(4,7,12,.94) 100%);}
 html[data-map="ashen"] #title::before{background-image:linear-gradient(rgba(196,159,92,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(196,159,92,.045) 1px,transparent 1px);background-size:96px 96px;}
-html[data-map="ashen"] .logo-cn{font-family:"Palatino Linotype","Book Antiqua",Georgia,"Songti SC","STSong",serif;letter-spacing:.08em;background:linear-gradient(180deg,#fff5de 0%,#e8e0cf 42%,#ffcf75 76%,#c97832 100%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 30px rgba(255,207,117,.32));}
-html[data-map="ashen"] .logo-en{-webkit-text-stroke:1px rgba(196,159,92,.85);filter:drop-shadow(0 0 12px rgba(255,207,117,.25));}
+html[data-map="ashen"] .logo-cn{font-family:"Palatino Linotype","Book Antiqua",Georgia,"SimSun","NSimSun","Songti SC","STSong","Noto Serif SC",serif;font-size:0;letter-spacing:.08em;transform:none;background:none;-webkit-background-clip:initial;background-clip:initial;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 30px rgba(255,207,117,.32));animation:none;line-height:.95;}
+html[data-map="ashen"] .logo-cn::before{content:"烬殿";display:block;position:relative;left:auto;top:auto;width:auto;font-family:"Palatino Linotype","Book Antiqua",Georgia,"SimSun","NSimSun","Songti SC","STSong","Noto Serif SC",serif;font-weight:700;font-size:clamp(112px,15.5vw,220px);letter-spacing:.16em;line-height:.95;white-space:nowrap;background:linear-gradient(180deg,#fffaf0 0%,#fff5de 30%,#e8e0cf 55%,#ffcf75 82%,#c97832 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 24px rgba(255,207,117,.38)) drop-shadow(0 4px 0 rgba(6,9,15,.65));text-shadow:none;opacity:1;animation:ashenCandle 6s ease-in-out infinite;}
+html[data-map="ashen"] .logo-cn::after{content:none;display:none;animation:none;opacity:0;}
+html[data-map="ashen"] .logo-en{font-size:0;color:transparent;-webkit-text-stroke:0;text-shadow:none;filter:none;transform:none;letter-spacing:.4em;margin-left:10px;}
+html[data-map="ashen"] .logo-en::before{content:"ASHEN SANCTUM";display:block;font-family:"Palatino Linotype","Book Antiqua",Georgia,serif;font-weight:700;font-size:clamp(19px,2.3vw,38px);letter-spacing:.34em;color:transparent;-webkit-text-stroke:1px rgba(196,159,92,.85);text-shadow:0 0 14px rgba(255,207,117,.28);}
+html[data-map="ashen"] .eyebrow-tag{border:1px solid rgba(196,159,92,.55);color:#e8dcc4;background:rgba(196,159,92,.10);clip-path:none;}
+html[data-map="ashen"] .eyebrow .dot{background:var(--gold);box-shadow:0 0 12px rgba(255,207,117,.7);}
 html[data-map="ashen"] .title-kicker{border-left-color:var(--gold);}
-html[data-map="ashen"] .title-kicker em,.html[data-map="ashen"] .eyebrow .dot,.html[data-map="ashen"] .title-record b{color:var(--gold);}
+html[data-map="ashen"] .title-kicker em,.html[data-map="ashen"] .title-record b{color:var(--gold);}
 html[data-map="ashen"] .title-sub{text-shadow:0 0 18px rgba(255,207,117,.5),2px 3px 0 #06090f;}
 html[data-map="ashen"] .title-blurb b{color:var(--cyan);}
 html[data-map="ashen"] .title-feats div{border-left:2px solid var(--cyan);}
@@ -61,7 +66,42 @@ html[data-map="ashen"] .title-feats div:nth-child(2n){border-left-color:var(--go
 html[data-map="ashen"] .eyebrow i{color:var(--pink);}
 html[data-map="ashen"] .title-side{background:linear-gradient(160deg,rgba(10,14,21,.88),rgba(7,10,15,.82));border:1px solid rgba(196,159,92,.35);}
 html[data-map="ashen"] .title-side::before{background:linear-gradient(90deg,var(--gold),transparent 55%,var(--cyan));}
-html[data-map="ashen"] .map-card.active{border-color:var(--gold);background:linear-gradient(155deg,rgba(140,158,127,.18),rgba(183,210,242,.12));box-shadow:inset 0 0 16px rgba(255,207,117,.12);}
+html[data-map="ashen"][data-diff="hard"] .title-side::before{background:linear-gradient(90deg,var(--gold),rgba(161,52,44,.55) 45%,transparent);}
+html[data-map="ashen"] .side-title::before{background:var(--gold);box-shadow:0 0 10px rgba(255,207,117,.6);}
+html[data-map="ashen"] .side-title small{color:#b7ab93;}
+html[data-map="ashen"] kbd{color:#f5eedf;background:linear-gradient(180deg,rgba(196,159,92,.16),rgba(196,159,92,.05));border-color:rgba(196,159,92,.5);box-shadow:0 0 8px rgba(255,207,117,.10);}
+html[data-map="ashen"] .map-card.active{border-color:var(--gold);background:linear-gradient(155deg,rgba(196,159,92,.18),rgba(183,210,242,.10));box-shadow:inset 0 0 16px rgba(255,207,117,.12);}
+html[data-map="ashen"] .map-card.active .mc-en{color:#e8dcc4;}
+html[data-map="ashen"] .diff-card.normal.active{border-color:#b7d2f2;background:linear-gradient(155deg,rgba(183,210,242,.16),rgba(196,159,92,.06));box-shadow:inset 0 0 16px rgba(183,210,242,.10),0 0 12px rgba(183,210,242,.10);}
+html[data-map="ashen"] .diff-card.normal.active .dc-en,html[data-map="ashen"] .diff-card.normal.active .dc-desc{color:#e8e0cf;}
+html[data-map="ashen"] .diff-card.hard.active{border-color:var(--gold);background:linear-gradient(155deg,rgba(196,159,92,.22),rgba(161,52,44,.14));box-shadow:inset 0 0 18px rgba(255,207,117,.10),0 0 14px rgba(196,159,92,.16);}
+html[data-map="ashen"] .diff-card.hard.active .dc-name{color:#fff5de;text-shadow:0 0 12px rgba(255,207,117,.4);}
+html[data-map="ashen"] .diff-card.hard.active .dc-en,html[data-map="ashen"] .diff-card.hard.active .dc-desc{color:#e8dcc4;}
+html[data-map="ashen"] .diff-card.nightmare.active{border-color:#c48882;background:linear-gradient(155deg,rgba(161,52,44,.30),rgba(60,36,24,.18));box-shadow:inset 0 0 18px rgba(161,52,44,.18),0 0 14px rgba(196,159,92,.14);}
+html[data-map="ashen"] .diff-card.nightmare.active .dc-name{color:#fff5de;text-shadow:0 0 12px rgba(196,159,92,.45);}
+html[data-map="ashen"] .diff-card.nightmare.active .dc-en,html[data-map="ashen"] .diff-card.nightmare.active .dc-desc{color:#e0b8a8;}
+html[data-map="ashen"] .bike-card{background:#0a0f16 !important;border-color:rgba(196,159,92,.22);}
+html[data-map="ashen"] .bike-card::after{background:linear-gradient(180deg,rgba(6,9,15,.74),rgba(6,9,15,.18) 46%,rgba(6,9,15,.5));}
+html[data-map="ashen"] .bike-card::before{background:linear-gradient(90deg,var(--gold),rgba(196,159,92,.35));opacity:.65;box-shadow:none;}
+html[data-map="ashen"] .bike-card.active{border-color:var(--gold);filter:drop-shadow(0 0 14px rgba(255,207,117,.22));}
+html[data-map="ashen"] .bike-card.active::before{box-shadow:0 0 14px rgba(255,207,117,.5);}
+html[data-map="ashen"] .bc-emblem{color:#e8dcc4 !important;text-shadow:0 0 14px rgba(255,207,117,.35) !important;}
+html[data-map="ashen"] .bike-card:nth-child(1) .bc-emblem{color:#cbdcf2 !important;text-shadow:0 0 14px rgba(183,210,242,.35) !important;}
+html[data-map="ashen"] .bike-card:nth-child(2) .bc-emblem{color:#ffcf75 !important;text-shadow:0 0 14px rgba(255,207,117,.4) !important;}
+html[data-map="ashen"] .bike-card:nth-child(3) .bc-emblem{color:#dfc28c !important;text-shadow:0 0 14px rgba(223,194,140,.35) !important;}
+html[data-map="ashen"] .bc-pips i.on{background:var(--gold) !important;box-shadow:0 0 6px rgba(255,207,117,.5) !important;}
+html[data-map="ashen"] .bike-card:nth-child(1) .bc-pips i.on{background:#b7d2f2 !important;box-shadow:0 0 6px rgba(183,210,242,.5) !important;}
+html[data-map="ashen"] .bike-card:nth-child(3) .bc-pips i.on{background:#dfc28c !important;box-shadow:0 0 6px rgba(223,194,140,.5) !important;}
+html[data-map="ashen"] .bike-desc b{color:var(--gold) !important;}
+html[data-map="ashen"] .cta-btn{border:1px solid rgba(196,159,92,.75);background:linear-gradient(100deg,rgba(22,28,38,.96) 0%,rgba(36,30,22,.96) 52%,rgba(58,36,24,.96) 100%);color:#fff5de;box-shadow:inset 0 0 0 1px rgba(255,207,117,.08),0 0 22px rgba(255,207,117,.10);clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);}
+html[data-map="ashen"] .cta-btn::before{background:linear-gradient(100deg,transparent,rgba(255,207,117,.24),transparent);animation:ctaSweep 4.8s linear infinite;}
+html[data-map="ashen"] .cta-btn:hover{filter:brightness(1.08) drop-shadow(0 0 16px rgba(255,207,117,.25));}
+html[data-map="ashen"] .cta-key{border-color:rgba(196,159,92,.55);color:#e8dcc4;background:rgba(255,207,117,.06);}
+html[data-map="ashen"] .ghost-btn{border:1px solid rgba(196,159,92,.42);background:rgba(10,14,21,.72);color:#e8e0cf;}
+html[data-map="ashen"] .ghost-btn .cta-key{border-color:rgba(196,159,92,.45);color:#d8c8ac;background:rgba(255,207,117,.05);}
+html[data-map="ashen"] .ghost-btn:hover{border-color:var(--gold);color:#fff5de;background:rgba(196,159,92,.12);}
+html[data-map="ashen"] .lan-card{border-color:rgba(196,159,92,.35);border-top-color:var(--gold);background:linear-gradient(155deg,rgba(10,14,21,.97),rgba(7,10,15,.94));}
+html[data-map="ashen"] .lan-field input,html[data-map="ashen"] .lan-field select,html[data-map="ashen"] .lan-code{border-color:rgba(196,159,92,.35);color:#e8e0cf;background:rgba(7,10,15,.85);}
 html[data-map="ashen"] .hud-tl{border-left-color:var(--cyan);background:rgba(7,11,18,.78);}
 html[data-map="ashen"] #pos-num{background:linear-gradient(180deg,#fff5de 0%,#cbdcf2 55%,#ffcf75 100%);-webkit-background-clip:text;background-clip:text;}
 html[data-map="ashen"] .tl-time{text-shadow:0 0 12px rgba(183,210,242,.6);}
@@ -83,11 +123,77 @@ html[data-map="ashen"] #banner.boss .banner-title{background:linear-gradient(180
 html[data-map="ashen"] #banner.overdrive .banner-title{background:linear-gradient(180deg,#fff5de 5%,#ffcf75 45%,#ff9138 100%);}
 html[data-map="ashen"] .res-backdrop{background:linear-gradient(180deg,rgba(7,11,18,.68) 0%,rgba(7,11,18,0) 20%,rgba(7,11,18,0) 74%,rgba(7,11,18,.9) 100%);}
 html[data-map="ashen"] .res-grid{background-image:linear-gradient(rgba(255,207,117,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(183,210,242,.045) 1px,transparent 1px);}
+html[data-map="ashen"] #results{--g1:#e8e0cf;--g2:#c9a56d;--glow:rgba(255,207,117,.32);background:radial-gradient(ellipse 70% 80% at 24% 48%,rgba(7,11,18,.25) 0%,rgba(7,11,18,.72) 62%,rgba(7,11,18,.94) 100%),linear-gradient(90deg,rgba(7,11,18,.92) 0%,rgba(7,11,18,.62) 36%,rgba(7,11,18,.36) 52%,rgba(7,10,15,.88) 100%);}
+html[data-map="ashen"] #results[data-grade="D"]{--g1:#d8d0c0;--g2:#8a8172;--glow:rgba(196,159,92,.24);}
+html[data-map="ashen"] #results[data-grade="C"]{--g1:#e8e0cf;--g2:#b79b6a;--glow:rgba(196,159,92,.28);}
+html[data-map="ashen"] #results[data-grade="B"]{--g1:#fff1d0;--g2:#dfc28c;--glow:rgba(255,207,117,.32);}
+html[data-map="ashen"] #results[data-grade="A"]{--g1:#ffe8b0;--g2:#e2a84a;--glow:rgba(255,207,117,.38);}
+html[data-map="ashen"] #results[data-grade="S"]{--g1:#fff5de;--g2:#ffcf75;--glow:rgba(255,207,117,.45);}
+html[data-map="ashen"] #results[data-grade="SS"]{--g1:#fff5de;--g2:#ffb44a;--glow:rgba(255,180,74,.48);}
+html[data-map="ashen"] #results[data-grade="SSS"]{--g1:#fffaf0;--g2:#ffcf75;--glow:rgba(255,207,117,.52);}
 html[data-map="ashen"] .res-panel{background:linear-gradient(155deg,rgba(13,18,27,.92),rgba(7,10,15,.88));border-color:rgba(196,159,92,.45);color:#f5eedf;box-shadow:inset 0 0 22px rgba(255,207,117,.08),0 0 24px rgba(0,0,0,.45);}
+html[data-map="ashen"] .res-panel::before{background:linear-gradient(90deg,var(--gold),rgba(196,159,92,.25),#9a302b);}
 html[data-map="ashen"] .res-panel .panel-head{border-bottom-color:rgba(196,159,92,.3);}
 html[data-map="ashen"] .res-eyebrow{color:#e8e0cf;}
+html[data-map="ashen"] .res-tag{border-color:rgba(196,159,92,.55);color:#ffe3a8;background:rgba(255,207,117,.07);}
 html[data-map="ashen"] .res-meta-top{color:#aab6c8;}
 html[data-map="ashen"] .res-title{color:#fff5de;text-shadow:0 0 16px rgba(255,207,117,.35);}
+html[data-map="ashen"] #results::after{background:linear-gradient(90deg,var(--gold),var(--g2),#9a302b);}
+html[data-map="ashen"] .res-scan{display:none;}
+html[data-map="ashen"] .grade-rays{opacity:.22;}
+html[data-map="ashen"] .grade{background-image:linear-gradient(180deg,#fffaf0 0%,var(--g1) 26%,var(--g2) 72%,#8a3a2c 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 6px 0 rgba(6,9,15,.82)) drop-shadow(0 0 34px var(--glow));transform:translate(-50%,-50%);font-family:"Palatino Linotype","Book Antiqua",Georgia,serif;}
+html[data-map="ashen"] #results[data-grade="SSS"] .grade{background-image:linear-gradient(180deg,#fffaf0 0%,#fff0c8 22%,#ffcf75 50%,#c97832 78%,#9a302b 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 6px 0 rgba(6,9,15,.82)) drop-shadow(0 0 42px rgba(255,207,117,.55));}
+html[data-map="ashen"] .grade-shadow{transform:translate(-50%,-50%) scale(1.08);-webkit-text-stroke-color:var(--g2);animation:none !important;opacity:.28;}
+html[data-map="ashen"] .grade::before,html[data-map="ashen"] .grade::after{color:#c9a56d;text-shadow:none;animation:none !important;opacity:0 !important;}
+html[data-map="ashen"] #results.slam .grade{animation:ashenGradeIn .5s ease-out both;}
+html[data-map="ashen"] .grade-caption{color:#fff5de;text-shadow:0 0 12px rgba(255,207,117,.4),0 2px 6px #000;}
+html[data-map="ashen"] .grade-caption small{color:#b7ab93;}
+html[data-map="ashen"] .grade-ring text{fill:#d8c7a4;}
+html[data-map="ashen"] .rank-title{font-family:"Palatino Linotype","Book Antiqua",Georgia,"SimSun","NSimSun",serif;background-image:linear-gradient(180deg,#fffaf0 10%,#e8e0cf 46%,#ffcf75 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 0 rgba(6,9,15,.75)) drop-shadow(0 0 22px var(--glow));transform:none;}
+html[data-map="ashen"] #results.active .rank-title{animation:none;opacity:1;}
+html[data-map="ashen"] .cat-letter{color:#ffcf75 !important;-webkit-text-fill-color:#ffcf75 !important;background:none !important;}
+html[data-map="ashen"] .rmp-btn.diff-btn.hard{border-color:rgba(196,159,92,.38);color:#e8dcc4;}
+html[data-map="ashen"] .rmp-btn.diff-btn.nightmare{border-color:rgba(196,136,130,.42);color:#e0b8a8;background:rgba(40,22,20,.35);}
+html[data-map="ashen"] .title-marquee{border-top-color:rgba(196,159,92,.25);border-bottom-color:rgba(196,159,92,.18);background:rgba(5,7,11,.78);}
+html[data-map="ashen"] .marquee-track{color:#b7ab93;}
+html[data-map="ashen"] .marquee-track i{color:var(--gold);text-shadow:0 0 8px rgba(255,207,117,.55);}
+html[data-map="ashen"] .rank-sub{color:#c9c2b4;}
+html[data-map="ashen"] .cat-item{border-left-color:#c9a56d !important;background:linear-gradient(135deg,rgba(12,16,24,.88),rgba(9,12,18,.55));}
+html[data-map="ashen"] .cat-letter{color:#ffcf75 !important;text-shadow:0 0 12px rgba(255,207,117,.45) !important;}
+html[data-map="ashen"] .cat-bar i{background:linear-gradient(90deg,#ffcf75,#f5eedf) !important;box-shadow:0 0 8px rgba(255,207,117,.35) !important;}
+html[data-map="ashen"] .score-value{background-image:linear-gradient(180deg,#fffaf0 10%,#e8e0cf 42%,#ffcf75 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 18px rgba(255,207,117,.3));transform:none;font-family:"Palatino Linotype","Book Antiqua",Georgia,serif;}
+html[data-map="ashen"] .score-best .nb{background:linear-gradient(90deg,#ffcf75,#c97832);color:#120b07;}
+html[data-map="ashen"] .score-best .nb.keep{background:linear-gradient(90deg,#b7d2f2,#dfc28c);color:#0b1018;}
+html[data-map="ashen"] .bd-fill{background:linear-gradient(90deg,#c9a56d,#fff5de) !important;box-shadow:0 0 8px rgba(255,207,117,.25) !important;}
+html[data-map="ashen"] .badge.cyan,html[data-map="ashen"] .badge.pink,html[data-map="ashen"] .badge.purple,html[data-map="ashen"] .badge.green,html[data-map="ashen"] .badge.orange{--bgc:#c9a56d;color:#f5eedf;background:rgba(196,159,92,.10);}
+html[data-map="ashen"] .res-strip b.strip-diff.normal{color:#e8e0cf;text-shadow:none;}
+html[data-map="ashen"] .res-strip b.strip-diff.hard{color:#ffcf75;text-shadow:0 0 9px rgba(255,207,117,.35);}
+html[data-map="ashen"] .res-strip b.strip-diff.nightmare{color:#e0b8a8;text-shadow:0 0 9px rgba(196,159,92,.3);}
+html[data-map="ashen"] .rmp-btn:hover{border-color:var(--gold);color:#fff5de;}
+html[data-map="ashen"] .rmp-btn.active{border-color:var(--gold);color:#120b07;background:var(--gold);box-shadow:0 0 12px rgba(255,207,117,.22);}
+html[data-map="ashen"] .rmp-btn.diff-btn.hard.active{border-color:var(--gold);color:#120b07;background:linear-gradient(90deg,#9a302b,#c97832);box-shadow:0 0 14px rgba(255,207,117,.25);}
+html[data-map="ashen"] .rmp-btn.diff-btn.nightmare.active{border-color:#c48882;color:#fff5de;background:linear-gradient(90deg,#6e2420,#a1342c);box-shadow:0 0 14px rgba(161,52,44,.3);}
+html[data-map="ashen"] .res-ach-box{border-color:rgba(196,159,92,.4);border-left-color:var(--gold);background:linear-gradient(135deg,rgba(20,18,16,.65),rgba(7,10,15,.55));}
+html[data-map="ashen"] .res-ach-item{border-left-color:var(--rc,#c9a56d);}
+html[data-map="ashen"] .res-ach-equip{border-color:rgba(196,159,92,.55);background:linear-gradient(100deg,rgba(196,159,92,.20),rgba(161,52,44,.12));color:#ffe3a8;}
+html[data-map="ashen"] .res-ach-equip:hover{background:linear-gradient(100deg,#ffcf75,#c97832);color:#120b07;}
+html[data-map="ashen"] .spark{background:#ffcf75 !important;box-shadow:0 0 8px rgba(255,207,117,.6) !important;}
+html[data-map="ashen"] .shard{background:#dfc28c !important;box-shadow:0 0 10px rgba(255,207,117,.4) !important;}
+html[data-map="ashen"] .rarity-default{--rc:#9a9386;--rc2:#d8d0c0;}
+html[data-map="ashen"] .rarity-common{--rc:#b7d2f2;--rc2:#e8e0cf;}
+html[data-map="ashen"] .rarity-epic{--rc:#dfc28c;--rc2:#fff5de;}
+html[data-map="ashen"] .rarity-legendary{--rc:#ffcf75;--rc2:#fff5de;}
+html[data-map="ashen"] .rarity-mythic{--rc:#c97832;--rc2:#ffcf75;}
+html[data-map="ashen"] .wd-rarity.rarity-mythic{border-color:transparent;background:linear-gradient(90deg,#9a302b 0%,#c97832 55%,#ffcf75 100%);color:#120b07;box-shadow:0 0 12px rgba(196,159,92,.35);}
+html[data-map="ashen"] .ach-toast{border:1px solid rgba(196,159,92,.55);border-left:3px solid var(--gold);background:linear-gradient(145deg,rgba(13,18,27,.97),rgba(7,10,15,.95));box-shadow:0 14px 34px rgba(0,0,0,.6),0 0 20px rgba(255,207,117,.12);}
+html[data-map="ashen"] .ach-toast::after{background:linear-gradient(90deg,rgba(196,159,92,.10),transparent);}
+html[data-map="ashen"] .ach-toast-kicker{color:#e8e0cf;}
+html[data-map="ashen"] .ach-toast-kicker b{color:#ffe3a8;border-color:rgba(196,159,92,.55);background:rgba(255,207,117,.06);}
+html[data-map="ashen"] .ach-toast-title{color:#fff5de;text-shadow:0 0 12px rgba(255,207,117,.3),0 2px 6px rgba(0,0,0,.8);}
+html[data-map="ashen"] .ach-toast-desc{color:#b8b3a8;}
+html[data-map="ashen"] .ach-toast .wd-swatch,html[data-map="ashen"] .res-ach-reward .wd-swatch{background:radial-gradient(circle at 32% 30%,#fff5de,var(--gold) 72%) !important;box-shadow:0 0 8px rgba(255,207,117,.5),inset 0 0 3px rgba(0,0,0,.4) !important;border-color:rgba(196,159,92,.55) !important;}
+@keyframes ashenCandle{0%,100%{opacity:.94;filter:drop-shadow(0 0 20px rgba(255,207,117,.32)) drop-shadow(0 4px 0 rgba(6,9,15,.65));}50%{opacity:1;filter:drop-shadow(0 0 30px rgba(255,207,117,.48)) drop-shadow(0 4px 0 rgba(6,9,15,.65));}}
+@keyframes ashenGradeIn{0%{opacity:0;transform:translate(-50%,-50%) scale(1.5);filter:blur(8px) drop-shadow(0 0 40px var(--glow));}100%{opacity:1;transform:translate(-50%,-50%) scale(1);filter:drop-shadow(0 6px 0 rgba(6,9,15,.82)) drop-shadow(0 0 34px var(--glow));}}
 `,
 };
 
@@ -309,19 +415,21 @@ AI_DIALOGUE.ashen = ASH_DIALOGUE;
 // ---------------------------------------------------------------------------
 // Sky / atmosphere / music / geometry / objects
 // ---------------------------------------------------------------------------
-// Chosen endpoint: Moonlit Vigil (cold moon + storm); district b/fog + skyMix
-// carry the golden-eclipse warmth in the altar/sanctum districts.
+// Two endpoints blended by the engine's skyMix:
+//   A (Moonlit Vigil / Storm): horA/glowA/cloudLitA cold side at skyMix 0
+//   B (Golden Eclipse): horB/glowB/cloudLitB + warm zen/moon used as skyMix -> 1
+// skyMix=[.08,.24,.38,.42,.92,.22,.74] thus walks cold -> warm altar (.92) -> storm -> warm sanctum.
 const ASH_SKY = {
-  zen: [0.020, 0.030, 0.060],
+  zen: [0.060, 0.036, 0.055],
   horA: [0.16, 0.22, 0.32],
-  horB: [0.34, 0.42, 0.54],
+  horB: [0.58, 0.34, 0.20],
   glowA: [0.42, 0.32, 0.20],
-  glowB: [0.34, 0.44, 0.60],
-  cloudDark: [0.04, 0.055, 0.08],
+  glowB: [1.0, 0.76, 0.44],
+  cloudDark: [0.06, 0.04, 0.055],
   cloudLitA: [0.28, 0.34, 0.44],
-  cloudLitB: [0.48, 0.56, 0.68],
-  moon: [0.80, 0.90, 1.0],
-  moonHalo: [0.36, 0.48, 0.64],
+  cloudLitB: [0.84, 0.54, 0.30],
+  moon: [1.0, 0.82, 0.56],
+  moonHalo: [0.70, 0.46, 0.26],
 };
 
 const ASH_ATMOSPHERE = {
@@ -803,23 +911,40 @@ function ashenDressChunk(ctx) {
     if (w1a < w1b) ashWaterMirror(sideB, propsB, holoB, w1a, w1b, 1, 36, 62, true);
     const w2a = Math.max(80, z0), w2b = Math.min(700, z1);
     if (w2a < w2b) ashWaterMirror(sideB, propsB, holoB, w2a, w2b, -1, 34, 56, false);
-    // Cathedral facade + rose window visible within first 50m (z ~ 40)
-    if (at(40)) {
-      const cx = centerX(40) - 40;
-      const cy = roadY(40, 40);
-      propsB.box(cx, cy + 16, 40, 26, 32, 3.2, ASH_STONE, 0, 0);
-      propsB.box(cx, cy + 34, 40, 18, 6, 2.6, ASH_STONE_D, 0, 0);
-      for (const sx of [-1, 1]) {
-        propsB.cylinder([cx + sx * 14, cy, 40], [cx + sx * 14, cy + 24, 40], 3.2, 3.0, ASH_STONE_L, 0, 0, 10);
-        propsB.cylinder([cx + sx * 14, cy + 24, 40], [cx + sx * 14, cy + 36, 40], 3.0, 0.4, ASH_STONE_D, 0, 0, 10);
-        propsB.box(cx + sx * 8.5, cy + 30, 40, 4.5, 7, 2.2, ASH_STONE_D, 0, 0, 0, 0, sx * 0.45);
+    // Cathedral facade + rose window + twin spires at z=140, centered on the road axis
+    // so the opening view (camera z~12) sees the silhouette ~128m ahead.
+    if (at(140)) {
+      const zc = 140;
+      const cx = centerX(zc), gy = roadY(zc, 0);
+      for (const s of [-1, 1]) {
+        const tx = ashSideX(zc, s, 20.5);
+        propsB.box(tx, gy + 21, zc + 2.5, 7.5, 42, 6.5, ASH_STONE, 0, 0);
+        propsB.box(tx, gy + 43.5, zc + 2.5, 9.0, 3.0, 8.0, ASH_STONE_L, 0, 0);
+        propsB.cylinder([tx, gy + 45, zc + 2.5], [tx, gy + 61, zc + 2.5], 3.6, 0.25, ASH_STONE_D, 0, 0, 8);
+        for (let k = 0; k < 4; k++) propsB.box(tx - s * 3.9, gy + 8 + k * 9, zc + 2.2, 1.1, 1.0, 6.0, ASH_STONE_WARM, 0, 0);
+        ashLancetWindow(propsB, holoB, tx, gy + 26, zc - 0.9, 2.6, 9, s, 'wine');
+        const wx = ashSideX(zc, s, 15.4);
+        propsB.box(wx, gy + 10.5, zc + 3.2, 5.2, 21, 3.2, ASH_STONE_D, 0, 0);
+        propsB.box(wx, gy + 21.4, zc + 3.2, 6.2, 1.3, 4.2, ASH_STONE_L, 0, 0);
       }
-      ashRoseWindow(sideB, propsB, holoB, cx, cy + 26, 41.6, 7.2, 0, true);
-      propsB.box(cx, cy + 9, 37.6, 5.4, 10.5, 0.5, ASH_OAK, 0, 0);
-      ashGodRay(propsB, holoB, cx, cy + 18, 35, 26, 2.2, ASH_HOLO_GOLD, 0.2, 0.2);
-      ashGuardian(sideB, propsB, holoB, 20, 1, 14.5, 16, 'complete', accA, ASH_HOLO_GOLD);
-      ashBanner(propsB, holoB, cx - 9, cy + 13, 37.4, 0, 3.2, 9, ASH_BRASS);
-      ashBanner(propsB, holoB, cx + 9, cy + 13, 37.4, 0, 3.2, 9, ASH_BRASS);
+      // upper facade wall + gable above the portal opening (clear height y0+19.5 > 14m)
+      propsB.box(cx, gy + 28.5, zc + 4.0, 24, 18, 1.6, ASH_STONE_WARM, 0.06, 0);
+      propsB.box(cx, gy + 37.8, zc + 3.9, 26, 1.4, 1.2, ASH_STONE_L, 0.05, 0);
+      propsB.tri([cx - 16, gy + 38.5, zc + 2.9], [cx + 16, gy + 38.5, zc + 2.9], [cx, gy + 47.0, zc + 2.9], ASH_STONE_WARM, 0.08, 0);
+      propsB.box(cx, gy + 47.2, zc + 2.9, 1.0, 4.2, 0.7, ASH_STONE_L, 0, 0);
+      propsB.box(cx, gy + 48.3, zc + 2.9, 2.4, 0.9, 0.7, ASH_STONE_L, 0, 0);
+      for (const sx of [-1, 1]) {
+        propsB.box(cx + sx * 9.2, gy + 28.5, zc + 3.1, 1.1, 17.0, 0.7, ASH_STONE_L, 0, 0);
+        ashLancetWindow(propsB, holoB, cx + sx * 8.2, gy + 26.4, zc + 2.3, 2.2, 6.6, 0, 'wine');
+      }
+      ashRoseWindow(sideB, propsB, holoB, cx, gy + 29.6, zc + 1.9, 8.2, 0, true);
+      ashGodRay(propsB, holoB, cx, gy + 21, zc + 2.5, 34, 2.6, ASH_HOLO_GOLD, 0.2, 0.2);
+      ashArch(sideB, propsB, holoB, zc, 0, 0, 26, 19, ASH_STONE_WARM, ASH_GLASS_WARM, { glow: 1 });
+      for (const s of [-1, 1]) {
+        const bx = ashSideX(zc, s, 13.6);
+        ashBanner(propsB, holoB, bx, gy + 12, zc - 1.2, 0, 3.2, 9, ASH_BRASS);
+      }
+      ashGuardian(sideB, propsB, holoB, 60, 1, 14.5, 16, 'complete', accA, ASH_HOLO_GOLD);
     }
     if (at(300)) ashGuardian(sideB, propsB, holoB, 300, 1, 20, 24, 'complete', accA, ASH_HOLO_GOLD);
     if (at(420)) ashGuardian(sideB, propsB, holoB, 420, -1, 22, 22, 'headless', accB, ASH_HOLO_COOL);

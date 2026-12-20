@@ -244,9 +244,9 @@ try {
   if (process.env.RR_SHOT) {
     await page.eval('window.__game.G.player.nextSectorIdx = 8');
     const scenic = [
-      ['forecourt-facade', 120], ['forecourt-guardian', 340], ['cloister', 1900],
-      ['headless', 3560], ['nave-portal', 4520], ['eclipse-altar', 6840],
-      ['breach-tower', 8270], ['sanctum-gate', 10720],
+      ['forecourt-facade', 20], ['forecourt-guardian', 230], ['cloister', 1900],
+      ['headless', 3490], ['nave-portal', 4360], ['eclipse-altar', 6700],
+      ['breach-tower', 8120], ['sanctum-gate', 10600],
     ];
     for (const [name, z] of scenic) {
       await page.eval(`(() => { const d = window.__game; d.freeze(false); d.warp(${z}, 0, 0); d.G.player.invuln = 999; })()`);
@@ -334,7 +334,7 @@ try {
   check(finish.ring.includes('ASHEN SANCTUM'), 'results ring: ' + finish.ring);
   check(finish.domGrade === finish.grade, 'results grade DOM ' + finish.domGrade + ' vs ' + finish.grade);
 
-  await sleep(500);
+  await sleep(1700);
   await shot('ashen-results.png');
 
   const errs = page.errors();
