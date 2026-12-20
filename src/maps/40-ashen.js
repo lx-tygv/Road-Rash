@@ -75,7 +75,18 @@ html[data-map="ashen"] .pf-arrow::after{content:"ASHEN SANCTUM // 10800 m";posit
 html[data-map="ashen"] .hs-row.boss .hs-dot{color:var(--gold);background:linear-gradient(135deg,var(--gold),var(--red));transform:rotate(45deg);}
 html[data-map="ashen"] .dn-idx{color:var(--pink);}
 html[data-map="ashen"] .dn-en{color:var(--cyan);}
-html[data-map="ashen"] .result-panel,.html[data-map="ashen"] .banner{background:linear-gradient(160deg,rgba(10,14,21,.92),rgba(7,10,15,.86));border:1px solid rgba(196,159,92,.4);color:#f5eedf;box-shadow:0 0 24px rgba(255,207,117,.12);}
+html[data-map="ashen"] .banner-title{background-image:linear-gradient(180deg,#fff5de 5%,#e8e0cf 40%,#ffcf75 96%);filter:drop-shadow(0 5px 0 rgba(6,9,15,.7)) drop-shadow(0 0 34px rgba(255,207,117,.4));}
+html[data-map="ashen"] .banner-sub{color:#f5eedf;text-shadow:0 2px 12px rgba(0,0,0,.95),0 0 14px rgba(255,207,117,.25);}
+html[data-map="ashen"] #banner.sector .banner-idx{color:var(--pink);text-shadow:0 0 12px rgba(196,136,130,.45);}
+html[data-map="ashen"] #banner .banner-line{background:linear-gradient(90deg,transparent,var(--gold),var(--cyan),transparent);}
+html[data-map="ashen"] #banner.boss .banner-title{background:linear-gradient(180deg,#fff5de 5%,#ffcf75 38%,#a1342c 92%);filter:drop-shadow(0 5px 0 rgba(6,3,3,.8)) drop-shadow(0 0 42px rgba(161,52,44,.45));}
+html[data-map="ashen"] #banner.overdrive .banner-title{background:linear-gradient(180deg,#fff5de 5%,#ffcf75 45%,#ff9138 100%);}
+html[data-map="ashen"] .res-backdrop{background:linear-gradient(180deg,rgba(7,11,18,.68) 0%,rgba(7,11,18,0) 20%,rgba(7,11,18,0) 74%,rgba(7,11,18,.9) 100%);}
+html[data-map="ashen"] .res-grid{background-image:linear-gradient(rgba(255,207,117,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(183,210,242,.045) 1px,transparent 1px);}
+html[data-map="ashen"] .res-panel{background:linear-gradient(155deg,rgba(13,18,27,.92),rgba(7,10,15,.88));border-color:rgba(196,159,92,.45);color:#f5eedf;box-shadow:inset 0 0 22px rgba(255,207,117,.08),0 0 24px rgba(0,0,0,.45);}
+html[data-map="ashen"] .res-panel .panel-head{border-bottom-color:rgba(196,159,92,.3);}
+html[data-map="ashen"] .res-eyebrow{color:#e8e0cf;}
+html[data-map="ashen"] .res-meta-top{color:#aab6c8;}
 html[data-map="ashen"] .res-title{color:#fff5de;text-shadow:0 0 16px rgba(255,207,117,.35);}
 `,
 };
@@ -362,8 +373,9 @@ const ASH_OBJECTS = {
   pickupGap: [205, 265],
   pickupEndMargin: 160,
   pickupThreeChance: 0.62,
-  // Doc weights plus a small explicit lightning share (engine default 0.04 yields too many rare-spawn lightning nodes here).
-  pickupWeights: { health: 0.24, nitro: 0.18, shield: 0.22, weapon: 0.14, ram: 0.10, emp: 0.12, lightning: 0.02 },
+  // Exact §7.2 weights (sum 1.0); explicit lightning:0 suppresses the engine default 0.04
+  // rare-spawn share so only the engine's guaranteed single lightning pickup appears.
+  pickupWeights: { health: 0.24, nitro: 0.18, shield: 0.22, weapon: 0.14, ram: 0.10, emp: 0.12, lightning: 0 },
   hazardCount: 36,
   hazardStart: 330,
   hazardEndMargin: 230,
@@ -376,10 +388,17 @@ function ashGround(z, lat) { return roadY(z, lat); }
 function ashSideX(z, side, lat) { return centerX(z) - side * lat; }
 
 function ashArch(sideB, propsB, holoB, z, side, lat, span, height, stoneCol, glowCol, opts) {
+  void sideB; void glowCol;
   opts = opts || {};
-  const cx = centerX(z) - side * lat;
+  const roadCx = centerX(z);
+  const wantCx = roadCx - side * lat;
   const y0 = roadY(z, 0);
-  const half = span * 0.5;
+  // Supports must stay outside lat >= 10.5 m: column base half-width 1.2 => center >= 11.9 m.
+  // Clamp both column centers to at least 11.9 m from the road centre, keeping clear opening >= 21 m.
+  const leftX = Math.min(wantCx - span * 0.5, roadCx - 11.9);
+  const rightX = Math.max(wantCx + span * 0.5, roadCx + 11.9);
+  const cx = (leftX + rightX) * 0.5;
+  const half = (rightX - leftX) * 0.5;
   const spring = y0 + height * 0.62;
   const apex = y0 + height;
   for (const sx of [-1, 1]) {
@@ -389,22 +408,22 @@ function ashArch(sideB, propsB, holoB, z, side, lat, span, height, stoneCol, glo
     // outer buttress strip
     propsB.box(x + sx * 0.95, y0 + height * 0.34, z, 0.45, height * 0.56, 0.5, ASH_STONE_L, 0, 0);
   }
-  // two-tier pointed arch ribs (tilted boxes)
+  // two-tier pointed arch ribs: outer ends spring from column tops, centre rises to apex
   const ribLen = Math.hypot(half, apex - spring) * 1.02;
   const ang = Math.atan2(apex - spring, half);
   for (const sx of [-1, 1]) {
-    propsB.box(cx + sx * half * 0.5, (spring + apex) * 0.5, z, ribLen, 0.95, 1.25, stoneCol, 0, 0, 0, 0, sx * ang);
-    propsB.box(cx + sx * half * 0.36, spring + (apex - spring) * 0.36, z - 0.15, ribLen * 0.72, 0.55, 0.9, ASH_STONE_L, 0, 0, 0, 0, sx * (ang + 0.1));
+    propsB.box(cx + sx * half * 0.5, (spring + apex) * 0.5, z, ribLen, 0.95, 1.25, stoneCol, 0, 0, 0, 0, -sx * ang);
+    propsB.box(cx + sx * half * 0.36, spring + (apex - spring) * 0.36, z - 0.15, ribLen * 0.72, 0.55, 0.9, ASH_STONE_L, 0, 0, 0, 0, -sx * (ang + 0.1));
   }
   propsB.box(cx, apex + 0.25, z, 1.4, 1.4, 1.6, ASH_STONE_D, 0, 0, 0, 0, Math.PI / 4);
-  // inner warm/cool glow plane (dim, double-sided)
+  // slim additive accent on the arch crown only; the opening stays fully clear
   if (opts.glow !== 0) {
-    propsB.box(cx, y0 + height * 0.4, z + 0.4, span * 0.72, height * 0.68, 0.08, glowCol, 0.9, 0);
-    holoB.box(cx, y0 + height * 0.42, z + 0.6, span * 0.55, height * 0.55, 0.02, ASH_HOLO_GOLD, 0.8, 0);
+    holoB.box(cx, y0 + height * 0.94, z + 0.4, Math.min(6, half * 0.5), 0.22, 0.02, ASH_HOLO_GOLD, 0.8, 0);
   }
 }
 
 function ashRoseWindow(sideB, propsB, holoB, x, y, z, radius, facing, warm) {
+  void sideB;
   const axis = Math.abs(facing) > 1.2 ? 'x' : 'z';
   const base = [0.05, 0.06, 0.08];
   propsB.torus(x, y, z, radius, radius * 0.11, axis, ASH_STONE_L, 0, 0, 16, 5, TAU);
@@ -428,6 +447,7 @@ function ashRoseWindow(sideB, propsB, holoB, x, y, z, radius, facing, warm) {
 }
 
 function ashLancetWindow(propsB, holoB, x, y, z, w, h, facing, tone) {
+  void facing;
   const glass = tone === 'cool' ? ASH_GLASS_COOL : ASH_GLASS_WINE;
   const emis = tone === 'cool' ? 1.5 : 1.3;
   propsB.box(x, y + h * 0.5, z, w + 0.5, h + 0.5, 0.35, ASH_STONE_D, 0, 0);
@@ -440,6 +460,7 @@ function ashLancetWindow(propsB, holoB, x, y, z, w, h, facing, tone) {
 }
 
 function ashGuardian(sideB, propsB, holoB, z, side, lat, height, variant, accent, glow) {
+  void sideB;
   const x = ashSideX(z, side, lat);
   const y0 = roadY(z, side * lat);
   const plinthH = Math.min(8, Math.max(4, height * 0.22));
@@ -484,6 +505,7 @@ function ashGuardian(sideB, propsB, holoB, z, side, lat, height, variant, accent
 }
 
 function ashAurelia(sideB, propsB, holoB, x, y, z, height, facing, accent) {
+  void sideB; void facing;
   const H = height;
   // pedestal
   propsB.cylinder([x, y - 2, z], [x, y + H * 0.16, z], H * 0.2, H * 0.15, ASH_STONE_D, 0, 0, 12);
@@ -513,6 +535,7 @@ function ashAurelia(sideB, propsB, holoB, x, y, z, height, facing, accent) {
 }
 
 function ashFallHead(sideB, propsB, holoB, z, side, lat, length, accent) {
+  void sideB;
   const x = ashSideX(z, side, lat);
   const y0 = roadY(z, side * lat) - length * 0.15;
   propsB.sphere(x, y0 + length * 0.3, z, length * 0.36, length * 0.34, length * 0.42, ASH_STONE, 0, 0, 12, 6);
@@ -550,6 +573,7 @@ function ashChandelier(propsB, holoB, x, y, z, radius) {
 }
 
 function ashBanner(propsB, holoB, x, y, z, facing, w, h, accent) {
+  void facing;
   propsB.box(x, y + h * 0.5, z, w, h, 0.12, ASH_CRIMSON, 0, 0);
   propsB.box(x - w * 0.18, y + h * 0.5, z - 0.1, w * 0.32, h * 0.94, 0.2, ASH_CRIMSON_HI, 0, 0);
   propsB.box(x + w * 0.32, y + h * 0.55, z - 0.08, w * 0.22, h * 0.8, 0.18, [0.20, 0.05, 0.055], 0, 0);
@@ -560,6 +584,7 @@ function ashBanner(propsB, holoB, x, y, z, facing, w, h, accent) {
 }
 
 function ashIvy(sideB, propsB, x, y, z, w, h, rng) {
+  void sideB;
   const n = Math.max(2, Math.round(h / 3));
   for (let k = 0; k < n; k++) {
     const yy = y + (k / n) * h;
@@ -572,6 +597,7 @@ function ashIvy(sideB, propsB, x, y, z, w, h, rng) {
 }
 
 function ashDeadTree(sideB, propsB, holoB, x, y, z, height, accent, rng) {
+  void sideB;
   const H = height || 12;
   propsB.cylinder([x, y - 1, z], [x + (rng() - 0.5) * 1.5, y + H * 0.5, z], H * 0.055, H * 0.04, ASH_OAK_DARK, 0, 0, 7);
   propsB.cylinder([x, y + H * 0.45, z], [x + (rng() - 0.5) * 3.5, y + H * 0.88, z + (rng() - 0.5) * 2], H * 0.04, H * 0.018, ASH_OAK_DARK, 0, 0, 6);
@@ -589,6 +615,7 @@ function ashDeadTree(sideB, propsB, holoB, x, y, z, height, accent, rng) {
 }
 
 function ashRuinArch(sideB, propsB, holoB, z, side, lat, height, accent) {
+  void sideB;
   const x = ashSideX(z, side, lat);
   const y0 = roadY(z, side * lat);
   const H = height || 14;
@@ -600,6 +627,7 @@ function ashRuinArch(sideB, propsB, holoB, z, side, lat, height, accent) {
 }
 
 function ashGraceRoot(sideB, propsB, holoB, x, y, z, height, gold) {
+  void sideB;
   const H = height || 3.2;
   for (const sx of [-1, 1]) {
     propsB.cylinder([x + sx * H * 0.5, y - 0.2, z + 0.2], [x + sx * H * 0.08, y + H * 0.7, z], H * 0.09, H * 0.05, ASH_OAK_DARK, 0, 0, 6);
@@ -614,6 +642,7 @@ function ashGraceRoot(sideB, propsB, holoB, x, y, z, height, gold) {
 }
 
 function ashRelicCore(sideB, propsB, holoB, x, y, z, height, gold) {
+  void sideB;
   const H = height || 3.2;
   propsB.cylinder([x, y, z], [x, y + H * 0.5, z], H * 0.1, H * 0.06, ASH_STONE, 0, 0, 6);
   propsB.cylinder([x, y + H * 0.5, z], [x, y + H * 0.82, z], H * 0.06, H * 0.02, ASH_STONE_L, 0, 0, 6);
@@ -624,6 +653,7 @@ function ashRelicCore(sideB, propsB, holoB, x, y, z, height, gold) {
 }
 
 function ashBellTower(sideB, propsB, holoB, x, y, z, height, tilt, accent) {
+  void sideB;
   const H = height || 40;
   const lean = tilt || 0;
   let yy = y - 2;
@@ -652,6 +682,7 @@ function ashBellTower(sideB, propsB, holoB, x, y, z, height, tilt, accent) {
 }
 
 function ashWaterMirror(sideB, propsB, holoB, z0, z1, side, lat0, lat1, gold) {
+  void sideB;
   const midLat = (lat0 + lat1) * 0.5;
   const wide = Math.abs(lat1 - lat0);
   for (let z = z0; z < z1; z += 24) {
@@ -680,6 +711,7 @@ function ashWaterMirror(sideB, propsB, holoB, z0, z1, side, lat0, lat1, gold) {
 }
 
 function ashGodRay(propsB, holoB, x, y0, z, length, width, color, tiltX, tiltZ) {
+  void propsB;
   const dx = Math.sin(tiltZ || 0), dz = Math.sin(tiltX || 0);
   const mx = x + dx * length * 0.5, mz = z + dz * length * 0.5;
   holoB.box(mx, y0 + length * 0.5, mz, width, length, width * 0.6, color || ASH_HOLO_GOLD, 0.85, 0, tiltX || 0, 0, tiltZ || 0);
@@ -687,19 +719,20 @@ function ashGodRay(propsB, holoB, x, y0, z, length, width, color, tiltX, tiltZ) 
 }
 
 function ashFinishGate(sideB, propsB, holoB, z, accent) {
+  void sideB;
   const y0 = roadY(z, 0);
   const cx = centerX(z);
   // paired gold beams
   for (const sx of [-1, 1]) {
-    const px = cx + sx * 11.2;
+    const px = cx + sx * 12.2;
     propsB.box(px, y0 + 9, z, 2.2, 18, 2.6, ASH_STONE_D, 0, 0);
     propsB.box(px - sx * 0.9, y0 + 9, z - 0.6, 0.45, 17, 0.5, ASH_GRACE, 2.6, 0);
     propsB.box(px, y0 + 0.5, z, 3.2, 1.0, 3.2, ASH_STONE_L, 0, 0);
     propsB.box(px, y0 + 17.4, z, 1.4, 1.4, 1.6, ASH_BRASS, 0.1, 0.6, 0, 0, Math.PI / 4);
   }
   // lintel arch
-  propsB.box(cx, y0 + 18.2, z, 23, 1.2, 2.4, ASH_STONE, 0, 0);
-  propsB.box(cx, y0 + 19.0, z - 0.8, 22.2, 0.35, 0.4, ASH_GRACE, 2.8, 0);
+  propsB.box(cx, y0 + 18.2, z, 26, 1.2, 2.4, ASH_STONE, 0, 0);
+  propsB.box(cx, y0 + 19.0, z - 0.8, 25.2, 0.35, 0.4, ASH_GRACE, 2.8, 0);
   for (const sx of [-1, 1]) {
     propsB.box(cx + sx * 7.2, y0 + 19.8, z, 10.6, 1.1, 2.2, ASH_STONE, 0, 0, 0, 0, sx * 0.5);
     propsB.box(cx + sx * 7.2, y0 + 20.35, z - 0.85, 10.2, 0.35, 0.4, ASH_GRACE, 2.8, 0, 0, 0, sx * 0.5);
@@ -713,17 +746,16 @@ function ashFinishGate(sideB, propsB, holoB, z, accent) {
   holoB.box(cx, y0 + 22, z + 0.4, 22, 0.4, 0.2, accent || ASH_HOLO_GOLD, 1.0, 0);
 }
 
-function ashenBuildChunkBuildings(ctx) {}
+function ashenBuildChunkBuildings(ctx) { void ctx; }
 
 // ---------------------------------------------------------------------------
 // Dress chunk — district landmarks + per-chunk rhythm
 // ---------------------------------------------------------------------------
 function ashenDressChunk(ctx) {
-  const { ch, z0, z1, zMid, rng, dc, sideB, propsB, holoB, accA, accB, addEdgeStrip, addStreetLamp } = ctx;
+  const { z0, z1, zMid, rng, dc, sideB, propsB, holoB, accA, accB, addEdgeStrip } = ctx;
   const at = (z) => z >= z0 && z < z1;
   const inR = (a, b) => zMid >= a && zMid <= b;
   const kind = dc.key;
-  const half = 8.8;
 
   // wet shoulder light strips on both edges every chunk
   for (const s of [-1, 1]) {
@@ -733,8 +765,8 @@ function ashenDressChunk(ctx) {
   // low stone curb, lat >= 9.5 (decorative)
   for (let z = z0 + 10; z < z1 - 6; z += 20) {
     for (const s of [-1, 1]) {
-      const x = ashSideX(z, s, 10.6);
-      propsB.box(x, roadY(z, s * 10.6) + 0.25, z, 0.5, 0.55, 5.5, ASH_STONE_D, 0, 0);
+      const x = ashSideX(z, s, 10.95);
+      propsB.box(x, roadY(z, s * 10.95) + 0.25, z, 0.5, 0.55, 5.5, ASH_STONE_D, 0, 0);
     }
   }
 
@@ -822,7 +854,7 @@ function ashenDressChunk(ctx) {
       const s = (Math.floor(zMid / 80) % 2) ? 1 : -1;
       ashRuinArch(sideB, propsB, holoB, zMid + 20, s, 34, 16, accA);
     }
-    if (at(2800) || at(2780)) ashArch(sideB, propsB, holoB, 2840, 0, 0, 16, 13, ASH_STONE, ASH_GLASS_COOL, { glow: 1 });
+    if (at(2800) || at(2780)) ashArch(sideB, propsB, holoB, 2840, 0, 0, 16, 14, ASH_STONE, ASH_GLASS_COOL, { glow: 1 });
   } else if (kind === 'headless') {
     const gz = [3060, 3300, 3780, 4060];
     for (const z of gz) {
@@ -847,11 +879,11 @@ function ashenDressChunk(ctx) {
       const cx = centerX(4480), cy = roadY(4480, 0);
       ashRoseWindow(sideB, propsB, holoB, cx, cy + 19.8, 4480, 8.2, 0, false);
       for (const sx of [-1, 1]) {
-        propsB.box(cx + sx * 8.2, cy + 9, 4480, 2.6, 18, 2.8, ASH_STONE, 0, 0);
-        propsB.box(cx + sx * 11.4, cy + 8, 4480, 3.4, 16, 3.2, ASH_STONE_D, 0, 0);
+        propsB.box(cx + sx * 12.1, cy + 9, 4480, 2.2, 18, 2.8, ASH_STONE, 0, 0);
+        propsB.box(cx + sx * 12.6, cy + 8, 4480, 3.0, 16, 3.2, ASH_STONE_D, 0, 0);
       }
-      ashBanner(propsB, holoB, cx - 8.5, cy + 8, 4478, 0, 3.2, 10, ASH_BRASS);
-      ashBanner(propsB, holoB, cx + 8.5, cy + 8, 4478, 0, 3.2, 10, ASH_BRASS);
+      ashBanner(propsB, holoB, cx - 12.8, cy + 8, 4478, 0, 3.0, 10, ASH_BRASS);
+      ashBanner(propsB, holoB, cx + 12.8, cy + 8, 4478, 0, 3.0, 10, ASH_BRASS);
     }
     // bundled columns every ~14m, both sides lat >= 10.5
     for (let z = z0 + 6; z < z1 - 4; z += 14) {
@@ -936,7 +968,7 @@ function ashenDressChunk(ctx) {
     // semicircular apse colonnade approaching finish: columns in a gentle converging arc
     for (let z = z0 + 8; z < Math.min(z1 - 4, 10720); z += 16) {
       const prog = (z - 9200) / 1600;
-      const arc = 11.4 + Math.sin(prog * Math.PI) * 2.2;
+      const arc = 11.85 + Math.sin(prog * Math.PI) * 2.2;
       for (const s of [-1, 1]) {
         const x = ashSideX(z, s, arc), y = roadY(z, s * arc);
         propsB.cylinder([x, y - 0.5, z], [x, y + 12.5, z], 0.92, 0.74, ASH_STONE, 0, 0, 8);
@@ -982,6 +1014,7 @@ defineMap({
   name: '烬殿',
   en: 'ASHEN SANCTUM',
   length: 10800,
+  roadHalf: 8.4,
   districts: ASH_DISTRICTS,
   sectors: ASH_SECTORS,
   grades: ASH_GRADES,
