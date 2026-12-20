@@ -718,6 +718,16 @@ function fxImpactEvent(spec, wx, wy, wz, opts) {
   if (opts && opts.emit === 0) return 0;
   return fxEmitLayered(spec, wx, wy, wz, opts);
 }
+function fxImpactSpecId(id, wx, wy, wz, personal, scale, tierScale) {
+  const spec = (typeof FX_SPECS !== 'undefined') ? FX_SPECS[id] : null;
+  if (!spec) return 0;
+  _fxOpts.heavy = 0; _fxOpts.dt = 0;
+  _fxOpts.scale = Number.isFinite(scale) ? scale : 1;
+  _fxOpts.tierScale = Number.isFinite(tierScale) ? tierScale : 1;
+  _fxOpts.dirX = 0; _fxOpts.dirY = 0; _fxOpts.dirZ = 0;
+  _fxOpts.personal = personal ? 1 : 0; _fxOpts.emit = 1;
+  return fxImpactEvent(spec, wx, wy, wz, _fxOpts);
+}
 
 function loadBestRecord() {
   try {
@@ -1371,75 +1381,19 @@ function _emitCombatFlair(wx, wy, wz, side, cfg, scale) {
   }
 }
 function _emitCombatParticles(wx, wy, wz, side, kind, over, cfg) {
-  const isKick = kind === 'kick';
-  const isHeavy = isKick || kind === 'bat';
-  if (!cfg) {
-    const hitCol = kind === 'bat' ? [1.0, 0.28, 0.78] : (over ? [1.0, 0.5, 0.12] : (isKick ? [1.0, 0.72, 0.3] : [0.35, 0.9, 1.0]));
-    fxSparks(wx, wy, wz, side, 0.3, 0.2, isHeavy ? 24 : 15, hitCol, isHeavy ? 16 : 12.5);
-    fxGlow(wx, wy, wz, isHeavy ? 1.8 : 1.3, hitCol, 0.82, 0.14, { kind: 3, rotVel: 3 });
-    fxRing(wx, wy, wz, 0.65, hitCol, 0.8, 0.26, isHeavy ? 19 : 13);
-    if (over || isHeavy) fxBurst(wx, wy, wz, 7, hitCol, 10, { life: 0.45 });
-    return;
-  }
-  const cA = cfg.rgb.a, cB = cfg.rgb.b, cC = cfg.rgb.c || cfg.rgb.a;
-  const kick = isHeavy || over;
-  const mainCol = over ? mixc(cA, [1.0, 0.5, 0.12], 0.3) : cA;
-  const sparkCount = kick ? (cfg.sparkCountKick || cfg.sparkCount || 24) : (cfg.sparkCount || 15);
-  const sparkSpeed = kick ? (cfg.sparkSpeedKick || cfg.sparkSpeed || 16) : (cfg.sparkSpeed || 12.5);
-  const sparkLen = cfg.sparkLen || 1.0;
-  fxSparks(wx, wy, wz, side, 0.3, 0.2, sparkCount, mainCol, sparkSpeed, { len: sparkLen, width: cfg.sparkWidth || 0.06 });
-  fxSparks(wx, wy, wz, -side * 0.2, 0.35, 0, Math.max(4, Math.round(sparkCount * 0.35)), cB, sparkSpeed * 0.7, { len: sparkLen * 0.85 });
-  const glowSize = kick ? (cfg.glowSizeKick || cfg.glowSize || 1.8) : (cfg.glowSize || 1.3);
-  fxGlow(wx, wy, wz, glowSize, mainCol, cfg.glowAlpha ?? 0.82, cfg.glowLife || 0.14, { kind: 3, rotVel: 3 });
-  fxGlow(wx, wy, wz, glowSize * 0.6, cB, 0.6, (cfg.glowLife || 0.14) * 0.8, { kind: 0, rotVel: 4, endScale: 0.6 });
-  const ringCount = Math.max(1, Math.min(4, cfg.ringCount || 1));
-  const ringSize = cfg.ringSize || 0.65;
-  const ringLife = cfg.ringLife || 0.26;
-  const ringGrow = kick ? (cfg.ringGrowKick || cfg.ringGrow || 19) : (cfg.ringGrow || 13);
-  const ringCols = [cA, cB, cC, cA];
-  for (let r = 0; r < ringCount; r++) {
-    const sz = r === 0 ? ringSize : Math.max(0.25, (cfg.ring2Size || ringSize * 0.7) * (1 - r * 0.12));
-    const grow = r === 0 ? ringGrow : Math.max(6, (cfg.ring2Grow || ringGrow * 0.7) * (1 - r * 0.08));
-    fxRing(wx, wy, wz, sz, ringCols[r % ringCols.length], (cfg.ringAlpha ?? 0.8) - r * 0.05, ringLife * (1 - r * 0.1), grow, 2, { rotVel: r % 2 === 0 ? 1.5 : -1.5 });
-  }
-  fxBurst(wx, wy, wz, cfg.burstCount || 7, over ? mixc(cB, [1.0, 0.55, 0.15], 0.35) : cB, cfg.burstSpeed || 10, { life: cfg.burstLife || 0.45, up: cfg.burstUp ?? 2.5 });
-  if ((cfg.smokeCount || 0) > 0) {
-    const smCol = mixc([0.16, 0.10, 0.16], cC, 0.5);
-    fxSmoke(wx, wy, wz, cfg.smokeCount, smCol, cfg.smokeSize || 0.9, cfg.smokeSpeed || 3);
-  }
-  if (cfg.swirl) {
-    for (let i = 0; i < 8; i++) {
-      const ang = (i / 8) * TAU + Math.random() * 0.3;
-      const rad = 0.35 + Math.random() * 0.25;
-      const sp = 6.5 + Math.random() * 3.5;
-      const col = (i % 2 === 0) ? cA : cC;
-      pSpawn(wx + Math.cos(ang) * rad, wy + (Math.random() - 0.4) * 0.4, wz + Math.sin(ang) * rad,
-        -Math.sin(ang) * sp, 1.5 + Math.random() * 2.0, Math.cos(ang) * sp * 0.85,
-        0.34 + Math.random() * 0.22, 0.10, 0.36, col[0] * 2.2, col[1] * 2.2, col[2] * 2.2, 0.95, 1,
-        { drag: 1.1, gravity: 2.2, fadePow: 1.2 });
-    }
-  }
-  _emitCombatFlair(wx, wy, wz, side, cfg, 1.0);
+  const isHeavy = kind === 'kick' || kind === 'bat';
+  const spec = (cfg && cfg.layers) ? cfg : (isHeavy ? FX_HIT_HEAVY_SPEC : FX_HIT_LIGHT_SPEC);
+  _fxOpts.heavy = isHeavy ? 1 : 0; _fxOpts.dt = 0; _fxOpts.scale = 1; _fxOpts.tierScale = 1;
+  _fxOpts.dirX = side; _fxOpts.dirY = 0.25; _fxOpts.dirZ = 0.1;
+  _fxOpts.personal = 0; _fxOpts.emit = 1;
+  fxEmitLayered(spec, wx, wy, wz, _fxOpts);
 }
 function _emitParryParticles(wx, wy, wz, side, cfg) {
-  if (!cfg) {
-    fxSparks(wx, wy, wz, side, 0.4, 0.1, 24, [0.45, 0.95, 1.0], 17);
-    fxSparks(wx, wy, wz, -side * 0.2, 0.5, 0, 10, [1.0, 0.9, 0.6], 13);
-    fxGlow(wx, wy, wz, 1.65, [0.45, 0.9, 1.0], 0.68, 0.16, { kind: 3, rotVel: 4 });
-    fxRing(wx, wy, wz, 0.62, [0.45, 0.9, 1.0], 0.68, 0.3, 21);
-    return;
-  }
-  const cA = cfg.rgb.a, cB = cfg.rgb.b, cC = cfg.rgb.c || cfg.rgb.a;
-  fxSparks(wx, wy, wz, side, 0.4, 0.1, 24, cA, 17);
-  fxSparks(wx, wy, wz, -side * 0.2, 0.5, 0, 10, cB, 13);
-  fxGlow(wx, wy, wz, 1.65 * Math.max(0.85, (cfg.glowSize || 1.3) / 1.3), cA, 0.68, 0.16, { kind: 3, rotVel: 4 });
-  fxGlow(wx, wy, wz, 0.85, cB, 0.55, 0.14, { kind: 0, rotVel: 5, endScale: 0.6 });
-  const rc = Math.max(2, Math.min(4, cfg.ringCount || 2));
-  for (let r = 0; r < rc; r++) {
-    const col = r === 0 ? cA : (r === 1 ? cB : cC);
-    fxRing(wx, wy, wz, 0.62 - r * 0.08, col, 0.68 - r * 0.05, 0.3 - r * 0.04, 21 - r * 4, 2, { rotVel: r % 2 === 0 ? 2 : -2 });
-  }
-  _emitCombatFlair(wx, wy, wz, side, cfg, 0.95);
+  const spec = (cfg && cfg.layers) ? cfg : FX_PARRY_SPEC;
+  _fxOpts.heavy = 0; _fxOpts.dt = 0; _fxOpts.scale = 1; _fxOpts.tierScale = 1;
+  _fxOpts.dirX = side; _fxOpts.dirY = 0.2; _fxOpts.dirZ = 0.1;
+  _fxOpts.personal = 0; _fxOpts.emit = 1;
+  fxEmitLayered(spec, wx, wy, wz, _fxOpts);
 }
 function _overdriveBurstFx(z, lat, riderOpt) {
   const auraFx = _customAuraFx(riderOpt);
@@ -1471,12 +1425,9 @@ function combatHitFxAt(side, kind, over, z, lat, dmg, personal, riderOpt) {
 function hurtFxAt(side, z, lat, dmg, heavy, personal) {
   side = side < 0 ? -1 : 1;
   const wx = centerX(z) - lat, wy = roadY(z, lat) + 1.5, wz = z + 0.5;
-  fxSparks(wx, wy, wz, side, 0.35, 0.25, 18, [1.0, 0.35, 0.3], 14);
-  fxGlow(wx, wy, wz, 1.6, [1.0, 0.18, 0.2], 0.8, 0.16, { kind: 3, rotVel: 5 });
-  fxRing(wx, wy, wz, 0.6, [1.0, 0.25, 0.25], 0.82, 0.25, 16);
+  fxImpactSpecId(heavy ? 'fx.combat.hurt-heavy' : 'fx.combat.hurt', wx, wy, wz, personal);
   if (personal) {
-    fxHitStop(heavy ? 0.07 : 0.035);
-    fxHitFlash(heavy ? 0.38 : 0.26); fxShake(heavy ? 0.7 : 0.42); fxCameraKick(heavy ? 0.42 : 0.26); fxGlitch(heavy ? 0.36 : 0.15); fxChroma(0.58);
+    fxGlitch(heavy ? 0.36 : 0.15);
     G.fx.damageFlash = 1;
     SFX.hitPlayer(heavy);
     worldPop('-' + Math.round(dmg || 0), wx, wy + 1.4, wz, 'hurt');
@@ -1485,10 +1436,8 @@ function hurtFxAt(side, z, lat, dmg, heavy, personal) {
 function guardFxAt(side, z, lat, dmg, personal) {
   side = side < 0 ? -1 : 1;
   const wx = centerX(z) - lat, wy = roadY(z, lat) + 1.5, wz = z + 0.5;
-  fxSparks(wx, wy, wz, side, 0.4, 0.2, 11, [0.5, 0.85, 1.0], 10);
-  fxGlow(wx, wy, wz, 1.2, [0.35, 0.75, 1.0], 0.72, 0.15, { kind: 2 });
+  fxImpactSpecId('fx.combat.block', wx, wy, wz, personal);
   if (personal) {
-    fxHitFlash(0.16); fxShake(0.26); fxHitStop(0.035);
     SFX.block();
     worldPop('格挡 -' + Math.round(dmg || 0), wx, wy + 1.4, wz, 'block');
   }
@@ -1497,12 +1446,14 @@ function parryFxAt(side, z, lat, pts, name, personal, riderOpt) {
   side = side < 0 ? -1 : 1;
   const wx = centerX(z) - lat, wy = roadY(z, lat) + 1.5, wz = z + 0.5;
   const cfg = _customCombatFx(riderOpt);
-  _emitParryParticles(wx, wy, wz, side, cfg);
+  const pspec = (cfg && cfg.layers) ? cfg : FX_PARRY_SPEC;
+  _fxOpts.heavy = 0; _fxOpts.dt = 0; _fxOpts.scale = 1; _fxOpts.tierScale = 1;
+  _fxOpts.dirX = side; _fxOpts.dirY = 0.2; _fxOpts.dirZ = 0.1;
+  _fxOpts.personal = personal ? 1 : 0; _fxOpts.emit = 0;
+  fxImpactEvent(FX_PARRY_SPEC, wx, wy, wz, _fxOpts);
+  _fxOpts.emit = 1; _fxOpts.personal = 0;
+  fxEmitLayered(pspec, wx, wy, wz, _fxOpts);
   if (personal) {
-    const fl = cfg ? (cfg.flash || 1) : 1;
-    const ck = cfg ? (cfg.screenKick || 1) : 1;
-    const ch = cfg ? (cfg.chroma || 1) : 1;
-    fxHitStop(0.10); fxSlowMo(0.22); fxHitFlash(0.32 * fl); fxCameraKick(0.3 * ck); fxShake(0.48 * Math.min(1.4, ck)); fxChroma(0.62 * ch);
     SFX.parry();
     worldPop('完美招架 +' + (pts || 0), wx, wy + 1.7, wz, 'parry');
     addFeed('完美招架 · ' + (name || '对手'), 'cyan');
@@ -1511,30 +1462,12 @@ function parryFxAt(side, z, lat, pts, name, personal, riderOpt) {
 }
 function wreckFxAt(tier, boss, z, lat, riderOpt) {
   const wx = centerX(z) - lat, wy = roadY(z, lat) + 1.5, wz = z;
-  const tc = (TIER_DEFS[tier] || TIER_DEFS[0]).rgb;
+  const sc = (boss ? 1.28 : 1.0) + (tier >= 3 ? 0.12 : 0);
+  _fxOpts.heavy = 0; _fxOpts.dt = 0; _fxOpts.scale = sc; _fxOpts.tierScale = 1;
+  _fxOpts.dirX = 0; _fxOpts.dirY = 0.2; _fxOpts.dirZ = 0; _fxOpts.personal = 0; _fxOpts.emit = 1;
+  fxImpactEvent(FX_WRECK_SPEC, wx, wy, wz, _fxOpts);
   const cfg = _customCombatFx(riderOpt);
-  if (!cfg) {
-    fxSparks(wx, wy, wz, 1, 0.4, 0.2, 34, [1.0, 0.62, 0.25], 18);
-    fxSparks(wx, wy, wz, 0, 0.5, 0, 22, tc, 14);
-    fxGlow(wx, wy, wz, 2.3, mixc([1.0, 0.5, 0.2], tc, 0.4), 0.76, 0.24, { kind: 3, rotVel: 5 });
-    fxRing(wx, wy, wz, 0.95, tc, 0.85, 0.42, 36);
-    fxRing(wx, wy, wz, 0.6, [1, 1, 1], 0.7, 0.3, 26);
-    fxBurst(wx, wy, wz, 20, [1.0, 0.5, 0.2], 16, { life: 0.8, up: 3 });
-    fxSmoke(wx, wy + 0.2, wz, 8, mixc([0.18, 0.14, 0.28], tc, 0.3), 1.1, 5);
-    return;
-  }
-  const cA = cfg.rgb.a, cB = cfg.rgb.b, cC = cfg.rgb.c || cfg.rgb.a;
-  fxSparks(wx, wy, wz, 1, 0.4, 0.2, 34, cA, 18);
-  fxSparks(wx, wy, wz, 0, 0.5, 0, 22, mixc(cB, tc, 0.35), 14);
-  fxGlow(wx, wy, wz, 2.3 * Math.max(0.9, (cfg.glowSize || 1.3) / 1.3), mixc(cA, tc, 0.3), 0.8, 0.24, { kind: 3, rotVel: 5 });
-  const rc = Math.max(2, Math.min(4, cfg.ringCount || 2));
-  for (let r = 0; r < rc; r++) {
-    const col = r === 0 ? mixc(cA, tc, 0.25) : (r === 1 ? cB : cC);
-    fxRing(wx, wy, wz, 0.95 - r * 0.12, col, 0.85 - r * 0.05, 0.42 - r * 0.04, 36 - r * 6, 2, { rotVel: r % 2 === 0 ? 1.2 : -1.2 });
-  }
-  fxBurst(wx, wy, wz, Math.max(16, Math.min(28, cfg.burstCount ? cfg.burstCount + 8 : 20)), mixc(cB, [1.0, 0.5, 0.2], 0.35), 16, { life: 0.8, up: 3 });
-  fxSmoke(wx, wy + 0.2, wz, Math.max(6, cfg.smokeCount || 8), mixc([0.16, 0.12, 0.22], cC, 0.4), cfg.smokeSize || 1.1, 5);
-  _emitCombatFlair(wx, wy, wz, 1, cfg, 1.15);
+  if (cfg) _emitCombatFlair(wx, wy, wz, 1, cfg, 1.15);
 }
 function fxInView(z, lat, maxDepth) {
   if (!G.camVP) return true;
@@ -1575,13 +1508,15 @@ function damageHuman(target, def, attacker, hit, side) {
       ai.latVel += aSide * 4.5; ai.z -= 0.5;
       ai.health -= 10 + (ai.boss ? 4 : 0) * 1.0;
       const parryCfg = _customCombatFx(p);
-      _emitParryParticles(wx, wy, wz, aSide, parryCfg);
+      const parrySpec = (parryCfg && parryCfg.layers) ? parryCfg : FX_PARRY_SPEC;
+      _fxOpts.heavy = 0; _fxOpts.dt = 0; _fxOpts.scale = 1; _fxOpts.tierScale = 1;
+      _fxOpts.dirX = aSide; _fxOpts.dirY = 0.2; _fxOpts.dirZ = 0.1;
+      _fxOpts.personal = p === G.player ? 1 : 0; _fxOpts.emit = 0;
+      fxImpactEvent(FX_PARRY_SPEC, wx, wy, wz, _fxOpts);
+      _fxOpts.emit = 1; _fxOpts.personal = 0;
+      fxEmitLayered(parrySpec, wx, wy, wz, _fxOpts);
       worldPop('完美招架 +' + pts, wx, wy + 1.7, wz, 'parry');
       if (p === G.player) {
-        const fl = parryCfg ? (parryCfg.flash || 1) : 1;
-        const ck = parryCfg ? (parryCfg.screenKick || 1) : 1;
-        const ch = parryCfg ? (parryCfg.chroma || 1) : 1;
-        fxHitStop(0.10); fxSlowMo(0.22); fxHitFlash(0.32 * fl); fxCameraKick(0.3 * ck); fxShake(0.48 * Math.min(1.4, ck)); fxChroma(0.62 * ch);
         SFX.parry();
         addFeed('完美招架 · ' + ai.name, 'cyan');
         uiPulseCombo();
@@ -1600,9 +1535,8 @@ function damageHuman(target, def, attacker, hit, side) {
     p.parryLock = 0.45; p.blockT = 0.6;
     p.latVel -= side * (2.2 + (def.push ? def.push * 0.25 : 0));
     p.speed = Math.max(16, p.speed * 0.92);
-    fxSparks(wx, wy, wz, side, 0.4, 0.2, 11, [0.5, 0.85, 1.0], 10);
-    fxGlow(wx, wy, wz, 1.2, [0.35, 0.75, 1.0], 0.72, 0.15, { kind: 2 });
-    if (p === G.player) { fxHitFlash(0.16); fxShake(0.26); fxHitStop(0.035); SFX.block(); }
+    fxImpactSpecId('fx.combat.block', wx, wy, wz, p === G.player);
+    if (p === G.player) { SFX.block(); }
     worldPop('格挡 -' + Math.round(dmg), wx, wy + 1.4, wz, 'block');
     if (p.health <= 0) { p.health = 0; playerCrash(p, '被 ' + ai.name + ' 击倒'); }
     mpHostEvent(p.seat, { e: 'block', who: ai.isHuman ? ai.seat : -1, tgt: p.seat, side, kind: def.kind, dmg: Math.round(dmg), name: ai.name, z: p.z, lat: p.lat });
@@ -1618,12 +1552,9 @@ function damageHuman(target, def, attacker, hit, side) {
   p.latVel += side * push;
   p.speed = Math.max(12, p.speed - hit.dmg * 0.68 - hit.kb * 0.42);
   if (ai.atk) ai.atk.hitDoneFx = true;
-  fxSparks(wx, wy, wz, side, 0.35, 0.25, 18, [1.0, 0.35, 0.3], 14);
-  fxGlow(wx, wy, wz, 1.6, [1.0, 0.18, 0.2], 0.8, 0.16, { kind: 3, rotVel: 5 });
-  fxRing(wx, wy, wz, 0.6, [1.0, 0.25, 0.25], 0.82, 0.25, 16);
+  fxImpactSpecId(def.dmg >= 14 ? 'fx.combat.hurt-heavy' : 'fx.combat.hurt', wx, wy, wz, p === G.player);
   if (p === G.player) {
-    fxHitStop(def.dmg >= 14 ? 0.07 : 0.035);
-    fxHitFlash(def.dmg >= 14 ? 0.38 : 0.26); fxShake(def.dmg >= 14 ? 0.7 : 0.42); fxCameraKick(def.dmg >= 14 ? 0.42 : 0.26); fxGlitch(def.dmg >= 14 ? 0.36 : 0.15); fxChroma(0.58);
+    fxGlitch(def.dmg >= 14 ? 0.36 : 0.15);
     G.fx.damageFlash = 1;
     SFX.hitPlayer(def.dmg >= 14);
     addFeed(ai.name + ' · ' + def.label + ' 命中 你', 'bad');
@@ -1651,14 +1582,10 @@ function playerCrash(p, reason, fromTraffic) {
   spawnWreck(p);
   p.speed = 0;
   const x = centerX(p.z) - p.lat, y = roadY(p.z, p.lat) + 1.2, z = p.z;
-  fxBurst(x, y, z, 24, [1.0, 0.45, 0.15], 18, { life: 0.85, up: 3 });
-  fxBurst(x, y, z, 12, [0.4, 0.85, 1.0], 14, { life: 0.6, up: 2 });
-  fxGlow(x, y, z, 2.1, [1.0, 0.6, 0.25], 0.72, 0.24, { kind: 3, rotVel: 5 });
-  fxRing(x, y, z, 1.0, [1.0, 0.5, 0.2], 0.85, 0.45, 34);
-  fxSmoke(x, y, z, 14, [0.22, 0.16, 0.32], 1.1, 5);
+  fxImpactSpecId('fx.crash.player-wreck', x, y, z, p === G.player);
   worldPop('翻车', x, y + 2.2, z, 'bigbad');
   if (p === G.player) {
-    fxShake(1.15); fxHitFlash(0.4); fxGlitch(0.42); fxChroma(0.8); fxSlowMo(0.6); fxHitStop(0.06); fxFlash(0.06);
+    fxGlitch(0.42); fxSlowMo(0.6); fxFlash(0.06);
     SFX.crash();
     addFeed('翻车 · ' + reason, 'bad');
   }
@@ -1981,27 +1908,15 @@ function resolveAIAttackHit(ai, def, hit, side) {
 }
 
 function emitPlayerSlashFx(side, kind, p, target) {
-  // air-swing flourish so attacks always feel physical
-  const over = p.overdriveT > 0;
-  if (kind === 'bat') {
-    const cx = centerX(p.z) - p.lat, cy = roadY(p.z, p.lat) + 1.48, cz = p.z;
-    const col = over ? [1.0, 0.55, 0.18] : [1.0, 0.26, 0.76];
-    for (let i = 0; i < 7; i++) {
-      const t = i / 6;
-      const latOff = side * lerp(0.55, 2.25, t);
-      const zOff = lerp(1.05, -0.45, t) + Math.sin(t * Math.PI) * 0.65;
-      pSpawn(cx - latOff, cy + Math.sin(t * Math.PI) * 0.25, cz + zOff, side * 10 * (0.4 + t), 1.4, -3 + (1 - t) * 5, 0.20 + 0.06 * t, 0.09, 0.58, col[0] * 2.5, col[1] * 2.5, col[2] * 2.5, 0.95, 1, { fadePow: 1.15, drag: 2.0 });
-    }
-    fxGlow(cx - side * 1.45, cy + 0.1, cz + 0.35, 1.55, col, 0.62, 0.16, { kind: 3, rotVel: 6, endScale: 0.6 });
-    return;
-  }
-  const z = p.z + 0.35, lat = p.lat + side * 1.15;
+  const s = side < 0 ? -1 : 1;
+  const isBat = kind === 'bat';
+  const z = p.z + (isBat ? 0.65 : 0.35), lat = p.lat + s * (isBat ? 1.45 : 1.15);
   const x = centerX(z) - lat, y = roadY(z, lat) + 1.45;
-  const col = over ? [1.0, 0.5, 0.12] : (kind === 'kick' ? [1.0, 0.72, 0.3] : [0.35, 0.9, 1.0]);
-  fxGlow(x, y, z, kind === 'kick' ? 1.15 : 0.85, col, 0.45, 0.14, { kind: 2, rotVel: 6, endScale: 0.6 });
-  for (let i = 0; i < 3; i++) {
-    pSpawn(x + (Math.random() - 0.5) * 0.5, y + (Math.random() - 0.5) * 0.3, z + (Math.random() - 0.5) * 0.5 + 0.2, side * 6, 1.2, 3.5, 0.12, 0.045, 0.28, col[0] * 2.2, col[1] * 2.2, col[2] * 2.2, 0.8, 1, { drag: 2 });
-  }
+  _fxOpts.heavy = 0; _fxOpts.dt = 0;
+  _fxOpts.scale = isBat ? 1.15 : 0.85; _fxOpts.tierScale = 1;
+  _fxOpts.dirX = s * 0.85; _fxOpts.dirY = 0.25; _fxOpts.dirZ = isBat ? -0.3 : 0.35;
+  _fxOpts.personal = 0; _fxOpts.emit = 1;
+  fxEmitLayered(FX_AIR_SWING_SPEC, x, y, z, _fxOpts);
 }
 
 function emitAISlashFx(ai, def, side) {
@@ -2040,165 +1955,19 @@ function fxWeaponSlash(rider, side, kind) {
   const cos = _riderCos(rider);
   if (!cos || !cos.weapon || cos.weapon === 'wpn_none') return;
   const slashFx = (typeof getCosmeticFx === 'function') ? getCosmeticFx('weapon', cos.weapon) : null;
-  if (!slashFx) return;
+  const spec = (slashFx && slashFx.layers) ? slashFx : FX_SLASH_FALLBACK_SPEC;
   const s = side < 0 ? -1 : 1;
-  const cz = rider.z;
-  const rgb = slashFx.rgb || { a: [0.25, 0.78, 1.0], b: [1, 1, 1], c: [0.6, 0.96, 1.0] };
-  const cA = rgb.a, cB = rgb.b, cC = rgb.c || rgb.a;
-  const style = slashFx.style || 'fist';
-  const arcs = Math.max(1, Math.min(3, slashFx.arcs || 1));
-  const arcLen = Number.isFinite(slashFx.arcLength) ? slashFx.arcLength : 1.0;
-  const arcW = Number.isFinite(slashFx.arcWidth) ? slashFx.arcWidth : 1.0;
-  const trailLife = Number.isFinite(slashFx.trailLife) ? slashFx.trailLife : 0.28;
-  const glowSize = Number.isFinite(slashFx.glowSize) ? slashFx.glowSize : 1.2;
-  const glowAlpha = Number.isFinite(slashFx.glowAlpha) ? slashFx.glowAlpha : 0.75;
-  const glowLife = Number.isFinite(slashFx.glowLife) ? slashFx.glowLife : 0.14;
-  const sparkBase = Math.max(8, Math.min(14, Math.round((slashFx.sparkCount || 12) * 0.62)));
-  const sparkSpeed = Number.isFinite(slashFx.sparkSpeed) ? slashFx.sparkSpeed : 12;
-  const sparkLen = Number.isFinite(slashFx.sparkLen) ? slashFx.sparkLen : 1.0;
-  const R = 1.9 * arcLen;
-  // primary sweeping arc of glowing streaks (8–14) along the attack side
-  for (let a = 0; a < arcs; a++) {
-    const n = a === 0 ? sparkBase : Math.max(7, sparkBase - 2);
-    for (let i = 0; i < n; i++) {
-      const t = i / Math.max(1, n - 1);
-      const latOff = s * (0.55 + R * (0.32 + 0.68 * Math.sin(clamp(t, 0, 1) * Math.PI * 0.85 + a * 0.2)));
-      const wz = cz + lerp(0.5, 1.6, t) + Math.sin(t * Math.PI) * 0.32 + a * 0.1;
-      const lat = rider.lat + latOff;
-      const wx = centerX(wz) - lat;
-      const wy = roadY(wz, lat) + 1.12 + Math.sin(t * Math.PI) * 0.55 + a * 0.05;
-      const col = (i % 3 === 0) ? cB : (a === 0 ? mixc(cA, cB, t * 0.6) : mixc(cA, cC, 0.45 + t * 0.3));
-      const sp = sparkSpeed * (0.45 + 0.75 * t) * (1 - a * 0.08);
-      pSpawn(wx, wy, wz,
-        s * sp * 0.9 + (Math.random() - 0.5) * 2.5,
-        1.2 + Math.random() * 2.2,
-        -3.0 + (1 - t) * 4.5 + (Math.random() - 0.5) * 2.0,
-        trailLife * (0.85 + Math.random() * 0.35),
-        (0.10 + 0.03 * arcW) * (i % 4 === 0 ? 1.5 : 1.0),
-        (0.65 + 0.35 * Math.random()) * sparkLen * arcW,
-        col[0] * 2.4, col[1] * 2.4, col[2] * 2.4, 0.98, 1,
-        { drag: 2.0, fadePow: 1.1 });
-    }
-  }
-  // glow flare at the arc midpoint
-  const midZ = cz + 1.0;
-  const midLat = rider.lat + s * (0.85 + R * 0.35);
+  const arcLen = slashFx && Number.isFinite(slashFx.arcLength) ? slashFx.arcLength : 1.0;
+  const arcW = slashFx && Number.isFinite(slashFx.arcWidth) ? slashFx.arcWidth : 1.0;
+  const midZ = rider.z + 1.0;
+  const midLat = rider.lat + s * (0.85 + 1.9 * arcLen * 0.35);
   const mx = centerX(midZ) - midLat, my = roadY(midZ, midLat) + 1.55, mz = midZ;
-  fxGlow(mx, my, mz, glowSize * 1.25, cA, glowAlpha, glowLife, { kind: 3, rotVel: 4, endScale: 0.6 });
-  fxGlow(mx, my, mz, glowSize * 0.62, cB, Math.min(1, glowAlpha + 0.1), glowLife * 0.85, { kind: 0, rotVel: 2, endScale: 0.5 });
-  if (slashFx.shockwave) {
-    fxRing(mx, my - 0.2, mz, Number.isFinite(slashFx.ringSize) ? slashFx.ringSize : 0.7, cA, 0.8, Math.max(0.22, trailLife), Number.isFinite(slashFx.ringGrow) ? slashFx.ringGrow : 14);
-  }
-  // generic embers for heavy weapons
-  const emberCount = Math.max(0, Math.min(16, slashFx.emberCount || 0));
-  if (emberCount > 0) {
-    const n = Math.max(4, Math.round(emberCount * 0.6));
-    for (let e = 0; e < n; e++) {
-      const t = Math.random();
-      const lat = rider.lat + s * (0.6 + R * (0.3 + 0.7 * t));
-      const wz = cz + lerp(0.5, 1.6, t);
-      const wx = centerX(wz) - lat;
-      const wy = roadY(wz, lat) + 1.1 + Math.random() * 0.7;
-      const ec = Math.random() < 0.5 ? cB : cC;
-      const es = 0.055 + Math.random() * 0.05;
-      pSpawn(wx, wy, wz, s * (2.5 + Math.random() * 4.5), 1.5 + Math.random() * 2.5, -1 + Math.random() * 2.5,
-        0.35 + Math.random() * 0.35, es, 0.34, ec[0] * 2.1, ec[1] * 2.1, ec[2] * 2.1, 1, 1,
-        { drag: 1.8, gravity: 6, fadePow: 1.2 });
-    }
-  }
-  // ---- signature weapon flourishes ----
-  if (style === 'hellGreatsword' || cos.weapon === 'wpn_hell_greatsword') {
-    // secondary molten gold arc + burning embers + dark smoke
-    for (let i = 0; i < 5; i++) {
-      const t = i / 4;
-      const lat = rider.lat + s * (0.65 + R * (0.45 + 0.75 * Math.sin(t * Math.PI * 0.9)));
-      const wz = cz + lerp(0.55, 1.65, t) + 0.16;
-      const wx = centerX(wz) - lat;
-      const wy = roadY(wz, lat) + 1.05 + Math.sin(t * Math.PI) * 0.4;
-      const gold = mixc([1.0, 0.92, 0.55], cB, Math.random() * 0.4);
-      pSpawn(wx, wy, wz, s * (6.0 + 3.5 * t), 1.4 + Math.random() * 1.6, -2.5 + (1 - t) * 4.0,
-        0.28 + Math.random() * 0.14, 0.085, 0.7, gold[0] * 1.9, gold[1] * 1.9, gold[2] * 1.9, 1, 1,
-        { drag: 1.8, fadePow: 1.05, gravity: 4 });
-    }
-    for (let i = 0; i < 4; i++) {
-      const t = Math.random();
-      const lat = rider.lat + s * (0.7 + R * t);
-      const wz = cz + lerp(0.5, 1.7, t);
-      const wx = centerX(wz) - lat;
-      const wy = roadY(wz, lat) + 1.15 + Math.random() * 0.5;
-      const ec = Math.random() < 0.5 ? [1.0, 0.34, 0.12] : [1.0, 0.72, 0.24];
-      pSpawn(wx, wy, wz, s * (3 + Math.random() * 4), 2.2 + Math.random() * 2.4, -2 + Math.random() * 4,
-        0.4 + Math.random() * 0.35, 0.055, 0.32, ec[0] * 1.8, ec[1] * 1.8, ec[2] * 1.8, 1, 1,
-        { drag: 1.6, gravity: 8, fadePow: 1.2 });
-    }
-    fxSmoke(mx, my, mz, 2, [0.16, 0.04, 0.04], 0.7, 2.8);
-    fxRing(mx, my - 0.1, mz, 0.62, cB, 0.55, trailLife * 1.05, 14, 2, { rotVel: 2.5 });
-  } else if (style === 'chain' || cos.weapon === 'wpn_chain') {
-    // jagged lightning bolts weaving across the arc
-    for (let b = 0; b < 3; b++) {
-      const startT = 0.15 + b * 0.25;
-      const baseWz = cz + lerp(0.5, 1.5, startT);
-      const baseLatOff = 0.5 + R * 0.25;
-      let prevLat = rider.lat + s * baseLatOff;
-      let prevX = centerX(baseWz) - prevLat;
-      let prevY = roadY(baseWz, prevLat) + 1.5 + (Math.random() - 0.5) * 0.3;
-      let prevZ = baseWz;
-      const segs = 4;
-      for (let k = 1; k <= segs; k++) {
-        const t = k / segs;
-        const wz = baseWz + lerp(0.15, 0.85, t);
-        const lat = prevLat + s * (R * 0.28 * t) + (Math.random() - 0.5) * 0.35;
-        const wx = centerX(wz) - lat;
-        const wy = roadY(wz, lat) + 1.35 + (Math.random() - 0.5) * 0.55 + t * 0.25;
-        const dx = wx - prevX, dy = wy - prevY, dz = wz - prevZ;
-        const segLen = Math.hypot(dx, dy, dz) || 0.01;
-        const col = k % 2 === 0 ? cB : mixc(cA, cC, 0.35);
-        pSpawn((prevX + wx) * 0.5, (prevY + wy) * 0.5, (prevZ + wz) * 0.5,
-          dx * 1.5, dy * 1.5, dz * 1.5, 0.16 + Math.random() * 0.1,
-          0.055, Math.min(1.4, segLen * 1.15), col[0] * 2.6, col[1] * 2.6, col[2] * 2.6, 1, 1,
-          { drag: 0.8, fadePow: 1.1 });
-        if (k === segs) fxGlow(wx, wy, wz, 0.8, cB, 0.8, 0.14, { kind: 3, rotVel: 5, endScale: 0.5 });
-        prevX = wx; prevY = wy; prevZ = wz; prevLat = lat;
-      }
-    }
-    fxRing(mx, my, mz, 0.72, cC, 0.75, 0.28, 18, 2, { rotVel: 4 });
-  } else if (style === 'yunqueHalberd' || cos.weapon === 'wpn_yunque_halberd') {
-    // frost shards spinning out along the arc
-    for (let i = 0; i < 8; i++) {
-      const t = Math.random();
-      const lat = rider.lat + s * (0.65 + R * (0.25 + 0.65 * t));
-      const wz = cz + lerp(0.5, 1.65, t);
-      const wx = centerX(wz) - lat;
-      const wy = roadY(wz, lat) + 1.15 + Math.random() * 0.55;
-      const iceCol = (i % 2 === 0) ? [0.82, 0.96, 1.0] : cC;
-      const sp = 5 + Math.random() * 6;
-      pSpawn(wx, wy, wz, s * sp, 1.0 + Math.random() * 2.4, -1.5 + Math.random() * 3.5,
-        0.42 + Math.random() * 0.3, 0.07, 0.34 + Math.random() * 0.22,
-        iceCol[0] * 2.2, iceCol[1] * 2.2, iceCol[2] * 2.2, 0.95, 1,
-        { drag: 1.2, gravity: 5, fadePow: 1.15, rotVel: randRange(Math.random, -9, 9) });
-    }
-    fxSmoke(mx, my - 0.15, mz, 3, [0.62, 0.9, 1.0], 0.6, 2.2);
-    fxRing(mx, my - 0.1, mz, 0.8, cC, 0.8, 0.3, 20, 2, { rotVel: 1.5 });
-  } else if (style === 'abyssScythe' || cos.weapon === 'wpn_abyss_scythe') {
-    // crescent tide wave sweeping wide with indigo undertow
-    for (let i = 0; i < 12; i++) {
-      const t = i / 11;
-      const lat = rider.lat + s * (0.55 + R * (0.5 + 0.85 * Math.sin(t * Math.PI)));
-      const wz = cz + lerp(0.45, 1.7, t) + Math.sin(t * Math.PI * 2) * 0.28;
-      const wx = centerX(wz) - lat;
-      const wy = roadY(wz, lat) + 0.85 + Math.sin(t * Math.PI) * 0.85;
-      const waveCol = mixc(cA, cC, 0.35 + 0.5 * Math.sin(t * Math.PI));
-      pSpawn(wx, wy, wz, s * (5.5 + 6.0 * t), 0.9 + Math.sin(t * Math.PI) * 1.8, -2.0 + (1 - t) * 4.5,
-        0.34 + Math.random() * 0.2, 0.14, 0.85 + Math.random() * 0.3,
-        waveCol[0] * 2.5, waveCol[1] * 2.5, waveCol[2] * 2.5, 0.95, 1,
-        { drag: 1.7, fadePow: 1.1 });
-    }
-    fxRing(mx, my, mz, 1.05, cA, 0.85, trailLife * 1.1, 24, 2, { rotVel: 3.2 });
-    fxRing(mx, my, mz, 0.76, cC, 0.75, trailLife * 0.9, 18, 2, { rotVel: -2.4 });
-    fxSmoke(mx, my - 0.2, mz, 4, [0.12, 0.38, 0.55], 0.8, 3.2);
-  } else if (style === 'dragonBlade' || style === 'pipe') {
-    fxGlow(mx, my + 0.15, mz, 0.75, cB, 0.7, 0.16, { kind: 3, rotVel: 3, endScale: 0.5 });
-  }
+  _fxOpts.heavy = 0; _fxOpts.dt = 0;
+  _fxOpts.scale = Math.max(0.85, Math.min(1.35, (arcLen + arcW) * 0.5));
+  _fxOpts.tierScale = 1;
+  _fxOpts.dirX = s * 0.85; _fxOpts.dirY = 0.25; _fxOpts.dirZ = -0.35;
+  _fxOpts.personal = 0; _fxOpts.emit = 1;
+  fxEmitLayered(spec, mx, my, mz, _fxOpts);
 }
 
 // Reusable scratch buffers for AI lane sensing: collect nearby hazards/traffic
@@ -2736,16 +2505,16 @@ function useActiveItem(p) {
     p.ramT = 6.0;
     p.speed = Math.max(p.speed, p.spec.speedMax + 4);
     const x = centerX(p.z) - p.lat, y = roadY(p.z, p.lat) + 1.2, z = p.z;
-    fxRing(x, y, z, 1.1, [1.0, 0.6, 0.2], 0.92, 0.44, 38);
-    fxRing(x, y, z, 0.7, [1, 1, 1], 0.7, 0.36, 28);
-    fxBurst(x, y, z, 22, [1.0, 0.55, 0.15], 15, { life: 0.75, up: 2.5 });
-    fxGlow(x, y, z, 2.4, [1.0, 0.55, 0.15], 0.85, 0.28, { kind: 3, rotVel: 4 });
+    const near = p === G.player || fxInView(p.z, p.lat, 55);
+    _fxOpts.heavy = 1; _fxOpts.dt = 0; _fxOpts.scale = 1; _fxOpts.tierScale = 1;
+    _fxOpts.dirX = 0; _fxOpts.dirY = 0.3; _fxOpts.dirZ = -1; _fxOpts.personal = p === G.player ? 1 : 0; _fxOpts.emit = 1;
+    fxImpactEvent(FX_RAM_SPEC, x, y, z, _fxOpts);
     if (p === G.player) {
-      fxShake(0.5); fxFlash(0.18); fxGlitch(0.3); fxChroma(0.45);
+      fxGlitch(0.3);
       uiBanner('重装冲撞', 'JUGGERNAUT RAM // 无畏撞飞车流与路障 6s', 'small');
       addFeed('释放重装冲撞 · 6s 无畏冲锋', 'gold');
       SFX.itemUse('ram');
-    } else if (fxInView(p.z, p.lat, 55)) {
+    } else if (near) {
       fxShake(0.25);
     }
     mpHostEvent(p.seat, { e: 'itemUse', type: 'ram', who: p.seat, tgt: p.seat, z: p.z, lat: p.lat });
@@ -2837,29 +2606,37 @@ function fxPurpleLightningAt(z, lat) {
   const x0 = centerX(z) - lat, y0 = roadY(z, lat), z0 = z;
   const violet = [0.78, 0.24, 1.0];
   const core = [0.96, 0.88, 1.0];
-  const segs = 14;
-  const topY = y0 + 38;
-  let px = x0, py = y0, pz = z0;
+  const inView = fxInView(z, lat, 120);
+  // Descriptor-driven ground shockwave + bolt/spark/shard/smoke layers.
+  _fxOpts.heavy = 0; _fxOpts.dt = 0; _fxOpts.scale = 1; _fxOpts.tierScale = 1;
+  _fxOpts.dirX = 0; _fxOpts.dirY = 1; _fxOpts.dirZ = 0;
+  _fxOpts.personal = inView ? 1 : 0; _fxOpts.emit = 1;
+  fxImpactEvent(FX_LIGHTNING_STRIKE_SPEC, x0, y0 + 0.3, z0, _fxOpts);
+  // Ground pre-roll ring (white-violet) before the main expansion.
+  fxRing(x0, y0 + 0.08, z0, 0.55, core, 0.85, 0.18, 16);
+  // Jagged bolt zigzag from sky to impact point (kind9 bolt mask segments).
+  const segs = 12;
+  const topY = y0 + 36;
+  let px = x0, py = topY, pz = z0;
   for (let i = 0; i < segs; i++) {
-    const yb = y0 + (topY - y0) * ((i + 1) / segs);
+    const yb = topY - (topY - y0) * ((i + 1) / segs);
     const alt = (i % 2 === 0 ? 1 : -1);
-    const nx = x0 + alt * (0.16 + Math.random() * 0.46) + (Math.random() - 0.5) * 0.24;
-    const nz = z0 + alt * (Math.random() * 0.35) + (Math.random() - 0.5) * 0.7;
+    const nx = x0 + alt * (0.16 + Math.random() * 0.5) + (Math.random() - 0.5) * 0.24;
+    const nz = z0 + alt * (Math.random() * 0.36) + (Math.random() - 0.5) * 0.7;
     const mx = (px + nx) * 0.5, my = (py + yb) * 0.5, mz = (pz + nz) * 0.5;
-    const segLen = Math.hypot(nx - px, yb - py, nz - pz);
-    fxGlow(mx, my, mz, 0.40, violet, 0.92, 0.17 + Math.random() * 0.07, { sizeY: segLen * 0.62, kind: 3, fadePow: 1.5 });
-    fxGlow(mx, my, mz, 0.15, core, 1.0, 0.14 + Math.random() * 0.05, { sizeY: segLen * 0.50, kind: 0, fadePow: 1.4 });
+    const segLen = Math.hypot(nx - px, yb - py, nz - pz) || 0.1;
+    const col = (i % 3 === 0) ? core : violet;
+    _pSpawnRaw(mx, my, mz, 0, 0, 0, 0.18 + Math.random() * 0.1, 0.09 + Math.random() * 0.05, Math.min(2.4, segLen * 0.86),
+      col[0] * 2.0, col[1] * 2.0, col[2] * 2.0, 1, 9, 0, 0, 0, 0, (Math.random() - 0.5) * 0.35, 0, 1.2, 1.0);
     if (i % 2 === 0) fxSparks(mx, my, mz, alt * 0.4, 0.6, 0, 2, (i % 4 === 0) ? core : violet, 9, { gravity: 6 });
     px = nx; py = yb; pz = nz;
   }
-  // ground impact: expanding violet shockwave rings + bright burst + spark shower
-  fxRing(x0, y0 + 0.15, z0, 1.15, violet, 0.95, 0.55, 46);
-  fxRing(x0, y0 + 0.10, z0, 0.75, core, 0.8, 0.42, 34);
-  fxGlow(x0, y0 + 0.3, z0, 1.9, violet, 0.9, 0.3, { kind: 3, rotVel: 4 });
-  fxBurst(x0, y0 + 0.4, z0, 30, violet, 20, { life: 0.85, up: 3.5 });
-  fxSparks(x0, y0 + 0.2, z0, 0, 0.8, 0, 30, core, 18, { up: 3 });
-  fxSparks(x0, y0 + 0.2, z0, 0, 0.5, 0, 16, violet, 14, { up: 2 });
-  if (fxInView(z, lat, 120)) { G.fx.lightning = Math.max(G.fx.lightning, 0.75); fxShake(0.65); }
+  if (inView) {
+    G.fx.lightning = Math.max(G.fx.lightning, 0.75);
+    // Two-stage flash: pre-pulse on warmup ring + impact pulse via spec feedback.
+    fxHitFlash(0.12);
+    fxFlash(0.08);
+  }
 }
 
 function triggerPurpleLightning(picker) {
@@ -2879,10 +2656,7 @@ function triggerPurpleLightning(picker) {
     bindStats(picker);
     addScore('style', 100); addOverdrive(6);
     const px = centerX(picker.z) - picker.lat, py = roadY(picker.z, picker.lat) + 1.2, pz = picker.z;
-    fxRing(px, py, pz, 0.9, violet, 0.9, 0.45, 34);
-    fxRing(px, py, pz, 0.55, core, 0.75, 0.32, 24);
-    fxGlow(px, py + 1.0, pz, 0.65, violet, 0.85, 0.5, { sizeY: 3.4, kind: 0, fadePow: 1.4 });
-    fxBurst(px, py, pz, 22, violet, 13, { life: 0.65, up: 3 });
+    fxImpactSpecId('fx.lightning.taunt-burst', px, py, pz, picker === G.player);
     fxFlash(0.14);
     uiBanner(tauntName + '：' + tauntLine, '', 'lightning');
     addFeed('⚡ ' + tauntName + '：' + tauntLine, 'gold');
@@ -3025,13 +2799,12 @@ function checkHumanWorld(p, dt) {
       if (p.ramT > 0) {
         h.broken = true;
         addScore('style', 110); addOverdrive(7);
-        fxSparks(hx, hy, hz, 0, 0.4, 0, 26, [1.0, 0.55, 0.15], 17);
-        fxBurst(hx, hy, hz, 20, [1.0, 0.5, 0.15], 15, { life: 0.75, up: 3 });
-        fxRing(hx, hy, hz, 0.95, [1.0, 0.6, 0.2], 0.95, 0.42, 38);
-        fxGlow(hx, hy, hz, 2.2, [1.0, 0.55, 0.16], 0.85, 0.22, { kind: 3, rotVel: 4 });
+        _fxOpts.heavy = 1; _fxOpts.dt = 0; _fxOpts.scale = 1; _fxOpts.tierScale = 1;
+        _fxOpts.dirX = 0; _fxOpts.dirY = 0.3; _fxOpts.dirZ = 0; _fxOpts.personal = p === G.player ? 1 : 0; _fxOpts.emit = 1;
+        fxImpactEvent(FX_RAM_SPEC, hx, hy, hz, _fxOpts);
         worldPop('冲撞粉碎', hx, hy + 1.5, hz, 'ram');
         if (p === G.player) {
-          fxShake(0.42); SFX.itemUse('ramSmash');
+          SFX.itemUse('ramSmash');
           addFeed('重装冲撞 · 粉碎路障 +110', 'gold');
         }
         mpHostEvent(p.seat, { e: 'ramSmash', kind: 'hazard', who: p.seat, tgt: p.seat, z: h.z, lat: h.lat });
@@ -3061,13 +2834,12 @@ function checkHumanWorld(p, dt) {
         car.knockedT = 1.8; car.wobble = 1.8;
         car.lat = clamp(car.lat + (car.lat >= p.lat ? 1 : -1) * 2.4, -DRIVE_LIMIT, DRIVE_LIMIT);
         addScore('style', 110); addOverdrive(7);
-        fxSparks(cx, cy, cz, 0, 0.5, -1, 28, [1.0, 0.55, 0.15], 17);
-        fxBurst(cx, cy + 0.6, cz, 20, [1.0, 0.5, 0.15], 15, { life: 0.75, up: 3 });
-        fxRing(cx, cy + 0.6, cz, 0.95, [1.0, 0.6, 0.2], 0.95, 0.42, 38);
-        fxGlow(cx, cy + 0.6, cz, 2.2, [1.0, 0.55, 0.16], 0.85, 0.22, { kind: 3, rotVel: 4 });
+        _fxOpts.heavy = 1; _fxOpts.dt = 0; _fxOpts.scale = 1; _fxOpts.tierScale = 1;
+        _fxOpts.dirX = 0; _fxOpts.dirY = 0.3; _fxOpts.dirZ = -1; _fxOpts.personal = p === G.player ? 1 : 0; _fxOpts.emit = 1;
+        fxImpactEvent(FX_RAM_SPEC, cx, cy + 0.6, cz, _fxOpts);
         worldPop('撞飞悬浮车', cx, cy + 1.6, cz, 'ram');
         if (p === G.player) {
-          fxShake(0.5); fxHitStop(0.03); SFX.itemUse('ramSmash');
+          SFX.itemUse('ramSmash');
           addFeed('重装冲撞 · 撞飞悬浮车 +110', 'gold');
         }
         mpHostEvent(p.seat, { e: 'ramSmash', kind: 'traffic', who: p.seat, tgt: p.seat, z: car.curZ, lat: car.lat });
@@ -3218,31 +2990,19 @@ function emitRiderFX(p, dt, isPlayer) {
   }
   // juggernaut ram: dense fiery orange-gold sparks & glow front-to-back
   if (p.ramT > 0) {
-    p._ramFxT = (p._ramFxT || 0) - dt;
-    if (p._ramFxT <= 0) {
-      p._ramFxT = 0.032;
-      const rcT = Math.random() * 0.65;
-      const rcR = _FX_RAM_A[0] + (_FX_RAM_B[0] - _FX_RAM_A[0]) * rcT;
-      const rcG = _FX_RAM_A[1] + (_FX_RAM_B[1] - _FX_RAM_A[1]) * rcT;
-      const rcB = _FX_RAM_A[2] + (_FX_RAM_B[2] - _FX_RAM_A[2]) * rcT;
-      _pSpawnRaw(fx0 + (Math.random() - 0.5) * 1.25, fy0 + 0.5 + Math.random() * 1.05, p.z + 1.55 - Math.random() * 3.1, (Math.random() - 0.5) * 3.4, 1.8 + Math.random() * 2.8, backZ * (7 + p.speed * 0.5), 0.22 + Math.random() * 0.24, 0.08, 0.42, rcR * 2.1, rcG * 2.1, rcB * 2.1, 0.95, 1, 2, 1.7, 0, 0, 0, 0, 1.25, 1.0);
-      if (Math.random() < 0.4) {
-        _fxCol3[0] = rcR; _fxCol3[1] = rcG; _fxCol3[2] = rcB;
-        fxGlow(fx0 + (Math.random() - 0.5) * 1.0, fy0 + 0.9 + Math.random() * 0.55, p.z + (Math.random() - 0.5) * 1.6, 0.95, _fxCol3, 0.42, 0.16, { kind: 3, rotVel: 4, endScale: 0.5 });
-      }
-    }
+    const ramSlot = ((p.seat | 0) & 3) * 5 + 2;
+    _fxOpts.heavy = 0; _fxOpts.dt = dt; _fxOpts.accSlot = ramSlot; _fxOpts.scale = 1; _fxOpts.tierScale = 1;
+    _fxOpts.dirX = backX; _fxOpts.dirY = 0.2; _fxOpts.dirZ = backZ; _fxOpts.personal = 0; _fxOpts.emit = 1;
+    fxEmitLayered(FX_RAM_SPEC, fx0, fy0 + 0.6, p.z - 0.3, _fxOpts);
+    _fxOpts.dt = 0;
   }
   // berserk weapon: subtle magenta electric sparks
   if ((p.weaponCharges || 0) > 0) {
-    p._wpFxT = (p._wpFxT || 0) - dt;
-    if (p._wpFxT <= 0) {
-      p._wpFxT = 0.07;
-      const wc = _FX_WEAPON;
-      _pSpawnRaw(fx0 + (Math.random() - 0.5) * 1.5, fy0 + 0.7 + Math.random() * 0.9, p.z + (Math.random() - 0.5) * 1.3, (Math.random() - 0.5) * 3.4, 1.4 + Math.random() * 2.4, backZ * (3 + p.speed * 0.25), 0.18 + Math.random() * 0.16, 0.055, 0.3, wc[0] * 2.0, wc[1] * 2.0, wc[2] * 2.0, 0.85, 1, 1.5, 1.9, 0, 0, 0, 0, 1.3, 1.0);
-      if (Math.random() < 0.35) {
-        fxGlow(fx0 + (Math.random() - 0.5) * 1.4, fy0 + 1.0 + Math.random() * 0.5, p.z + (Math.random() - 0.5) * 1.2, 0.6, _FX_WEAPON_GLOW, 0.4, 0.12, { kind: 2, rotVel: 5, endScale: 0.4 });
-      }
-    }
+    const wpSlot = ((p.seat | 0) & 3) * 5 + 3;
+    _fxOpts.heavy = 0; _fxOpts.dt = dt; _fxOpts.accSlot = wpSlot; _fxOpts.scale = 1; _fxOpts.tierScale = 1;
+    _fxOpts.dirX = 0; _fxOpts.dirY = 0.4; _fxOpts.dirZ = backZ; _fxOpts.personal = 0; _fxOpts.emit = 1;
+    fxEmitLayered(FX_WEAPON_INFUSE_SPEC, fx0, fy0 + 0.7, p.z + 0.2, _fxOpts);
+    _fxOpts.dt = 0;
   }
 }
 
@@ -3615,20 +3375,10 @@ function updateFinish(dtReal) {
 
 function spawnFirework(z, lat, height, big = 1) {
   const x = centerX(z) - lat, y = roadY(z, lat) + height;
-  const palette = [
-    [1.0, 0.25, 0.55], [0.25, 0.85, 1.0], [1.0, 0.78, 0.25], [0.65, 0.35, 1.0], [0.35, 1.0, 0.65], [1.0, 0.4, 0.15],
-  ];
-  const c = palette[Math.floor(Math.random() * palette.length)];
-  const n = Math.round(34 * big);
-  for (let i = 0; i < n; i++) {
-    const a = Math.random() * TAU, b = (Math.random() - 0.5) * Math.PI, sp = (8 + Math.random() * 12) * big;
-    pSpawn(x, y, z, Math.cos(a) * Math.cos(b) * sp, Math.sin(b) * sp + 2, Math.sin(a) * Math.cos(b) * sp, 0.75 + Math.random() * 0.8, 0.11, 0.65, c[0] * 2.8, c[1] * 2.8, c[2] * 2.8, 1, 1, { gravity: 5.5, drag: 1.25, fadePow: 1.35 });
-  }
-  for (let i = 0; i < Math.round(5 * big); i++) {
-    const a = Math.random() * TAU, sp = 3 + Math.random() * 4;
-    pSpawn(x, y, z, Math.cos(a) * sp, (Math.random() - 0.5) * 4, Math.sin(a) * sp, 0.35 + Math.random() * 0.3, 2.8, 2.8, c[0] * 1.6, c[1] * 1.6, c[2] * 1.6, 0.45, 5, { drag: 2.2, growX: 5, growY: 5, fadePow: 1.6 });
-  }
-  fxRing(x, y, z, 0.8, c, 0.7, 0.5, 30);
+  const sc = big || 1;
+  _fxOpts.heavy = 0; _fxOpts.dt = 0; _fxOpts.scale = sc; _fxOpts.tierScale = Math.min(1.5, 0.8 + sc * 0.4);
+  _fxOpts.dirX = 0; _fxOpts.dirY = 0.6; _fxOpts.dirZ = 0; _fxOpts.personal = 0; _fxOpts.emit = 1;
+  fxImpactEvent(FX_FIREWORK_SPEC, x, y, z, _fxOpts);
   if (Math.abs(z - G.player.z) < 80) { fxFlash(0.05); if (Math.random() < 0.5) SFX.firework(); }
 }
 

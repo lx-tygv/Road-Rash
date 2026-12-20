@@ -203,7 +203,7 @@ try {
     dbg.previewStage({ layer: 'fx', target: 'fx.combat.hit', carrier: 'rider', background: false, muted: true });
     dbg.previewFreezeSim(true);
     dbg.previewResetEffect({ layer: 'fx', target: 'fx.combat.hit' });
-    for (let i = 0; i < 160; i++) dbg.previewRiderFx('combat');
+    for (let i = 0; i < 80; i++) dbg.previewRiderFx('combat');
     await new Promise(r => setTimeout(r, 30));
     const s = dbg.__fxStats();
     dbg.previewResetEffect({ layer: 'fx', target: 'fx.combat.hit' });

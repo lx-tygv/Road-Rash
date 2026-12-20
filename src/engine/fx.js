@@ -191,11 +191,223 @@ const FX_OVERDRIVE_RINGS_SPEC = {
   feedback: { hitstop: 0, slowMo: 0.35, shake: 0.42, camKick: 0.12, flash: 0.16, chroma: 0.55, light: [9, 2.2, 0.22], lightColor: [1.0, 0.45, 0.10] },
 };
 
+// ---------------------------------------------------------------------------
+// Batch 1 combat / weapon / crash / lightning / firework / ram descriptors.
+// Internal effects share the same three-layer schema and feedback contract.
+// HDR ceilings: Core <= 2.2, Secondary <= 1.35, Ambient <= 0.6; smoke <= 0.28.
+// ---------------------------------------------------------------------------
+const FX_PARRY_CORE_RAMP = [[1.9, 2.0, 2.0], [0.45, 0.95, 1.0], [0.2, 0.35, 0.5]];
+const FX_PARRY_SEC_RAMP = [[0.45, 1.15, 1.35], [0.3, 0.8, 1.0], [0.08, 0.2, 0.32]];
+const FX_GUARD_CORE_RAMP = [[1.8, 1.9, 2.0], [0.45, 0.85, 1.0], [0.2, 0.3, 0.45]];
+const FX_GUARD_SEC_RAMP = [[0.45, 1.0, 1.35], [0.25, 0.65, 0.95], [0.07, 0.15, 0.25]];
+const FX_HURT_CORE_RAMP = [[2.1, 1.1, 0.95], [1.3, 0.25, 0.2], [0.35, 0.08, 0.08]];
+const FX_HURT_SEC_RAMP = [[1.35, 0.65, 0.5], [0.95, 0.22, 0.18], [0.25, 0.06, 0.06]];
+const FX_HURT_AMB_RAMP = [[0.5, 0.22, 0.22], [0.26, 0.1, 0.1], [0.08, 0.03, 0.04]];
+const FX_WRECK_CORE_RAMP = [[2.0, 1.8, 1.4], [1.15, 0.55, 0.2], [0.35, 0.12, 0.05]];
+const FX_WRECK_SEC_RAMP = [[1.35, 0.95, 0.45], [1.0, 0.42, 0.16], [0.22, 0.08, 0.04]];
+const FX_WRECK_AMB_RAMP = [[0.5, 0.36, 0.3], [0.25, 0.17, 0.16], [0.07, 0.05, 0.05]];
+const FX_LIGHTNING_CORE_RAMP = [[1.9, 1.8, 2.0], [0.75, 0.3, 1.0], [0.22, 0.1, 0.35]];
+const FX_LIGHTNING_SEC_RAMP = [[1.2, 1.1, 1.35], [0.68, 0.28, 0.95], [0.18, 0.08, 0.28]];
+const FX_LIGHTNING_AMB_RAMP = [[0.48, 0.34, 0.56], [0.24, 0.16, 0.34], [0.06, 0.04, 0.1]];
+const FX_FIREWORK_CORE_RAMP = [[2.0, 1.75, 1.2], [1.2, 0.55, 0.85], [0.3, 0.12, 0.2]];
+const FX_FIREWORK_SEC_RAMP = [[1.35, 0.9, 1.1], [1.1, 0.4, 0.7], [0.25, 0.08, 0.16]];
+const FX_FIREWORK_AMB_RAMP = [[0.42, 0.36, 0.48], [0.22, 0.18, 0.28], [0.06, 0.05, 0.08]];
+const FX_RAM_CORE_RAMP = [[2.0, 1.75, 1.1], [1.25, 0.5, 0.12], [0.35, 0.1, 0.04]];
+const FX_RAM_SEC_RAMP = [[1.35, 0.95, 0.4], [1.0, 0.42, 0.15], [0.24, 0.08, 0.04]];
+const FX_RAM_AMB_RAMP = [[0.5, 0.34, 0.22], [0.25, 0.16, 0.1], [0.07, 0.04, 0.04]];
+const FX_INFUSE_CORE_RAMP = [[1.9, 1.1, 1.9], [1.1, 0.3, 0.95], [0.3, 0.08, 0.34]];
+const FX_INFUSE_SEC_RAMP = [[1.2, 0.85, 1.3], [0.85, 0.35, 0.95], [0.2, 0.1, 0.3]];
+const FX_INFUSE_AMB_RAMP = [[0.45, 0.34, 0.55], [0.22, 0.16, 0.36], [0.06, 0.04, 0.1]];
+const FX_AIRSWING_CORE_RAMP = [[1.8, 1.9, 2.0], [0.35, 0.85, 1.0], [0.12, 0.28, 0.42]];
+const FX_AIRSWING_SEC_RAMP = [[1.1, 1.25, 1.35], [0.3, 0.75, 0.95], [0.08, 0.18, 0.28]];
+const FX_AIRSWING_AMB_RAMP = [[0.4, 0.42, 0.48], [0.2, 0.22, 0.28], [0.06, 0.07, 0.09]];
+const FX_SLASH_FALLBACK_CORE_RAMP = [[1.9, 1.9, 2.0], [0.45, 0.85, 1.0], [0.12, 0.24, 0.38]];
+const FX_SLASH_FALLBACK_SEC_RAMP = [[1.2, 1.2, 1.35], [0.35, 0.75, 0.95], [0.1, 0.18, 0.26]];
+const FX_SLASH_FALLBACK_AMB_RAMP = [[0.42, 0.36, 0.45], [0.22, 0.18, 0.24], [0.06, 0.05, 0.08]];
+
+const FX_PARRY_SPEC = {
+  shape: 'sharp',
+  phases: { a: 0.10, i: 0.32, overshoot: 1.28 },
+  layers: [
+    { role: 0, kind: 3, count: 2, life: [0.07, 0.12], size: [0.65, 1.0], speed: [0, 2], ramp: FX_PARRY_CORE_RAMP, alpha: 1, erosion: 0, disturb: 0.1, fresnel: 0.3, distort: 0.35, mode: 0, flow: 0.4, gravity: 0, drag: 0.8, endScale: 1.0 },
+    { role: 0, kind: 2, count: 2, life: [0.09, 0.16], size: [0.5, 0.8], speed: [0, 0], growX: 22, growY: 22, ramp: FX_PARRY_CORE_RAMP, alpha: 0.95, erosion: 0.2, disturb: 0.12, fresnel: 0, distort: 0.25, mode: 0, flow: 0.5, gravity: 0, drag: 0, endScale: 1.0 },
+    { role: 1, kind: 1, count: 18, life: [0.16, 0.34], size: [0.05, 0.075], sizeY: [0.9, 1.5], speed: [10, 17], ramp: FX_PARRY_SEC_RAMP, alpha: 1, erosion: 0.3, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.45, gravity: 6, drag: 1.3, endScale: 1.0 },
+    { role: 2, kind: 4, count: 5, life: [0.35, 0.65], size: [0.09, 0.15], speed: [3, 6], ramp: FX_LIGHTNING_AMB_RAMP, alpha: 0.6, erosion: 0.55, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 8, drag: 1.1, endScale: 0.95 },
+    { role: 2, kind: 10, count: 2, life: [0.35, 0.65], size: [0.35, 0.9], speed: [0.6, 1.6], ramp: FX_WRECK_AMB_RAMP, alpha: 0.22, erosion: 0.55, disturb: 0.2, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 1.4, endScale: 1.1, minTier: 1 },
+  ],
+  feedback: { hitstop: 0.10, slowMo: 0.22, shake: 0.48, camKick: 0.30, flash: 0.32, chroma: 0.62, light: [6.5, 2.4, 0.14], lightColor: [0.45, 0.9, 1.0] },
+};
+
+const FX_GUARD_SPEC = {
+  shape: 'sharp',
+  phases: { a: 0.08, i: 0.25, overshoot: 1.18 },
+  layers: [
+    { role: 0, kind: 3, count: 1, life: [0.06, 0.10], size: [0.55, 0.85], speed: [0, 1.5], ramp: FX_GUARD_CORE_RAMP, alpha: 1, erosion: 0, disturb: 0, fresnel: 0.2, distort: 0.25, mode: 0, flow: 0.2, gravity: 0, drag: 0.8, endScale: 1.0 },
+    { role: 0, kind: 2, count: 1, life: [0.08, 0.13], size: [0.4, 0.6], speed: [0, 0], growX: 12, growY: 12, ramp: FX_GUARD_CORE_RAMP, alpha: 0.9, erosion: 0, disturb: 0.1, fresnel: 0, distort: 0.18, mode: 0, flow: 0, gravity: 0, drag: 0, endScale: 1.0 },
+    { role: 1, kind: 1, count: 12, life: [0.14, 0.28], size: [0.04, 0.06], sizeY: [0.7, 1.1], speed: [8, 13], ramp: FX_GUARD_SEC_RAMP, alpha: 1, erosion: 0.25, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 6, drag: 1.3, endScale: 1.0 },
+    { role: 2, kind: 10, count: 1, life: [0.3, 0.5], size: [0.3, 0.7], speed: [0.5, 1.2], ramp: FX_WRECK_AMB_RAMP, alpha: 0.16, erosion: 0.4, disturb: 0.15, fresnel: 0, distort: 0, mode: 1, flow: 0.1, gravity: -0.1, drag: 1.4, endScale: 1.1, minTier: 1 },
+  ],
+  feedback: { hitstop: 0.03, slowMo: 0, shake: 0.26, camKick: 0.12, flash: 0.16, chroma: 0.1, light: [4.5, 1.4, 0.08], lightColor: [0.5, 0.85, 1.0] },
+};
+
+const FX_HURT_SPEC = {
+  shape: 'sharp',
+  phases: { a: 0.08, i: 0.28, overshoot: 1.22 },
+  layers: [
+    { role: 0, kind: 3, count: 1, life: [0.06, 0.10], size: [0.65, 1.0], speed: [0, 1.6], ramp: FX_HURT_CORE_RAMP, alpha: 1, erosion: 0, disturb: 0.1, fresnel: 0.25, distort: 0.3, mode: 0, flow: 0.3, gravity: 0, drag: 0.8, endScale: 1.0 },
+    { role: 0, kind: 2, count: 1, life: [0.08, 0.14], size: [0.5, 0.7], speed: [0, 0], growX: 16, growY: 16, ramp: FX_HURT_CORE_RAMP, alpha: 0.92, erosion: 0.15, disturb: 0.1, fresnel: 0, distort: 0.22, mode: 0, flow: 0.2, gravity: 0, drag: 0, endScale: 1.0 },
+    { role: 1, kind: 1, count: 18, life: [0.15, 0.32], size: [0.045, 0.07], sizeY: [0.8, 1.4], speed: [9, 15], ramp: FX_HURT_SEC_RAMP, alpha: 1, erosion: 0.3, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 8, drag: 1.2, endScale: 1.0 },
+    { role: 2, kind: 4, count: 3, life: [0.35, 0.62], size: [0.08, 0.13], speed: [2.5, 5], ramp: FX_HURT_AMB_RAMP, alpha: 0.55, erosion: 0.5, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 9, drag: 1.1, endScale: 0.95 },
+    { role: 2, kind: 10, count: 2, life: [0.35, 0.62], size: [0.32, 0.85], speed: [0.6, 1.5], ramp: FX_WRECK_AMB_RAMP, alpha: 0.2, erosion: 0.5, disturb: 0.18, fresnel: 0, distort: 0, mode: 1, flow: 0.12, gravity: -0.1, drag: 1.4, endScale: 1.1, minTier: 1 },
+  ],
+  feedback: { hitstop: 0.035, slowMo: 0, shake: 0.42, camKick: 0.26, flash: 0.26, chroma: 0.58, light: [6.0, 2.2, 0.10], lightColor: [1.0, 0.32, 0.26] },
+};
+
+const FX_HURT_HEAVY_SPEC = {
+  shape: 'sharp',
+  phases: { a: 0.08, i: 0.28, overshoot: 1.26 },
+  layers: [
+    { role: 0, kind: 3, count: 2, life: [0.07, 0.12], size: [0.75, 1.15], speed: [0, 2], ramp: FX_HURT_CORE_RAMP, alpha: 1, erosion: 0, disturb: 0.12, fresnel: 0.3, distort: 0.35, mode: 0, flow: 0.3, gravity: 0, drag: 0.8, endScale: 1.0 },
+    { role: 0, kind: 2, count: 2, life: [0.09, 0.15], size: [0.55, 0.8], speed: [0, 0], growX: 20, growY: 20, ramp: FX_HURT_CORE_RAMP, alpha: 0.95, erosion: 0.18, disturb: 0.1, fresnel: 0, distort: 0.25, mode: 0, flow: 0.2, gravity: 0, drag: 0, endScale: 1.0 },
+    { role: 1, kind: 1, count: 24, life: [0.16, 0.36], size: [0.05, 0.075], sizeY: [0.9, 1.5], speed: [10, 16], ramp: FX_HURT_SEC_RAMP, alpha: 1, erosion: 0.35, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 8, drag: 1.2, endScale: 1.0 },
+    { role: 2, kind: 4, count: 5, life: [0.38, 0.68], size: [0.09, 0.15], speed: [3, 6], ramp: FX_HURT_AMB_RAMP, alpha: 0.6, erosion: 0.55, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 9, drag: 1.1, endScale: 0.95 },
+    { role: 2, kind: 10, count: 3, life: [0.4, 0.7], size: [0.38, 0.95], speed: [0.7, 1.7], ramp: FX_WRECK_AMB_RAMP, alpha: 0.22, erosion: 0.55, disturb: 0.2, fresnel: 0, distort: 0, mode: 1, flow: 0.14, gravity: -0.1, drag: 1.4, endScale: 1.12, minTier: 1 },
+  ],
+  feedback: { hitstop: 0.07, slowMo: 0, shake: 0.70, camKick: 0.42, flash: 0.38, chroma: 0.58, light: [7.0, 2.6, 0.12], lightColor: [1.0, 0.32, 0.26] },
+};
+
+const FX_WRECK_SPEC = {
+  shape: 'broken',
+  phases: { a: 0.09, i: 0.28, overshoot: 1.35 },
+  layers: [
+    { role: 0, kind: 3, count: 2, life: [0.10, 0.16], size: [0.9, 1.4], speed: [0, 2.2], ramp: FX_WRECK_CORE_RAMP, alpha: 1, erosion: 0.15, disturb: 0.15, fresnel: 0.35, distort: 0.4, mode: 0, flow: 0.4, gravity: 0, drag: 0.8, endScale: 1.0 },
+    { role: 0, kind: 2, count: 2, life: [0.22, 0.42], size: [0.7, 1.0], speed: [0, 0], growX: 24, growY: 24, ramp: FX_WRECK_CORE_RAMP, alpha: 0.9, erosion: 0.3, disturb: 0.15, fresnel: 0, distort: 0.3, mode: 0, flow: 0.4, gravity: 0, drag: 0, endScale: 1.0 },
+    { role: 1, kind: 1, count: 28, life: [0.25, 0.55], size: [0.05, 0.085], sizeY: [0.9, 1.7], speed: [11, 18], ramp: FX_WRECK_SEC_RAMP, alpha: 1, erosion: 0.35, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.45, gravity: 9, drag: 1.2, endScale: 1.0 },
+    { role: 1, kind: 4, count: 8, life: [0.32, 0.62], size: [0.1, 0.17], speed: [4, 8], ramp: FX_WRECK_SEC_RAMP, alpha: 0.95, erosion: 0.4, disturb: 0.12, fresnel: 0.2, distort: 0, mode: 0, flow: 0.1, gravity: 10, drag: 1.1, endScale: 0.9 },
+    { role: 2, kind: 4, count: 5, life: [0.4, 0.7], size: [0.08, 0.13], speed: [2.5, 5.5], ramp: FX_WRECK_AMB_RAMP, alpha: 0.55, erosion: 0.55, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 10, drag: 1.1, endScale: 0.95 },
+    { role: 2, kind: 10, count: 6, life: [0.5, 0.9], size: [0.45, 1.1], speed: [0.8, 2.0], ramp: FX_WRECK_AMB_RAMP, alpha: 0.24, erosion: 0.58, disturb: 0.22, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 1.4, endScale: 1.35, minTier: 1 },
+  ],
+  feedback: { hitstop: 0.09, slowMo: 0, shake: 0.7, camKick: 0.45, flash: 0.26, chroma: 0.6, light: [8.5, 3.0, 0.16], lightColor: [1.0, 0.58, 0.24] },
+};
+
+const FX_PLAYER_WRECK_SPEC = {
+  shape: 'broken',
+  phases: { a: 0.10, i: 0.28, overshoot: 1.38 },
+  layers: [
+    { role: 0, kind: 3, count: 2, life: [0.11, 0.18], size: [1.0, 1.5], speed: [0, 2.4], ramp: FX_WRECK_CORE_RAMP, alpha: 1, erosion: 0.15, disturb: 0.16, fresnel: 0.4, distort: 0.45, mode: 0, flow: 0.45, gravity: 0, drag: 0.8, endScale: 1.0 },
+    { role: 0, kind: 2, count: 2, life: [0.24, 0.45], size: [0.8, 1.1], speed: [0, 0], growX: 28, growY: 28, ramp: FX_WRECK_CORE_RAMP, alpha: 0.9, erosion: 0.32, disturb: 0.15, fresnel: 0, distort: 0.32, mode: 0, flow: 0.4, gravity: 0, drag: 0, endScale: 1.0 },
+    { role: 1, kind: 1, count: 32, life: [0.28, 0.6], size: [0.055, 0.09], sizeY: [1.0, 1.8], speed: [12, 20], ramp: FX_WRECK_SEC_RAMP, alpha: 1, erosion: 0.35, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.45, gravity: 9, drag: 1.2, endScale: 1.0 },
+    { role: 1, kind: 4, count: 10, life: [0.34, 0.66], size: [0.11, 0.18], speed: [4, 9], ramp: FX_WRECK_SEC_RAMP, alpha: 0.95, erosion: 0.42, disturb: 0.12, fresnel: 0.2, distort: 0, mode: 0, flow: 0.1, gravity: 10, drag: 1.1, endScale: 0.9 },
+    { role: 2, kind: 4, count: 6, life: [0.42, 0.74], size: [0.085, 0.14], speed: [2.5, 5.5], ramp: FX_WRECK_AMB_RAMP, alpha: 0.58, erosion: 0.55, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 10, drag: 1.1, endScale: 0.95 },
+    { role: 2, kind: 10, count: 8, life: [0.55, 1.0], size: [0.5, 1.25], speed: [0.8, 2.2], ramp: FX_WRECK_AMB_RAMP, alpha: 0.26, erosion: 0.6, disturb: 0.24, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 1.4, endScale: 1.45, minTier: 1 },
+  ],
+  feedback: { hitstop: 0.12, slowMo: 0, shake: 0.9, camKick: 0.55, flash: 0.34, chroma: 0.74, light: [9.0, 3.4, 0.18], lightColor: [1.0, 0.55, 0.2] },
+};
+
+const FX_LIGHTNING_STRIKE_SPEC = {
+  shape: 'broken',
+  phases: { a: 0.12, i: 0.28, overshoot: 1.4 },
+  layers: [
+    { role: 0, kind: 2, count: 2, life: [0.42, 0.6], size: [1.1, 1.6], speed: [0, 0], growX: 36, growY: 36, ramp: FX_LIGHTNING_CORE_RAMP, alpha: 0.95, erosion: 0.3, disturb: 0.18, fresnel: 0, distort: 0.4, mode: 0, flow: 0.5, gravity: 0, drag: 0, endScale: 1.0 },
+    { role: 0, kind: 3, count: 2, life: [0.14, 0.24], size: [1.4, 2.2], speed: [0, 1.5], ramp: FX_LIGHTNING_CORE_RAMP, alpha: 1, erosion: 0, disturb: 0.1, fresnel: 0.35, distort: 0.35, mode: 0, flow: 0.4, gravity: 0, drag: 0.8, endScale: 1.0 },
+    { role: 1, kind: 9, count: 12, life: [0.2, 0.36], size: [0.08, 0.12], sizeY: [1.5, 2.4], speed: [2, 6], ramp: FX_LIGHTNING_SEC_RAMP, alpha: 1, erosion: 0.3, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 0, drag: 0.8, endScale: 1.0 },
+    { role: 1, kind: 1, count: 24, life: [0.26, 0.52], size: [0.05, 0.08], sizeY: [1.1, 1.8], speed: [12, 20], ramp: FX_LIGHTNING_SEC_RAMP, alpha: 1, erosion: 0.35, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.45, gravity: 8, drag: 1.2, endScale: 1.0 },
+    { role: 2, kind: 4, count: 6, life: [0.4, 0.72], size: [0.085, 0.14], speed: [3, 6.5], ramp: FX_LIGHTNING_AMB_RAMP, alpha: 0.6, erosion: 0.55, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 9, drag: 1.1, endScale: 0.95 },
+    { role: 2, kind: 10, count: 3, life: [0.45, 0.8], size: [0.42, 1.0], speed: [0.7, 1.8], ramp: FX_LIGHTNING_AMB_RAMP, alpha: 0.22, erosion: 0.6, disturb: 0.22, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 1.4, endScale: 1.2, minTier: 1 },
+  ],
+  feedback: { hitstop: 0.08, slowMo: 0.15, shake: 0.65, camKick: 0.35, flash: 0.18, chroma: 0.55, light: [8.0, 3.0, 0.16], lightColor: [0.78, 0.34, 1.0] },
+};
+
+const FX_LIGHTNING_TAUNT_SPEC = {
+  shape: 'sharp',
+  phases: { a: 0.09, i: 0.28, overshoot: 1.24 },
+  layers: [
+    { role: 0, kind: 2, count: 2, life: [0.32, 0.46], size: [0.75, 1.05], speed: [0, 0], growX: 26, growY: 26, ramp: FX_LIGHTNING_CORE_RAMP, alpha: 0.9, erosion: 0.25, disturb: 0.15, fresnel: 0, distort: 0.25, mode: 0, flow: 0.4, gravity: 0, drag: 0, endScale: 1.0 },
+    { role: 0, kind: 3, count: 1, life: [0.3, 0.5], size: [0.95, 1.4], speed: [0, 1.5], ramp: FX_LIGHTNING_CORE_RAMP, alpha: 0.9, erosion: 0, disturb: 0.1, fresnel: 0.2, distort: 0.2, mode: 0, flow: 0.3, gravity: 0, drag: 0.8, endScale: 1.0 },
+    { role: 1, kind: 1, count: 18, life: [0.24, 0.44], size: [0.045, 0.07], sizeY: [0.9, 1.5], speed: [10, 16], ramp: FX_LIGHTNING_SEC_RAMP, alpha: 1, erosion: 0.3, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.45, gravity: 7, drag: 1.2, endScale: 1.0 },
+    { role: 1, kind: 9, count: 6, life: [0.16, 0.28], size: [0.06, 0.09], sizeY: [0.9, 1.4], speed: [3, 7], ramp: FX_LIGHTNING_SEC_RAMP, alpha: 0.9, erosion: 0.25, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 2, drag: 1.0, endScale: 1.0 },
+    { role: 2, kind: 4, count: 4, life: [0.34, 0.6], size: [0.08, 0.13], speed: [2.5, 5], ramp: FX_LIGHTNING_AMB_RAMP, alpha: 0.55, erosion: 0.5, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 8, drag: 1.1, endScale: 0.95 },
+    { role: 2, kind: 10, count: 2, life: [0.38, 0.65], size: [0.35, 0.85], speed: [0.5, 1.5], ramp: FX_LIGHTNING_AMB_RAMP, alpha: 0.2, erosion: 0.55, disturb: 0.2, fresnel: 0, distort: 0, mode: 1, flow: 0.12, gravity: -0.1, drag: 1.4, endScale: 1.1, minTier: 1 },
+  ],
+  feedback: { hitstop: 0, slowMo: 0, shake: 0.08, camKick: 0.05, flash: 0.12, chroma: 0.16, light: [5.0, 1.6, 0.08], lightColor: [0.78, 0.34, 1.0] },
+};
+
+const FX_FIREWORK_SPEC = {
+  shape: 'round',
+  phases: { a: 0.12, i: 0.28, overshoot: 1.35 },
+  layers: [
+    { role: 0, kind: 3, count: 1, life: [0.16, 0.28], size: [1.9, 2.9], speed: [0, 1], ramp: FX_FIREWORK_CORE_RAMP, alpha: 1, erosion: 0, disturb: 0.15, fresnel: 0.2, distort: 0.25, mode: 0, flow: 0.3, gravity: 0, drag: 0.6, endScale: 1.0 },
+    { role: 1, kind: 1, count: 32, life: [0.75, 1.25], size: [0.075, 0.115], sizeY: [0.55, 0.95], speed: [9, 20], ramp: FX_FIREWORK_SEC_RAMP, alpha: 1, erosion: 0.35, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 5.5, drag: 1.25, endScale: 0.9 },
+    { role: 1, kind: 3, count: 4, life: [0.28, 0.48], size: [0.4, 0.7], speed: [4, 8], ramp: FX_FIREWORK_SEC_RAMP, alpha: 0.85, erosion: 0.25, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.25, gravity: 2, drag: 1.2, endScale: 0.8 },
+    { role: 2, kind: 10, count: 5, life: [0.6, 1.1], size: [1.2, 2.4], speed: [0.5, 2.0], ramp: FX_FIREWORK_AMB_RAMP, alpha: 0.2, erosion: 0.5, disturb: 0.2, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.1, drag: 1.5, endScale: 2.0, minTier: 1 },
+  ],
+  feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [10.0, 1.4, 0.08], lightColor: [1.0, 0.78, 0.45] },
+};
+
+const FX_RAM_SPEC = {
+  shape: 'sharp',
+  phases: { a: 0.08, i: 0.24, overshoot: 1.2 },
+  layers: [
+    { role: 0, kind: 2, count: 1, rate: 0, activationCount: 2, life: [0.36, 0.5], size: [1.05, 1.35], speed: [0, 0], growX: 32, growY: 32, ramp: FX_RAM_CORE_RAMP, alpha: 0.9, erosion: 0.25, disturb: 0.15, fresnel: 0, distort: 0.3, mode: 0, flow: 0.35, gravity: 0, drag: 0, endScale: 1.0 },
+    { role: 0, kind: 1, count: 1, rate: 26, activationCount: 10, life: [0.18, 0.3], size: [0.08, 0.12], sizeY: [1.4, 2.2], speed: [8, 14], ramp: FX_RAM_CORE_RAMP, alpha: 0.95, erosion: 0.25, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.45, gravity: 0, drag: 1.6, endScale: 1.2 },
+    { role: 1, kind: 3, count: 1, rate: 18, activationCount: 10, life: [0.2, 0.38], size: [0.12, 0.2], speed: [3, 6], ramp: FX_RAM_SEC_RAMP, alpha: 0.9, erosion: 0.25, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 2, drag: 1.4, endScale: 0.9 },
+    { role: 1, kind: 5, count: 1, rate: 12, activationCount: 8, life: [0.22, 0.36], size: [0.15, 0.25], sizeY: [0.3, 0.42], speed: [2, 5], ramp: FX_RAM_SEC_RAMP, alpha: 0.85, erosion: 0.3, disturb: 0.2, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: -0.5, drag: 1.2, endScale: 1.2 },
+    { role: 2, kind: 10, count: 1, rate: 3, activationCount: 2, life: [0.34, 0.6], size: [0.32, 0.8], speed: [0.7, 1.8], ramp: FX_RAM_AMB_RAMP, alpha: 0.22, erosion: 0.5, disturb: 0.25, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 1.5, endScale: 1.4, minTier: 1 },
+  ],
+  feedback: { hitstop: 0.03, slowMo: 0, shake: 0.45, camKick: 0.24, flash: 0.18, chroma: 0.35, light: [6.0, 2.0, 0.12], lightColor: [1.0, 0.6, 0.2] },
+};
+
+const FX_WEAPON_INFUSE_SPEC = {
+  shape: 'sharp',
+  phases: { a: 0.08, i: 0.25, overshoot: 1.18 },
+  layers: [
+    { role: 0, kind: 1, count: 1, rate: 18, life: [0.18, 0.32], size: [0.05, 0.075], sizeY: [0.8, 1.3], speed: [4, 9], ramp: FX_INFUSE_CORE_RAMP, alpha: 0.95, erosion: 0.2, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 1.6, endScale: 1.0 },
+    { role: 1, kind: 3, count: 1, rate: 8, life: [0.18, 0.32], size: [0.1, 0.16], speed: [2, 4.5], ramp: FX_INFUSE_SEC_RAMP, alpha: 0.85, erosion: 0.2, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.25, gravity: 0, drag: 1.5, endScale: 0.85 },
+    { role: 2, kind: 10, count: 1, rate: 1.2, life: [0.3, 0.55], size: [0.24, 0.6], speed: [0.5, 1.5], ramp: FX_INFUSE_AMB_RAMP, alpha: 0.16, erosion: 0.45, disturb: 0.2, fresnel: 0, distort: 0, mode: 1, flow: 0.12, gravity: -0.1, drag: 1.5, endScale: 1.2, minTier: 1 },
+  ],
+  feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
+};
+
+const FX_AIR_SWING_SPEC = {
+  shape: 'sharp',
+  phases: { a: 0.08, i: 0.26, overshoot: 1.22 },
+  layers: [
+    { role: 0, kind: 7, count: 1, life: [0.10, 0.17], size: [0.55, 0.85], sizeY: [1.1, 1.6], speed: [8, 13], ramp: FX_AIRSWING_CORE_RAMP, alpha: 0.95, erosion: 0.1, disturb: 0.08, fresnel: 0.2, distort: 0.1, mode: 0, flow: 0.25, gravity: 0, drag: 1.8, endScale: 1.0 },
+    { role: 1, kind: 1, count: 6, life: [0.14, 0.28], size: [0.04, 0.065], sizeY: [0.8, 1.3], speed: [8, 13], ramp: FX_AIRSWING_SEC_RAMP, alpha: 0.9, erosion: 0.25, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: 4, drag: 1.5, endScale: 1.0 },
+    { role: 2, kind: 10, count: 1, life: [0.3, 0.5], size: [0.24, 0.55], speed: [0.5, 1.4], ramp: FX_AIRSWING_AMB_RAMP, alpha: 0.14, erosion: 0.45, disturb: 0.18, fresnel: 0, distort: 0, mode: 1, flow: 0.1, gravity: -0.1, drag: 1.5, endScale: 1.2, minTier: 1 },
+  ],
+  feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
+};
+
+const FX_SLASH_FALLBACK_SPEC = {
+  shape: 'sharp',
+  phases: { a: 0.09, i: 0.31, overshoot: 1.22 },
+  layers: [
+    { role: 0, kind: 7, count: 2, life: [0.09, 0.16], size: [0.55, 0.9], sizeY: [1.0, 1.5], speed: [6, 12], ramp: FX_SLASH_FALLBACK_CORE_RAMP, alpha: 0.95, erosion: 0.1, disturb: 0.08, fresnel: 0.2, distort: 0.1, mode: 0, flow: 0.25, gravity: 0, drag: 1.8, endScale: 1.0 },
+    { role: 1, kind: 1, count: 10, life: [0.16, 0.32], size: [0.05, 0.075], sizeY: [0.8, 1.3], speed: [8, 14], ramp: FX_SLASH_FALLBACK_SEC_RAMP, alpha: 0.92, erosion: 0.28, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: 4, drag: 1.5, endScale: 1.0 },
+    { role: 2, kind: 10, count: 1, life: [0.32, 0.55], size: [0.26, 0.6], speed: [0.5, 1.5], ramp: FX_SLASH_FALLBACK_AMB_RAMP, alpha: 0.15, erosion: 0.45, disturb: 0.18, fresnel: 0, distort: 0, mode: 1, flow: 0.1, gravity: -0.1, drag: 1.5, endScale: 1.25, minTier: 1 },
+  ],
+  feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
+};
+
 const FX_SPECS = {
   'fx.combat.hit': FX_HIT_LIGHT_SPEC,
   'fx.combat.heavy': FX_HIT_HEAVY_SPEC,
   'fx.nitro.flame-plume': FX_NITRO_PLUME_SPEC,
   'fx.overdrive.rings': FX_OVERDRIVE_RINGS_SPEC,
+  'fx.combat.parry': FX_PARRY_SPEC,
+  'fx.combat.block': FX_GUARD_SPEC,
+  'fx.combat.hurt': FX_HURT_SPEC,
+  'fx.combat.hurt-heavy': FX_HURT_HEAVY_SPEC,
+  'fx.crash.player-wreck': FX_PLAYER_WRECK_SPEC,
+  'fx.collision.wreck': FX_WRECK_SPEC,
+  'fx.lightning.purple-strike': FX_LIGHTNING_STRIKE_SPEC,
+  'fx.lightning.taunt-burst': FX_LIGHTNING_TAUNT_SPEC,
+  'fx.firework.celebration': FX_FIREWORK_SPEC,
+  'fx.ram.juggernaut': FX_RAM_SPEC,
+  'fx.weapon.infuse': FX_WEAPON_INFUSE_SPEC,
+  'fx.weapon.air-swing': FX_AIR_SWING_SPEC,
+  'fx.weapon.slash': FX_SLASH_FALLBACK_SPEC,
 };
 const FX_PILOT_SPECS = FX_SPECS;
 
