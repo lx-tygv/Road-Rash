@@ -1108,8 +1108,8 @@ void main(){
   }
   vec2 c = uv - 0.5;
   float aspect = uRes.x / uRes.y;
-  // glitch horizontal slices
-  float glitchAmt = clamp(uGlitch + uHit*0.3, 0.0, 1.0);
+  // glitch horizontal slices (controlled stacking: fx curve drives, never full-screen)
+  float glitchAmt = clamp(uGlitch*0.82 + uHit*0.16, 0.0, 0.86);
   if (glitchAmt > 0.01) {
     float band = floor(uv.y * (18.0 + 8.0*sin(uTime*3.0)));
     float h = hash21b(vec2(band, floor(uTime*24.0)));
@@ -1119,6 +1119,7 @@ void main(){
   float rlen = length(dir) + 1e-5;
   vec2 rdir = dir / rlen;
   float caBase = 0.00035 + uChroma * 0.0022 + uBoost * 0.0008 + uHit * 0.0036;
+  caBase = min(caBase, 0.0028);
   vec2 caOff = rdir * caBase * (0.35 + length(c) * 1.5);
   float blurStrength = clamp(uSpeed * 0.009 + uBoost * 0.016 + uHit * 0.004, 0.0, 0.045);
   vec3 col;
@@ -1167,8 +1168,8 @@ void main(){
     float id = floor(a01); float f = fract(a01);
     float h = hash21b(vec2(id, floor(uTime*18.0)));
     float present = step(0.60, h);
-    float thin = smoothstep(0.16, 0.0, abs(f - 0.5)) * smoothstep(0.26, 0.5, rad) * smoothstep(0.78, 0.52, rad);
-    float flick = 0.5 + 0.5*sin(uTime*33.0 + id*3.0);
+    float thin = smoothstep(0.13, 0.0, abs(f - 0.5)) * smoothstep(0.30, 0.52, rad) * smoothstep(0.74, 0.50, rad);
+    float flick = 0.55 + 0.45*sin(uTime*21.0 + id*3.0);
     col += vec3(0.55, 0.82, 1.15) * thin * present * flick * uSpeedLines * 0.32;
   }
   col *= 1.0 + uBoost * 0.04;
@@ -1196,8 +1197,8 @@ void main(){
     col = mix(col, vec3(l2) * vec3(0.82, 0.95, 1.12), uSlowMo*0.42);
     col += vec3(0.025, 0.05, 0.1) * uSlowMo * (1.0 - edge);
   }
-  // hit flash
-  col = mix(col, vec3(1.0, 0.9, 0.96), clamp(uHit*0.32, 0.0, 0.55));
+  // hit flash (toned down full-screen white stacking)
+  col = mix(col, vec3(1.0, 0.9, 0.96), clamp(uHit*0.18, 0.0, 0.38));
   col += vec3(1.0, 0.95, 0.9) * uFlash * 0.55;
   // grain + scanlines + subtle dithering (skipped on fast tier)
   if (uPerfMode < 0.5) {

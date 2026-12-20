@@ -13300,13 +13300,13 @@
       "en": "NEON THEME TOKENS",
       "extracted": {
         "params": {
-          "$text": ":root{\n  --bg:#05030c; --cyan:#24f0ff; --pink:#ff2d95; --gold:#ffc23d; --violet:#9d5cff; --red:#ff3347; --green:#42e08a; --orange:#ff7a1a;\n  --ink:#07050f; --line:rgba(255,255,255,.16);\n  --font-cn:\"Microsoft YaHei\",\"PingFang SC\",\"Noto Sans SC\",\"SimHei\",sans-serif;\n  --font-display:\"Arial Black\",\"Impact\",\"Microsoft YaHei\",sans-serif;\n  --font-mono:\"Consolas\",\"Bahnschrift\",\"Arial Black\",monospace;\n}"
+          "$text": ":root{\n  --bg:#05030c; --cyan:#24f0ff; --pink:#ff2d95; --gold:#ffc23d; --violet:#9d5cff; --red:#ff3347; --green:#42e08a; --orange:#ff7a1a;\n  --ink:#07050f; --line:rgba(255,255,255,.16);\n  --font-cn:\"Microsoft YaHei\",\"PingFang SC\",\"Noto Sans SC\",\"SimHei\",sans-serif;\n  --font-display:\"Arial Black\",\"Impact\",\"Microsoft YaHei\",sans-serif;\n  --font-mono:\"Consolas\",\"Bahnschrift\",\"Arial Black\",monospace;\n  --fx-ease-anticipate: cubic-bezier(.5,0,.9,.4);\n  --fx-ease-impact: cubic-bezier(.16,1,.3,1);\n  --fx-ease-dissipate: cubic-bezier(.22,.61,.36,1);\n  --fx-dur-instant: 320ms;\n  --fx-dur-heavy: 420ms;\n  --fx-dur-hud: 580ms;\n  --fx-dur-toast: 3800ms;\n  --fx-dur-pulse: 1200ms;\n}"
         },
         "sources": [
           {
-            "endLine": 10,
+            "endLine": 18,
             "file": "src/style.css",
-            "sha256": "16dc4fd8139e255ff8c4111ab7b8b2020a46f88bdfaa15e40d193c3e22f765e8",
+            "sha256": "1cbbf29f96b1e092627bbc2d8babfc097653e6a03886dae5e1222c6cdf81e01d",
             "startLine": 4
           }
         ]
@@ -17735,10 +17735,10 @@
         },
         "sources": [
           {
-            "endLine": 1917,
+            "endLine": 1918,
             "file": "src/engine/render.js",
             "sha256": "e81257bb4e792d7dbbb550571eccba57e86c60f06d9b773eddd61f6aa9926977",
-            "startLine": 1902
+            "startLine": 1903
           }
         ]
       },
@@ -17839,10 +17839,10 @@
         },
         "sources": [
           {
-            "endLine": 1902,
+            "endLine": 1903,
             "file": "src/engine/render.js",
             "sha256": "5474418988c933363b0c6052beb4d79b1afc36c74dda91545333a3df65383d75",
-            "startLine": 1891
+            "startLine": 1892
           }
         ]
       },
@@ -17886,10 +17886,10 @@
         },
         "sources": [
           {
-            "endLine": 1879,
+            "endLine": 1880,
             "file": "src/engine/render.js",
             "sha256": "48e3f8460f4011f2fd066583c6e0884baf179b2686ab7e8d77b8c2eb257698f7",
-            "startLine": 1865
+            "startLine": 1866
           }
         ]
       },
@@ -17974,10 +17974,10 @@
         },
         "sources": [
           {
-            "endLine": 1891,
+            "endLine": 1892,
             "file": "src/engine/render.js",
             "sha256": "bce17ae3567297a65fb3bbc412f22b996be3fc4a4c2b289cea348120f215ca2c",
-            "startLine": 1879
+            "startLine": 1880
           }
         ]
       },
@@ -18062,10 +18062,10 @@
         },
         "sources": [
           {
-            "endLine": 2066,
+            "endLine": 2067,
             "file": "src/engine/render.js",
             "sha256": "c6382eb17c15f34c4b8e4f01b52387402ff15f209e4d8bccf494a6b942833366",
-            "startLine": 1917
+            "startLine": 1918
           }
         ]
       },
@@ -18166,10 +18166,10 @@
         },
         "sources": [
           {
-            "endLine": 1865,
+            "endLine": 1866,
             "file": "src/engine/render.js",
             "sha256": "5056fd107971b7dad584528aee8977d54427e825cf2129dd8f24befcc65691c7",
-            "startLine": 1850
+            "startLine": 1851
           }
         ]
       },
@@ -20593,10 +20593,10 @@
         },
         "sources": [
           {
-            "endLine": 1185,
+            "endLine": 1186,
             "file": "src/engine/render.js",
             "sha256": "3f4b2404ac4f43eea88393cd51ee85576f18949b314614a7b324ff1f5b36f1a7",
-            "startLine": 1176
+            "startLine": 1177
           }
         ]
       },
@@ -20673,10 +20673,10 @@
         },
         "sources": [
           {
-            "endLine": 1156,
+            "endLine": 1157,
             "file": "src/engine/render.js",
             "sha256": "e633bd36aa5b05b7dd9a3ad19636e4c99112b72650961efc89d19e29b9a9f5e4",
-            "startLine": 1146
+            "startLine": 1147
           }
         ]
       },
@@ -20841,13 +20841,13 @@
       "en": "CHROMA SPLIT",
       "extracted": {
         "params": {
-          "$text": "float caBase = 0.00035 + uChroma * 0.0022 + uBoost * 0.0008 + uHit * 0.0036;\n  vec2 caOff = rdir * caBase * (0.35 + length(c) * 1.5);"
+          "$text": "float caBase = 0.00035 + uChroma * 0.0022 + uBoost * 0.0008 + uHit * 0.0036;\n  caBase = min(caBase, 0.0028);\n  vec2 caOff = rdir * caBase * (0.35 + length(c) * 1.5);"
         },
         "sources": [
           {
-            "endLine": 1122,
+            "endLine": 1123,
             "file": "src/engine/render.js",
-            "sha256": "c1b91e5dbbe3226c033d7814e97e03e0b2d3cddfb1e67f1655748f248a29d906",
+            "sha256": "c1555d5a304251ef38f37ab3cf1287d215a8c9ffdddd9116ff0b4793cc2beceb",
             "startLine": 1121
           }
         ]
@@ -20937,10 +20937,10 @@
         },
         "sources": [
           {
-            "endLine": 1192,
+            "endLine": 1193,
             "file": "src/engine/render.js",
             "sha256": "b626b3d4695a9bc086e11ace57ccc68558fbebd319c9e3bb26e14e52e448585c",
-            "startLine": 1190
+            "startLine": 1191
           }
         ]
       },
@@ -21126,13 +21126,13 @@
       "en": "GLITCH SLICES",
       "extracted": {
         "params": {
-          "$text": "// glitch horizontal slices\n  float glitchAmt = clamp(uGlitch + uHit*0.3, 0.0, 1.0);\n  if (glitchAmt > 0.01) {\n    float band = floor(uv.y * (18.0 + 8.0*sin(uTime*3.0)));\n    float h = hash21b(vec2(band, floor(uTime*24.0)));\n    if (h > 0.70 - glitchAmt*0.38) uv.x += (hash21b(vec2(band + 7.0, floor(uTime*30.0))) - 0.5) * 0.085 * glitchAmt;\n  }"
+          "$text": "// glitch horizontal slices (controlled stacking: fx curve drives, never full-screen)\n  float glitchAmt = clamp(uGlitch*0.82 + uHit*0.16, 0.0, 0.86);\n  if (glitchAmt > 0.01) {\n    float band = floor(uv.y * (18.0 + 8.0*sin(uTime*3.0)));\n    float h = hash21b(vec2(band, floor(uTime*24.0)));\n    if (h > 0.70 - glitchAmt*0.38) uv.x += (hash21b(vec2(band + 7.0, floor(uTime*30.0))) - 0.5) * 0.085 * glitchAmt;\n  }"
         },
         "sources": [
           {
             "endLine": 1117,
             "file": "src/engine/render.js",
-            "sha256": "632cf1b9b67d493178e2d417eaa858f4d21b1bcf8fe159ba7ce9cfdbcf2ef3d7",
+            "sha256": "4575430d494472797f53b75727cf10a2c9eac25cf7331b8b5f9e3080ffb4cccd",
             "startLine": 1111
           }
         ]
@@ -21222,10 +21222,10 @@
         },
         "sources": [
           {
-            "endLine": 1208,
+            "endLine": 1209,
             "file": "src/engine/render.js",
             "sha256": "6d3e2bdd9afcdeb4e4506a81a4bda5e8f885c8b5a5ecc298a24b7f627f2ec9f0",
-            "startLine": 1202
+            "startLine": 1203
           }
         ]
       },
@@ -21298,14 +21298,14 @@
       "en": "HIT / FULL-SCREEN FLASH",
       "extracted": {
         "params": {
-          "$text": "// hit flash\n  col = mix(col, vec3(1.0, 0.9, 0.96), clamp(uHit*0.32, 0.0, 0.55));\n  col += vec3(1.0, 0.95, 0.9) * uFlash * 0.55;"
+          "$text": "// hit flash (toned down full-screen white stacking)\n  col = mix(col, vec3(1.0, 0.9, 0.96), clamp(uHit*0.18, 0.0, 0.38));\n  col += vec3(1.0, 0.95, 0.9) * uFlash * 0.55;"
         },
         "sources": [
           {
-            "endLine": 1201,
+            "endLine": 1202,
             "file": "src/engine/render.js",
-            "sha256": "097135bc521135e2b98dc68bae3d3303706bd0c47a0bbb932e0d420a1a202df7",
-            "startLine": 1199
+            "sha256": "f7cb9dd460602f3788bbd92159a4433652f077ee18325fc8154f5645be9b178f",
+            "startLine": 1200
           }
         ]
       },
@@ -21404,10 +21404,10 @@
         },
         "sources": [
           {
-            "endLine": 1213,
+            "endLine": 1214,
             "file": "src/engine/render.js",
             "sha256": "5c3a494db7d022f8788326e38e8fd6717c6b940dac1592c1664131e47a2ff2bd",
-            "startLine": 1209
+            "startLine": 1210
           }
         ]
       },
@@ -21491,10 +21491,10 @@
         },
         "sources": [
           {
-            "endLine": 1144,
+            "endLine": 1145,
             "file": "src/engine/render.js",
             "sha256": "5e242494e7cbe7397748affbbbf4cbf2ef6a90bb6e1c4be6d713083719e3f2f2",
-            "startLine": 1123
+            "startLine": 1124
           }
         ]
       },
@@ -21571,10 +21571,10 @@
         },
         "sources": [
           {
-            "endLine": 1198,
+            "endLine": 1199,
             "file": "src/engine/render.js",
             "sha256": "3900afb360637823855afc0da6979b984d68786d5093fd67f055971b81bc5300",
-            "startLine": 1193
+            "startLine": 1194
           }
         ]
       },
@@ -21659,14 +21659,14 @@
       "en": "ANIME SPEED LINES",
       "extracted": {
         "params": {
-          "$text": "// anime speed lines during boost (preview stages isolate this to post.speed-lines)\n  if (uSpeedLines > 0.01) {\n    float ang = atan(c.y, c.x);\n    float rad = length(vec2(c.x*aspect*0.75, c.y));\n    float lines = 58.0;\n    float a01 = (ang / 6.2831853 + 0.5) * lines;\n    float id = floor(a01); float f = fract(a01);\n    float h = hash21b(vec2(id, floor(uTime*18.0)));\n    float present = step(0.60, h);\n    float thin = smoothstep(0.16, 0.0, abs(f - 0.5)) * smoothstep(0.26, 0.5, rad) * smoothstep(0.78, 0.52, rad);\n    float flick = 0.5 + 0.5*sin(uTime*33.0 + id*3.0);\n    col += vec3(0.55, 0.82, 1.15) * thin * present * flick * uSpeedLines * 0.32;\n  }"
+          "$text": "// anime speed lines during boost (preview stages isolate this to post.speed-lines)\n  if (uSpeedLines > 0.01) {\n    float ang = atan(c.y, c.x);\n    float rad = length(vec2(c.x*aspect*0.75, c.y));\n    float lines = 58.0;\n    float a01 = (ang / 6.2831853 + 0.5) * lines;\n    float id = floor(a01); float f = fract(a01);\n    float h = hash21b(vec2(id, floor(uTime*18.0)));\n    float present = step(0.60, h);\n    float thin = smoothstep(0.13, 0.0, abs(f - 0.5)) * smoothstep(0.30, 0.52, rad) * smoothstep(0.74, 0.50, rad);\n    float flick = 0.55 + 0.45*sin(uTime*21.0 + id*3.0);\n    col += vec3(0.55, 0.82, 1.15) * thin * present * flick * uSpeedLines * 0.32;\n  }"
         },
         "sources": [
           {
-            "endLine": 1173,
+            "endLine": 1174,
             "file": "src/engine/render.js",
-            "sha256": "1bbe3da166e4d1b398194b4c321cd1a2469838f751930b895bca4c441f5b624b",
-            "startLine": 1161
+            "sha256": "d71d426bc090ea891f663d2f48ae5fd0143bb441f42c92e29c06960c353b0256",
+            "startLine": 1162
           }
         ]
       },
@@ -21823,10 +21823,10 @@
         },
         "sources": [
           {
-            "endLine": 1189,
+            "endLine": 1190,
             "file": "src/engine/render.js",
             "sha256": "d3e4976a41aa04e65866e0475fb1beed0479e2768f8d760ae21072f7526918ce",
-            "startLine": 1186
+            "startLine": 1187
           }
         ]
       },
@@ -21897,14 +21897,14 @@
       "en": "ACHIEVEMENT TOAST IN",
       "extracted": {
         "params": {
-          "$text": "@keyframes achToastIn{0%{opacity:0;transform:translateX(46px) scale(.94);filter:blur(4px);}60%{opacity:1;filter:blur(0);}100%{opacity:1;transform:none;}}"
+          "$text": "@keyframes achToastIn{0%{opacity:0;transform:translateX(46px) scale(.94);filter:blur(4px);animation-timing-function:var(--fx-ease-anticipate);}55%{opacity:1;transform:translateX(-3px) scale(1.02);filter:blur(0);animation-timing-function:var(--fx-ease-impact);}100%{opacity:1;transform:none;}}"
         },
         "sources": [
           {
-            "endLine": 1402,
+            "endLine": 1411,
             "file": "src/style.css",
-            "sha256": "624f1dd33e1dd7fe9e89a5df3cc150ed18f911668d1941efb1d28c60bd3ff4a2",
-            "startLine": 1402
+            "sha256": "910b660f79d014eaca5a0930581644e8cf46bdf3c044dd29f105579da5147993",
+            "startLine": 1411
           }
         ]
       },
@@ -21987,14 +21987,14 @@
       "en": "ACHIEVEMENT TOAST OUT",
       "extracted": {
         "params": {
-          "$text": "@keyframes achToastOut{0%{opacity:1;transform:none;}100%{opacity:0;transform:translateX(30px) scale(.96);}}"
+          "$text": "@keyframes achToastOut{0%{opacity:1;transform:none;animation-timing-function:var(--fx-ease-anticipate);}25%{transform:translateX(-4px) scale(.975);animation-timing-function:var(--fx-ease-dissipate);}100%{opacity:0;transform:translateX(30px) scale(.96);}}"
         },
         "sources": [
           {
-            "endLine": 1403,
+            "endLine": 1412,
             "file": "src/style.css",
-            "sha256": "6cd9c1d8cf7f2289f7131fd5cf07fd2c5d38b663aa00a20b239d916e029d9229",
-            "startLine": 1403
+            "sha256": "80c36c7eed27ec38842111365b9f84080104a5579321b53db9f04ffec56b993c",
+            "startLine": 1412
           }
         ]
       },
@@ -22075,14 +22075,14 @@
       "en": "BANNER LINE GROW",
       "extracted": {
         "params": {
-          "$text": "@keyframes lineGrow{from{transform:scaleX(0);}to{transform:scaleX(1);}}"
+          "$text": "@keyframes lineGrow{0%{transform:scaleX(0);animation-timing-function:var(--fx-ease-anticipate);}55%{transform:scaleX(1.06);animation-timing-function:var(--fx-ease-impact);}100%{transform:scaleX(1);}}"
         },
         "sources": [
           {
-            "endLine": 832,
+            "endLine": 841,
             "file": "src/style.css",
-            "sha256": "b784ca35dea9f8b50987f2f8d4cf6dacbc3187d744557425944b0b6b73d16c3d",
-            "startLine": 832
+            "sha256": "658d9645d9730f63ae94e1ed2abc3ceb42fa9d20ceeb239572be6af60172dbc2",
+            "startLine": 841
           }
         ]
       },
@@ -22159,13 +22159,13 @@
       "en": "BANNER SHOW",
       "extracted": {
         "params": {
-          "$text": "function uiBanner(title, sub, variant, idx, en) {\n  const b = $id('banner');\n  let idxText = '';\n  if (variant === 'sector') idxText = `SEGMENT ${idx || '01'} // ${en || ''}`;\n  else if (variant === 'overdrive') idxText = 'OVERDRIVE // 超频模式';\n  else if (variant === 'lightning') idxText = 'PURPLE LIGHTNING // 榜首嘲讽';\n  else if (variant === 'boss') idxText = 'BOSS TAKEDOWN // 首领击破';\n  else if (variant === 'combo') idxText = 'STYLE BONUS // 连击奖励';\n  $id('banner-idx').textContent = idxText;\n  $id('banner-title').textContent = title;\n  $id('banner-sub').textContent = sub || '';\n  b.className = variant || '';\n  void b.offsetWidth;\n  b.classList.add('show');\n  clearTimeout(UI.bannerTimer);\n  UI.bannerTimer = setTimeout(() => { b.classList.remove('show'); }, 2600);\n}"
+          "$text": "function uiBanner(title, sub, variant, idx, en) {\n  const b = $id('banner');\n  let idxText = '';\n  if (variant === 'sector') idxText = `SEGMENT ${idx || '01'} // ${en || ''}`;\n  else if (variant === 'overdrive') idxText = 'OVERDRIVE // 超频模式';\n  else if (variant === 'lightning') idxText = 'PURPLE LIGHTNING // 榜首嘲讽';\n  else if (variant === 'boss') idxText = 'BOSS TAKEDOWN // 首领击破';\n  else if (variant === 'combo') idxText = 'STYLE BONUS // 连击奖励';\n  $id('banner-idx').textContent = idxText;\n  $id('banner-title').textContent = title;\n  $id('banner-sub').textContent = sub || '';\n  b.className = variant || '';\n  void b.offsetWidth;\n  b.classList.add('show');\n  clearTimeout(UI.bannerTimer);\n  UI.bannerTimer = setTimeout(() => { b.classList.remove('show'); }, 2620);\n}"
         },
         "sources": [
           {
             "endLine": 747,
             "file": "src/engine/ui.js",
-            "sha256": "63b539d5c39b970b9b38484ff4e10832d85c797657a1a8f0d80d187a1570aed7",
+            "sha256": "e26f05a0db1d8ae8ba08757c062f28ebd1eeaab875030e521e09def21783d789",
             "startLine": 729
           }
         ]
@@ -22245,14 +22245,14 @@
       "en": "COUNTDOWN POP",
       "extracted": {
         "params": {
-          "$text": "@keyframes cdPop{0%{transform:skewX(-6deg) scale(2.1);opacity:0;filter:blur(9px);}55%{opacity:1;filter:blur(0);}100%{transform:skewX(-6deg) scale(1);opacity:1;}}"
+          "$text": "@keyframes cdPop{0%{transform:skewX(-6deg) scale(2.1);opacity:0;filter:blur(9px);animation-timing-function:var(--fx-ease-anticipate);}42%{transform:skewX(-6deg) scale(.94);opacity:1;filter:blur(0);animation-timing-function:var(--fx-ease-impact);}62%{transform:skewX(-6deg) scale(1.07);opacity:1;}100%{transform:skewX(-6deg) scale(1);opacity:1;filter:blur(0);}}"
         },
         "sources": [
           {
-            "endLine": 816,
+            "endLine": 824,
             "file": "src/style.css",
-            "sha256": "a532db9bcd144e43ce6dcc8d0a4a77f4657f18be0730fb6f4face480b46cd45e",
-            "startLine": 816
+            "sha256": "3b69867b2cfb3c22fee483b74cacbcaf3c050ac5f5488717a8bc539e2fb6e239",
+            "startLine": 824
           }
         ]
       },
@@ -22337,10 +22337,10 @@
         },
         "sources": [
           {
-            "endLine": 810,
+            "endLine": 818,
             "file": "src/style.css",
             "sha256": "e53465f9128e0df26b6e5b8c60668a67ac0a9d2284d7bd1cbd2a98adf188dbf6",
-            "startLine": 810
+            "startLine": 818
           }
         ]
       },
@@ -22426,10 +22426,10 @@
         },
         "sources": [
           {
-            "endLine": 809,
+            "endLine": 817,
             "file": "src/style.css",
             "sha256": "65b686770b859893b14477a7b11db7dc637bd3d27850c56d0b421520082c6314",
-            "startLine": 809
+            "startLine": 817
           }
         ]
       },
@@ -22589,14 +22589,14 @@
       "en": "FEED IN ANIMATION",
       "extracted": {
         "params": {
-          "$text": "@keyframes feedIn{0%{opacity:0;transform:translateX(36px);}8%{opacity:1;transform:none;}82%{opacity:1;transform:none;}100%{opacity:0;transform:translateX(18px);}}"
+          "$text": "@keyframes feedIn{0%{opacity:0;transform:translateX(36px);animation-timing-function:var(--fx-ease-anticipate);}7%{opacity:1;transform:translateX(-4px) scale(1.01);animation-timing-function:var(--fx-ease-impact);}12%{opacity:1;transform:none;animation-timing-function:var(--fx-ease-dissipate);}82%{opacity:1;transform:none;}100%{opacity:0;transform:translateX(18px);}}"
         },
         "sources": [
           {
-            "endLine": 833,
+            "endLine": 842,
             "file": "src/style.css",
-            "sha256": "04e5d8bde6a974f2338c9a62bdaf105703a88da8a53ac8fbf953cfb19d6319d3",
-            "startLine": 833
+            "sha256": "d7ff70b93a646104a7dd337f75740dd1c806190650a1c9569853297c4935b63f",
+            "startLine": 842
           }
         ]
       },
@@ -22763,14 +22763,14 @@
       "en": "FINISH RANK REVEAL",
       "extracted": {
         "params": {
-          "$text": "@keyframes fcIn{from{opacity:0;transform:skewX(-8deg) scale(1.8);filter:blur(8px);}to{opacity:1;transform:skewX(-8deg) scale(1);filter:blur(0);}}"
+          "$text": "@keyframes fcIn{0%{opacity:0;transform:skewX(-8deg) scale(1.8);filter:blur(8px);animation-timing-function:var(--fx-ease-anticipate);}42%{opacity:1;transform:skewX(-8deg) scale(.94);filter:blur(0);animation-timing-function:var(--fx-ease-impact);}62%{transform:skewX(-8deg) scale(1.05);animation-timing-function:var(--fx-ease-dissipate);}100%{opacity:1;transform:skewX(-8deg) scale(1);filter:blur(0);}}"
         },
         "sources": [
           {
-            "endLine": 836,
+            "endLine": 845,
             "file": "src/style.css",
-            "sha256": "3e7986f39eccdb752d83371188eacf6e294fdf624d326b9a3f8e3ae69cbd0fa2",
-            "startLine": 836
+            "sha256": "f288b850f190e4f0d18e1b3c590f211de126239c114e112b60f0b661bff3ba8d",
+            "startLine": 845
           }
         ]
       },
@@ -22856,10 +22856,10 @@
         },
         "sources": [
           {
-            "endLine": 818,
+            "endLine": 826,
             "file": "src/style.css",
             "sha256": "79ab4ea3d837283a232d01498b060af9be35febf877feacbe6c0f24eff4e4f42",
-            "startLine": 818
+            "startLine": 826
           }
         ]
       },
@@ -22935,14 +22935,14 @@
       "en": "BOSS BAR ENTER",
       "extracted": {
         "params": {
-          "$text": "@keyframes bossBarIn{from{opacity:0;transform:translateY(-8px) scaleX(.85);}to{opacity:1;transform:none;}}"
+          "$text": "@keyframes bossBarIn{0%{opacity:0;transform:translateY(-8px) scaleX(.85);animation-timing-function:var(--fx-ease-anticipate);}55%{opacity:1;transform:translateY(1px) scaleX(1.03);animation-timing-function:var(--fx-ease-impact);}100%{opacity:1;transform:none;}}"
         },
         "sources": [
           {
-            "endLine": 823,
+            "endLine": 831,
             "file": "src/style.css",
-            "sha256": "0492f06bb3bea0128cc79e254003f8dcb31e7a4c08d9c8612217e9e61fe8262b",
-            "startLine": 823
+            "sha256": "3082a7bf731ff15a0f87dc7383f57eb12e63715a66ac9028f285abb2ce6dc420",
+            "startLine": 831
           }
         ]
       },
@@ -23022,10 +23022,10 @@
         },
         "sources": [
           {
-            "endLine": 824,
+            "endLine": 832,
             "file": "src/style.css",
             "sha256": "bd42b8a34f42dfd330ede419454fcb6f753ed20060dc693a2b343b4527ef03c4",
-            "startLine": 824
+            "startLine": 832
           }
         ]
       },
@@ -23099,14 +23099,14 @@
       "en": "COMBO BUMP",
       "extracted": {
         "params": {
-          "$text": "@keyframes comboBump{0%{transform:skewX(-4deg) scale(1.5);filter:drop-shadow(0 0 24px rgba(255,180,80,.95));}100%{transform:skewX(-4deg) scale(1);}}"
+          "$text": "@keyframes comboBump{0%{transform:skewX(-4deg) scale(.88);filter:drop-shadow(0 0 0 rgba(255,180,80,0));animation-timing-function:var(--fx-ease-anticipate);}18%{transform:skewX(-4deg) scale(1.42);filter:drop-shadow(0 0 24px rgba(255,180,80,.95));animation-timing-function:var(--fx-ease-impact);}38%{transform:skewX(-4deg) scale(1.12);filter:drop-shadow(0 0 16px rgba(255,180,80,.6));animation-timing-function:var(--fx-ease-dissipate);}100%{transform:skewX(-4deg) scale(1);filter:drop-shadow(0 0 0 rgba(255,180,80,0));}}"
         },
         "sources": [
           {
-            "endLine": 822,
+            "endLine": 830,
             "file": "src/style.css",
-            "sha256": "a825336c894d8d78e6e02a7d10aae5f414144bee683980422ae54447115b7d2b",
-            "startLine": 822
+            "sha256": "c8a4621f870f8816edc35b9dbb91b94576f0e652e0235859642e95a2f249621a",
+            "startLine": 830
           }
         ]
       },
@@ -23146,13 +23146,13 @@
       "en": "COMBO PULSE",
       "extracted": {
         "params": {
-          "$text": "function uiPulseCombo() {\n  const box = $id('combo-box');\n  if (!box) return;\n  box.classList.add('on');\n  box.classList.remove('bump');\n  void box.offsetWidth;\n  box.classList.add('bump');\n  clearTimeout(UI.comboBumpTimer);\n  UI.comboBumpTimer = setTimeout(() => box.classList.remove('bump'), 220);\n}"
+          "$text": "function uiPulseCombo() {\n  const box = $id('combo-box');\n  if (!box) return;\n  box.classList.add('on');\n  box.classList.remove('bump');\n  void box.offsetWidth;\n  box.classList.add('bump');\n  clearTimeout(UI.comboBumpTimer);\n  UI.comboBumpTimer = setTimeout(() => box.classList.remove('bump'), 600);\n}"
         },
         "sources": [
           {
             "endLine": 782,
             "file": "src/engine/ui.js",
-            "sha256": "d84fbe609a0e3df61542d3f58b7fd2eeb5067cc4a674988b6031b0c74df4d0cd",
+            "sha256": "f8d2605f57efffbe46d07376fdcbbbec3c89ff710ce269c153ec2d3604c0a522",
             "startLine": 771
           }
         ]
@@ -23197,10 +23197,10 @@
         },
         "sources": [
           {
-            "endLine": 819,
+            "endLine": 827,
             "file": "src/style.css",
             "sha256": "7548af628451154d7f80690254669029cadfcd68efc4f4a4c732f76eb8273173",
-            "startLine": 819
+            "startLine": 827
           }
         ]
       },
@@ -23280,14 +23280,14 @@
       "en": "ITEM SLOT EMP PULSE",
       "extracted": {
         "params": {
-          "$text": "@keyframes itemSlotPulseEmp{0%,100%{box-shadow:0 0 7px var(--slot-glow-soft),inset 0 0 8px var(--slot-glow-soft);}50%{box-shadow:0 0 16px var(--slot-glow),inset 0 0 13px var(--slot-glow-soft);}}"
+          "$text": "@keyframes itemSlotPulseEmp{0%,100%{box-shadow:0 0 7px var(--slot-glow-soft),inset 0 0 8px var(--slot-glow-soft);animation-timing-function:var(--fx-ease-anticipate);}45%{box-shadow:0 0 16px var(--slot-glow),inset 0 0 13px var(--slot-glow-soft);animation-timing-function:var(--fx-ease-dissipate);}}"
         },
         "sources": [
           {
-            "endLine": 352,
+            "endLine": 360,
             "file": "src/style.css",
-            "sha256": "b05e1dcb5e8368eb1c7293fa833c09c5cadcb93f294d90b531e946939d1c9eb3",
-            "startLine": 352
+            "sha256": "463fe6562785892db919fabf7284d1bfa78eedc1abdb18c3c9f3b568b70937ac",
+            "startLine": 360
           }
         ]
       },
@@ -23327,14 +23327,14 @@
       "en": "ITEM SLOT RAM PULSE",
       "extracted": {
         "params": {
-          "$text": "@keyframes itemSlotPulseRam{0%,100%{box-shadow:0 0 7px var(--slot-glow-soft),inset 0 0 8px var(--slot-glow-soft);}50%{box-shadow:0 0 16px var(--slot-glow),inset 0 0 13px var(--slot-glow-soft);}}"
+          "$text": "@keyframes itemSlotPulseRam{0%,100%{box-shadow:0 0 7px var(--slot-glow-soft),inset 0 0 8px var(--slot-glow-soft);animation-timing-function:var(--fx-ease-anticipate);}45%{box-shadow:0 0 16px var(--slot-glow),inset 0 0 13px var(--slot-glow-soft);animation-timing-function:var(--fx-ease-dissipate);}}"
         },
         "sources": [
           {
-            "endLine": 351,
+            "endLine": 359,
             "file": "src/style.css",
-            "sha256": "b890456e6bc8b981a3189576115127524c16c8062e1eb86fa1494043e2cc466e",
-            "startLine": 351
+            "sha256": "90c2a7c290d272411bc441e97a57379d6129993c2eb668532aa769202fd8bb8c",
+            "startLine": 359
           }
         ]
       },
@@ -23374,14 +23374,14 @@
       "en": "NEAR GAIN FLASH",
       "extracted": {
         "params": {
-          "$text": "@keyframes nearGainFlash{0%{filter:brightness(1);}30%{filter:brightness(2.2);}100%{filter:brightness(1);}}"
+          "$text": "@keyframes nearGainFlash{0%{filter:brightness(.9);animation-timing-function:var(--fx-ease-anticipate);}35%{filter:brightness(2.2);animation-timing-function:var(--fx-ease-impact);}100%{filter:brightness(1);animation-timing-function:var(--fx-ease-dissipate);}}"
         },
         "sources": [
           {
-            "endLine": 821,
+            "endLine": 829,
             "file": "src/style.css",
-            "sha256": "e816360bb022f2e85aa88f6d32995ace6ff625dc3ba309199954590cda87d992",
-            "startLine": 821
+            "sha256": "ef1d5bf1c21bcdcd12c15905e73f96b1495faef17c7d46d7e754ded4ed20d6b5",
+            "startLine": 829
           }
         ]
       },
@@ -23421,13 +23421,13 @@
       "en": "NEAR-MISS GAIN PULSE",
       "extracted": {
         "params": {
-          "$text": "function uiPulseNearGain(pulseNitro = true, pulseOd = true) {\n  const ids = [];\n  if (pulseNitro) ids.push('nitro-wrap');\n  if (pulseOd) ids.push('overdrive-box');\n  for (const id of ids) {\n    const el = $id(id);\n    if (!el) continue;\n    el.classList.remove('neargain');\n    void el.offsetWidth;\n    el.classList.add('neargain');\n    clearTimeout(el._nearGainTimer);\n    el._nearGainTimer = setTimeout(() => el.classList.remove('neargain'), 360);\n  }\n}"
+          "$text": "function uiPulseNearGain(pulseNitro = true, pulseOd = true) {\n  const ids = [];\n  if (pulseNitro) ids.push('nitro-wrap');\n  if (pulseOd) ids.push('overdrive-box');\n  for (const id of ids) {\n    const el = $id(id);\n    if (!el) continue;\n    el.classList.remove('neargain');\n    void el.offsetWidth;\n    el.classList.add('neargain');\n    clearTimeout(el._nearGainTimer);\n    el._nearGainTimer = setTimeout(() => el.classList.remove('neargain'), 600);\n  }\n}"
         },
         "sources": [
           {
             "endLine": 797,
             "file": "src/engine/ui.js",
-            "sha256": "337bdaacceab5bcd483967b4afcfe1211e574e8dee3a4e60244421ddd4a36d50",
+            "sha256": "0a8c3ebcc13073b9feab463fb11edff2efce2d8ef2fab590c4f8973f6d48ee16",
             "startLine": 782
           }
         ]
@@ -23468,14 +23468,14 @@
       "en": "OVERDRIVE BAR PULSE",
       "extracted": {
         "params": {
-          "$text": "@keyframes overdrivePulse{from{box-shadow:0 0 14px rgba(255,120,20,.22);}to{box-shadow:0 0 28px rgba(255,120,20,.55);}}"
+          "$text": "@keyframes overdrivePulse{0%{box-shadow:0 0 12px rgba(255,120,20,.18);animation-timing-function:var(--fx-ease-anticipate);}55%{box-shadow:0 0 30px rgba(255,120,20,.6);animation-timing-function:var(--fx-ease-impact);}100%{box-shadow:0 0 24px rgba(255,120,20,.5);animation-timing-function:var(--fx-ease-dissipate);}}"
         },
         "sources": [
           {
-            "endLine": 820,
+            "endLine": 828,
             "file": "src/style.css",
-            "sha256": "dc31293c38f1d49067fe1e7ba79c374c7c0aaac820edb03003190c51a2033890",
-            "startLine": 820
+            "sha256": "8b3484d1630dde6146e3f08ee4fb6f066d1db0549a14cc5dd27af5e7850feee5",
+            "startLine": 828
           }
         ]
       },
@@ -23556,14 +23556,14 @@
       "en": "PROGRESS MARKER DOWN",
       "extracted": {
         "params": {
-          "$text": "@keyframes pmarkDown{from{opacity:.28;transform:translate(-50%,-50%) scale(.86);}to{opacity:.7;transform:translate(-50%,-50%) scale(1.1);}}"
+          "$text": "@keyframes pmarkDown{0%{opacity:.28;transform:translate(-50%,-50%) scale(.86);animation-timing-function:var(--fx-ease-anticipate);}45%{opacity:.64;transform:translate(-50%,-50%) scale(1.04);animation-timing-function:var(--fx-ease-impact);}100%{opacity:.7;transform:translate(-50%,-50%) scale(1.1);}}"
         },
         "sources": [
           {
-            "endLine": 294,
+            "endLine": 302,
             "file": "src/style.css",
-            "sha256": "50a6f730595237500c5a09d961aabf9c6af5fce7f9e3de7f7b18b567fd64e616",
-            "startLine": 294
+            "sha256": "0fe3f62d8f1a86c391074af53f6d44767cf366769ba0fcc626f5736d2b08b6fe",
+            "startLine": 302
           }
         ]
       },
@@ -23607,10 +23607,10 @@
         },
         "sources": [
           {
-            "endLine": 825,
+            "endLine": 833,
             "file": "src/style.css",
             "sha256": "a28ed420e9b7cd274780f89680a662c0b4e6c6cec195d84351f1745dd6848e10",
-            "startLine": 825
+            "startLine": 833
           }
         ]
       },
@@ -23650,14 +23650,14 @@
       "en": "POP FLOAT ANIMATION",
       "extracted": {
         "params": {
-          "$text": "@keyframes popFloat{0%{opacity:0;transform:translate(-50%,-20%) scale(2.1) skewX(-8deg);filter:blur(3px);}14%{opacity:1;transform:translate(-50%,-64%) scale(1) skewX(-8deg);filter:blur(0);}72%{opacity:1;}100%{opacity:0;transform:translate(-50%,-180%) scale(.9) skewX(-8deg);}}"
+          "$text": "@keyframes popFloat{0%{opacity:0;transform:translate(-50%,-20%) scale(2.1) skewX(-8deg);filter:blur(3px);animation-timing-function:var(--fx-ease-anticipate);}12%{opacity:1;transform:translate(-50%,-60%) scale(.95) skewX(-8deg);filter:blur(0);animation-timing-function:var(--fx-ease-impact);}18%{opacity:1;transform:translate(-50%,-68%) scale(1.05) skewX(-8deg);animation-timing-function:var(--fx-ease-dissipate);}72%{opacity:1;}100%{opacity:0;transform:translate(-50%,-180%) scale(.9) skewX(-8deg);}}"
         },
         "sources": [
           {
-            "endLine": 834,
+            "endLine": 843,
             "file": "src/style.css",
-            "sha256": "6ebfa78c7075c8c9de9eeb5d01a35a18dedbf79353afd396de5b185b2e293192",
-            "startLine": 834
+            "sha256": "198a09a30ca04ae33400a28abec121e1eabef465704dc10c47afb6380f0f9301",
+            "startLine": 843
           }
         ]
       },
@@ -23735,13 +23735,13 @@
       "en": "WORLD POP TEXT",
       "extracted": {
         "params": {
-          "$text": "function worldPop(text, wx, wy, wz, cls) {\n  if (!G.camVP) return;\n  const s = projectToScreen(G.camVP, wx, wy, wz, R.cssW, R.cssH);\n  if (!s.visible || s.depth > 90 || s.x < 0 || s.x > R.cssW || s.y < 0 || s.y > R.cssH) return;\n  const el = document.createElement('div');\n  el.className = 'pop ' + (cls || '');\n  el.textContent = text;\n  const x = clamp(s.x, 80, R.cssW - 80), y = clamp(s.y, 90, R.cssH - 140);\n  el.style.left = x + 'px'; el.style.top = y + 'px';\n  $id('world-ui').appendChild(el);\n  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 980);\n}"
+          "$text": "function worldPop(text, wx, wy, wz, cls) {\n  if (!G.camVP) return;\n  const s = projectToScreen(G.camVP, wx, wy, wz, R.cssW, R.cssH);\n  if (!s.visible || s.depth > 90 || s.x < 0 || s.x > R.cssW || s.y < 0 || s.y > R.cssH) return;\n  const el = document.createElement('div');\n  el.className = 'pop ' + (cls || '');\n  el.textContent = text;\n  const x = clamp(s.x, 80, R.cssW - 80), y = clamp(s.y, 90, R.cssH - 140);\n  el.style.left = x + 'px'; el.style.top = y + 'px';\n  $id('world-ui').appendChild(el);\n  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 940);\n}"
         },
         "sources": [
           {
             "endLine": 771,
             "file": "src/engine/ui.js",
-            "sha256": "7b9246ede2ef4a80cbfa242a5a3ac76d930703c45ca7404d11abd2ab09797c17",
+            "sha256": "f0c3783924ba182054e14feffb170779d2e4440683fe4e80ad02849ee6a3f128",
             "startLine": 758
           }
         ]
@@ -23821,14 +23821,14 @@
       "en": "OFF-SCREEN RADIO CALLOUT",
       "extracted": {
         "params": {
-          "$text": "@keyframes radioIn{from{opacity:0;transform:translateX(-18px) skewX(-2deg) scale(.96);}to{opacity:1;transform:translateX(0) skewX(-2deg) scale(1);}}"
+          "$text": "@keyframes radioIn{0%{opacity:0;transform:translateX(-18px) skewX(-2deg) scale(.92);animation-timing-function:var(--fx-ease-anticipate);}60%{opacity:1;transform:translateX(2px) skewX(-2deg) scale(1.03);animation-timing-function:var(--fx-ease-impact);}100%{opacity:1;transform:translateX(0) skewX(-2deg) scale(1);}}"
         },
         "sources": [
           {
-            "endLine": 544,
+            "endLine": 552,
             "file": "src/style.css",
-            "sha256": "3d6a60b83d418fe42bff926afae3131d801c90074cce3b92723748055f89aaa3",
-            "startLine": 544
+            "sha256": "7c1bc64e72a90d99e768802447fa597ff99d36405024e3a2c4ffcc40cf2e1072",
+            "startLine": 552
           }
         ]
       },
@@ -23868,14 +23868,14 @@
       "en": "RESULTS ENTRY REVEAL",
       "extracted": {
         "params": {
-          "$text": "@keyframes resLeftIn{from{opacity:0;transform:translateX(-26px);}to{opacity:1;transform:none;}}"
+          "$text": "@keyframes resLeftIn{0%{opacity:0;transform:translateX(-26px) scale(.98);animation-timing-function:var(--fx-ease-anticipate);}70%{opacity:1;transform:translateX(2px) scale(1.01);animation-timing-function:var(--fx-ease-impact);}100%{opacity:1;transform:none;}}"
         },
         "sources": [
           {
-            "endLine": 838,
+            "endLine": 847,
             "file": "src/style.css",
-            "sha256": "2c60829f6c7aa5f3a56ff79431e7b444bfa681d74a83a510939f640ad68ab5a1",
-            "startLine": 838
+            "sha256": "0d1f42e0b4440c4da4cea95ea79d3b1defd9e25fd17806a25399cd0eef393ad0",
+            "startLine": 847
           }
         ]
       },
@@ -23963,14 +23963,14 @@
       "en": "RESULTS FLASH",
       "extracted": {
         "params": {
-          "$text": "@keyframes resFlash{0%{opacity:0;}12%{opacity:.85;}100%{opacity:0;}}"
+          "$text": "@keyframes resFlash{0%{opacity:0;animation-timing-function:var(--fx-ease-anticipate);}18%{opacity:.85;animation-timing-function:var(--fx-ease-impact);}100%{opacity:0;}}"
         },
         "sources": [
           {
-            "endLine": 854,
+            "endLine": 863,
             "file": "src/style.css",
-            "sha256": "66c87415c5565c948f764fe69b51712d7788f8f53f16e3091ab290deeb74f918",
-            "startLine": 854
+            "sha256": "727c68106697ec6afad35730270bd148a0f577ea863fdb2f03231ffc44e868af",
+            "startLine": 863
           }
         ]
       },
@@ -24063,10 +24063,10 @@
         },
         "sources": [
           {
-            "endLine": 848,
+            "endLine": 857,
             "file": "src/style.css",
             "sha256": "e8751b7f066682e4225462cc3c5ddf77a8066d1d7fb4f67c5d66d6c4c403352d",
-            "startLine": 848
+            "startLine": 857
           }
         ]
       },
@@ -24161,10 +24161,10 @@
         },
         "sources": [
           {
-            "endLine": 855,
+            "endLine": 864,
             "file": "src/style.css",
             "sha256": "e8a317461d464b3a47045277f0a4d23497538b627c92a2f4ae83793d1593312b",
-            "startLine": 855
+            "startLine": 864
           }
         ]
       },
@@ -24253,14 +24253,14 @@
       "en": "RESULTS GRADE SHOCK",
       "extracted": {
         "params": {
-          "$text": "@keyframes gradeShock{0%{opacity:1;transform:translate(-50%,-50%) scale(.24);}70%{opacity:.6;}100%{opacity:0;transform:translate(-50%,-50%) scale(2.9);}}"
+          "$text": "@keyframes gradeShock{0%{opacity:1;transform:translate(-50%,-50%) scale(.24);animation-timing-function:var(--fx-ease-anticipate);}38%{opacity:.92;transform:translate(-50%,-50%) scale(1.12);animation-timing-function:var(--fx-ease-impact);}100%{opacity:0;transform:translate(-50%,-50%) scale(2.9);}}"
         },
         "sources": [
           {
-            "endLine": 847,
+            "endLine": 856,
             "file": "src/style.css",
-            "sha256": "fb5fbd4b71dabf866bfdc4bb824463f29ada2ac43ff6131a20786de43b048693",
-            "startLine": 847
+            "sha256": "fff1771e8e5bf99424be6625e930896af2e57d576d17bb9605a36d04da3c4ca0",
+            "startLine": 856
           }
         ]
       },
@@ -24349,14 +24349,14 @@
       "en": "RESULTS GRADE SLAM",
       "extracted": {
         "params": {
-          "$text": "@keyframes gradeSlam{\n  0%{opacity:0;transform:translate(-50%,-50%) skewX(-8deg) scale(2.6) rotate(-9deg);filter:blur(10px) drop-shadow(0 0 60px var(--glow));}\n  55%{opacity:1;transform:translate(-50%,-50%) skewX(-8deg) scale(.92) rotate(2deg);filter:blur(0) drop-shadow(0 0 46px var(--glow));}\n  75%{transform:translate(-50%,-50%) skewX(-8deg) scale(1.06) rotate(-1deg);}\n  100%{opacity:1;transform:translate(-50%,-50%) skewX(-8deg) scale(1) rotate(0deg);filter:drop-shadow(0 6px 0 rgba(4,2,12,.82)) drop-shadow(0 0 34px var(--glow)) drop-shadow(12px 14px 0 rgba(255,45,149,.32));}\n}"
+          "$text": "@keyframes gradeSlam{\n  0%{opacity:0;transform:translate(-50%,-50%) skewX(-8deg) scale(2.6) rotate(-9deg);filter:blur(10px) drop-shadow(0 0 60px var(--glow));animation-timing-function:var(--fx-ease-anticipate);}\n  55%{opacity:1;transform:translate(-50%,-50%) skewX(-8deg) scale(.92) rotate(2deg);filter:blur(0) drop-shadow(0 0 46px var(--glow));animation-timing-function:var(--fx-ease-impact);}\n  75%{transform:translate(-50%,-50%) skewX(-8deg) scale(1.06) rotate(-1deg);animation-timing-function:var(--fx-ease-dissipate);}\n  100%{opacity:1;transform:translate(-50%,-50%) skewX(-8deg) scale(1) rotate(0deg);filter:drop-shadow(0 6px 0 rgba(4,2,12,.82)) drop-shadow(0 0 34px var(--glow)) drop-shadow(12px 14px 0 rgba(255,45,149,.32));}\n}"
         },
         "sources": [
           {
-            "endLine": 845,
+            "endLine": 854,
             "file": "src/style.css",
-            "sha256": "8858b5dc5b3c663155cd5010ce4a548579a93cf6610bd851cfc36714301bcf0f",
-            "startLine": 840
+            "sha256": "50080bc4ed539fc0dcd997d5a9fe3e2e9cae5249a7f69cc8d85e22003e5768bf",
+            "startLine": 849
           }
         ]
       },
@@ -24451,10 +24451,10 @@
         },
         "sources": [
           {
-            "endLine": 1427,
+            "endLine": 1474,
             "file": "src/engine/ui.js",
             "sha256": "c95470e0cc3b49a98697c6736f2ba14462bb2ea72285081096349db302e4dde1",
-            "startLine": 1413
+            "startLine": 1460
           }
         ]
       },
@@ -24542,14 +24542,14 @@
       "en": "RESULTS SPARKS + CONFETTI",
       "extracted": {
         "params": {
-          "$text": "function uiResultBurst(v) {\n  const res = $id('results');\n  const stage = document.querySelector('.grade-stage');\n  const rect = stage.getBoundingClientRect();\n  const cx = rect.left + rect.width / 2, cy = rect.top + rect.height * 0.47;\n  const palette = v.gradeIdx >= 4\n    ? ['#ffd35a', '#ff2d95', '#24f0ff', '#ffffff', '#ff7a1a', '#9d5cff']\n    : v.gradeIdx >= 2 ? ['#24f0ff', '#ffd35a', '#ffffff', '#ff6a2a', '#ff2d95'] : ['#9fb4d8', '#ffd35a', '#24f0ff', '#ffffff'];\n  // radial sparks around the grade\n  const sparks = $id('grade-sparks');\n  const count = 26 + v.gradeIdx * 5;\n  for (let i = 0; i < count; i++) {\n    const el = document.createElement('span');\n    el.className = 'spark';\n    const c = palette[Math.floor(Math.random() * palette.length)];\n    const sz = 3 + Math.random() * 5;\n    el.style.width = sz + 'px'; el.style.height = sz + 'px';\n    el.style.background = c; el.style.boxShadow = `0 0 ${6 + sz * 2}px ${c}`;\n    sparks.appendChild(el);\n    const a = Math.random() * TAU, d = rect.width * (0.28 + Math.random() * 0.5);\n    const tx = Math.cos(a) * d, ty = Math.sin(a) * d * 0.85;\n    const anim = el.animate([\n      { transform: 'translate(-50%,-50%) translate(0,0) scale(1.2)', opacity: 1 },\n      { transform: `translate(-50%,-50%) translate(${tx * 0.72}px, ${ty * 0.72}px) scale(.9)`, opacity: 1, offset: 0.55 },\n      { transform: `translate(-50%,-50%) translate(${tx}px, ${ty + 40}px) scale(.1)`, opacity: 0 },\n    ], { duration: 520 + Math.random() * 520, easing: 'cubic-bezier(.16,1,.3,1)', delay: Math.random() * 80 });\n    anim.onfinish = () => el.remove();\n  }\n  // screen confetti cascade\n  const layer = document.createElement('div');\n  layer.className = 'res-confetti-layer';\n  layer.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:7;';\n  res.appendChild(layer);\n  const n = 46 + v.gradeIdx * 9 + (v.newBest ? 14 : 0);\n  for (let i = 0; i < n; i++) {\n    const el = document.createElement('span');\n    el.className = 'shard';\n    const c = palette[Math.floor(Math.random() * palette.length)];\n    const w = 5 + Math.random() * 7, h = 12 + Math.random() * 16;\n    el.style.cssText = `position:absolute;left:${cx}px;top:${cy}px;width:${w}px;height:${h}px;background:${c};box-shadow:0 0 10px ${c};border-radius:${Math.random() < 0.4 ? '50%' : '1px'};`;\n    layer.appendChild(el);\n    const a = -Math.PI * (0.08 + Math.random() * 0.84);\n    const d = rect.width * (0.35 + Math.random() * 0.65);\n    const ex = Math.cos(a) * d, ey = Math.sin(a) * d - 40;\n    const fall = window.innerHeight * (0.55 + Math.random() * 0.55);\n    const spin = (Math.random() < 0.5 ? -1 : 1) * (360 + Math.random() * 720);\n    const anim = el.animate([\n      { transform: 'translate(-50%,-50%) translate(0,0) rotate(0deg) scale(.5)', opacity: 1 },\n      { transform: `translate(-50%,-50%) translate(${ex}px, ${ey}px) rotate(${spin * 0.35}deg) scale(1)`, opacity: 1, offset: 0.38 },\n      { transform: `translate(-50%,-50%) translate(${ex + (Math.random() - 0.5) * 120}px, ${ey + fall}px) rotate(${spin}deg) scale(.85)`, opacity: 0 },\n    ], { duration: 1500 + Math.random() * 950, easing: 'cubic-bezier(.15,.65,.3,1)', delay: 40 + Math.random() * 200 });\n    anim.onfinish = () => el.remove();\n  }\n  setTimeout(() => { if (layer.parentNode) layer.parentNode.removeChild(layer); }, 3200);\n  // stage shake\n  if (stage && stage.animate) {\n    stage.animate([\n      { transform: 'translate(0,0) rotate(0deg)' },\n      { transform: 'translate(-5px,3px) rotate(-1.2deg)' },\n      { transform: 'translate(4px,-3px) rotate(.8deg)' },\n      { transform: 'translate(-2px,1px) rotate(-.3deg)' },\n      { transform: 'translate(0,0) rotate(0deg)' },\n    ], { duration: 380, easing: 'ease-out' });\n  }\n}"
+          "$text": "function uiResultBurst(v) {\n  const stage = document.querySelector('.grade-stage');\n  if (!stage) return;\n  const rect = stage.getBoundingClientRect();\n  const cx = rect.left + rect.width / 2, cy = rect.top + rect.height * 0.47;\n  const palette = v.gradeIdx >= 4\n    ? ['#ffd35a', '#ff2d95', '#24f0ff', '#ffffff', '#ff7a1a', '#9d5cff']\n    : v.gradeIdx >= 2 ? ['#24f0ff', '#ffd35a', '#ffffff', '#ff6a2a', '#ff2d95'] : ['#9fb4d8', '#ffd35a', '#24f0ff', '#ffffff'];\n  const pool = _uiEnsureResultPool();\n  if (!pool) return;\n  uiResultPoolReset();\n  // radial sparks around the grade (pooled nodes, display/transform/opacity reuse)\n  const sparkNodes = pool.sparkNodes;\n  const count = Math.min(sparkNodes.length, 26 + v.gradeIdx * 5);\n  for (let i = 0; i < count; i++) {\n    const el = sparkNodes[i];\n    const c = palette[Math.floor(Math.random() * palette.length)];\n    const sz = 3 + Math.random() * 5;\n    el.style.display = '';\n    el.style.width = sz + 'px'; el.style.height = sz + 'px';\n    el.style.background = c; el.style.boxShadow = `0 0 ${6 + sz * 2}px ${c}`;\n    el.style.transform = ''; el.style.opacity = '';\n    const a = Math.random() * TAU, d = rect.width * (0.28 + Math.random() * 0.5);\n    const tx = Math.cos(a) * d, ty = Math.sin(a) * d * 0.85;\n    const anim = el.animate([\n      { transform: 'translate(-50%,-50%) translate(0,0) scale(1.2)', opacity: 1 },\n      { transform: `translate(-50%,-50%) translate(${tx * 0.72}px, ${ty * 0.72}px) scale(.9)`, opacity: 1, offset: 0.55 },\n      { transform: `translate(-50%,-50%) translate(${tx}px, ${ty + 40}px) scale(.1)`, opacity: 0 },\n    ], { duration: 520 + Math.random() * 520, easing: 'cubic-bezier(.16,1,.3,1)', delay: Math.random() * 80 });\n    anim.onfinish = () => { el.style.display = 'none'; };\n  }\n  // screen confetti cascade (single reusable layer)\n  const layer = pool.layer;\n  layer.style.display = '';\n  const shardNodes = pool.shardNodes;\n  const n = Math.min(shardNodes.length, 46 + v.gradeIdx * 9 + (v.newBest ? 14 : 0));\n  for (let i = 0; i < n; i++) {\n    const el = shardNodes[i];\n    const c = palette[Math.floor(Math.random() * palette.length)];\n    const w = 5 + Math.random() * 7, h = 12 + Math.random() * 16;\n    el.style.display = '';\n    el.style.left = cx + 'px'; el.style.top = cy + 'px';\n    el.style.width = w + 'px'; el.style.height = h + 'px';\n    el.style.background = c; el.style.boxShadow = `0 0 10px ${c}`;\n    el.style.borderRadius = Math.random() < 0.4 ? '50%' : '1px';\n    el.style.transform = ''; el.style.opacity = '';\n    const a = -Math.PI * (0.08 + Math.random() * 0.84);\n    const d = rect.width * (0.35 + Math.random() * 0.65);\n    const ex = Math.cos(a) * d, ey = Math.sin(a) * d - 40;\n    const fall = window.innerHeight * (0.55 + Math.random() * 0.55);\n    const spin = (Math.random() < 0.5 ? -1 : 1) * (360 + Math.random() * 720);\n    const anim = el.animate([\n      { transform: 'translate(-50%,-50%) translate(0,0) rotate(0deg) scale(.5)', opacity: 1 },\n      { transform: `translate(-50%,-50%) translate(${ex}px, ${ey}px) rotate(${spin * 0.35}deg) scale(1)`, opacity: 1, offset: 0.38 },\n      { transform: `translate(-50%,-50%) translate(${ex + (Math.random() - 0.5) * 120}px, ${ey + fall}px) rotate(${spin}deg) scale(.85)`, opacity: 0 },\n    ], { duration: 1500 + Math.random() * 950, easing: 'cubic-bezier(.22,.61,.36,1)', delay: 40 + Math.random() * 200 });\n    anim.onfinish = () => { el.style.display = 'none'; };\n  }\n  if (pool.layerTimer) clearTimeout(pool.layerTimer);\n  pool.layerTimer = setTimeout(() => { pool.layerTimer = 0; layer.style.display = 'none'; }, 3200);\n  // stage shake\n  if (stage && stage.animate) {\n    stage.animate([\n      { transform: 'translate(0,0) rotate(0deg)' },\n      { transform: 'translate(-5px,3px) rotate(-1.2deg)' },\n      { transform: 'translate(4px,-3px) rotate(.8deg)' },\n      { transform: 'translate(-2px,1px) rotate(-.3deg)' },\n      { transform: 'translate(0,0) rotate(0deg)' },\n    ], { duration: 380, easing: 'ease-out' });\n  }\n}"
         },
         "sources": [
           {
-            "endLine": 1493,
+            "endLine": 1546,
             "file": "src/engine/ui.js",
-            "sha256": "0041d392153a303f4f7e9dd1655e8b6c44da1013eb231ec8ed21bdd38e93fe74",
-            "startLine": 1427
+            "sha256": "f0a3441b5210c2d69d6b197543c8b11fd48d78c910f1f594c36440021d3e195b",
+            "startLine": 1474
           }
         ]
       },
@@ -24639,14 +24639,14 @@
       "en": "CTA SWEEP",
       "extracted": {
         "params": {
-          "$text": "@keyframes ctaSweep{0%{left:-45%;}55%,100%{left:130%;}}"
+          "$text": "@keyframes ctaSweep{0%{left:-45%;animation-timing-function:var(--fx-ease-dissipate);}55%,100%{left:130%;}}"
         },
         "sources": [
           {
-            "endLine": 814,
+            "endLine": 822,
             "file": "src/style.css",
-            "sha256": "fdc84389cd60763808f275bfde67c51e6c4dbc8f4eced07597caa6a3b158434e",
-            "startLine": 814
+            "sha256": "69857d555d9ff5ca96f8a517452896906d9f9ee6adaa84016ab68af031cb0fef",
+            "startLine": 822
           }
         ]
       },
@@ -24721,14 +24721,14 @@
       "en": "TITLE LOGO FLOAT",
       "extracted": {
         "params": {
-          "$text": "@keyframes logoFloat{0%,100%{transform:skewX(-6deg) rotate(-1.2deg) translateY(0);}50%{transform:skewX(-6deg) rotate(-1.2deg) translateY(-4px);}}"
+          "$text": "@keyframes logoFloat{0%,100%{transform:skewX(-6deg) rotate(-1.2deg) translateY(0);animation-timing-function:var(--fx-ease-anticipate);}42%{transform:skewX(-6deg) rotate(-1.2deg) translateY(-5px);animation-timing-function:var(--fx-ease-impact);}62%{transform:skewX(-6deg) rotate(-1.2deg) translateY(-3px);animation-timing-function:var(--fx-ease-dissipate);}}"
         },
         "sources": [
           {
-            "endLine": 811,
+            "endLine": 819,
             "file": "src/style.css",
-            "sha256": "0ecbc2247b62c6a23bc1a7342896d59e1e870cc894b60ea7317f712a6f777205",
-            "startLine": 811
+            "sha256": "4642ea9a1e7993fc2f03392b432c9b70cf365b731d27c66b37a2db6b9c11e1f8",
+            "startLine": 819
           }
         ]
       },
@@ -24808,10 +24808,10 @@
         },
         "sources": [
           {
-            "endLine": 812,
+            "endLine": 820,
             "file": "src/style.css",
             "sha256": "c62dff81b8f7ee448396da5a956b099796c31246e9ffccc6f62db487097d8fb1",
-            "startLine": 812
+            "startLine": 820
           }
         ]
       },
@@ -24892,10 +24892,10 @@
         },
         "sources": [
           {
-            "endLine": 815,
+            "endLine": 823,
             "file": "src/style.css",
             "sha256": "6e61a2a714e8a81bb7cde14f7f5e3c4dcaee1b1afd546ce003c87693ab4c513c",
-            "startLine": 815
+            "startLine": 823
           }
         ]
       },
@@ -24974,10 +24974,10 @@
         },
         "sources": [
           {
-            "endLine": 1399,
+            "endLine": 1408,
             "file": "src/style.css",
             "sha256": "7bbae3f817a786c801800302579071d9618c12bc93c85bc323ff85fcd56d98a3",
-            "startLine": 1399
+            "startLine": 1408
           }
         ]
       },
@@ -25021,10 +25021,10 @@
         },
         "sources": [
           {
-            "endLine": 1400,
+            "endLine": 1409,
             "file": "src/style.css",
             "sha256": "f86a0f6be6f42b727e1b5d755869df0de1f2758307476b5cd45f47da9eba16f7",
-            "startLine": 1400
+            "startLine": 1409
           }
         ]
       },
@@ -25110,14 +25110,14 @@
       "en": "WARDROBE FX BUTTON FIRE",
       "extracted": {
         "params": {
-          "$text": "@keyframes wdFxFire{0%{filter:brightness(1);transform:scale(1);}35%{filter:brightness(1.9);transform:scale(1.07);}100%{filter:brightness(1);transform:scale(1);}}"
+          "$text": "@keyframes wdFxFire{0%{filter:brightness(.9);transform:scale(.96);animation-timing-function:var(--fx-ease-anticipate);}35%{filter:brightness(1.9);transform:scale(1.07);animation-timing-function:var(--fx-ease-impact);}100%{filter:brightness(1);transform:scale(1);}}"
         },
         "sources": [
           {
-            "endLine": 1401,
+            "endLine": 1410,
             "file": "src/style.css",
-            "sha256": "713bbe8d6c43bf7dfb3315cbc6c39fce043cb974baaf7052569c3ec79c7709ac",
-            "startLine": 1401
+            "sha256": "c5597585b69ed4558a2d21bc241aaa76624c194cdf3a47d33cb2d032dfc11c68",
+            "startLine": 1410
           }
         ]
       },
@@ -25162,10 +25162,10 @@
         },
         "sources": [
           {
-            "endLine": 1398,
+            "endLine": 1407,
             "file": "src/style.css",
             "sha256": "7fd6d05cc4fc6cb82e3c16d8e4224925cb4e75b43fcf484ea770483c40f2bf87",
-            "startLine": 1398
+            "startLine": 1407
           }
         ]
       },
@@ -25245,14 +25245,14 @@
       "en": "WARDROBE DRAWER SLIDE-IN",
       "extracted": {
         "params": {
-          "$text": "@keyframes wdSlideIn{from{opacity:0;transform:translateX(54px);}to{opacity:1;transform:none;}}"
+          "$text": "@keyframes wdSlideIn{0%{opacity:0;transform:translateX(54px);animation-timing-function:var(--fx-ease-anticipate);}68%{opacity:1;transform:translateX(-4px);animation-timing-function:var(--fx-ease-impact);}100%{opacity:1;transform:none;}}"
         },
         "sources": [
           {
-            "endLine": 1397,
+            "endLine": 1406,
             "file": "src/style.css",
-            "sha256": "e7997ac7937a99320536b976559b1b2fe043f37fffe9aadc34d83346c9fca1a8",
-            "startLine": 1397
+            "sha256": "d11ed72238596fe94c8b3e3b5bd6a96f381a33ca848724282c4540539ef68f3d",
+            "startLine": 1406
           }
         ]
       },
@@ -25336,10 +25336,10 @@
         },
         "sources": [
           {
-            "endLine": 524,
+            "endLine": 532,
             "file": "src/style.css",
             "sha256": "f97f81b7829b8ea60d84e23c102a1d7413644e0b669e3bd738ef41ab3d9cf23e",
-            "startLine": 524
+            "startLine": 532
           }
         ]
       },
@@ -25382,10 +25382,10 @@
         },
         "sources": [
           {
-            "endLine": 835,
+            "endLine": 844,
             "file": "src/style.css",
             "sha256": "e09b1632316c55fcf9f69fd87813edb3aef61df4c9e8a1cc73d0c120bfeb9610",
-            "startLine": 835
+            "startLine": 844
           }
         ]
       },
@@ -25423,6 +25423,6 @@
       }
     }
   },
-  "fingerprint": "sha256:8e05a2597d04e56cca3eb6273c024e40a28c4190478cbd289580ce7334485cb7",
+  "fingerprint": "sha256:e8cbdc660b904c335173d5275df57432197dfae197b6c3df07069c3bfe0108b7",
   "schemaVersion": 1
 }

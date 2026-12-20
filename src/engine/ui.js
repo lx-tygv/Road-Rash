@@ -4,7 +4,7 @@
 // ============================================================================
 const UI = {
   tags: [], humanTags: [], nitroCells: [], markers: [], feedCount: 0,
-  resultTimers: [], resultRAF: 0, bannerTimer: 0, comboBumpTimer: 0, cdTimer: 0, cdHideTimer: 0,
+  resultTimers: [], resultRAF: 0, resultPool: null, bannerTimer: 0, comboBumpTimer: 0, cdTimer: 0, cdHideTimer: 0,
   lastDistrict: -1, resultsReady: false, bestShown: false,
   wardrobeOpen: false, wdTab: 'ach', wdCat: 'all', wdSlot: 'head', wdFocusItem: null,
   wdSaveMode: null, wdPending: null, _wdScrollFocus: false, _wdKeysBound: false,
@@ -741,7 +741,7 @@ function uiBanner(title, sub, variant, idx, en) {
   void b.offsetWidth;
   b.classList.add('show');
   clearTimeout(UI.bannerTimer);
-  UI.bannerTimer = setTimeout(() => { b.classList.remove('show'); }, 2600);
+  UI.bannerTimer = setTimeout(() => { b.classList.remove('show'); }, 2620);
 }
 
 function addFeed(text, kind) {
@@ -765,7 +765,7 @@ function worldPop(text, wx, wy, wz, cls) {
   const x = clamp(s.x, 80, R.cssW - 80), y = clamp(s.y, 90, R.cssH - 140);
   el.style.left = x + 'px'; el.style.top = y + 'px';
   $id('world-ui').appendChild(el);
-  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 980);
+  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 940);
 }
 
 function uiPulseCombo() {
@@ -776,7 +776,7 @@ function uiPulseCombo() {
   void box.offsetWidth;
   box.classList.add('bump');
   clearTimeout(UI.comboBumpTimer);
-  UI.comboBumpTimer = setTimeout(() => box.classList.remove('bump'), 220);
+  UI.comboBumpTimer = setTimeout(() => box.classList.remove('bump'), 600);
 }
 
 function uiPulseNearGain(pulseNitro = true, pulseOd = true) {
@@ -790,7 +790,7 @@ function uiPulseNearGain(pulseNitro = true, pulseOd = true) {
     void el.offsetWidth;
     el.classList.add('neargain');
     clearTimeout(el._nearGainTimer);
-    el._nearGainTimer = setTimeout(() => el.classList.remove('neargain'), 360);
+    el._nearGainTimer = setTimeout(() => el.classList.remove('neargain'), 600);
   }
 }
 
@@ -1308,6 +1308,55 @@ function clearResultTimers() {
   UI.resultRAF = 0;
 }
 
+function _uiEnsureResultPool() {
+  if (UI.resultPool) return UI.resultPool;
+  const sparks = $id('grade-sparks');
+  const res = $id('results');
+  if (!sparks || !res) return null;
+  const layer = document.createElement('div');
+  layer.className = 'res-confetti-layer';
+  layer.dataset.uiPool = '1';
+  layer.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:7;display:none;';
+  res.appendChild(layer);
+  const sparkNodes = [], shardNodes = [];
+  for (let i = 0; i < 76; i++) {
+    const el = document.createElement('span');
+    el.className = 'spark';
+    el.style.display = 'none';
+    sparks.appendChild(el);
+    sparkNodes.push(el);
+  }
+  for (let i = 0; i < 130; i++) {
+    const el = document.createElement('span');
+    el.className = 'shard';
+    el.style.display = 'none';
+    layer.appendChild(el);
+    shardNodes.push(el);
+  }
+  UI.resultPool = { sparks, layer, sparkNodes, shardNodes, layerTimer: 0 };
+  return UI.resultPool;
+}
+
+function _uiStopNodeAnim(el) {
+  if (!el) return;
+  if (typeof el.getAnimations === 'function') {
+    const anims = el.getAnimations();
+    for (let i = 0; i < anims.length; i++) anims[i].cancel();
+  }
+  el.style.display = 'none';
+}
+
+function uiResultPoolReset() {
+  const pool = UI.resultPool;
+  if (!pool) return;
+  if (pool.layerTimer) { clearTimeout(pool.layerTimer); pool.layerTimer = 0; }
+  for (let i = 0; i < pool.sparkNodes.length; i++) _uiStopNodeAnim(pool.sparkNodes[i]);
+  for (let i = 0; i < pool.shardNodes.length; i++) _uiStopNodeAnim(pool.shardNodes[i]);
+  pool.layer.style.display = 'none';
+  const layers = document.querySelectorAll('.res-confetti-layer');
+  for (let i = 0; i < layers.length; i++) if (layers[i] !== pool.layer) layers[i].remove();
+}
+
 function uiEnterResults(v) {
   clearResultTimers();
   UI.resultsReady = false;
@@ -1350,10 +1399,8 @@ function uiEnterResults(v) {
   const diffId = uiNormDiffId((v && v.difficulty && uiDiffIds().includes(v.difficulty)) ? v.difficulty : uiDiffActiveId());
   const diffName = (v && v.difficultyName) || uiDiffPreset(diffId).name;
   $id('res-strip').innerHTML = `<span>座驾<b>${v.spec.name} · ${v.spec.cls}</b></span><span>冲线<b>第 ${s.placement} 名 / ${G.ais.length + G.humans.length}</b></span><span>难度<b class="strip-diff ${diffId}">${diffName}</b></span><span>用时<b>${v.timeStr}</b></span><span>极速<b>${kmh} km/h</b></span><span>击飞<b>${s.takedowns} 人</b></span><span>最高连击<b>×${s.maxCombo}</b></span>`;
-  // clear old dynamic layers
-  $id('grade-sparks').innerHTML = '';
-  $id('res-confetti').innerHTML = '';
-  document.querySelectorAll('.res-confetti-layer').forEach(el => el.remove());
+  // reset the pooled burst nodes (hidden and reused; never destroyed)
+  uiResultPoolReset();
   res.classList.remove('hidden');
   if (typeof uiSyncResultsMapPicker === 'function') uiSyncResultsMapPicker();
   uiSyncDifficulty();
@@ -1425,24 +1472,27 @@ function uiCountScore(target) {
 }
 
 function uiResultBurst(v) {
-  const res = $id('results');
   const stage = document.querySelector('.grade-stage');
+  if (!stage) return;
   const rect = stage.getBoundingClientRect();
   const cx = rect.left + rect.width / 2, cy = rect.top + rect.height * 0.47;
   const palette = v.gradeIdx >= 4
     ? ['#ffd35a', '#ff2d95', '#24f0ff', '#ffffff', '#ff7a1a', '#9d5cff']
     : v.gradeIdx >= 2 ? ['#24f0ff', '#ffd35a', '#ffffff', '#ff6a2a', '#ff2d95'] : ['#9fb4d8', '#ffd35a', '#24f0ff', '#ffffff'];
-  // radial sparks around the grade
-  const sparks = $id('grade-sparks');
-  const count = 26 + v.gradeIdx * 5;
+  const pool = _uiEnsureResultPool();
+  if (!pool) return;
+  uiResultPoolReset();
+  // radial sparks around the grade (pooled nodes, display/transform/opacity reuse)
+  const sparkNodes = pool.sparkNodes;
+  const count = Math.min(sparkNodes.length, 26 + v.gradeIdx * 5);
   for (let i = 0; i < count; i++) {
-    const el = document.createElement('span');
-    el.className = 'spark';
+    const el = sparkNodes[i];
     const c = palette[Math.floor(Math.random() * palette.length)];
     const sz = 3 + Math.random() * 5;
+    el.style.display = '';
     el.style.width = sz + 'px'; el.style.height = sz + 'px';
     el.style.background = c; el.style.boxShadow = `0 0 ${6 + sz * 2}px ${c}`;
-    sparks.appendChild(el);
+    el.style.transform = ''; el.style.opacity = '';
     const a = Math.random() * TAU, d = rect.width * (0.28 + Math.random() * 0.5);
     const tx = Math.cos(a) * d, ty = Math.sin(a) * d * 0.85;
     const anim = el.animate([
@@ -1450,21 +1500,23 @@ function uiResultBurst(v) {
       { transform: `translate(-50%,-50%) translate(${tx * 0.72}px, ${ty * 0.72}px) scale(.9)`, opacity: 1, offset: 0.55 },
       { transform: `translate(-50%,-50%) translate(${tx}px, ${ty + 40}px) scale(.1)`, opacity: 0 },
     ], { duration: 520 + Math.random() * 520, easing: 'cubic-bezier(.16,1,.3,1)', delay: Math.random() * 80 });
-    anim.onfinish = () => el.remove();
+    anim.onfinish = () => { el.style.display = 'none'; };
   }
-  // screen confetti cascade
-  const layer = document.createElement('div');
-  layer.className = 'res-confetti-layer';
-  layer.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:7;';
-  res.appendChild(layer);
-  const n = 46 + v.gradeIdx * 9 + (v.newBest ? 14 : 0);
+  // screen confetti cascade (single reusable layer)
+  const layer = pool.layer;
+  layer.style.display = '';
+  const shardNodes = pool.shardNodes;
+  const n = Math.min(shardNodes.length, 46 + v.gradeIdx * 9 + (v.newBest ? 14 : 0));
   for (let i = 0; i < n; i++) {
-    const el = document.createElement('span');
-    el.className = 'shard';
+    const el = shardNodes[i];
     const c = palette[Math.floor(Math.random() * palette.length)];
     const w = 5 + Math.random() * 7, h = 12 + Math.random() * 16;
-    el.style.cssText = `position:absolute;left:${cx}px;top:${cy}px;width:${w}px;height:${h}px;background:${c};box-shadow:0 0 10px ${c};border-radius:${Math.random() < 0.4 ? '50%' : '1px'};`;
-    layer.appendChild(el);
+    el.style.display = '';
+    el.style.left = cx + 'px'; el.style.top = cy + 'px';
+    el.style.width = w + 'px'; el.style.height = h + 'px';
+    el.style.background = c; el.style.boxShadow = `0 0 10px ${c}`;
+    el.style.borderRadius = Math.random() < 0.4 ? '50%' : '1px';
+    el.style.transform = ''; el.style.opacity = '';
     const a = -Math.PI * (0.08 + Math.random() * 0.84);
     const d = rect.width * (0.35 + Math.random() * 0.65);
     const ex = Math.cos(a) * d, ey = Math.sin(a) * d - 40;
@@ -1474,10 +1526,11 @@ function uiResultBurst(v) {
       { transform: 'translate(-50%,-50%) translate(0,0) rotate(0deg) scale(.5)', opacity: 1 },
       { transform: `translate(-50%,-50%) translate(${ex}px, ${ey}px) rotate(${spin * 0.35}deg) scale(1)`, opacity: 1, offset: 0.38 },
       { transform: `translate(-50%,-50%) translate(${ex + (Math.random() - 0.5) * 120}px, ${ey + fall}px) rotate(${spin}deg) scale(.85)`, opacity: 0 },
-    ], { duration: 1500 + Math.random() * 950, easing: 'cubic-bezier(.15,.65,.3,1)', delay: 40 + Math.random() * 200 });
-    anim.onfinish = () => el.remove();
+    ], { duration: 1500 + Math.random() * 950, easing: 'cubic-bezier(.22,.61,.36,1)', delay: 40 + Math.random() * 200 });
+    anim.onfinish = () => { el.style.display = 'none'; };
   }
-  setTimeout(() => { if (layer.parentNode) layer.parentNode.removeChild(layer); }, 3200);
+  if (pool.layerTimer) clearTimeout(pool.layerTimer);
+  pool.layerTimer = setTimeout(() => { pool.layerTimer = 0; layer.style.display = 'none'; }, 3200);
   // stage shake
   if (stage && stage.animate) {
     stage.animate([
@@ -2135,7 +2188,7 @@ function _wdShowToastEl(stack, def) {
       if (el.parentNode) el.parentNode.removeChild(el);
       UI.achToastActive = Math.max(0, UI.achToastActive - 1);
       _wdPumpAchToasts();
-    }, 400);
+    }, 340);
     UI.achToastTimers.push(t2);
   }, 3800);
   UI.achToastTimers.push(t1);

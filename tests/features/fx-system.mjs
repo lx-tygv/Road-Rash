@@ -312,6 +312,44 @@ try {
     evidence.previews[id].screenshot = path.relative(root, shot).replace(/\\/g, '/');
   }
 
+  // ---- 7. Batch 5 UI DOM pool + CSS curve tokens (results sparks/confetti) ----
+  {
+    await page.send('Page.navigate', { url: `${server.url}/preview.html?id=${encodeURIComponent('ui.results.sparks-confetti')}&controls=0&bg=0&loop=0&sound=0` });
+    const st = await waitFor(() => page.eval(`(() => { const s = window.__previewState; return s && (s.status === 'ready' || s.status === 'error') ? s : null; })()`), 30000, 'preview ui.results.sparks-confetti');
+    assert(st.status === 'ready' && !st.fallback, 'ui results preview not ready', st);
+    await sleep(220);
+    const uiPool = await page.eval(`(async () => {
+      const ifr = document.getElementById('preview-frame');
+      const win = ifr.contentWindow, doc = win.document;
+      const snap = () => ({
+        sparks: doc.querySelectorAll('#grade-sparks .spark').length,
+        shards: doc.querySelectorAll('.res-confetti-layer .shard').length,
+        layers: doc.querySelectorAll('.res-confetti-layer').length,
+        sparkShown: Array.from(doc.querySelectorAll('#grade-sparks .spark')).filter(e => e.style.display !== 'none').length,
+        confettiShown: Array.from(doc.querySelectorAll('.res-confetti-layer .shard')).filter(e => e.style.display !== 'none').length,
+      });
+      const before = snap();
+      const stage = { target: 'ui.results.sparks-confetti' };
+      if (win.__game && typeof win.__game.previewRetriggerStage === 'function') { win.__game.previewRetriggerStage(stage); await new Promise(r => setTimeout(r, 120)); win.__game.previewRetriggerStage(stage); await new Promise(r => setTimeout(r, 120)); }
+      const after = snap();
+      const root = win.getComputedStyle(doc.documentElement);
+      const tokens = {
+        anticipate: root.getPropertyValue('--fx-ease-anticipate').trim(),
+        impact: root.getPropertyValue('--fx-ease-impact').trim(),
+        dissipate: root.getPropertyValue('--fx-ease-dissipate').trim(),
+      };
+      return { before, after, tokens };
+    })()`);
+    evidence.uiPool = uiPool;
+    assert(uiPool.before.sparks === 76 && uiPool.before.shards === 130, 'result burst pool node counts mismatch', uiPool.before);
+    assert(uiPool.before.layers === 1, 'result confetti must reuse a single container', uiPool.before);
+    assert(uiPool.after.sparks === uiPool.before.sparks && uiPool.after.shards === uiPool.before.shards && uiPool.after.layers === 1, 'result burst pool grew across retriggers', uiPool.after);
+    const norm = s => s.replace(/\s+/g, '');
+    assert(norm(uiPool.tokens.anticipate) === 'cubic-bezier(.5,0,.9,.4)', '--fx-ease-anticipate token mismatch', uiPool.tokens);
+    assert(norm(uiPool.tokens.impact) === 'cubic-bezier(.16,1,.3,1)', '--fx-ease-impact token mismatch', uiPool.tokens);
+    assert(norm(uiPool.tokens.dissipate) === 'cubic-bezier(.22,.61,.36,1)', '--fx-ease-dissipate token mismatch', uiPool.tokens);
+  }
+
   const errs = page.errors();
   evidence.errors = errs;
   assert(errs.length === 0, 'console/page errors: ' + errs.join(' | '));

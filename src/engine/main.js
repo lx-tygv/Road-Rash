@@ -974,17 +974,17 @@ function renderFrame(dtReal, nowMs) {
       time: G.time,
       speed: inRun || state === 'countdown' ? speedNorm : 0.22,
       boost: clamp(f.boostVis + f.overdriveFlash * 0.25, 0, 1.25),
-      hit: clamp(f.hitFlash + (f.hitStop > 0 ? 0.08 : 0), 0, 1.2),
-      flash: clamp(f.flash * 0.55 + skyFlash * 0.04, 0, 1),
-      damage: clamp((f.damageFlash * 0.9 + lowHealthPulse + (1 - healthFrac) * 0.15) * (inRun ? 1 : 0), 0, 1.1),
-      glitch: clamp(f.glitch + (state === 'title' ? 0.0 : 0), 0, 1),
+      hit: clamp(f.hitFlash + (f.hitStop > 0 ? 0.06 : 0), 0, 1.0),
+      flash: clamp(f.flash * 0.38 + skyFlash * 0.03, 0, 0.72),
+      damage: clamp((f.damageFlash * 0.9 + lowHealthPulse + (1 - healthFrac) * 0.15) * (inRun ? 1 : 0), 0, 0.9),
+      glitch: clamp(f.glitch * 0.85, 0, 0.85),
       letterbox: f.letterbox,
       slowMo: f.slowVis || 0,
-      chroma: clamp(f.chroma, 0, 1.2),
+      chroma: clamp(f.chroma * 0.8, 0, 0.95),
       exposure: 0.95,
       fade: f.fade || 0,
       bloomThreshold: 1.08,
-      streakBoost: f.boostVis * 0.55 + f.overdriveFlash * 0.35,
+      streakBoost: clamp(f.boostVis * 0.42 + f.overdriveFlash * 0.24, 0, 0.9),
     };
   }
   runPost(cam, post);
@@ -1529,17 +1529,17 @@ function previewPostParams() {
     time: G.time || 0,
     speed: inRun || state === 'countdown' ? speedNorm : 0.22,
     boost: clamp((f.boostVis || 0) + (f.overdriveFlash || 0) * 0.25, 0, 1.25),
-    hit: clamp((f.hitFlash || 0) + (f.hitStop > 0 ? 0.08 : 0), 0, 1.2),
-    flash: clamp((f.flash || 0) * 0.55, 0, 1),
-    damage: clamp((f.damageFlash || 0) * 0.9, 0, 1.1),
-    glitch: clamp(f.glitch || 0, 0, 1),
+    hit: clamp((f.hitFlash || 0) + (f.hitStop > 0 ? 0.06 : 0), 0, 1.0),
+    flash: clamp((f.flash || 0) * 0.4, 0, 0.85),
+    damage: clamp((f.damageFlash || 0) * 0.9, 0, 0.9),
+    glitch: clamp((f.glitch || 0) * 0.85, 0, 0.85),
     letterbox: f.letterbox || 0,
     slowMo: f.slowVis || 0,
-    chroma: clamp(f.chroma || 0, 0, 1.2),
+    chroma: clamp((f.chroma || 0) * 0.8, 0, 0.95),
     exposure: 0.95,
     fade: f.fade || 0,
     bloomThreshold: 1.08,
-    streakBoost: (f.boostVis || 0) * 0.55 + (f.overdriveFlash || 0) * 0.35,
+    streakBoost: clamp((f.boostVis || 0) * 0.42 + (f.overdriveFlash || 0) * 0.24, 0, 0.9),
     previewCompare: compare,
     previewSplit: 0.5,
   };
@@ -1550,8 +1550,8 @@ function previewPostParams() {
         post.bloomThreshold = 1.08 - 0.45 * env;
         break;
       case 'streak':
-        post.streakBoost = Math.max(post.streakBoost, 0.2 + 0.7 * env);
-        post.streakAmt = 0.26 + 1.25 * env;
+        post.streakBoost = Math.max(post.streakBoost, 0.18 + 0.55 * env);
+        post.streakAmt = 0.22 + 0.9 * env;
         break;
       case 'motion-blur':
         post.speed = Math.max(post.speed, 0.55 + 0.55 * env);
@@ -1575,10 +1575,10 @@ function previewPostParams() {
         post.letterbox = Math.max(post.letterbox || 0, 0.32 + 0.9 * env);
         break;
       case 'chromatic-aberration':
-        post.chroma = Math.max(post.chroma, 0.14 + 1.5 * env);
+        post.chroma = Math.max(post.chroma, 0.12 + 1.05 * env);
         break;
       case 'glitch-slices':
-        post.glitch = Math.max(post.glitch, 0.10 + 1.0 * env);
+        post.glitch = Math.max(post.glitch, 0.08 + 0.78 * env);
         break;
       case 'damage-edge':
         post.damage = Math.max(post.damage, 0.10 + 1.0 * env);
@@ -1587,8 +1587,8 @@ function previewPostParams() {
         post.slowMo = Math.max(post.slowMo, 0.10 + 0.95 * env);
         break;
       case 'hit-flash':
-        post.hit = Math.max(post.hit, 0.14 + 1.1 * env);
-        post.flash = Math.max(post.flash, 0.22 + 0.8 * env);
+        post.hit = Math.max(post.hit, 0.12 + 0.85 * env);
+        post.flash = Math.max(post.flash, 0.14 + 0.42 * env);
         break;
       case 'camera-shake':
         post.previewShake = (0.004 + 0.028 * env) * (0.35 + 0.65 * Math.sin((G.time || 0) * 73.0));
