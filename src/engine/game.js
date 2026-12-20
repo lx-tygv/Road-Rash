@@ -437,7 +437,7 @@ const G = {
   stats: null, score: null, verdict: null, best: null, difficulty: loadDifficultySelection(),
   fx: {
     shake: 0, hitStop: 0, slowMo: 0, flash: 0, hitFlash: 0, glitch: 0, chroma: 0, letterbox: 0, fade: 0, damageFlash: 0,
-    lightning: 0, lightningNext: 5, edgeScrapeT: 0, boostVis: 0, overdriveFlash: 0, fireworkT: 0, camKick: 0,
+    lightning: 0, lightningNext: 5, lightningPhase: 0, lightningTimer: 0, lightningSeed: 0, edgeScrapeT: 0, boostVis: 0, overdriveFlash: 0, fireworkT: 0, camKick: 0,
     shakeDx: 0, shakeDy: 0, shakeVx: 0, shakeVy: 0,
     lights: [
       { x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, radius: 0, life: 0, maxLife: 0 },
@@ -933,7 +933,7 @@ function resetRacersForStart() {
 function resetFX() {
   const f = G.fx;
   f.shake = 0; f.hitStop = 0; f.slowMo = 0; f.flash = 0; f.hitFlash = 0; f.glitch = 0; f.chroma = 0; f.letterbox = 0; f.fade = 0;
-  f.damageFlash = 0; f.lightning = 0; f.lightningNext = 3 + Math.random() * 5; f.edgeScrapeT = 0; f.boostVis = 0; f.overdriveFlash = 0; f.fireworkT = 0; f.camKick = 0;
+  f.damageFlash = 0; f.lightning = 0; f.lightningNext = 4; f.lightningPhase = 0; f.lightningTimer = 0; f.lightningSeed = 0; f.edgeScrapeT = 0; f.boostVis = 0; f.overdriveFlash = 0; f.fireworkT = 0; f.camKick = 0;
   f.shakeDx = 0; f.shakeDy = 0; f.shakeVx = 0; f.shakeVy = 0;
   if (f.lights) for (let i = 0; i < f.lights.length; i++) { const L = f.lights[i]; L.x = 0; L.y = 0; L.z = 0; L.r = 0; L.g = 0; L.b = 0; L.radius = 0; L.life = 0; L.maxLife = 0; }
   if (typeof fxResetRateAcc === 'function') fxResetRateAcc();

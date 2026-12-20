@@ -226,6 +226,21 @@ const YC_SKY = {
   moonHalo: [0.24, 0.42, 0.38],
 };
 
+const YC_FX_PROFILE = {
+  shape: 'broken',
+  phases: { a: 0.11, i: 0.28, overshoot: 1.06 },
+  pulseHz: 0.30,
+  sky: { doublePulseMs: 70, afterglow: 0.38, flashGain: 0.9, starGain: 0.5, cloudGain: 1.05, moonGain: 1.0 },
+  weather: { rainGain: 1.15, streakGain: 1.1, fogGain: 1.25 },
+  road: { wetGain: 0.5, reflectGain: 0.35, ringGain: 0.55, fastRing: 1 },
+  signs: { flickerDepth: 0.12, glitchRate: 0.016 },
+  boards: { glitchGain: 0.85, holoGain: 1.05, warningGain: 1.0, ringGain: 1.05 },
+  holo: { fresnelGain: 0.8, scanGain: 0.5, glitchRate: 0.022, pulseGain: 1.05 },
+  city: { windowGain: 0.8, shopGain: 0.42, neonGain: 0.72, fastScale: 0.52 },
+  landmarks: { glowBudget: 0.95, pulseHz: 0.32, fastLod: 0.5 },
+  tierBudget: { ultra: 1.0, high: 0.85, fast: 0.55 },
+};
+
 const YC_ATMOSPHERE = {
   fogBase: 0.00255,
   fogTunnel: 0.0,
@@ -1070,6 +1085,7 @@ defineMap({
   copy: YC_COPY,
   sky: YC_SKY,
   atmosphere: YC_ATMOSPHERE,
+  fxProfile: YC_FX_PROFILE,
   music: YC_MUSIC,
   geometry: YC_GEOMETRY,
   objects: YC_OBJECTS,

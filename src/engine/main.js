@@ -347,11 +347,32 @@ function _decayFX(dt, dtVisual) {
   f.damageFlash = Math.max(0, f.damageFlash - dt * 3.4);
   if ((currentMap().atmosphere?.rain ?? 1) > 0.05) {
     f.lightningNext -= dt;
+    const envSky = (typeof envFxProfile === 'function' && envFxProfile().sky) || {};
     if (f.lightningNext <= 0) {
-      f.lightning = 1.0;
-      f.lightningNext = 5.5 + Math.random() * 9.5;
+      // deterministic schedule + pre-dip frame; no random single white flash
+      f.lightningSeed = ((f.lightningSeed || 0) + 1) | 0;
+      const sh = Math.sin(f.lightningSeed * 12.9898 + 78.233) * 43758.5453;
+      const sfrac = sh - Math.floor(sh);
+      f.lightningNext = 5.5 + sfrac * 9.5;
+      f.lightningPhase = 1; f.lightningTimer = 0; f.lightning = 0;
+    } else if ((f.lightningPhase || 0) > 0) {
+      f.lightningTimer = (f.lightningTimer || 0) + dt;
+      const gain = Number.isFinite(envSky.flashGain) ? envSky.flashGain : 0.8;
+      const gap = (Number.isFinite(envSky.doublePulseMs) ? envSky.doublePulseMs : 55) / 1000;
+      const tail = Number.isFinite(envSky.afterglow) ? envSky.afterglow : 0.30;
+      if (f.lightningPhase === 1 && f.lightningTimer >= 0.016) {
+        f.lightningPhase = 2; f.lightningTimer = 0; f.lightning = gain;
+      } else if (f.lightningPhase === 2 && f.lightningTimer >= 0.028) {
+        f.lightningPhase = 3; f.lightningTimer = 0; f.lightning *= 0.32;
+      } else if (f.lightningPhase === 3 && f.lightningTimer >= gap) {
+        f.lightningPhase = 4; f.lightningTimer = 0; f.lightning = gain;
+      } else if (f.lightningPhase === 4 && f.lightningTimer >= 0.034) {
+        f.lightningPhase = 5; f.lightningTimer = 0;
+      } else if (f.lightningPhase === 5 && f.lightningTimer >= tail) {
+        f.lightningPhase = 0; f.lightningTimer = 0; f.lightning = 0;
+      }
     }
-  } else f.lightning = 0;
+  } else { f.lightning = 0; f.lightningPhase = 0; f.lightningTimer = 0; }
   f.lightning = Math.max(0, f.lightning - dt * 3.0);
   f.letterbox = damp(f.letterbox, (G.state === 'finish' || G.state === 'results') ? 1 : 0, 4.5, dt);
 }
@@ -886,6 +907,19 @@ function renderFrame(dtReal, nowMs) {
     rainColor: atm.rainColor || [0.36, 0.48, 0.78],
     speed: speedNorm,
   };
+  // Batch 4: map fxProfile scales weather, sky flash and landmark emissive budgets.
+  if (typeof envFxProfile === 'function') {
+    const envP = envFxProfile();
+    const sw = envP.weather || {};
+    fxU.rainAmount *= Number.isFinite(sw.rainGain) ? sw.rainGain : 1;
+    fxU.rainStreakGain = Number.isFinite(sw.streakGain) ? sw.streakGain : 1;
+    fxU.fogDensity = clamp(fxU.fogDensity * (Number.isFinite(sw.fogGain) ? sw.fogGain : 1), 0.0014, 0.0045);
+    if (envP.sky && Number.isFinite(envP.sky.flashGain)) {
+      fxU.skyFlash *= envP.sky.flashGain;
+      fxU.flash = f.flash * 0.35 + fxU.skyFlash * 0.12;
+    }
+    fxU.emisBoost *= (typeof envGlowScale === 'function') ? envGlowScale(envP) : 1;
+  }
   // scene
   const previewLayer = PREVIEW.enabled ? PREVIEW.layer : '';
   if (previewLayer === 'ui') {
@@ -1348,7 +1382,7 @@ function previewResetEffect(opts) {
   const f = G.fx;
   if (f) {
     f.shake = 0; f.hitFlash = 0; f.flash = 0; f.glitch = 0; f.chroma = 0; f.camKick = 0;
-    f.damageFlash = 0; f.slowMo = 0; f.hitStop = 0; f.lightning = 0; f.boostVis = 0; f.overdriveFlash = 0;
+    f.damageFlash = 0; f.slowMo = 0; f.hitStop = 0; f.lightning = 0; f.lightningPhase = 0; f.lightningTimer = 0; f.boostVis = 0; f.overdriveFlash = 0;
     f.shakeDx = 0; f.shakeDy = 0; f.shakeVx = 0; f.shakeVy = 0;
     if (f.lights) for (let i = 0; i < f.lights.length; i++) { const L = f.lights[i]; L.x = 0; L.y = 0; L.z = 0; L.r = 0; L.g = 0; L.b = 0; L.radius = 0; L.life = 0; L.maxLife = 0; }
     if (G.state !== 'finish' && G.state !== 'results') f.letterbox = 0;

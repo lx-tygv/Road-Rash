@@ -221,6 +221,21 @@ const CHIXIU_COPY = {
   ringText: 'RUSTLAND ROAD RASH ✦ 暴走评级 ✦ OFFICIAL VERDICT ✦ 荒原认证 ✦',
 };
 
+const CHIXIU_FX_PROFILE = {
+  shape: 'sharp',
+  phases: { a: 0.09, i: 0.26, overshoot: 1.10 },
+  pulseHz: 0.28,
+  sky: { doublePulseMs: 60, afterglow: 0.32, flashGain: 0.70, starGain: 0.45, cloudGain: 0.95, moonGain: 1.15 },
+  weather: { rainGain: 0.1, streakGain: 0.08, fogGain: 1.2 },
+  road: { wetGain: 0.06, reflectGain: 0.08, ringGain: 0.04, fastRing: 0 },
+  signs: { flickerDepth: 0.18, glitchRate: 0.018 },
+  boards: { glitchGain: 0.9, holoGain: 0.85, warningGain: 1.1, ringGain: 0.9 },
+  holo: { fresnelGain: 0.5, scanGain: 0.35, glitchRate: 0.02, pulseGain: 0.9 },
+  city: { windowGain: 0.7, shopGain: 0.38, neonGain: 0.6, fastScale: 0.5 },
+  landmarks: { glowBudget: 1.08, pulseHz: 0.34, fastLod: 0.52 },
+  tierBudget: { ultra: 1.0, high: 0.86, fast: 0.54 },
+};
+
 const CHIXIU_SKY = {
   zen: [0.035, 0.020, 0.070],
   horA: [0.740, 0.320, 0.120],
@@ -1110,6 +1125,7 @@ defineMap({
     css: CHIXIU_THEME_CSS,
   },
   sky: CHIXIU_SKY,
+  fxProfile: CHIXIU_FX_PROFILE,
   atmosphere: {
     skyMix: [0, 0.12, 0.22, 0.30, 0.42, 0.58, 0.80],
     fogBase: 0.00175,

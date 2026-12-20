@@ -159,6 +159,16 @@ float vnoise(vec2 p){
 }
 float fbm(vec2 p){ float a=0.5, s=0.0; for(int i=0;i<4;i++){ s += a*vnoise(p); p = p*2.03+vec2(17.3,9.1); a*=0.5; } return s; }
 float fbm2(vec2 p){ float s=0.5*vnoise(p); p = p*2.03+vec2(17.3,9.1); return (s + 0.25*vnoise(p)) * 1.25; }
+// Deterministic three-stage env pulse: pre-dip -> double primary peak -> afterglow.
+// Replaces random white flashes for lightning, neon signs, boards and holo.
+float envPulse3(float ph){
+  float p = fract(ph);
+  float pre = 1.0 - smoothstep(0.015, 0.07, p);
+  float a = smoothstep(0.10, 0.145, p) * (1.0 - smoothstep(0.145, 0.21, p));
+  float b = smoothstep(0.25, 0.295, p) * (1.0 - smoothstep(0.295, 0.36, p));
+  float tail = smoothstep(0.34, 0.40, p) * exp(-max(p - 0.40, 0.0) * 7.5) * 0.55;
+  return max(a, max(b, tail)) - 0.14 * pre;
+}
 `;
 
 const VS_SHADOW = `#version 300 es
@@ -190,6 +200,7 @@ precision highp float;
 in vec2 vUV; out vec4 outColor;
 uniform vec3 uCamRight, uCamUp, uCamForward;
 uniform float uTanHalfFov, uAspect, uTime, uSkyFlash, uSkyMix, uPerfMode, uPreviewOverlay;
+uniform float uEnvStarGain, uEnvCloudGain, uEnvMoonGain;
 uniform float uMaskStars, uMaskClouds, uMaskMoon, uMaskLightning;
 uniform vec3 uEdgeA, uEdgeB;
 uniform vec3 uSkyZen, uSkyHorA, uSkyHorB, uSkyGlowA, uSkyGlowB;
@@ -214,7 +225,7 @@ void main(){
   vec2 sid = floor(sp); vec2 sf = fract(sp) - 0.5;
   float sh = hash21(sid);
   float star = step(0.93, sh) * smoothstep(0.12, 0.02, length(sf)) * smoothstep(0.08, 0.42, y);
-  vec3 starAdd = vec3(0.72,0.82,1.0) * star * (0.45 + 0.55*sin(uTime*2.2 + sh*60.0)) * 0.9 * uMaskStars;
+  vec3 starAdd = vec3(0.72,0.82,1.0) * star * (0.45 + 0.55*sin(uTime*2.2 + sh*60.0)) * 0.9 * uMaskStars * uEnvStarGain;
   col += starAdd;
   // clouds
   vec2 cp = dir.xz / (max(dir.y, 0.0) + 0.2);
@@ -230,8 +241,8 @@ void main(){
   }
   float cloud = smoothstep(0.40, 0.85, n1*0.62 + n2*0.56) * smoothstep(-0.03, 0.24, y);
   vec3 cloudDark = uSkyCloudDark;
-  vec3 cloudLit = mix(uSkyCloudLitA, uSkyCloudLitB, uSkyMix) * (0.35 + 0.75*n2);
-  cloudLit += glow * 0.20 * exp(-hy*2.6);
+  vec3 cloudLit = mix(uSkyCloudLitA, uSkyCloudLitB, uSkyMix) * (0.35 + 0.75*n2) * uEnvCloudGain;
+  cloudLit += glow * 0.20 * exp(-hy*2.6) * uEnvCloudGain;
   vec3 cloudCol = mix(cloudDark, cloudLit, 0.35 + 0.55*n2);
   col = mix(col, cloudCol, cloud*0.86*uMaskClouds);
   vec3 cloudAdd = cloudCol * cloud * 0.8 * uMaskClouds;
@@ -243,12 +254,18 @@ void main(){
   // crescent cutout
   vec3 md2 = normalize(vec3(0.275,0.36,0.89));
   float cut = smoothstep(0.9988, 0.9993, dot(dir, md2));
-  vec3 moonAdd = uSkyMoonHalo * halo * 1.1 * uMaskMoon + uSkyMoon * disc * (1.0-cut*0.82) * 1.15 * uMaskMoon;
+  vec3 moonAdd = (uSkyMoonHalo * halo * 1.1 * uMaskMoon + uSkyMoon * disc * (1.0-cut*0.82) * 1.15 * uMaskMoon) * uEnvMoonGain;
   col += moonAdd;
   // lightning veins
   if (uSkyFlash > 0.002) {
     vec2 lp = dir.xz/(dir.y+0.25)*3.5 + 11.0;
-    float bolt = pow(vnoise(vec2(lp.x*3.0, lp.y*0.5)) * vnoise(vec2(lp.x*7.0, lp.y*1.2)), 3.0) * 4.0;
+    float bolt;
+    if (uPerfMode > 0.5) {
+      // fast tier: one deterministic noise sample instead of the two-hash product
+      bolt = pow(vnoise(vec2(lp.x*3.5 + floor(uTime*0.1)*0.17, lp.y*0.6)), 3.0) * 3.2;
+    } else {
+      bolt = pow(vnoise(vec2(lp.x*3.0, lp.y*0.5)) * vnoise(vec2(lp.x*7.0, lp.y*1.2)), 3.0) * 4.0;
+    }
     col += vec3(0.55,0.5,1.0) * uSkyFlash * (0.35 + bolt) * smoothstep(-0.05, 0.3, y) * uMaskLightning;
   }
   if (uPreviewOverlay > 0.5) {
@@ -294,7 +311,7 @@ precision highp float;
 in vec3 vWorld; in vec3 vNormal; in vec3 vColor; in float vEmis; in float vMetal;
 out vec4 outColor;
 uniform vec3 uCamPos, uTint, uFogColor;
-uniform float uFogDensity, uTime, uEmisBoost, uFlash, uAlpha;
+uniform float uFogDensity, uTime, uEmisBoost, uFlash, uAlpha, uEnvPulseHz, uEnvPulseGain;
 uniform vec3 uEdgeA, uEdgeB;
 uniform vec3 uFxLightPos[4];
 uniform vec3 uFxLightCol[4];
@@ -337,8 +354,9 @@ void main(){
   // rim neon
   float rim = pow(1.0 - max(dot(N,V),0.0), 2.8);
   lit += rim * mix(uEdgeB, uEdgeA, smoothstep(-0.6,0.6,N.x)) * 0.34;
-  // emissive (HDR)
-  vec3 emis = vColor * vEmis * uEmisBoost * uAlpha;
+  // emissive (HDR), with shared landmark beat (B-class profile pulseHz)
+  float envBeat = 1.0 + (0.86 + 0.14 * sin(vWorld.z * uEnvPulseHz * 0.12 + 0.7) - 1.0) * uEnvPulseGain;
+  vec3 emis = vColor * vEmis * uEmisBoost * uAlpha * envBeat;
   vec3 col = lit + emis;
   col += uFlash * (base * 0.6 + vec3(0.08,0.06,0.12));
   float dist = length(uCamPos - vWorld);
@@ -370,6 +388,7 @@ out vec4 outColor;
 uniform vec3 uCamPos, uFogColor, uEdgeA, uEdgeB;
 uniform float uTime, uFogDensity, uFlash, uPerfMode;
 uniform float uMaskWindows, uMaskShop, uMaskNeon;
+uniform float uEnvWindowGain, uEnvShopGain, uEnvNeonGain;
 ${GLSL_COMMON_NOISE}
 void main(){
   vec3 N = normalize(vNormal);
@@ -428,7 +447,7 @@ void main(){
     else if (pickc < 0.6) winCol = vec3(0.32,0.84,1.0);
     else if (pickc < 0.8) winCol = vec3(1.0,0.28,0.66);
     else winCol = vec3(0.8,0.88,1.0);
-    winCol = mix(winCol, accent, 0.28);
+    winCol = mix(winCol, accent, 0.28) * uEnvWindowGain;
     float bright = 0.30 + 0.74*r2*r2;
     float fres = pow(1.0 - max(dot(N,V),0.0), 3.0);
     vec3 glass = vec3(0.008,0.012,0.032) + accent*0.010;
@@ -452,11 +471,11 @@ void main(){
       float bayMask = smoothstep(0.07, 0.14, bays) * (1.0 - smoothstep(0.86, 0.93, bays));
       float shopOn = step(0.22, hash21(vec2(floor(u/4.4 + seed*0.17), seed)));
       vec3 shopCol = mix(vec3(1.0,0.55,0.24), accent, step(0.5, r2));
-      col += shopCol * bayMask * shopOn * (1.0 - smoothstep(2.8, 5.2, v)) * 0.62 * uMaskShop;
+      col += shopCol * bayMask * shopOn * (1.0 - smoothstep(2.8, 5.2, v)) * 0.62 * uMaskShop * uEnvShopGain;
     }
     // crown band near the top
     float topBand = smoothstep(H - 1.5, H - 1.15, v);
-    col += accent * topBand * 1.25 * uMaskNeon;
+    col += accent * topBand * 1.25 * uMaskNeon * uEnvNeonGain;
     // corner neon strips
     float cornerDist = faceW*0.5 - abs(u);
     float cornerLine = (1.0 - smoothstep(0.10, 0.42, cornerDist));
@@ -491,6 +510,7 @@ out vec4 outColor;
 uniform vec3 uCamPos, uFogColor, uEdgeA, uEdgeB;
 uniform float uTime, uFogDensity, uTunnel, uFinishZ, uStartZ, uFlash, uPerfMode;
 uniform float uMaskPuddle, uMaskLane, uMaskTunnel, uMaskFinish;
+uniform float uEnvWet, uEnvReflect, uEnvRing;
 uniform vec3 uFxLightPos[4];
 uniform vec3 uFxLightCol[4];
 uniform float uFxLightRad[4];
@@ -518,16 +538,18 @@ void main(){
   asphalt += (grain - 0.5) * 0.014;
   // wet puddles
   float puddle = smoothstep(0.43, 0.68, wetN) * uMaskPuddle;
-  float wet = (0.35 + 0.65*puddle) * uMaskPuddle;
+  float wet = (0.35 + 0.65*puddle) * uMaskPuddle * uEnvWet;
   vec3 col = asphalt * (1.0 - puddle*0.30);
   // sky reflection (Fresnel)
   vec3 V = normalize(uCamPos - vWorld);
   float fres = pow(1.0 - clamp(V.y, 0.0, 1.0), 2.2);
   vec3 skyRef = mix(vec3(0.34,0.09,0.44), vec3(0.06,0.19,0.42), clamp(0.5+0.5*V.x, 0.0, 1.0)) * (0.45 + fres);
   col += skyRef * wet * 0.24 * (0.4 + 0.6*puddle);
-  // long neon reflections
+  // long neon reflections (fast tier halves the cell/hash budget)
   vec3 refl = vec3(0.0);
+  int reflCells = uPerfMode > 0.5 ? 2 : 5;
   for (int k=0; k<5; k++) {
+    if (k >= reflCells) break;
     float fk = float(k);
     float cellLen = 9.5 + fk*3.1;
     float zc = floor(z/cellLen + fk*13.7 + 0.5);
@@ -543,7 +565,7 @@ void main(){
     refl += c * colAt * pulse * (0.22 + 0.34*hash21(vec2(zc+9.0, fk)));
   }
   refl *= 0.70 + 0.30*sin(lat*5.0 + z*1.3 + uTime*2.0) * wetN;
-  col += refl * (0.24 + puddle*0.65) * 0.92 * uMaskPuddle;
+  col += refl * (0.24 + puddle*0.65) * 0.92 * uMaskPuddle * uEnvReflect;
   // rain rings in puddles (fast tier skips the extra per-cell hashes)
   if (uPerfMode < 0.5) {
     vec2 rp = vec2(lat, z) * 1.1;
@@ -552,7 +574,7 @@ void main(){
     float rt = fract(uTime*0.55 + rh);
     float rdist = length(rf + (vec2(hash21(rid+1.0), hash21(rid+2.0)) - 0.5)*0.34);
     float ring = smoothstep(0.045, 0.0, abs(rdist - rt*0.42)) * (1.0 - rt) * puddle;
-    col += vec3(0.3,0.48,0.72) * ring * 0.35;
+    col += vec3(0.3,0.48,0.72) * ring * 0.35 * uEnvRing;
   }
   // lane markings: 4 lanes, separators at -3.6, 0, +3.6
   float dash = step(fract(z/10.0), 0.54);
@@ -635,15 +657,18 @@ in vec3 vWorld; in vec2 vUV; in vec3 vColor; in float vGlow;
 out vec4 outColor;
 uniform sampler2D uAtlas;
 uniform vec3 uCamPos, uFogColor;
-uniform float uTime, uFogDensity;
+uniform float uTime, uFogDensity, uPerfMode;
+uniform float uEnvFlickerDepth, uEnvGlitchRate;
 ${GLSL_COMMON_NOISE}
 void main(){
   vec4 tex = texture(uAtlas, vUV);
   if (tex.a < 0.02) discard;
   float h = hash21(vec2(floor(vWorld.x*0.37 + vWorld.z*0.11), floor(vWorld.y*0.23)));
   float fl = 0.86 + 0.14*sin(uTime*(2.2 + h*6.0) + h*31.0);
-  float glitch = step(0.988, hash21(vec2(floor(uTime*11.0), h*50.0)));
-  vec3 col = tex.rgb * vColor * (vGlow * 0.72) * fl * (1.0 - glitch*0.35);
+  float gp = envPulse3(uTime*(0.12 + h*0.08) + h*13.0 + hash21(vec2(vWorld.z*0.11, vWorld.x*0.37))*5.0);
+  float glitch = clamp(abs(gp) * 1.35, 0.0, 1.0);
+  if (uPerfMode > 0.5) glitch *= 0.6;
+  vec3 col = tex.rgb * vColor * (vGlow * 0.72) * fl * (1.0 - glitch * (0.2 + uEnvFlickerDepth + uEnvGlitchRate * 4.0));
   col *= 0.88 + 0.12*sin(vWorld.y*8.0 - uTime*4.0 + vWorld.x*0.5);
   float dist = length(uCamPos - vWorld);
   float fog = 1.0 - exp(-dist * uFogDensity * 0.55);
@@ -668,7 +693,8 @@ in vec3 vWorld; in vec2 vUV; in vec4 vRect; in vec3 vColor; in vec3 vParams;
 out vec4 outColor;
 uniform sampler2D uAtlas;
 uniform vec3 uCamPos, uFogColor, uEdgeA, uEdgeB;
-uniform float uTime, uFogDensity, uFlash, uModeFilter;
+uniform float uTime, uFogDensity, uFlash, uModeFilter, uPerfMode;
+uniform float uEnvBoardGlitch, uEnvBoardHolo, uEnvBoardWarning, uEnvBoardRing;
 ${GLSL_COMMON_NOISE}
 vec4 sampleTile(vec2 uv, float ca){
   vec2 u1 = vec2(mix(vRect.x, vRect.z, clamp(uv.x + ca, 0.0, 1.0)), mix(vRect.y, vRect.w, uv.y));
@@ -681,8 +707,10 @@ void main(){
   if (uModeFilter >= 0.0 && abs(mode - uModeFilter) > 0.25) discard;
   float t = uTime;
   vec2 uv = vUV;
-  // glitch slices
-  float gl = step(0.972, hash21(vec2(floor(t*12.0 + seed*3.0), seed)));
+  // deterministic three-stage pulse slices (no random white flash)
+  float bp = envPulse3(t*(0.11 + seed*0.013) + seed*0.271 + fract(vWorld.z*0.013));
+  float gl = smoothstep(0.32, 0.78, max(bp, 0.0)) * (0.55 + 0.45*uEnvBoardGlitch);
+  if (uPerfMode > 0.5) gl *= 0.55;
   float lineGl = hash21(vec2(floor(uv.y*26.0), floor(t*22.0) + seed));
   if (gl > 0.5 && lineGl > 0.7) uv.x += (hash21(vec2(seed, floor(t*25.0))) - 0.5) * 0.13;
   float ca = 0.0045 + 0.004*sin(t*2.0 + seed);
@@ -695,6 +723,7 @@ void main(){
     // moving bright scan bar
     float bar = fract(uv.y - t*0.22 + seed*0.1);
     col += mix(uEdgeA, vec3(1.0), 0.5) * smoothstep(0.94, 1.0, bar) * 0.35;
+    col *= 0.85 + 0.15*uEnvBoardGlitch;
   } else if (mode < 1.5) {
     vec4 tile = sampleTile(uv, ca);
     vec2 p = uv - 0.5;
@@ -707,6 +736,7 @@ void main(){
     vec3 bg = vec3(0.008,0.012,0.045) + holo*0.075;
     col = bg + tile.rgb * tile.a * 1.35 + holo * (rings*0.42 + wave*1.35 + 0.10);
     col += holo * 0.25 * smoothstep(0.025, 0.0, abs(fract(uv.y*44.0 - t*2.0) - 0.5));
+    col *= 0.82 + 0.18*uEnvBoardHolo;
   } else if (mode < 2.5) {
     vec2 p = uv;
     float stripe = step(0.5, fract((p.x + p.y)*7.0 + t*0.22));
@@ -715,8 +745,8 @@ void main(){
     vec2 c = p - 0.5;
     float tri = max(abs(c.x)*1.15 + c.y*0.62, -c.y*1.05) - 0.29;
     float triLine = smoothstep(0.032, 0.0, abs(tri));
-    float blink = 0.65 + 0.35*sin(t*7.0 + seed);
-    col *= 0.5;
+    float blink = 0.42 + 0.58 * clamp(envPulse3(fract(t*(0.14 + seed*0.02) + seed*0.29)), 0.0, 1.0);
+    col *= 0.5 * (0.85 + 0.15*uEnvBoardWarning);
     col += vec3(1.0,0.22,0.08) * triLine * 1.9 * blink;
     float bar = (1.0 - smoothstep(0.028, 0.05, abs(c.x))) * smoothstep(-0.16, -0.10, c.y) * (1.0 - smoothstep(0.06, 0.11, c.y));
     float dot_ = 1.0 - smoothstep(0.036, 0.056, length(c - vec2(0.0, 0.19)));
@@ -725,7 +755,7 @@ void main(){
     col *= 1.0 + 0.12*sin(uv.x*30.0 + t*3.0);
   } else {
     vec2 p = uv - 0.5; float rad = length(p); float ang = atan(p.y, p.x);
-    vec3 c1 = mix(uEdgeA, uEdgeB, 0.5 + 0.5*sin(ang*3.0 - t*0.8 + seed));
+    vec3 c1 = mix(uEdgeA, uEdgeB, 0.5 + 0.5*sin(ang*3.0 - t*0.8 + seed)) * uEnvBoardRing;
     col = vec3(0.008,0.01,0.035);
     float ring1 = smoothstep(0.028, 0.0, abs(rad - 0.30 - 0.03*sin(t*2.0 + seed)));
     float ring2 = smoothstep(0.016, 0.0, abs(rad - 0.385));
@@ -766,15 +796,18 @@ precision highp float;
 in vec3 vWorld; in vec3 vNormal; in vec3 vColor; in float vEmis;
 out vec4 outColor;
 uniform vec3 uCamPos, uFogColor;
-uniform float uTime, uFogDensity, uHoloBoost;
+uniform float uTime, uFogDensity, uHoloBoost, uPerfMode;
+uniform float uEnvHoloFresnel, uEnvHoloScan, uEnvHoloPulse, uEnvHoloGlitch;
 ${GLSL_COMMON_NOISE}
 void main(){
   vec3 N = normalize(vNormal);
   vec3 V = normalize(uCamPos - vWorld);
-  float fres = pow(1.0 - abs(dot(N, V)), 1.5);
-  float scan = 0.58 + 0.42*sin(vWorld.y*2.4 + vWorld.z*0.22 - uTime*5.0);
-  float fl = 0.8 + 0.2*sin(uTime*12.0 + vWorld.z*0.13);
-  float gl = step(0.985, hash21(vec2(floor(uTime*8.0), floor(vWorld.z*0.04))));
+  float fres = pow(1.0 - abs(dot(N, V)), 1.5) * uEnvHoloFresnel;
+  float scan = (0.58 + 0.42*sin(vWorld.y*2.4 + vWorld.z*0.22 - uTime*5.0)) * uEnvHoloScan;
+  float fl = (0.8 + 0.2*sin(uTime*12.0 + vWorld.z*0.13)) * uEnvHoloPulse;
+  float hp = envPulse3(uTime*(0.16 + fract(vWorld.z*0.017)*0.09) + fract(vWorld.z*0.013)*9.0);
+  float gl = smoothstep(0.35, 0.85, max(hp, 0.0)) * (0.55 + 0.45*uEnvHoloGlitch);
+  if (uPerfMode > 0.5) gl *= 0.5;
   vec3 col = vColor * vEmis * uHoloBoost * 0.74 * (0.22 + 0.78*fres) * scan * fl * (1.0 - gl*0.55);
   col += vColor * uHoloBoost * 0.24 * smoothstep(0.92, 1.0, sin(vWorld.y*4.2 + vWorld.z*0.34 - uTime*2.2));
   float dist = length(uCamPos - vWorld);
@@ -929,7 +962,7 @@ void main(){
 const VS_RAIN = `#version 300 es
 layout(location=0) in vec4 aSeed;
 uniform mat4 uVP; uniform vec3 uCamPos, uCamRight, uCamUp, uCamForward;
-uniform float uTime, uSpeed, uRainAmount;
+uniform float uTime, uSpeed, uRainAmount, uEnvRainStreak;
 out vec2 vUV; out float vFade;
 void main(){
   vec3 box = vec3(76.0, 32.0, 110.0);
@@ -946,7 +979,7 @@ void main(){
   vec3 fwdFlat = normalize(vec3(uCamForward.x, 0.0, uCamForward.z) + vec3(0.0,0.0,1e-4));
   base.xz = uCamPos.xz + fwdFlat.xz * (ahead - 14.0) + vec2(-fwdFlat.z, fwdFlat.x) * rel.x;
   vec3 dir = normalize(vec3(0.32, -1.0, 0.18));
-  float len = 1.0 + aSeed.w * 1.4 + uSpeed * 2.6;
+  float len = (1.0 + aSeed.w * 1.4 + uSpeed * 2.6) * uEnvRainStreak;
   int ci = gl_VertexID % 6;
   float t = (ci==2 || ci==4 || ci==5) ? 1.0 : 0.0;
   float side = (ci==0 || ci==3 || ci==5) ? -1.0 : 1.0;
@@ -967,10 +1000,11 @@ precision highp float;
 in vec2 vUV; in float vFade;
 out vec4 outColor;
 uniform vec3 uRainColor;
+uniform float uPerfMode, uEnvRainStreak;
 void main(){
   float edge = 1.0 - abs(vUV.x);
   float taper = smoothstep(0.0, 0.15, vUV.y) * (1.0 - smoothstep(0.7, 1.0, vUV.y));
-  float a = edge * edge * taper * vFade;
+  float a = edge * edge * taper * vFade * (uPerfMode > 0.5 ? 0.88 : 1.0) * clamp(uEnvRainStreak, 0.0, 1.6);
   outColor = vec4(uRainColor * a, 1.0);
 }`;
 
@@ -2092,6 +2126,33 @@ function setSceneGlobals(p, cam, fx) {
   if (U(p, 'uAlpha')) u1f(p, 'uAlpha', 1.0);
   if (U(p, 'uPerfMode')) u1f(p, 'uPerfMode', getQualityPreset().perfMode);
   if (U(p, 'uModeFilter')) u1f(p, 'uModeFilter', previewBoardMode());
+  if (typeof envFxProfile === 'function') {
+    const envP = envFxProfile();
+    const lm = envP.landmarks || {};
+    if (U(p, 'uEnvPulseHz')) u1f(p, 'uEnvPulseHz', Number.isFinite(lm.pulseHz) ? lm.pulseHz : 0.4);
+    if (U(p, 'uEnvPulseGain')) u1f(p, 'uEnvPulseGain', 1.0);
+    const cityP = envP.city || {};
+    if (U(p, 'uEnvWindowGain')) u1f(p, 'uEnvWindowGain', Number.isFinite(cityP.windowGain) ? cityP.windowGain : 0.95);
+    if (U(p, 'uEnvShopGain')) u1f(p, 'uEnvShopGain', Number.isFinite(cityP.shopGain) ? cityP.shopGain : 0.62);
+    if (U(p, 'uEnvNeonGain')) u1f(p, 'uEnvNeonGain', Number.isFinite(cityP.neonGain) ? cityP.neonGain : 1.0);
+    const roadP = envP.road || {};
+    if (U(p, 'uEnvWet')) u1f(p, 'uEnvWet', Number.isFinite(roadP.wetGain) ? roadP.wetGain : 0.35);
+    if (U(p, 'uEnvReflect')) u1f(p, 'uEnvReflect', Number.isFinite(roadP.reflectGain) ? roadP.reflectGain : 0.24);
+    if (U(p, 'uEnvRing')) u1f(p, 'uEnvRing', Number.isFinite(roadP.ringGain) ? roadP.ringGain : 0.35);
+    const signP = envP.signs || {};
+    if (U(p, 'uEnvFlickerDepth')) u1f(p, 'uEnvFlickerDepth', Number.isFinite(signP.flickerDepth) ? signP.flickerDepth : 0.14);
+    if (U(p, 'uEnvGlitchRate')) u1f(p, 'uEnvGlitchRate', Number.isFinite(signP.glitchRate) ? signP.glitchRate : 0.012);
+    const boardP = envP.boards || {};
+    if (U(p, 'uEnvBoardGlitch')) u1f(p, 'uEnvBoardGlitch', Number.isFinite(boardP.glitchGain) ? boardP.glitchGain : 1.0);
+    if (U(p, 'uEnvBoardHolo')) u1f(p, 'uEnvBoardHolo', Number.isFinite(boardP.holoGain) ? boardP.holoGain : 1.0);
+    if (U(p, 'uEnvBoardWarning')) u1f(p, 'uEnvBoardWarning', Number.isFinite(boardP.warningGain) ? boardP.warningGain : 1.0);
+    if (U(p, 'uEnvBoardRing')) u1f(p, 'uEnvBoardRing', Number.isFinite(boardP.ringGain) ? boardP.ringGain : 1.0);
+    const holoP = envP.holo || {};
+    if (U(p, 'uEnvHoloFresnel')) u1f(p, 'uEnvHoloFresnel', Number.isFinite(holoP.fresnelGain) ? holoP.fresnelGain : 0.74);
+    if (U(p, 'uEnvHoloScan')) u1f(p, 'uEnvHoloScan', Number.isFinite(holoP.scanGain) ? holoP.scanGain : 0.42);
+    if (U(p, 'uEnvHoloPulse')) u1f(p, 'uEnvHoloPulse', Number.isFinite(holoP.pulseGain) ? holoP.pulseGain : 1.0);
+    if (U(p, 'uEnvHoloGlitch')) u1f(p, 'uEnvHoloGlitch', Number.isFinite(holoP.glitchRate) ? Math.min(1, holoP.glitchRate * 50) : 0.75);
+  }
   if (U(p, 'uMaskPuddle')) {
     const rm = previewRoadMasks();
     u1f(p, 'uMaskPuddle', rm[0]); u1f(p, 'uMaskLane', rm[1]); u1f(p, 'uMaskTunnel', rm[2]); u1f(p, 'uMaskFinish', rm[3]);
@@ -2207,6 +2268,12 @@ function drawSky(cam, fx) {
   u1f(p, 'uTanHalfFov', Math.tan(cam.fov * 0.5)); u1f(p, 'uAspect', cam.aspect);
   u1f(p, 'uTime', fx.time); u1f(p, 'uSkyFlash', fx.skyFlash ?? 0); u1f(p, 'uSkyMix', fx.skyMix ?? 0.5);
   if (U(p, 'uPerfMode')) u1f(p, 'uPerfMode', getQualityPreset().perfMode);
+  if (typeof envFxProfile === 'function') {
+    const skyP = envFxProfile().sky || {};
+    if (U(p, 'uEnvStarGain')) u1f(p, 'uEnvStarGain', Number.isFinite(skyP.starGain) ? skyP.starGain : 0.9);
+    if (U(p, 'uEnvCloudGain')) u1f(p, 'uEnvCloudGain', Number.isFinite(skyP.cloudGain) ? skyP.cloudGain : 0.9);
+    if (U(p, 'uEnvMoonGain')) u1f(p, 'uEnvMoonGain', Number.isFinite(skyP.moonGain) ? skyP.moonGain : 1.0);
+  }
   const sm = previewSkyMasks();
   u1f(p, 'uMaskStars', sm[0]); u1f(p, 'uMaskClouds', sm[1]); u1f(p, 'uMaskMoon', sm[2]); u1f(p, 'uMaskLightning', sm[3]);
   u3f(p, 'uEdgeA', fx.edgeA); u3f(p, 'uEdgeB', fx.edgeB);
@@ -2537,6 +2604,8 @@ function drawRain(cam, fx) {
   gl.useProgram(p.program);
   uM4(p, 'uVP', cam.vp); u3f(p, 'uCamPos', cam.pos); u3f(p, 'uCamRight', cam.right); u3f(p, 'uCamUp', cam.up); u3f(p, 'uCamForward', cam.forward);
   u1f(p, 'uTime', fx.time); u1f(p, 'uSpeed', fx.speed ?? 0); u1f(p, 'uRainAmount', amount);
+  if (U(p, 'uEnvRainStreak')) u1f(p, 'uEnvRainStreak', fx.rainStreakGain ?? 1.0);
+  if (U(p, 'uPerfMode')) u1f(p, 'uPerfMode', getQualityPreset().perfMode);
   u3f(p, 'uRainColor', fx.rainColor || [0.42, 0.56, 0.85]);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
   gl.bindVertexArray(R.rain.vao);

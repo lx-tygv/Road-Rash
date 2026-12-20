@@ -209,6 +209,21 @@ const YQ_COPY = {
   ringText: 'CLOUDSPINE ROAD RASH ✦ 天门评定 ✦ HEAVENLY VERDICT ✦ 云阙认证 ✦ '
 };
 
+const YQ_FX_PROFILE = {
+  shape: 'round',
+  phases: { a: 0.12, i: 0.30, overshoot: 1.05 },
+  pulseHz: 0.22,
+  sky: { doublePulseMs: 65, afterglow: 0.34, flashGain: 0.65, starGain: 0.55, cloudGain: 1.1, moonGain: 1.05 },
+  weather: { rainGain: 0, streakGain: 0, fogGain: 1.15 },
+  road: { wetGain: 0.08, reflectGain: 0.10, ringGain: 0.05, fastRing: 0 },
+  signs: { flickerDepth: 0.08, glitchRate: 0.004 },
+  boards: { glitchGain: 0.35, holoGain: 0.8, warningGain: 0.5, ringGain: 0.9 },
+  holo: { fresnelGain: 0.85, scanGain: 0.28, glitchRate: 0.006, pulseGain: 0.85 },
+  city: { windowGain: 0.78, shopGain: 0.45, neonGain: 0.65, fastScale: 0.5 },
+  landmarks: { glowBudget: 0.88, pulseHz: 0.30, fastLod: 0.5 },
+  tierBudget: { ultra: 1.0, high: 0.84, fast: 0.52 },
+};
+
 const YQ_ATMOSPHERE = {
   skyMix: [0.12, 0.20, 0.35, 0.22, 0.32, 0.18, 0.10],
   fogBase: 0.0015,
@@ -514,6 +529,7 @@ defineMap({
   theme: YQ_THEME,
   copy: YQ_COPY,
   atmosphere: YQ_ATMOSPHERE,
+  fxProfile: YQ_FX_PROFILE,
   objects: {
     seed: 771955,
     trafficCount: 101,

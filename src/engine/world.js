@@ -73,6 +73,80 @@ function districtBlend(z, field) {
 }
 
 // ---------------------------------------------------------------------------
+// Environment FX profile helpers (pure reads; no GL, no per-frame allocation).
+// Maps declare a top-level fxProfile; render reads WORLD.fxProfile, while
+// world building scales landmark emissive/rhythm/LOD budgets from it.
+// ---------------------------------------------------------------------------
+const ENV_DEFAULT_FX_PROFILE = {
+  shape: 'sharp',
+  phases: { a: 0.08, i: 0.24, overshoot: 1.08 },
+  pulseHz: 0.35,
+  sky: { doublePulseMs: 55, afterglow: 0.30, flashGain: 0.8, starGain: 0.9, cloudGain: 0.9, moonGain: 1.0 },
+  weather: { rainGain: 1.0, streakGain: 1.0, fogGain: 1.0 },
+  road: { wetGain: 0.35, reflectGain: 0.24, ringGain: 0.35, fastRing: 0 },
+  signs: { flickerDepth: 0.14, glitchRate: 0.012 },
+  boards: { glitchGain: 1.0, holoGain: 1.0, warningGain: 1.0, ringGain: 1.0 },
+  holo: { fresnelGain: 0.74, scanGain: 0.42, glitchRate: 0.015, pulseGain: 1.0 },
+  city: { windowGain: 0.95, shopGain: 0.62, neonGain: 1.0, fastScale: 0.55 },
+  landmarks: { glowBudget: 1.0, pulseHz: 0.4, fastLod: 0.55 },
+  tierBudget: { ultra: 1.0, high: 0.85, fast: 0.55 },
+};
+
+function envFxProfile() {
+  const m = (typeof currentMap === 'function') ? currentMap() : null;
+  return (m && m.fxProfile && typeof m.fxProfile === 'object') ? m.fxProfile : ENV_DEFAULT_FX_PROFILE;
+}
+
+function envFxTierId() {
+  if (typeof getQualityId === 'function') {
+    const id = getQualityId();
+    if (id === 'ultra' || id === 'high' || id === 'fast') return id;
+  }
+  if (typeof getQualityPreset === 'function') {
+    const qp = getQualityPreset();
+    if (qp && Number.isFinite(qp.fxTier)) return qp.fxTier >= 2 ? 'ultra' : qp.fxTier >= 1 ? 'high' : 'fast';
+    if (qp && (qp.id === 'ultra' || qp.id === 'high' || qp.id === 'fast')) return qp.id;
+  }
+  return 'high';
+}
+
+function envGlowScale(profile) {
+  const p = profile || envFxProfile();
+  const lm = p.landmarks || {};
+  const tiers = p.tierBudget || {};
+  const budget = Number.isFinite(lm.glowBudget) ? lm.glowBudget : 1.0;
+  const tierId = envFxTierId();
+  const tierK = Number.isFinite(tiers[tierId]) ? tiers[tierId] : 1.0;
+  return clamp(budget * tierK, 0.2, 1.5);
+}
+
+function envDetailGlowScale(profile) {
+  const p = profile || envFxProfile();
+  const base = envGlowScale(p);
+  if (envFxTierId() !== 'fast') return base;
+  const lod = envFastLod(p);
+  return base * (0.6 + 0.4 * lod);
+}
+
+function envFastLod(profile) {
+  const p = profile || envFxProfile();
+  const lm = p.landmarks || {};
+  return Number.isFinite(lm.fastLod) ? clamp(lm.fastLod, 0.2, 1.0) : 0.55;
+}
+
+function envPulseHz(profile) {
+  const p = profile || envFxProfile();
+  const lm = p.landmarks || {};
+  return Number.isFinite(lm.pulseHz) ? lm.pulseHz : 0.4;
+}
+
+function envPulseRhythm(z, profile) {
+  const p = profile || envFxProfile();
+  const hz = envPulseHz(p);
+  return 0.88 + 0.12 * Math.sin(z * hz * 0.12 + 0.7);
+}
+
+// ---------------------------------------------------------------------------
 // Track centre-line and elevation
 // ---------------------------------------------------------------------------
 function _neonCenterX(z) {
@@ -613,7 +687,7 @@ function addHoloDragonHead(mb, x, y, z, scale, color, color2, emis = 2.6, facing
 const WORLD = {
   chunks: [], atlasTex: null, builtCount: 0, roadMesh: null,
   koi: null, trainCar: null, pickupMeshes: {}, batMesh: null,
-  lightPillars: [],
+  lightPillars: [], fxProfile: null,
 };
 
 // Map-independent GPU assets cached across map switches. disposeWorld()
@@ -645,6 +719,7 @@ function disposeWorld(gl) {
   WORLD.chunks = [];
   WORLD.builtCount = 0;
   WORLD.atlasTex = null;
+  WORLD.fxProfile = null;
   WORLD.koi = null;
   WORLD.trainCar = null;
   WORLD.pickupMeshes = {};
@@ -717,6 +792,7 @@ function pumpChunks(gl, camZ, budgetMs = 1.5, viewDistOverride) {
 function buildWorld(gl) {
   WORLD.chunks = [];
   WORLD.builtCount = 0;
+  WORLD.fxProfile = envFxProfile();
   for (let c = 0; c < CHUNK_COUNT; c++) {
     WORLD.chunks.push({
       index: c, z0: CHUNK_MIN + c * CHUNK_LEN, z1: CHUNK_MIN + (c + 1) * CHUNK_LEN,

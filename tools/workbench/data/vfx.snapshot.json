@@ -10361,14 +10361,14 @@
       "en": "BILLBOARD GLITCH MODE",
       "extracted": {
         "params": {
-          "$text": "  if (mode < 0.5) {\n    vec4 tile = sampleTile(uv, ca);\n    vec3 bg = mix(vec3(0.008,0.012,0.05), mix(uEdgeB, uEdgeA, uv.y) * 0.10, 0.5 + 0.5*sin(uv.x*5.0 + t*0.4 + seed));\n    col = bg + tile.rgb * tile.a * 1.65;\n    col += uEdgeA * 0.12 * smoothstep(0.03, 0.0, abs(fract(uv.y*34.0 - t*0.8) - 0.5));\n    // moving bright scan bar\n    float bar = fract(uv.y - t*0.22 + seed*0.1);\n    col += mix(uEdgeA, vec3(1.0), 0.5) * smoothstep(0.94, 1.0, bar) * 0.35;"
+          "$text": "  if (mode < 0.5) {\n    vec4 tile = sampleTile(uv, ca);\n    vec3 bg = mix(vec3(0.008,0.012,0.05), mix(uEdgeB, uEdgeA, uv.y) * 0.10, 0.5 + 0.5*sin(uv.x*5.0 + t*0.4 + seed));\n    col = bg + tile.rgb * tile.a * 1.65;\n    col += uEdgeA * 0.12 * smoothstep(0.03, 0.0, abs(fract(uv.y*34.0 - t*0.8) - 0.5));\n    // moving bright scan bar\n    float bar = fract(uv.y - t*0.22 + seed*0.1);\n    col += mix(uEdgeA, vec3(1.0), 0.5) * smoothstep(0.94, 1.0, bar) * 0.35;\n    col *= 0.85 + 0.15*uEnvBoardGlitch;"
         },
         "sources": [
           {
-            "endLine": 698,
+            "endLine": 727,
             "file": "src/engine/render.js",
-            "sha256": "6452d82e99933820ada0048c95e00daf69b3b6276484b5dca5de4ec31e8e6249",
-            "startLine": 690
+            "sha256": "6c04cfbb133f3781debd0180528dba17be3758cabd61734d2bbbc236f9847456",
+            "startLine": 718
           }
         ]
       },
@@ -10486,14 +10486,14 @@
       "en": "BILLBOARD HOLO MODE",
       "extracted": {
         "params": {
-          "$text": "  } else if (mode < 1.5) {\n    vec4 tile = sampleTile(uv, ca);\n    vec2 p = uv - 0.5;\n    float ang = atan(p.y, p.x);\n    float rad = length(p);\n    vec3 holo = mix(uEdgeA, uEdgeB, 0.5 + 0.5*sin(ang*2.0 + t + seed));\n    float rings = smoothstep(0.78, 0.95, sin(rad*32.0 - t*3.0 + seed)) * smoothstep(0.58, 0.22, rad);\n    float wy = 0.10*sin(uv.x*15.0 + t*2.0 + seed) + 0.05*sin(uv.x*41.0 - t*3.1);\n    float wave = smoothstep(0.032, 0.0, abs(uv.y - (0.14 + wy)));\n    vec3 bg = vec3(0.008,0.012,0.045) + holo*0.075;\n    col = bg + tile.rgb * tile.a * 1.35 + holo * (rings*0.42 + wave*1.35 + 0.10);\n    col += holo * 0.25 * smoothstep(0.025, 0.0, abs(fract(uv.y*44.0 - t*2.0) - 0.5));"
+          "$text": "  } else if (mode < 1.5) {\n    vec4 tile = sampleTile(uv, ca);\n    vec2 p = uv - 0.5;\n    float ang = atan(p.y, p.x);\n    float rad = length(p);\n    vec3 holo = mix(uEdgeA, uEdgeB, 0.5 + 0.5*sin(ang*2.0 + t + seed));\n    float rings = smoothstep(0.78, 0.95, sin(rad*32.0 - t*3.0 + seed)) * smoothstep(0.58, 0.22, rad);\n    float wy = 0.10*sin(uv.x*15.0 + t*2.0 + seed) + 0.05*sin(uv.x*41.0 - t*3.1);\n    float wave = smoothstep(0.032, 0.0, abs(uv.y - (0.14 + wy)));\n    vec3 bg = vec3(0.008,0.012,0.045) + holo*0.075;\n    col = bg + tile.rgb * tile.a * 1.35 + holo * (rings*0.42 + wave*1.35 + 0.10);\n    col += holo * 0.25 * smoothstep(0.025, 0.0, abs(fract(uv.y*44.0 - t*2.0) - 0.5));\n    col *= 0.82 + 0.18*uEnvBoardHolo;"
         },
         "sources": [
           {
-            "endLine": 710,
+            "endLine": 740,
             "file": "src/engine/render.js",
-            "sha256": "0867c6a5cdc37e9332b858ac680398abfcd5d25b435f6e4b16288ace38a036ea",
-            "startLine": 698
+            "sha256": "26c6cb6c77979b430622ab5752f6e2a8fc23277dbd8e3b249c614376fcde7cd4",
+            "startLine": 727
           }
         ]
       },
@@ -10574,14 +10574,14 @@
       "en": "BILLBOARD RING MODE",
       "extracted": {
         "params": {
-          "$text": "  } else {\n    vec2 p = uv - 0.5; float rad = length(p); float ang = atan(p.y, p.x);\n    vec3 c1 = mix(uEdgeA, uEdgeB, 0.5 + 0.5*sin(ang*3.0 - t*0.8 + seed));\n    col = vec3(0.008,0.01,0.035);\n    float ring1 = smoothstep(0.028, 0.0, abs(rad - 0.30 - 0.03*sin(t*2.0 + seed)));\n    float ring2 = smoothstep(0.016, 0.0, abs(rad - 0.385));\n    float spokes = smoothstep(0.5, 0.95, sin(ang*24.0 + t*1.4 + seed)) * smoothstep(0.47, 0.3, rad) * smoothstep(0.21, 0.3, rad);\n    col += c1 * (ring1*1.7 + ring2*0.9 + spokes*0.55 + 0.12);\n    float scan = smoothstep(0.025, 0.0, abs(fract(uv.y*34.0 + t*0.35) - 0.5));\n    col += uEdgeA * scan * 0.32;\n    // center core\n    float core = 1.0 - smoothstep(0.03, 0.12, rad);\n    col += mix(c1, vec3(1.0), 0.4) * core * (0.6 + 0.4*sin(t*4.0));\n  }"
+          "$text": "  } else {\n    vec2 p = uv - 0.5; float rad = length(p); float ang = atan(p.y, p.x);\n    vec3 c1 = mix(uEdgeA, uEdgeB, 0.5 + 0.5*sin(ang*3.0 - t*0.8 + seed)) * uEnvBoardRing;\n    col = vec3(0.008,0.01,0.035);\n    float ring1 = smoothstep(0.028, 0.0, abs(rad - 0.30 - 0.03*sin(t*2.0 + seed)));\n    float ring2 = smoothstep(0.016, 0.0, abs(rad - 0.385));\n    float spokes = smoothstep(0.5, 0.95, sin(ang*24.0 + t*1.4 + seed)) * smoothstep(0.47, 0.3, rad) * smoothstep(0.21, 0.3, rad);\n    col += c1 * (ring1*1.7 + ring2*0.9 + spokes*0.55 + 0.12);\n    float scan = smoothstep(0.025, 0.0, abs(fract(uv.y*34.0 + t*0.35) - 0.5));\n    col += uEdgeA * scan * 0.32;\n    // center core\n    float core = 1.0 - smoothstep(0.03, 0.12, rad);\n    col += mix(c1, vec3(1.0), 0.4) * core * (0.6 + 0.4*sin(t*4.0));\n  }"
         },
         "sources": [
           {
-            "endLine": 739,
+            "endLine": 769,
             "file": "src/engine/render.js",
-            "sha256": "10817a72af610c5f2462dfa764b234b585b4c714d5eda2912d39cbdefc30976d",
-            "startLine": 726
+            "sha256": "821694340d1fc2fe461c0ce211f45cecd2c605c11fe13b2223039812364b5c8c",
+            "startLine": 756
           }
         ]
       },
@@ -10699,14 +10699,14 @@
       "en": "BILLBOARD WARNING MODE",
       "extracted": {
         "params": {
-          "$text": "  } else if (mode < 2.5) {\n    vec2 p = uv;\n    float stripe = step(0.5, fract((p.x + p.y)*7.0 + t*0.22));\n    vec3 warnA = vec3(1.0,0.72,0.08), warnB = vec3(0.02,0.018,0.028);\n    col = mix(warnB, warnA, stripe*0.75) * 0.42;\n    vec2 c = p - 0.5;\n    float tri = max(abs(c.x)*1.15 + c.y*0.62, -c.y*1.05) - 0.29;\n    float triLine = smoothstep(0.032, 0.0, abs(tri));\n    float blink = 0.65 + 0.35*sin(t*7.0 + seed);\n    col *= 0.5;\n    col += vec3(1.0,0.22,0.08) * triLine * 1.9 * blink;\n    float bar = (1.0 - smoothstep(0.028, 0.05, abs(c.x))) * smoothstep(-0.16, -0.10, c.y) * (1.0 - smoothstep(0.06, 0.11, c.y));\n    float dot_ = 1.0 - smoothstep(0.036, 0.056, length(c - vec2(0.0, 0.19)));\n    col += vec3(1.0,0.92,0.78) * (bar + dot_) * 2.1 * blink;\n    col *= 0.86 + 0.14*sin(uv.y*95.0);\n    col *= 1.0 + 0.12*sin(uv.x*30.0 + t*3.0);"
+          "$text": "  } else if (mode < 2.5) {\n    vec2 p = uv;\n    float stripe = step(0.5, fract((p.x + p.y)*7.0 + t*0.22));\n    vec3 warnA = vec3(1.0,0.72,0.08), warnB = vec3(0.02,0.018,0.028);\n    col = mix(warnB, warnA, stripe*0.75) * 0.42;\n    vec2 c = p - 0.5;\n    float tri = max(abs(c.x)*1.15 + c.y*0.62, -c.y*1.05) - 0.29;\n    float triLine = smoothstep(0.032, 0.0, abs(tri));\n    float blink = 0.42 + 0.58 * clamp(envPulse3(fract(t*(0.14 + seed*0.02) + seed*0.29)), 0.0, 1.0);\n    col *= 0.5 * (0.85 + 0.15*uEnvBoardWarning);\n    col += vec3(1.0,0.22,0.08) * triLine * 1.9 * blink;\n    float bar = (1.0 - smoothstep(0.028, 0.05, abs(c.x))) * smoothstep(-0.16, -0.10, c.y) * (1.0 - smoothstep(0.06, 0.11, c.y));\n    float dot_ = 1.0 - smoothstep(0.036, 0.056, length(c - vec2(0.0, 0.19)));\n    col += vec3(1.0,0.92,0.78) * (bar + dot_) * 2.1 * blink;\n    col *= 0.86 + 0.14*sin(uv.y*95.0);\n    col *= 1.0 + 0.12*sin(uv.x*30.0 + t*3.0);"
         },
         "sources": [
           {
-            "endLine": 726,
+            "endLine": 756,
             "file": "src/engine/render.js",
-            "sha256": "9c4794e6737c07a52da03e1b80ea8ba659f48bd9ff3b21b2c759707b34ee9649",
-            "startLine": 710
+            "sha256": "5777f8bdb39bbadcfc1b262059cc3fe1069f1030f63d27792bb082259f335781",
+            "startLine": 740
           }
         ]
       },
@@ -10839,10 +10839,10 @@
         },
         "sources": [
           {
-            "endLine": 1118,
+            "endLine": 1134,
             "file": "src/maps/20-chixiu.js",
             "sha256": "5e126efde323ff474c87a54b50e542ec924214909c0e0a5eaed6c5cf3cab701d",
-            "startLine": 1113
+            "startLine": 1129
           }
         ]
       },
@@ -10969,10 +10969,10 @@
         },
         "sources": [
           {
-            "endLine": 561,
+            "endLine": 576,
             "file": "src/maps/20-chixiu.js",
             "sha256": "d313563fcb420d9a08c5d8f1f9b9b37a42cbc5be117f0314968604c708f88e87",
-            "startLine": 549
+            "startLine": 564
           }
         ]
       },
@@ -11094,10 +11094,10 @@
         },
         "sources": [
           {
-            "endLine": 836,
+            "endLine": 851,
             "file": "src/maps/20-chixiu.js",
             "sha256": "c58c75505bd9bc079cffae1342cf9f2b9097f1676a1b2456cd5ca1e1d459f119",
-            "startLine": 826
+            "startLine": 841
           }
         ]
       },
@@ -11218,10 +11218,10 @@
         },
         "sources": [
           {
-            "endLine": 443,
+            "endLine": 458,
             "file": "src/maps/20-chixiu.js",
             "sha256": "ffb88a15a6a77aded7a93f2bf1f528ed85215a51e4f6522dc4e06c933f778352",
-            "startLine": 429
+            "startLine": 444
           }
         ]
       },
@@ -11343,10 +11343,10 @@
         },
         "sources": [
           {
-            "endLine": 413,
+            "endLine": 428,
             "file": "src/maps/20-chixiu.js",
             "sha256": "c0f7c2eb6b103ad5dd35d3c1a3debc268dea5d7b58cb29677ce3e403d5073ad3",
-            "startLine": 388
+            "startLine": 403
           }
         ]
       },
@@ -11516,10 +11516,10 @@
         },
         "sources": [
           {
-            "endLine": 235,
+            "endLine": 250,
             "file": "src/maps/20-chixiu.js",
             "sha256": "d0392ebe30d2844ac1f77e712ce02f1c7e1e62a9590bc14831f4ac11d87c8718",
-            "startLine": 224
+            "startLine": 239
           }
         ]
       },
@@ -11643,10 +11643,10 @@
         },
         "sources": [
           {
-            "endLine": 826,
+            "endLine": 841,
             "file": "src/maps/20-chixiu.js",
             "sha256": "f73f805a6b31ad9f39fa980a7b23925aa6e2926a46849a72424ebe698f597af9",
-            "startLine": 806
+            "startLine": 821
           }
         ]
       },
@@ -11872,10 +11872,10 @@
         },
         "sources": [
           {
-            "endLine": 308,
+            "endLine": 323,
             "file": "src/maps/20-chixiu.js",
             "sha256": "d58440746e44d3a7170fdab0c444a2a8894c69134afc0b2a9d62fee4c1548dbc",
-            "startLine": 290
+            "startLine": 305
           }
         ]
       },
@@ -11991,14 +11991,14 @@
       "en": "FACADE NEON + CROWN",
       "extracted": {
         "params": {
-          "$text": "    // crown band near the top\n    float topBand = smoothstep(H - 1.5, H - 1.15, v);\n    col += accent * topBand * 1.25 * uMaskNeon;\n    // corner neon strips\n    float cornerDist = faceW*0.5 - abs(u);\n    float cornerLine = (1.0 - smoothstep(0.10, 0.42, cornerDist));\n    if (style < 1.5) col += accent * cornerLine * 0.50 * uMaskNeon;\n    else col += accent * cornerLine * 0.22 * uMaskNeon;\n    // horizontal floor-line neon for style >= 2\n    float bandLine = (1.0 - smoothstep(0.04, 0.12, abs(f.y - 0.94))) * step(1.5, style);\n    col += accent * bandLine * 0.28 * uMaskNeon;\n    float midBand = (1.0 - smoothstep(0.04, 0.12, abs(fract(v/22.0 + seed*0.3) - 0.5))) * step(2.5, style);\n    col += accent * midBand * 0.45 * uMaskNeon;\n    // height-based vertical gradient & top highlight\n    col += accent * smoothstep(H*0.85, H, v) * 0.14 * uMaskNeon;"
+          "$text": "    // crown band near the top\n    float topBand = smoothstep(H - 1.5, H - 1.15, v);\n    col += accent * topBand * 1.25 * uMaskNeon * uEnvNeonGain;\n    // corner neon strips\n    float cornerDist = faceW*0.5 - abs(u);\n    float cornerLine = (1.0 - smoothstep(0.10, 0.42, cornerDist));\n    if (style < 1.5) col += accent * cornerLine * 0.50 * uMaskNeon;\n    else col += accent * cornerLine * 0.22 * uMaskNeon;\n    // horizontal floor-line neon for style >= 2\n    float bandLine = (1.0 - smoothstep(0.04, 0.12, abs(f.y - 0.94))) * step(1.5, style);\n    col += accent * bandLine * 0.28 * uMaskNeon;\n    float midBand = (1.0 - smoothstep(0.04, 0.12, abs(fract(v/22.0 + seed*0.3) - 0.5))) * step(2.5, style);\n    col += accent * midBand * 0.45 * uMaskNeon;\n    // height-based vertical gradient & top highlight\n    col += accent * smoothstep(H*0.85, H, v) * 0.14 * uMaskNeon;"
         },
         "sources": [
           {
-            "endLine": 471,
+            "endLine": 490,
             "file": "src/engine/render.js",
-            "sha256": "87cbf07dfe7caf188670bb3def3faa2d01a8de450cfb5355038ac250891b65bc",
-            "startLine": 457
+            "sha256": "848fa99691a4c493df41a5c0fe27223d22cf5c23dede06a08942bb91bade59f1",
+            "startLine": 476
           }
         ]
       },
@@ -12075,14 +12075,14 @@
       "en": "GROUND SHOP GLOW",
       "extracted": {
         "params": {
-          "$text": "    // ground-level shop glow\n    if (v < 5.2) {\n      float bays = fract(u/4.4 + seed*0.17);\n      float bayMask = smoothstep(0.07, 0.14, bays) * (1.0 - smoothstep(0.86, 0.93, bays));\n      float shopOn = step(0.22, hash21(vec2(floor(u/4.4 + seed*0.17), seed)));\n      vec3 shopCol = mix(vec3(1.0,0.55,0.24), accent, step(0.5, r2));\n      col += shopCol * bayMask * shopOn * (1.0 - smoothstep(2.8, 5.2, v)) * 0.62 * uMaskShop;\n    }"
+          "$text": "    // ground-level shop glow\n    if (v < 5.2) {\n      float bays = fract(u/4.4 + seed*0.17);\n      float bayMask = smoothstep(0.07, 0.14, bays) * (1.0 - smoothstep(0.86, 0.93, bays));\n      float shopOn = step(0.22, hash21(vec2(floor(u/4.4 + seed*0.17), seed)));\n      vec3 shopCol = mix(vec3(1.0,0.55,0.24), accent, step(0.5, r2));\n      col += shopCol * bayMask * shopOn * (1.0 - smoothstep(2.8, 5.2, v)) * 0.62 * uMaskShop * uEnvShopGain;\n    }"
         },
         "sources": [
           {
-            "endLine": 457,
+            "endLine": 476,
             "file": "src/engine/render.js",
-            "sha256": "7bd0d16c58f682f0642dfbb379802bbb0d46e663e83009be00ec0ef50d9b71a7",
-            "startLine": 449
+            "sha256": "7fad37e519bec7d6f7216178adfd4a354c6baaa304b27d63ba4949aa18637fe8",
+            "startLine": 468
           }
         ]
       },
@@ -12159,14 +12159,14 @@
       "en": "BUILDING WINDOWS",
       "extracted": {
         "params": {
-          "$text": "    float cellW = mix(2.15, 3.4, fract(seed*0.37));\n    float floorH = 3.35;\n    vec2 cell = vec2(floor(u/cellW), floor(v/floorH));\n    vec2 f = vec2(fract(u/cellW), fract(v/floorH));\n    float mx = smoothstep(0.20, 0.27, f.x) * (1.0 - smoothstep(0.76, 0.83, f.x));\n    float my = smoothstep(0.26, 0.34, f.y) * (1.0 - smoothstep(0.68, 0.76, f.y));\n    float winMask = mx * my;\n    winMask *= 1.0 - far * 0.55;\n    if (style > 0.5 && style < 1.5) {\n      winMask = smoothstep(0.04, 0.09, f.x) * (1.0 - smoothstep(0.91, 0.96, f.x)) * smoothstep(0.32, 0.4, f.y) * (1.0 - smoothstep(0.66, 0.74, f.y));\n      winMask *= 1.0 - far * 0.55;\n    }\n    // Face id comes from the flat normal so hashed window cells stay bit-stable across the whole face.\n    float faceSeed = seed + (N.x > 0.5 ? 17.0 : N.x < -0.5 ? 19.0 : N.z > 0.5 ? 13.0 : 11.0) + (isX > 0.5 ? 3.7 : 5.3);\n    float r = hash21(cell + vec2(faceSeed*3.1, faceSeed*7.3));\n    float r2 = hash21(cell*1.7 + faceSeed + 11.0);\n    float isLit = step(1.0 - lit, r);\n    if (style > 0.5 && style < 1.5) {\n      float fl = hash21(vec2(cell.y, faceSeed));\n      isLit = step(0.52, fl + (r-0.5)*0.35);\n    }\n    float flick = 0.82 + 0.18*sin(uTime*(1.2+r2*2.0) + r2*40.0);\n    if (uPerfMode > 0.5) flick = 0.92;\n    vec3 winCol;\n    float pickc = r2;\n    if (pickc < 0.36) winCol = vec3(1.0,0.72,0.4);\n    else if (pickc < 0.6) winCol = vec3(0.32,0.84,1.0);\n    else if (pickc < 0.8) winCol = vec3(1.0,0.28,0.66);\n    else winCol = vec3(0.8,0.88,1.0);\n    winCol = mix(winCol, accent, 0.28);\n    float bright = 0.30 + 0.74*r2*r2;"
+          "$text": "    float cellW = mix(2.15, 3.4, fract(seed*0.37));\n    float floorH = 3.35;\n    vec2 cell = vec2(floor(u/cellW), floor(v/floorH));\n    vec2 f = vec2(fract(u/cellW), fract(v/floorH));\n    float mx = smoothstep(0.20, 0.27, f.x) * (1.0 - smoothstep(0.76, 0.83, f.x));\n    float my = smoothstep(0.26, 0.34, f.y) * (1.0 - smoothstep(0.68, 0.76, f.y));\n    float winMask = mx * my;\n    winMask *= 1.0 - far * 0.55;\n    if (style > 0.5 && style < 1.5) {\n      winMask = smoothstep(0.04, 0.09, f.x) * (1.0 - smoothstep(0.91, 0.96, f.x)) * smoothstep(0.32, 0.4, f.y) * (1.0 - smoothstep(0.66, 0.74, f.y));\n      winMask *= 1.0 - far * 0.55;\n    }\n    // Face id comes from the flat normal so hashed window cells stay bit-stable across the whole face.\n    float faceSeed = seed + (N.x > 0.5 ? 17.0 : N.x < -0.5 ? 19.0 : N.z > 0.5 ? 13.0 : 11.0) + (isX > 0.5 ? 3.7 : 5.3);\n    float r = hash21(cell + vec2(faceSeed*3.1, faceSeed*7.3));\n    float r2 = hash21(cell*1.7 + faceSeed + 11.0);\n    float isLit = step(1.0 - lit, r);\n    if (style > 0.5 && style < 1.5) {\n      float fl = hash21(vec2(cell.y, faceSeed));\n      isLit = step(0.52, fl + (r-0.5)*0.35);\n    }\n    float flick = 0.82 + 0.18*sin(uTime*(1.2+r2*2.0) + r2*40.0);\n    if (uPerfMode > 0.5) flick = 0.92;\n    vec3 winCol;\n    float pickc = r2;\n    if (pickc < 0.36) winCol = vec3(1.0,0.72,0.4);\n    else if (pickc < 0.6) winCol = vec3(0.32,0.84,1.0);\n    else if (pickc < 0.8) winCol = vec3(1.0,0.28,0.66);\n    else winCol = vec3(0.8,0.88,1.0);\n    winCol = mix(winCol, accent, 0.28) * uEnvWindowGain;\n    float bright = 0.30 + 0.74*r2*r2;"
         },
         "sources": [
           {
-            "endLine": 432,
+            "endLine": 451,
             "file": "src/engine/render.js",
-            "sha256": "fc9ad66b798583c8ca71cc2092cb73ddd7c1ce322e674937e6cb7b93cf5fedf7",
-            "startLine": 402
+            "sha256": "94ecffa79e305caa9c6770f67a20882e0dc3fac0efeb13664c7039fdecc74302",
+            "startLine": 421
           }
         ]
       },
@@ -12249,10 +12249,10 @@
         },
         "sources": [
           {
-            "endLine": 586,
+            "endLine": 660,
             "file": "src/engine/world.js",
             "sha256": "27240f9b4d63eb55371f2683c867b5183bed9392ec54960209891af32ddbc0ea",
-            "startLine": 554
+            "startLine": 628
           }
         ]
       },
@@ -12338,10 +12338,10 @@
         },
         "sources": [
           {
-            "endLine": 554,
+            "endLine": 628,
             "file": "src/engine/world.js",
             "sha256": "492dcc230ba38de39b685f9a375f0a642c1b34aad7c306192c06dc3d956d1c66",
-            "startLine": 551
+            "startLine": 625
           }
         ]
       },
@@ -12422,14 +12422,14 @@
       "en": "HOLOGRAM SHADER",
       "extracted": {
         "params": {
-          "$text": "#version 300 es\nprecision highp float;\nin vec3 vWorld; in vec3 vNormal; in vec3 vColor; in float vEmis;\nout vec4 outColor;\nuniform vec3 uCamPos, uFogColor;\nuniform float uTime, uFogDensity, uHoloBoost;\n${GLSL_COMMON_NOISE}\nvoid main(){\n  vec3 N = normalize(vNormal);\n  vec3 V = normalize(uCamPos - vWorld);\n  float fres = pow(1.0 - abs(dot(N, V)), 1.5);\n  float scan = 0.58 + 0.42*sin(vWorld.y*2.4 + vWorld.z*0.22 - uTime*5.0);\n  float fl = 0.8 + 0.2*sin(uTime*12.0 + vWorld.z*0.13);\n  float gl = step(0.985, hash21(vec2(floor(uTime*8.0), floor(vWorld.z*0.04))));\n  vec3 col = vColor * vEmis * uHoloBoost * 0.74 * (0.22 + 0.78*fres) * scan * fl * (1.0 - gl*0.55);\n  col += vColor * uHoloBoost * 0.24 * smoothstep(0.92, 1.0, sin(vWorld.y*4.2 + vWorld.z*0.34 - uTime*2.2));\n  float dist = length(uCamPos - vWorld);\n  col *= exp(-dist * uFogDensity * 0.35);\n  outColor = vec4(col, 1.0);\n}"
+          "$text": "#version 300 es\nprecision highp float;\nin vec3 vWorld; in vec3 vNormal; in vec3 vColor; in float vEmis;\nout vec4 outColor;\nuniform vec3 uCamPos, uFogColor;\nuniform float uTime, uFogDensity, uHoloBoost, uPerfMode;\nuniform float uEnvHoloFresnel, uEnvHoloScan, uEnvHoloPulse, uEnvHoloGlitch;\n${GLSL_COMMON_NOISE}\nvoid main(){\n  vec3 N = normalize(vNormal);\n  vec3 V = normalize(uCamPos - vWorld);\n  float fres = pow(1.0 - abs(dot(N, V)), 1.5) * uEnvHoloFresnel;\n  float scan = (0.58 + 0.42*sin(vWorld.y*2.4 + vWorld.z*0.22 - uTime*5.0)) * uEnvHoloScan;\n  float fl = (0.8 + 0.2*sin(uTime*12.0 + vWorld.z*0.13)) * uEnvHoloPulse;\n  float hp = envPulse3(uTime*(0.16 + fract(vWorld.z*0.017)*0.09) + fract(vWorld.z*0.013)*9.0);\n  float gl = smoothstep(0.35, 0.85, max(hp, 0.0)) * (0.55 + 0.45*uEnvHoloGlitch);\n  if (uPerfMode > 0.5) gl *= 0.5;\n  vec3 col = vColor * vEmis * uHoloBoost * 0.74 * (0.22 + 0.78*fres) * scan * fl * (1.0 - gl*0.55);\n  col += vColor * uHoloBoost * 0.24 * smoothstep(0.92, 1.0, sin(vWorld.y*4.2 + vWorld.z*0.34 - uTime*2.2));\n  float dist = length(uCamPos - vWorld);\n  col *= exp(-dist * uFogDensity * 0.35);\n  outColor = vec4(col, 1.0);\n}"
         },
         "sources": [
           {
-            "endLine": 783,
+            "endLine": 816,
             "file": "src/engine/render.js",
-            "sha256": "35a0ccb91ebad0ffced5eec902f5f5f853fdce1923de1edfe462293dcdb6ffe3",
-            "startLine": 764
+            "sha256": "693c0147bf7e04c900e092910e13beb4c3c6b6b691d9efd6ab32cc49c8cac155",
+            "startLine": 794
           }
         ]
       },
@@ -12515,10 +12515,10 @@
         },
         "sources": [
           {
-            "endLine": 886,
+            "endLine": 907,
             "file": "src/engine/main.js",
             "sha256": "991876688047f646ea88d053a77e31e069982ce84d7b54f7088da701098c5831",
-            "startLine": 863
+            "startLine": 884
           }
         ]
       },
@@ -12880,10 +12880,10 @@
         },
         "sources": [
           {
-            "endLine": 1605,
+            "endLine": 1681,
             "file": "src/engine/world.js",
             "sha256": "314fbcb3cf5fad7988e94649ed5f7c14674f319a602983591db9300eee46b17f",
-            "startLine": 1551
+            "startLine": 1627
           }
         ]
       },
@@ -12969,10 +12969,10 @@
         },
         "sources": [
           {
-            "endLine": 1543,
+            "endLine": 1619,
             "file": "src/engine/world.js",
             "sha256": "e9a67b54bc56c8f571de79f2198212bec69a7f223ce3ee7cd9627d52ae1c93eb",
-            "startLine": 1516
+            "startLine": 1592
           }
         ]
       },
@@ -13058,10 +13058,10 @@
         },
         "sources": [
           {
-            "endLine": 790,
+            "endLine": 811,
             "file": "src/engine/main.js",
             "sha256": "cc2c0b313067d30a1cb8f94289d48e02e35b82aeda5ceb3cc1f7808f9635b6bc",
-            "startLine": 780
+            "startLine": 801
           }
         ]
       },
@@ -13195,10 +13195,10 @@
         },
         "sources": [
           {
-            "endLine": 290,
+            "endLine": 307,
             "file": "src/engine/render.js",
             "sha256": "3e9d53d373045603f8ebb9bfada11c15286da75487ae1e4e6342d920a7671354",
-            "startLine": 285
+            "startLine": 302
           }
         ]
       },
@@ -13391,10 +13391,10 @@
         },
         "sources": [
           {
-            "endLine": 1473,
+            "endLine": 1549,
             "file": "src/engine/world.js",
             "sha256": "1f74cb403edc7dfc4e99cd17a9de220e7f2085893e6957152caf93f3a88b898c",
-            "startLine": 1377
+            "startLine": 1453
           }
         ]
       },
@@ -13479,10 +13479,10 @@
         },
         "sources": [
           {
-            "endLine": 602,
+            "endLine": 624,
             "file": "src/engine/render.js",
             "sha256": "23239c58fe3cd9955b12783e5c2f1f2baae3e1405265dcf3feab9112c3bb1eb4",
-            "startLine": 592
+            "startLine": 614
           }
         ]
       },
@@ -13570,10 +13570,10 @@
         },
         "sources": [
           {
-            "endLine": 583,
+            "endLine": 605,
             "file": "src/engine/render.js",
             "sha256": "5b0e7ffc59b2441fb4d7d531fb451ca8a9f7f92aed739c5e091de74fb9d7a5d0",
-            "startLine": 557
+            "startLine": 579
           }
         ]
       },
@@ -13650,14 +13650,14 @@
       "en": "PUDDLE RAIN RINGS",
       "extracted": {
         "params": {
-          "$text": "  // rain rings in puddles (fast tier skips the extra per-cell hashes)\n  if (uPerfMode < 0.5) {\n    vec2 rp = vec2(lat, z) * 1.1;\n    vec2 rid = floor(rp); vec2 rf = fract(rp) - 0.5;\n    float rh = hash21(rid + 3.0);\n    float rt = fract(uTime*0.55 + rh);\n    float rdist = length(rf + (vec2(hash21(rid+1.0), hash21(rid+2.0)) - 0.5)*0.34);\n    float ring = smoothstep(0.045, 0.0, abs(rdist - rt*0.42)) * (1.0 - rt) * puddle;\n    col += vec3(0.3,0.48,0.72) * ring * 0.35;\n  }"
+          "$text": "  // rain rings in puddles (fast tier skips the extra per-cell hashes)\n  if (uPerfMode < 0.5) {\n    vec2 rp = vec2(lat, z) * 1.1;\n    vec2 rid = floor(rp); vec2 rf = fract(rp) - 0.5;\n    float rh = hash21(rid + 3.0);\n    float rt = fract(uTime*0.55 + rh);\n    float rdist = length(rf + (vec2(hash21(rid+1.0), hash21(rid+2.0)) - 0.5)*0.34);\n    float ring = smoothstep(0.045, 0.0, abs(rdist - rt*0.42)) * (1.0 - rt) * puddle;\n    col += vec3(0.3,0.48,0.72) * ring * 0.35 * uEnvRing;\n  }"
         },
         "sources": [
           {
-            "endLine": 557,
+            "endLine": 579,
             "file": "src/engine/render.js",
-            "sha256": "ef3e1de19167fede6ebc1c44053c97edf8a8220df4ee3ae254d72b143e869de9",
-            "startLine": 547
+            "sha256": "4c2eded1e7253e4ca9e7b0790bd01e040c720cb03b6c9c46258c4dfb2ee677ac",
+            "startLine": 569
           }
         ]
       },
@@ -13735,14 +13735,14 @@
       "en": "ROAD REFLECTIONS",
       "extracted": {
         "params": {
-          "$text": "  // sky reflection (Fresnel)\n  vec3 V = normalize(uCamPos - vWorld);\n  float fres = pow(1.0 - clamp(V.y, 0.0, 1.0), 2.2);\n  vec3 skyRef = mix(vec3(0.34,0.09,0.44), vec3(0.06,0.19,0.42), clamp(0.5+0.5*V.x, 0.0, 1.0)) * (0.45 + fres);\n  col += skyRef * wet * 0.24 * (0.4 + 0.6*puddle);\n  // long neon reflections\n  vec3 refl = vec3(0.0);\n  for (int k=0; k<5; k++) {\n    float fk = float(k);\n    float cellLen = 9.5 + fk*3.1;\n    float zc = floor(z/cellLen + fk*13.7 + 0.5);\n    float h = hash21(vec2(zc, fk*7.3 + 1.0));\n    float latPos = (hash21(vec2(zc+2.0, fk*3.1+4.0)) - 0.5) * 15.5;\n    float wid = 0.35 + hash21(vec2(zc+5.0, fk+2.0)) * 0.95;\n    float d = (lat - latPos) / wid;\n    float colAt = exp(-d*d*1.7);\n    float zphase = fract(z/cellLen + fk*13.7 + 0.5);\n    float pulse = smoothstep(0.0, 0.22, zphase) * (1.0 - smoothstep(0.72, 1.0, zphase));\n    pulse *= 0.68 + 0.32 * sin(z*0.85 - uTime*1.6 + h*21.0);\n    vec3 c = h < 0.28 ? uEdgeA : (h < 0.56 ? uEdgeB : (h < 0.78 ? vec3(1.0,0.62,0.2) : vec3(0.62,0.3,1.0)));\n    refl += c * colAt * pulse * (0.22 + 0.34*hash21(vec2(zc+9.0, fk)));\n  }\n  refl *= 0.70 + 0.30*sin(lat*5.0 + z*1.3 + uTime*2.0) * wetN;\n  col += refl * (0.24 + puddle*0.65) * 0.92 * uMaskPuddle;"
+          "$text": "  // sky reflection (Fresnel)\n  vec3 V = normalize(uCamPos - vWorld);\n  float fres = pow(1.0 - clamp(V.y, 0.0, 1.0), 2.2);\n  vec3 skyRef = mix(vec3(0.34,0.09,0.44), vec3(0.06,0.19,0.42), clamp(0.5+0.5*V.x, 0.0, 1.0)) * (0.45 + fres);\n  col += skyRef * wet * 0.24 * (0.4 + 0.6*puddle);\n  // long neon reflections (fast tier halves the cell/hash budget)\n  vec3 refl = vec3(0.0);\n  int reflCells = uPerfMode > 0.5 ? 2 : 5;\n  for (int k=0; k<5; k++) {\n    if (k >= reflCells) break;\n    float fk = float(k);\n    float cellLen = 9.5 + fk*3.1;\n    float zc = floor(z/cellLen + fk*13.7 + 0.5);\n    float h = hash21(vec2(zc, fk*7.3 + 1.0));\n    float latPos = (hash21(vec2(zc+2.0, fk*3.1+4.0)) - 0.5) * 15.5;\n    float wid = 0.35 + hash21(vec2(zc+5.0, fk+2.0)) * 0.95;\n    float d = (lat - latPos) / wid;\n    float colAt = exp(-d*d*1.7);\n    float zphase = fract(z/cellLen + fk*13.7 + 0.5);\n    float pulse = smoothstep(0.0, 0.22, zphase) * (1.0 - smoothstep(0.72, 1.0, zphase));\n    pulse *= 0.68 + 0.32 * sin(z*0.85 - uTime*1.6 + h*21.0);\n    vec3 c = h < 0.28 ? uEdgeA : (h < 0.56 ? uEdgeB : (h < 0.78 ? vec3(1.0,0.62,0.2) : vec3(0.62,0.3,1.0)));\n    refl += c * colAt * pulse * (0.22 + 0.34*hash21(vec2(zc+9.0, fk)));\n  }\n  refl *= 0.70 + 0.30*sin(lat*5.0 + z*1.3 + uTime*2.0) * wetN;\n  col += refl * (0.24 + puddle*0.65) * 0.92 * uMaskPuddle * uEnvReflect;"
         },
         "sources": [
           {
-            "endLine": 547,
+            "endLine": 569,
             "file": "src/engine/render.js",
-            "sha256": "bd3639c6da8706555b8257e2dbe86b5d9c49eef0090acaae557fe1d3d1050ab3",
-            "startLine": 523
+            "sha256": "e2e240697caa0e27a42fd7ea019bc46fc6869655c72d8aa71236b438ac6f4852",
+            "startLine": 543
           }
         ]
       },
@@ -13823,10 +13823,10 @@
         },
         "sources": [
           {
-            "endLine": 592,
+            "endLine": 614,
             "file": "src/engine/render.js",
             "sha256": "5717fe452b33efcb1d2cbbab450a5522807fb2ce3ff3818db4fd96970a8b5237",
-            "startLine": 583
+            "startLine": 605
           }
         ]
       },
@@ -13908,14 +13908,14 @@
       "en": "WET ROAD + PUDDLES",
       "extracted": {
         "params": {
-          "$text": "  // wet puddles\n  float puddle = smoothstep(0.43, 0.68, wetN) * uMaskPuddle;\n  float wet = (0.35 + 0.65*puddle) * uMaskPuddle;\n  vec3 col = asphalt * (1.0 - puddle*0.30);"
+          "$text": "  // wet puddles\n  float puddle = smoothstep(0.43, 0.68, wetN) * uMaskPuddle;\n  float wet = (0.35 + 0.65*puddle) * uMaskPuddle * uEnvWet;\n  vec3 col = asphalt * (1.0 - puddle*0.30);"
         },
         "sources": [
           {
-            "endLine": 523,
+            "endLine": 543,
             "file": "src/engine/render.js",
-            "sha256": "38d6e69a19ae302cb91991b255380506211d189a8f2119664a4eaabf914327b2",
-            "startLine": 519
+            "sha256": "291a85d9ab365ffef029f8f47225dcde87b6b4a4a62c31c4cfc3e14f0cb4de89",
+            "startLine": 539
           }
         ]
       },
@@ -13994,14 +13994,14 @@
       "en": "SIGN FLICKER + GLITCH",
       "extracted": {
         "params": {
-          "$text": "#version 300 es\nprecision highp float;\nin vec3 vWorld; in vec2 vUV; in vec3 vColor; in float vGlow;\nout vec4 outColor;\nuniform sampler2D uAtlas;\nuniform vec3 uCamPos, uFogColor;\nuniform float uTime, uFogDensity;\n${GLSL_COMMON_NOISE}\nvoid main(){\n  vec4 tex = texture(uAtlas, vUV);\n  if (tex.a < 0.02) discard;\n  float h = hash21(vec2(floor(vWorld.x*0.37 + vWorld.z*0.11), floor(vWorld.y*0.23)));\n  float fl = 0.86 + 0.14*sin(uTime*(2.2 + h*6.0) + h*31.0);\n  float glitch = step(0.988, hash21(vec2(floor(uTime*11.0), h*50.0)));\n  vec3 col = tex.rgb * vColor * (vGlow * 0.72) * fl * (1.0 - glitch*0.35);\n  col *= 0.88 + 0.12*sin(vWorld.y*8.0 - uTime*4.0 + vWorld.x*0.5);\n  float dist = length(uCamPos - vWorld);\n  float fog = 1.0 - exp(-dist * uFogDensity * 0.55);\n  col = mix(col, uFogColor, clamp(fog, 0.0, 0.8));\n  float alpha = tex.a * (1.0 - clamp(fog, 0.0, 0.85));\n  outColor = vec4(col, alpha);\n}"
+          "$text": "#version 300 es\nprecision highp float;\nin vec3 vWorld; in vec2 vUV; in vec3 vColor; in float vGlow;\nout vec4 outColor;\nuniform sampler2D uAtlas;\nuniform vec3 uCamPos, uFogColor;\nuniform float uTime, uFogDensity, uPerfMode;\nuniform float uEnvFlickerDepth, uEnvGlitchRate;\n${GLSL_COMMON_NOISE}\nvoid main(){\n  vec4 tex = texture(uAtlas, vUV);\n  if (tex.a < 0.02) discard;\n  float h = hash21(vec2(floor(vWorld.x*0.37 + vWorld.z*0.11), floor(vWorld.y*0.23)));\n  float fl = 0.86 + 0.14*sin(uTime*(2.2 + h*6.0) + h*31.0);\n  float gp = envPulse3(uTime*(0.12 + h*0.08) + h*13.0 + hash21(vec2(vWorld.z*0.11, vWorld.x*0.37))*5.0);\n  float glitch = clamp(abs(gp) * 1.35, 0.0, 1.0);\n  if (uPerfMode > 0.5) glitch *= 0.6;\n  vec3 col = tex.rgb * vColor * (vGlow * 0.72) * fl * (1.0 - glitch * (0.2 + uEnvFlickerDepth + uEnvGlitchRate * 4.0));\n  col *= 0.88 + 0.12*sin(vWorld.y*8.0 - uTime*4.0 + vWorld.x*0.5);\n  float dist = length(uCamPos - vWorld);\n  float fog = 1.0 - exp(-dist * uFogDensity * 0.55);\n  col = mix(col, uFogColor, clamp(fog, 0.0, 0.8));\n  float alpha = tex.a * (1.0 - clamp(fog, 0.0, 0.85));\n  outColor = vec4(col, alpha);\n}"
         },
         "sources": [
           {
-            "endLine": 653,
+            "endLine": 678,
             "file": "src/engine/render.js",
-            "sha256": "e9c3e484818135cbd8043aeababbd66319a3756e4507dfc1cd0a916d67130995",
-            "startLine": 632
+            "sha256": "58bdc3c5346df14649d924d3f41180c2c6d8b9f506e05a9e6f233328b6b74a64",
+            "startLine": 654
           }
         ]
       },
@@ -14081,10 +14081,10 @@
         },
         "sources": [
           {
-            "endLine": 221,
+            "endLine": 295,
             "file": "src/engine/world.js",
             "sha256": "735b5c0dfa8c94af4434a8adaa3cd8b2baa728e6328b1be2e728180da8ce3a8a",
-            "startLine": 192
+            "startLine": 266
           }
         ]
       },
@@ -14160,14 +14160,14 @@
       "en": "PROCEDURAL CLOUDS",
       "extracted": {
         "params": {
-          "$text": "  // clouds\n  vec2 cp = dir.xz / (max(dir.y, 0.0) + 0.2);\n  float t = uTime*0.016;\n  float n1, n2;\n  if (uPerfMode > 0.5) {\n    // fast tier: 2-octave cloud FBM + single-octave detail (keeps cloud silhouette)\n    n1 = fbm2(cp*0.9 + vec2(t, -t*0.4));\n    n2 = vnoise(cp*2.1 - vec2(t*1.6, t*0.3) + n1*1.4);\n  } else {\n    n1 = fbm(cp*0.9 + vec2(t, -t*0.4));\n    n2 = fbm(cp*2.1 - vec2(t*1.6, t*0.3) + n1*1.4);\n  }\n  float cloud = smoothstep(0.40, 0.85, n1*0.62 + n2*0.56) * smoothstep(-0.03, 0.24, y);\n  vec3 cloudDark = uSkyCloudDark;\n  vec3 cloudLit = mix(uSkyCloudLitA, uSkyCloudLitB, uSkyMix) * (0.35 + 0.75*n2);\n  cloudLit += glow * 0.20 * exp(-hy*2.6);\n  vec3 cloudCol = mix(cloudDark, cloudLit, 0.35 + 0.55*n2);\n  col = mix(col, cloudCol, cloud*0.86*uMaskClouds);\n  vec3 cloudAdd = cloudCol * cloud * 0.8 * uMaskClouds;"
+          "$text": "  // clouds\n  vec2 cp = dir.xz / (max(dir.y, 0.0) + 0.2);\n  float t = uTime*0.016;\n  float n1, n2;\n  if (uPerfMode > 0.5) {\n    // fast tier: 2-octave cloud FBM + single-octave detail (keeps cloud silhouette)\n    n1 = fbm2(cp*0.9 + vec2(t, -t*0.4));\n    n2 = vnoise(cp*2.1 - vec2(t*1.6, t*0.3) + n1*1.4);\n  } else {\n    n1 = fbm(cp*0.9 + vec2(t, -t*0.4));\n    n2 = fbm(cp*2.1 - vec2(t*1.6, t*0.3) + n1*1.4);\n  }\n  float cloud = smoothstep(0.40, 0.85, n1*0.62 + n2*0.56) * smoothstep(-0.03, 0.24, y);\n  vec3 cloudDark = uSkyCloudDark;\n  vec3 cloudLit = mix(uSkyCloudLitA, uSkyCloudLitB, uSkyMix) * (0.35 + 0.75*n2) * uEnvCloudGain;\n  cloudLit += glow * 0.20 * exp(-hy*2.6) * uEnvCloudGain;\n  vec3 cloudCol = mix(cloudDark, cloudLit, 0.35 + 0.55*n2);\n  col = mix(col, cloudCol, cloud*0.86*uMaskClouds);\n  vec3 cloudAdd = cloudCol * cloud * 0.8 * uMaskClouds;"
         },
         "sources": [
           {
-            "endLine": 238,
+            "endLine": 249,
             "file": "src/engine/render.js",
-            "sha256": "ea481123f3a8b1aed689d6bad4700a198af66947c0c472410706d5129669775b",
-            "startLine": 219
+            "sha256": "8e435e754290fe1b517b3989b7a3b6651122f555297f8bb96fa95b050704a1d2",
+            "startLine": 230
           }
         ]
       },
@@ -14244,14 +14244,14 @@
       "en": "SKY GRADIENT + STARS",
       "extracted": {
         "params": {
-          "$text": "  vec3 zen = uSkyZen;\n  vec3 hor = mix(uSkyHorA, uSkyHorB, uSkyMix);\n  vec3 glow = mix(uSkyGlowA, uSkyGlowB, uSkyMix);\n  float hy = max(y, 0.0);\n  vec3 col = mix(hor, zen, pow(smoothstep(0.0, 0.62, hy), 0.62));\n  col = mix(vec3(0.008,0.005,0.02), col, smoothstep(-0.45,-0.03,y));\n  // horizon city glow\n  float dome = exp(-hy*11.0);\n  col += glow * dome * 0.26;\n  col += mix(uEdgeB, uEdgeA, uSkyMix) * exp(-abs(y)*24.0) * 0.20;\n  // stars\n  vec2 sp = dir.xz / (max(dir.y, 0.05) + 0.35) * 42.0;\n  vec2 sid = floor(sp); vec2 sf = fract(sp) - 0.5;\n  float sh = hash21(sid);\n  float star = step(0.93, sh) * smoothstep(0.12, 0.02, length(sf)) * smoothstep(0.08, 0.42, y);\n  vec3 starAdd = vec3(0.72,0.82,1.0) * star * (0.45 + 0.55*sin(uTime*2.2 + sh*60.0)) * 0.9 * uMaskStars;\n  col += starAdd;"
+          "$text": "  vec3 zen = uSkyZen;\n  vec3 hor = mix(uSkyHorA, uSkyHorB, uSkyMix);\n  vec3 glow = mix(uSkyGlowA, uSkyGlowB, uSkyMix);\n  float hy = max(y, 0.0);\n  vec3 col = mix(hor, zen, pow(smoothstep(0.0, 0.62, hy), 0.62));\n  col = mix(vec3(0.008,0.005,0.02), col, smoothstep(-0.45,-0.03,y));\n  // horizon city glow\n  float dome = exp(-hy*11.0);\n  col += glow * dome * 0.26;\n  col += mix(uEdgeB, uEdgeA, uSkyMix) * exp(-abs(y)*24.0) * 0.20;\n  // stars\n  vec2 sp = dir.xz / (max(dir.y, 0.05) + 0.35) * 42.0;\n  vec2 sid = floor(sp); vec2 sf = fract(sp) - 0.5;\n  float sh = hash21(sid);\n  float star = step(0.93, sh) * smoothstep(0.12, 0.02, length(sf)) * smoothstep(0.08, 0.42, y);\n  vec3 starAdd = vec3(0.72,0.82,1.0) * star * (0.45 + 0.55*sin(uTime*2.2 + sh*60.0)) * 0.9 * uMaskStars * uEnvStarGain;\n  col += starAdd;"
         },
         "sources": [
           {
-            "endLine": 219,
+            "endLine": 230,
             "file": "src/engine/render.js",
-            "sha256": "be52eddad3f9ef08ca2b5159ec28be8d07bd7d8c3839bca84226eba8632045b0",
-            "startLine": 202
+            "sha256": "49426df5b468423f1332eeb927e71fa40c1df189b9190289c1a383b3f1af91cb",
+            "startLine": 213
           }
         ]
       },
@@ -14328,14 +14328,14 @@
       "en": "SKY LIGHTNING VEINS",
       "extracted": {
         "params": {
-          "$text": "  // lightning veins\n  if (uSkyFlash > 0.002) {\n    vec2 lp = dir.xz/(dir.y+0.25)*3.5 + 11.0;\n    float bolt = pow(vnoise(vec2(lp.x*3.0, lp.y*0.5)) * vnoise(vec2(lp.x*7.0, lp.y*1.2)), 3.0) * 4.0;\n    col += vec3(0.55,0.5,1.0) * uSkyFlash * (0.35 + bolt) * smoothstep(-0.05, 0.3, y) * uMaskLightning;\n  }"
+          "$text": "  // lightning veins\n  if (uSkyFlash > 0.002) {\n    vec2 lp = dir.xz/(dir.y+0.25)*3.5 + 11.0;\n    float bolt;\n    if (uPerfMode > 0.5) {\n      // fast tier: one deterministic noise sample instead of the two-hash product\n      bolt = pow(vnoise(vec2(lp.x*3.5 + floor(uTime*0.1)*0.17, lp.y*0.6)), 3.0) * 3.2;\n    } else {\n      bolt = pow(vnoise(vec2(lp.x*3.0, lp.y*0.5)) * vnoise(vec2(lp.x*7.0, lp.y*1.2)), 3.0) * 4.0;\n    }\n    col += vec3(0.55,0.5,1.0) * uSkyFlash * (0.35 + bolt) * smoothstep(-0.05, 0.3, y) * uMaskLightning;\n  }"
         },
         "sources": [
           {
-            "endLine": 253,
+            "endLine": 270,
             "file": "src/engine/render.js",
-            "sha256": "78e4086fcb8471de4f74278af1ec45a647310ce87ef312b5938643ad75b85f98",
-            "startLine": 248
+            "sha256": "c17cfbca29317a32c618bc8d9d95b82f492b82f6e3299d592d44e240d16ba499",
+            "startLine": 259
           }
         ]
       },
@@ -14423,14 +14423,14 @@
       "en": "MOON + HALO",
       "extracted": {
         "params": {
-          "$text": "  // moon\n  vec3 md = normalize(vec3(0.30,0.34,0.89));\n  float mdot = dot(dir, md);\n  float disc = smoothstep(0.9986, 0.9992, mdot);\n  float halo = pow(max(mdot,0.0), 300.0)*0.55 + pow(max(mdot,0.0), 30.0)*0.12;\n  // crescent cutout\n  vec3 md2 = normalize(vec3(0.275,0.36,0.89));\n  float cut = smoothstep(0.9988, 0.9993, dot(dir, md2));\n  vec3 moonAdd = uSkyMoonHalo * halo * 1.1 * uMaskMoon + uSkyMoon * disc * (1.0-cut*0.82) * 1.15 * uMaskMoon;\n  col += moonAdd;"
+          "$text": "  // moon\n  vec3 md = normalize(vec3(0.30,0.34,0.89));\n  float mdot = dot(dir, md);\n  float disc = smoothstep(0.9986, 0.9992, mdot);\n  float halo = pow(max(mdot,0.0), 300.0)*0.55 + pow(max(mdot,0.0), 30.0)*0.12;\n  // crescent cutout\n  vec3 md2 = normalize(vec3(0.275,0.36,0.89));\n  float cut = smoothstep(0.9988, 0.9993, dot(dir, md2));\n  vec3 moonAdd = (uSkyMoonHalo * halo * 1.1 * uMaskMoon + uSkyMoon * disc * (1.0-cut*0.82) * 1.15 * uMaskMoon) * uEnvMoonGain;\n  col += moonAdd;"
         },
         "sources": [
           {
-            "endLine": 248,
+            "endLine": 259,
             "file": "src/engine/render.js",
-            "sha256": "c77edd85aa80efac1d343fade1784af5d8c8ffc370c828040b00bce7687ca3d6",
-            "startLine": 238
+            "sha256": "6f5a6faa0ac091d722781ea8723a2cbef2ec617d9986980328d01506fc599fe2",
+            "startLine": 249
           }
         ]
       },
@@ -14507,14 +14507,14 @@
       "en": "GPU INSTANCED RAIN",
       "extracted": {
         "params": {
-          "$text": "#version 300 es\nprecision highp float;\nin vec2 vUV; in float vFade;\nout vec4 outColor;\nuniform vec3 uRainColor;\nvoid main(){\n  float edge = 1.0 - abs(vUV.x);\n  float taper = smoothstep(0.0, 0.15, vUV.y) * (1.0 - smoothstep(0.7, 1.0, vUV.y));\n  float a = edge * edge * taper * vFade;\n  outColor = vec4(uRainColor * a, 1.0);\n}"
+          "$text": "#version 300 es\nprecision highp float;\nin vec2 vUV; in float vFade;\nout vec4 outColor;\nuniform vec3 uRainColor;\nuniform float uPerfMode, uEnvRainStreak;\nvoid main(){\n  float edge = 1.0 - abs(vUV.x);\n  float taper = smoothstep(0.0, 0.15, vUV.y) * (1.0 - smoothstep(0.7, 1.0, vUV.y));\n  float a = edge * edge * taper * vFade * (uPerfMode > 0.5 ? 0.88 : 1.0) * clamp(uEnvRainStreak, 0.0, 1.6);\n  outColor = vec4(uRainColor * a, 1.0);\n}"
         },
         "sources": [
           {
-            "endLine": 975,
+            "endLine": 1009,
             "file": "src/engine/render.js",
-            "sha256": "fcb704788d13bde96f17f42e41f187aaa42daef89f80235950082cd63ea6a1d4",
-            "startLine": 965
+            "sha256": "6ad3317a7149926ca3391eb22e0146feb18d2e1b7cc7cc4bafd757eda069c53b",
+            "startLine": 998
           }
         ]
       },
@@ -14592,14 +14592,14 @@
       "en": "RAIN STREAK MOTION",
       "extracted": {
         "params": {
-          "$text": "#version 300 es\nlayout(location=0) in vec4 aSeed;\nuniform mat4 uVP; uniform vec3 uCamPos, uCamRight, uCamUp, uCamForward;\nuniform float uTime, uSpeed, uRainAmount;\nout vec2 vUV; out float vFade;\nvoid main(){\n  vec3 box = vec3(76.0, 32.0, 110.0);\n  float spd = 26.0 + aSeed.w * 18.0;\n  vec3 rel;\n  rel.x = fract(aSeed.x + uTime * (0.8 + aSeed.w*0.4)) * box.x - box.x*0.5;\n  rel.y = mod(aSeed.y * box.y - uTime * spd, box.y);\n  rel.z = fract(aSeed.z + uTime * 0.01) * box.z;\n  vec3 base;\n  base.x = uCamPos.x + rel.x;\n  base.y = uCamPos.y - 11.0 + rel.y;\n  float ahead = rel.z;\n  // align box with camera forward so rain always fills the view\n  vec3 fwdFlat = normalize(vec3(uCamForward.x, 0.0, uCamForward.z) + vec3(0.0,0.0,1e-4));\n  base.xz = uCamPos.xz + fwdFlat.xz * (ahead - 14.0) + vec2(-fwdFlat.z, fwdFlat.x) * rel.x;\n  vec3 dir = normalize(vec3(0.32, -1.0, 0.18));\n  float len = 1.0 + aSeed.w * 1.4 + uSpeed * 2.6;\n  int ci = gl_VertexID % 6;\n  float t = (ci==2 || ci==4 || ci==5) ? 1.0 : 0.0;\n  float side = (ci==0 || ci==3 || ci==5) ? -1.0 : 1.0;\n  vec3 center = base + dir * len * 0.5;\n  vec3 viewDir = normalize(uCamPos - center);\n  vec3 axis = normalize(dir - viewDir * dot(dir, viewDir) + vec3(0.0,1e-5,0.0));\n  vec3 sideAxis = normalize(cross(axis, viewDir));\n  float width = 0.016 + aSeed.w * 0.018 + uSpeed * 0.012;\n  vec3 wp = base + dir * len * t + sideAxis * side * width;\n  vUV = vec2(side, t);\n  float dist = length(uCamPos - center);\n  vFade = smoothstep(0.8, 3.0, dist) * (1.0 - smoothstep(70.0, 95.0, dist)) * uRainAmount;\n  gl_Position = uVP * vec4(wp, 1.0);\n}"
+          "$text": "#version 300 es\nlayout(location=0) in vec4 aSeed;\nuniform mat4 uVP; uniform vec3 uCamPos, uCamRight, uCamUp, uCamForward;\nuniform float uTime, uSpeed, uRainAmount, uEnvRainStreak;\nout vec2 vUV; out float vFade;\nvoid main(){\n  vec3 box = vec3(76.0, 32.0, 110.0);\n  float spd = 26.0 + aSeed.w * 18.0;\n  vec3 rel;\n  rel.x = fract(aSeed.x + uTime * (0.8 + aSeed.w*0.4)) * box.x - box.x*0.5;\n  rel.y = mod(aSeed.y * box.y - uTime * spd, box.y);\n  rel.z = fract(aSeed.z + uTime * 0.01) * box.z;\n  vec3 base;\n  base.x = uCamPos.x + rel.x;\n  base.y = uCamPos.y - 11.0 + rel.y;\n  float ahead = rel.z;\n  // align box with camera forward so rain always fills the view\n  vec3 fwdFlat = normalize(vec3(uCamForward.x, 0.0, uCamForward.z) + vec3(0.0,0.0,1e-4));\n  base.xz = uCamPos.xz + fwdFlat.xz * (ahead - 14.0) + vec2(-fwdFlat.z, fwdFlat.x) * rel.x;\n  vec3 dir = normalize(vec3(0.32, -1.0, 0.18));\n  float len = (1.0 + aSeed.w * 1.4 + uSpeed * 2.6) * uEnvRainStreak;\n  int ci = gl_VertexID % 6;\n  float t = (ci==2 || ci==4 || ci==5) ? 1.0 : 0.0;\n  float side = (ci==0 || ci==3 || ci==5) ? -1.0 : 1.0;\n  vec3 center = base + dir * len * 0.5;\n  vec3 viewDir = normalize(uCamPos - center);\n  vec3 axis = normalize(dir - viewDir * dot(dir, viewDir) + vec3(0.0,1e-5,0.0));\n  vec3 sideAxis = normalize(cross(axis, viewDir));\n  float width = 0.016 + aSeed.w * 0.018 + uSpeed * 0.012;\n  vec3 wp = base + dir * len * t + sideAxis * side * width;\n  vUV = vec2(side, t);\n  float dist = length(uCamPos - center);\n  vFade = smoothstep(0.8, 3.0, dist) * (1.0 - smoothstep(70.0, 95.0, dist)) * uRainAmount;\n  gl_Position = uVP * vec4(wp, 1.0);\n}"
         },
         "sources": [
           {
-            "endLine": 963,
+            "endLine": 996,
             "file": "src/engine/render.js",
-            "sha256": "1121daa7cc45dc030b506d57475c7543dc959cd38f33c8c7f939cf1358281b05",
-            "startLine": 929
+            "sha256": "9d869225dc2fae5eedba733788ebfdcdde99df71815ebf359d7dc2d6fb8f2f9d",
+            "startLine": 962
           }
         ]
       },
@@ -14675,13 +14675,13 @@
       "en": "STORM LIGHTNING CYCLE",
       "extracted": {
         "params": {
-          "$text": "  if ((currentMap().atmosphere?.rain ?? 1) > 0.05) {\n    f.lightningNext -= dt;\n    if (f.lightningNext <= 0) {\n      f.lightning = 1.0;\n      f.lightningNext = 5.5 + Math.random() * 9.5;\n    }\n  } else f.lightning = 0;\n  f.lightning = Math.max(0, f.lightning - dt * 3.0);"
+          "$text": "  if ((currentMap().atmosphere?.rain ?? 1) > 0.05) {\n    f.lightningNext -= dt;\n    const envSky = (typeof envFxProfile === 'function' && envFxProfile().sky) || {};\n    if (f.lightningNext <= 0) {\n      // deterministic schedule + pre-dip frame; no random single white flash\n      f.lightningSeed = ((f.lightningSeed || 0) + 1) | 0;\n      const sh = Math.sin(f.lightningSeed * 12.9898 + 78.233) * 43758.5453;\n      const sfrac = sh - Math.floor(sh);\n      f.lightningNext = 5.5 + sfrac * 9.5;\n      f.lightningPhase = 1; f.lightningTimer = 0; f.lightning = 0;\n    } else if ((f.lightningPhase || 0) > 0) {\n      f.lightningTimer = (f.lightningTimer || 0) + dt;\n      const gain = Number.isFinite(envSky.flashGain) ? envSky.flashGain : 0.8;\n      const gap = (Number.isFinite(envSky.doublePulseMs) ? envSky.doublePulseMs : 55) / 1000;\n      const tail = Number.isFinite(envSky.afterglow) ? envSky.afterglow : 0.30;\n      if (f.lightningPhase === 1 && f.lightningTimer >= 0.016) {\n        f.lightningPhase = 2; f.lightningTimer = 0; f.lightning = gain;\n      } else if (f.lightningPhase === 2 && f.lightningTimer >= 0.028) {\n        f.lightningPhase = 3; f.lightningTimer = 0; f.lightning *= 0.32;\n      } else if (f.lightningPhase === 3 && f.lightningTimer >= gap) {\n        f.lightningPhase = 4; f.lightningTimer = 0; f.lightning = gain;\n      } else if (f.lightningPhase === 4 && f.lightningTimer >= 0.034) {\n        f.lightningPhase = 5; f.lightningTimer = 0;\n      } else if (f.lightningPhase === 5 && f.lightningTimer >= tail) {\n        f.lightningPhase = 0; f.lightningTimer = 0; f.lightning = 0;\n      }\n    }\n  } else { f.lightning = 0; f.lightningPhase = 0; f.lightningTimer = 0; }\n  f.lightning = Math.max(0, f.lightning - dt * 3.0);"
         },
         "sources": [
           {
-            "endLine": 355,
+            "endLine": 376,
             "file": "src/engine/main.js",
-            "sha256": "b124dd262d5fd31b4413d0828074e5be63968a236c3e614851879dc9c5a8ebbf",
+            "sha256": "2b0cdc3b6df1eab6a479ef305b84f420567be21899442a11d8863b6709855b65",
             "startLine": 348
           }
         ]
@@ -14793,10 +14793,10 @@
         },
         "sources": [
           {
-            "endLine": 236,
+            "endLine": 251,
             "file": "src/maps/30-youchao.js",
             "sha256": "3fcacf6ce7f2794f6ea6f60e9f36c8dca8b5ead22d2eff9ac0565ed835666fdb",
-            "startLine": 229
+            "startLine": 244
           }
         ]
       },
@@ -14933,10 +14933,10 @@
         },
         "sources": [
           {
-            "endLine": 359,
+            "endLine": 374,
             "file": "src/maps/30-youchao.js",
             "sha256": "0faf88467dd80e18e8f44a3ad2284f12ea0779eac3f8b162543ac656e694eba6",
-            "startLine": 342
+            "startLine": 357
           }
         ]
       },
@@ -15067,10 +15067,10 @@
         },
         "sources": [
           {
-            "endLine": 593,
+            "endLine": 608,
             "file": "src/maps/30-youchao.js",
             "sha256": "a8f04c5fcd7f2f4980bd8eb14773d4a7f2d65066d3a26a46ba748ecc9fc66094",
-            "startLine": 565
+            "startLine": 580
           }
         ]
       },
@@ -15202,10 +15202,10 @@
         },
         "sources": [
           {
-            "endLine": 658,
+            "endLine": 673,
             "file": "src/maps/30-youchao.js",
             "sha256": "988090c4a64f84c355351006267873a2ebc246a6a4e405b4e9e6d2ec86845cd0",
-            "startLine": 593
+            "startLine": 608
           }
         ]
       },
@@ -15336,10 +15336,10 @@
         },
         "sources": [
           {
-            "endLine": 297,
+            "endLine": 312,
             "file": "src/maps/30-youchao.js",
             "sha256": "2a88a02a30a6a57f009cae09ab5f3d7efa668b1f506799b54f7e4e426af68b05",
-            "startLine": 276
+            "startLine": 291
           }
         ]
       },
@@ -15471,10 +15471,10 @@
         },
         "sources": [
           {
-            "endLine": 466,
+            "endLine": 481,
             "file": "src/maps/30-youchao.js",
             "sha256": "6f5a01bc2d7bf1adb72175edf019944a82566f6875d6e935f21e891ad1024007",
-            "startLine": 421
+            "startLine": 436
           }
         ]
       },
@@ -15792,10 +15792,10 @@
         },
         "sources": [
           {
-            "endLine": 565,
+            "endLine": 580,
             "file": "src/maps/30-youchao.js",
             "sha256": "1aac45eb121fe1b3320d931f8fe963edaa2004ca179a234a1aae146aff4b024c",
-            "startLine": 541
+            "startLine": 556
           }
         ]
       },
@@ -16051,10 +16051,10 @@
         },
         "sources": [
           {
-            "endLine": 499,
+            "endLine": 514,
             "file": "src/maps/30-youchao.js",
             "sha256": "8ddae3624bd553bda7ff2194334f5aceaf03ad7d0992370612e0005809f839bd",
-            "startLine": 476
+            "startLine": 491
           }
         ]
       },
@@ -16212,10 +16212,10 @@
         },
         "sources": [
           {
-            "endLine": 221,
+            "endLine": 236,
             "file": "src/maps/10-yunque.js",
             "sha256": "6c31d188b556280ca26e760e8f22ce9cead5c47b83070192f74d0ffd812550c3",
-            "startLine": 212
+            "startLine": 227
           }
         ]
       },
@@ -16332,10 +16332,10 @@
         },
         "sources": [
           {
-            "endLine": 419,
+            "endLine": 434,
             "file": "src/maps/10-yunque.js",
             "sha256": "f5e126b96722854d53af3748a156fae805f4c650c3be384a5d5921ba19540dbd",
-            "startLine": 406
+            "startLine": 421
           }
         ]
       },
@@ -16448,10 +16448,10 @@
         },
         "sources": [
           {
-            "endLine": 342,
+            "endLine": 357,
             "file": "src/maps/10-yunque.js",
             "sha256": "c0c3f36ffa515fb5348490b20219df59f226c142dcac2b06ceea265aab01c04b",
-            "startLine": 314
+            "startLine": 329
           }
         ]
       },
@@ -16562,10 +16562,10 @@
         },
         "sources": [
           {
-            "endLine": 249,
+            "endLine": 264,
             "file": "src/maps/10-yunque.js",
             "sha256": "30506839915e34f37aaee971c2dfd36a9a77c61a97c2a1b9a0ceeeffb8b77bba",
-            "startLine": 235
+            "startLine": 250
           }
         ]
       },
@@ -16676,10 +16676,10 @@
         },
         "sources": [
           {
-            "endLine": 294,
+            "endLine": 309,
             "file": "src/maps/10-yunque.js",
             "sha256": "0a0a61662c2c198e93f41a2c39f553c3b91b629ffbf817281f023ad4a0cde5b1",
-            "startLine": 264
+            "startLine": 279
           }
         ]
       },
@@ -16790,10 +16790,10 @@
         },
         "sources": [
           {
-            "endLine": 235,
+            "endLine": 250,
             "file": "src/maps/10-yunque.js",
             "sha256": "867df1d20d5fc212f7e696611f559480e8f611f5a6172dd9c966e8da2748a36d",
-            "startLine": 225
+            "startLine": 240
           }
         ]
       },
@@ -17735,10 +17735,10 @@
         },
         "sources": [
           {
-            "endLine": 1883,
+            "endLine": 1917,
             "file": "src/engine/render.js",
             "sha256": "e81257bb4e792d7dbbb550571eccba57e86c60f06d9b773eddd61f6aa9926977",
-            "startLine": 1868
+            "startLine": 1902
           }
         ]
       },
@@ -17839,10 +17839,10 @@
         },
         "sources": [
           {
-            "endLine": 1868,
+            "endLine": 1902,
             "file": "src/engine/render.js",
             "sha256": "5474418988c933363b0c6052beb4d79b1afc36c74dda91545333a3df65383d75",
-            "startLine": 1857
+            "startLine": 1891
           }
         ]
       },
@@ -17886,10 +17886,10 @@
         },
         "sources": [
           {
-            "endLine": 1845,
+            "endLine": 1879,
             "file": "src/engine/render.js",
             "sha256": "48e3f8460f4011f2fd066583c6e0884baf179b2686ab7e8d77b8c2eb257698f7",
-            "startLine": 1831
+            "startLine": 1865
           }
         ]
       },
@@ -17974,10 +17974,10 @@
         },
         "sources": [
           {
-            "endLine": 1857,
+            "endLine": 1891,
             "file": "src/engine/render.js",
             "sha256": "bce17ae3567297a65fb3bbc412f22b996be3fc4a4c2b289cea348120f215ca2c",
-            "startLine": 1845
+            "startLine": 1879
           }
         ]
       },
@@ -18062,10 +18062,10 @@
         },
         "sources": [
           {
-            "endLine": 2032,
+            "endLine": 2066,
             "file": "src/engine/render.js",
             "sha256": "c6382eb17c15f34c4b8e4f01b52387402ff15f209e4d8bccf494a6b942833366",
-            "startLine": 1883
+            "startLine": 1917
           }
         ]
       },
@@ -18166,10 +18166,10 @@
         },
         "sources": [
           {
-            "endLine": 1831,
+            "endLine": 1865,
             "file": "src/engine/render.js",
             "sha256": "5056fd107971b7dad584528aee8977d54427e825cf2129dd8f24befcc65691c7",
-            "startLine": 1816
+            "startLine": 1850
           }
         ]
       },
@@ -19239,10 +19239,10 @@
         },
         "sources": [
           {
-            "endLine": 884,
+            "endLine": 917,
             "file": "src/engine/render.js",
             "sha256": "b40c2d21aa4a6bb7cff930c2c3b9e4c4445599f96df35c56bf4c274322e62338",
-            "startLine": 881
+            "startLine": 914
           }
         ]
       },
@@ -19344,10 +19344,10 @@
         },
         "sources": [
           {
-            "endLine": 850,
+            "endLine": 883,
             "file": "src/engine/render.js",
             "sha256": "bdfa1b44577cc13c4fc9374a374bf00d2dc0f71e558e3669f9e7eb4e03f19549",
-            "startLine": 846
+            "startLine": 879
           }
         ]
       },
@@ -19449,10 +19449,10 @@
         },
         "sources": [
           {
-            "endLine": 843,
+            "endLine": 876,
             "file": "src/engine/render.js",
             "sha256": "07fd62341aae1ad72e43c8c55d30f5026318adf053a6e733606534b9357d85da",
-            "startLine": 840
+            "startLine": 873
           }
         ]
       },
@@ -19538,10 +19538,10 @@
         },
         "sources": [
           {
-            "endLine": 837,
+            "endLine": 870,
             "file": "src/engine/render.js",
             "sha256": "a15cc6041c2dc6ef79482a8d5326afec3f262e54576cc9a8a52f09231ae0c65a",
-            "startLine": 834
+            "startLine": 867
           }
         ]
       },
@@ -19627,10 +19627,10 @@
         },
         "sources": [
           {
-            "endLine": 840,
+            "endLine": 873,
             "file": "src/engine/render.js",
             "sha256": "c22ea0c53dc50c968eddc2b24e4eff2e82c4803304c1d8b0f07cf7f9f51751ef",
-            "startLine": 837
+            "startLine": 870
           }
         ]
       },
@@ -19720,10 +19720,10 @@
         },
         "sources": [
           {
-            "endLine": 846,
+            "endLine": 879,
             "file": "src/engine/render.js",
             "sha256": "9eacc33fc776119c6058eb8e8fe7e170ca728adcea05e1b6f55c31a3fc508c21",
-            "startLine": 843
+            "startLine": 876
           }
         ]
       },
@@ -19801,10 +19801,10 @@
         },
         "sources": [
           {
-            "endLine": 853,
+            "endLine": 886,
             "file": "src/engine/render.js",
             "sha256": "b167e3b2a8920cc3375b81932608b6868eb0395804d3edc8c90540d4a782c37e",
-            "startLine": 850
+            "startLine": 883
           }
         ]
       },
@@ -20593,10 +20593,10 @@
         },
         "sources": [
           {
-            "endLine": 1151,
+            "endLine": 1185,
             "file": "src/engine/render.js",
             "sha256": "3f4b2404ac4f43eea88393cd51ee85576f18949b314614a7b324ff1f5b36f1a7",
-            "startLine": 1142
+            "startLine": 1176
           }
         ]
       },
@@ -20673,10 +20673,10 @@
         },
         "sources": [
           {
-            "endLine": 1122,
+            "endLine": 1156,
             "file": "src/engine/render.js",
             "sha256": "e633bd36aa5b05b7dd9a3ad19636e4c99112b72650961efc89d19e29b9a9f5e4",
-            "startLine": 1112
+            "startLine": 1146
           }
         ]
       },
@@ -20754,10 +20754,10 @@
         },
         "sources": [
           {
-            "endLine": 661,
+            "endLine": 682,
             "file": "src/engine/main.js",
             "sha256": "e11b0916b030af857aebabeea51eadaec80a498214ca3e878405fde2df3ab7e2",
-            "startLine": 653
+            "startLine": 674
           }
         ]
       },
@@ -20845,10 +20845,10 @@
         },
         "sources": [
           {
-            "endLine": 1088,
+            "endLine": 1122,
             "file": "src/engine/render.js",
             "sha256": "c1b91e5dbbe3226c033d7814e97e03e0b2d3cddfb1e67f1655748f248a29d906",
-            "startLine": 1087
+            "startLine": 1121
           }
         ]
       },
@@ -20937,10 +20937,10 @@
         },
         "sources": [
           {
-            "endLine": 1158,
+            "endLine": 1192,
             "file": "src/engine/render.js",
             "sha256": "b626b3d4695a9bc086e11ace57ccc68558fbebd319c9e3bb26e14e52e448585c",
-            "startLine": 1156
+            "startLine": 1190
           }
         ]
       },
@@ -21039,10 +21039,10 @@
         },
         "sources": [
           {
-            "endLine": 651,
+            "endLine": 672,
             "file": "src/engine/main.js",
             "sha256": "6af4ae3685998b43fecbc5718f65aa3a6d8b7b329f930571ec5934b4cbf7c8d9",
-            "startLine": 646
+            "startLine": 667
           }
         ]
       },
@@ -21130,10 +21130,10 @@
         },
         "sources": [
           {
-            "endLine": 1083,
+            "endLine": 1117,
             "file": "src/engine/render.js",
             "sha256": "632cf1b9b67d493178e2d417eaa858f4d21b1bcf8fe159ba7ce9cfdbcf2ef3d7",
-            "startLine": 1077
+            "startLine": 1111
           }
         ]
       },
@@ -21222,10 +21222,10 @@
         },
         "sources": [
           {
-            "endLine": 1174,
+            "endLine": 1208,
             "file": "src/engine/render.js",
             "sha256": "6d3e2bdd9afcdeb4e4506a81a4bda5e8f885c8b5a5ecc298a24b7f627f2ec9f0",
-            "startLine": 1168
+            "startLine": 1202
           }
         ]
       },
@@ -21302,10 +21302,10 @@
         },
         "sources": [
           {
-            "endLine": 1167,
+            "endLine": 1201,
             "file": "src/engine/render.js",
             "sha256": "097135bc521135e2b98dc68bae3d3303706bd0c47a0bbb932e0d420a1a202df7",
-            "startLine": 1165
+            "startLine": 1199
           }
         ]
       },
@@ -21404,10 +21404,10 @@
         },
         "sources": [
           {
-            "endLine": 1179,
+            "endLine": 1213,
             "file": "src/engine/render.js",
             "sha256": "5c3a494db7d022f8788326e38e8fd6717c6b940dac1592c1664131e47a2ff2bd",
-            "startLine": 1175
+            "startLine": 1209
           }
         ]
       },
@@ -21491,10 +21491,10 @@
         },
         "sources": [
           {
-            "endLine": 1110,
+            "endLine": 1144,
             "file": "src/engine/render.js",
             "sha256": "5e242494e7cbe7397748affbbbf4cbf2ef6a90bb6e1c4be6d713083719e3f2f2",
-            "startLine": 1089
+            "startLine": 1123
           }
         ]
       },
@@ -21571,10 +21571,10 @@
         },
         "sources": [
           {
-            "endLine": 1164,
+            "endLine": 1198,
             "file": "src/engine/render.js",
             "sha256": "3900afb360637823855afc0da6979b984d68786d5093fd67f055971b81bc5300",
-            "startLine": 1159
+            "startLine": 1193
           }
         ]
       },
@@ -21663,10 +21663,10 @@
         },
         "sources": [
           {
-            "endLine": 1139,
+            "endLine": 1173,
             "file": "src/engine/render.js",
             "sha256": "1bbe3da166e4d1b398194b4c321cd1a2469838f751930b895bca4c441f5b624b",
-            "startLine": 1127
+            "startLine": 1161
           }
         ]
       },
@@ -21743,10 +21743,10 @@
         },
         "sources": [
           {
-            "endLine": 1041,
+            "endLine": 1075,
             "file": "src/engine/render.js",
             "sha256": "adac8757b9c220ba3f121877272d81a729a09275a0d1e0f24a70e8e80389c4a3",
-            "startLine": 1024
+            "startLine": 1058
           }
         ]
       },
@@ -21823,10 +21823,10 @@
         },
         "sources": [
           {
-            "endLine": 1155,
+            "endLine": 1189,
             "file": "src/engine/render.js",
             "sha256": "d3e4976a41aa04e65866e0475fb1beed0479e2768f8d760ae21072f7526918ce",
-            "startLine": 1152
+            "startLine": 1186
           }
         ]
       },
@@ -25423,6 +25423,6 @@
       }
     }
   },
-  "fingerprint": "sha256:a0b5cb00367ee02987c17b0695b0cd56cec011a7df5ab2441ae060cbe1314584",
+  "fingerprint": "sha256:8e05a2597d04e56cca3eb6273c024e40a28c4190478cbd289580ce7334485cb7",
   "schemaVersion": 1
 }
