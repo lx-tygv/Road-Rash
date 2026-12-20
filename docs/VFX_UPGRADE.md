@@ -333,6 +333,7 @@ npm run test:perf
 - **联机 guest 计时修复**（`c7474d4`）：guest 顿帧期间 `bubbleT` 改为按真实帧时长递减，避免联机标签滞留在顿帧中。
 - **独立评审第 1 轮修复**（`72b4e42`）：guest 视觉钟与 host 对齐（hitstop 0.15× / slow-mo 0.36×）并补发自身常驻车手特效；预览组件 mask 改为模块级池化数组、消除每帧分配；fast 轻击保底 6 颗 Secondary 火花并补强断言；AI 尾焰/轮胎发射槽拆分（72×32）与 `overflowEvictions` 计数语义修正；测试补充 guest 视觉钟/车手特效、mask 引用复用与普通世界渲染 180 帧堆采样；同步 §2.1 Core 口径为统一 ≤2.2。
 - **独立评审第 2 轮修复**（`328b5f1`）：装备/预览 loadout 增加 revision 缓存（`achGetEquipped` / `achGetEffectiveLoadout`）、`defaultLoadout` 共享常量，`emitRiderFX` 仅 boost/over 时解析装饰；超频 Secondary 层（默认描述符 + 5 套 aura 预设）加 `minTier: 1`，fast 只保留 Core 环 + Ambient 余烬；high 激活/稳态将轨道/火柱收敛到 2–3 个，连续 heavy 激活分支复用统一 role/tier 缩放；堆采样统计热函数后代并纳入 loadout 调用链，补充超频 fast/high 断言。
+- **独立评审第 3 轮**（基线 `697bb22`）：全新只读评审结论 `PASS`，无阻塞项；确认第 2 轮 loadout 缓存、fast/high 超频收敛、后代堆采样与 `previewBoardMode` 修复，以及实例化绘制、档位/HDR 预算、185 锚点与快照 fresh、UI 节点池/CSS token、文档与脚本集成。保留两条非阻塞提示：事件驱动 `fxGlow` 计时路径的临时 opts 字面量、历史 media 指纹目录不影响工作台检查。
 
 ## 10. 已确认执行基线
 
