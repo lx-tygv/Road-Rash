@@ -1538,7 +1538,16 @@ const PARTS = {
   fresnel: new Float32Array(MAX_PARTS), distort: new Float32Array(MAX_PARTS), mode: new Float32Array(MAX_PARTS),
   flow: new Float32Array(MAX_PARTS), p1: new Float32Array(MAX_PARTS), p2: new Float32Array(MAX_PARTS),
   p3: new Float32Array(MAX_PARTS), prio: new Float32Array(MAX_PARTS),
+  owner: new Int16Array(MAX_PARTS),
 };
+// Alive-particle count for one rider owner tag (per-rider constant FX budget scan).
+function fxOwnerAlive(owner) {
+  if (!PARTS.owner || !owner) return 0;
+  const oa = PARTS.owner;
+  let n = 0;
+  for (let i = 0; i < PARTS.count; i++) if (oa[i] === owner) n++;
+  return n;
+}
 // Compatibility shim: PARTS.list.length and PARTS.list.length = 0 stay O(1) & zero-GC.
 const _partListShim = {
   get length() { return PARTS.count; },
@@ -1581,6 +1590,7 @@ function initParticles(gl) {
   PARTS.data = new Float32Array(MAX_PARTS * 22);
   DIST.data = new Float32Array(DIST_MAX * 22);
   PARTS.count = 0;
+  if (PARTS.owner) PARTS.owner.fill(0);
   PARTS.drawCount = 0;
   const vao = gl.createVertexArray(), vbo = gl.createBuffer();
   gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
@@ -1635,6 +1645,7 @@ function _pCopySlot(dst, src) {
   p.fresnel[dst] = p.fresnel[src]; p.distort[dst] = p.distort[src]; p.mode[dst] = p.mode[src];
   p.flow[dst] = p.flow[src]; p.p1[dst] = p.p1[src]; p.p2[dst] = p.p2[src]; p.p3[dst] = p.p3[src];
   p.prio[dst] = p.prio[src];
+  if (p.owner) p.owner[dst] = p.owner[src];
 }
 function _trimParticlesToCap(cap) {
   cap = Math.max(1, Math.min(MAX_PARTS, cap | 0 || MAX_PARTS));
@@ -1674,10 +1685,11 @@ function _pSpawnRaw(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind, gravity
   PARTS.r0[idx] = r; PARTS.g0[idx] = g; PARTS.b0[idx] = b;
   PARTS.r1[idx] = r; PARTS.g1[idx] = g; PARTS.b1[idx] = b;
   PARTS.r2[idx] = r; PARTS.g2[idx] = g; PARTS.b2[idx] = b;
+  if (PARTS.owner) PARTS.owner[idx] = 0;
   return idx;
 }
 // Full FX spawn: raw numeric parameters, zero object allocation.
-function _pSpawnFxRaw(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind, gravity, drag, growX, growY, rot, rotVel, endScale, prio, mode, erosion, disturb, seed, fresnel, distort, flow, aEnd, iEnd, overshoot, r0, g0, b0, r1, g1, b1, r2, g2, b2) {
+function _pSpawnFxRaw(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind, gravity, drag, growX, growY, rot, rotVel, endScale, prio, mode, erosion, disturb, seed, fresnel, distort, flow, aEnd, iEnd, overshoot, r0, g0, b0, r1, g1, b1, r2, g2, b2, owner) {
   const idx = _pAcquireSlot(prio | 0);
   if (idx < 0) return -1;
   PARTS.px[idx] = x; PARTS.py[idx] = y; PARTS.pz[idx] = z;
@@ -1698,6 +1710,7 @@ function _pSpawnFxRaw(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind, gravi
   PARTS.r0[idx] = r0; PARTS.g0[idx] = g0; PARTS.b0[idx] = b0;
   PARTS.r1[idx] = r1; PARTS.g1[idx] = g1; PARTS.b1[idx] = b1;
   PARTS.r2[idx] = r2; PARTS.g2[idx] = g2; PARTS.b2[idx] = b2;
+  if (PARTS.owner) PARTS.owner[idx] = owner | 0;
   return idx;
 }
 function pSpawn(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind = 0, opts = null) {
@@ -1877,7 +1890,7 @@ function fxSmoke(x, y, z, count, color, size = 0.8, speed = 3) {
 }
 // Preallocated per-rider/per-kind layer rate accumulators for continuous emitters.
 // Layout: 8 slots x 32 layers; zero allocations on the per-frame emission path.
-const _fxRateAcc = new Float32Array(32 * 32);
+const _fxRateAcc = new Float32Array(48 * 32);
 function fxResetRateAcc() { _fxRateAcc.fill(0); }
 // Layered descriptor emitter (zero-GC: numeric opts only, preallocated scratch).
 function fxEmitLayered(spec, wx, wy, wz, opts) {
@@ -1887,13 +1900,15 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
   const heavy = opts && Number.isFinite(opts.heavy) ? opts.heavy : 0;
   const dt = opts && Number.isFinite(opts.dt) && opts.dt > 0 ? opts.dt : 0;
   const continuous = dt > 0;
-  const accSlot = opts && Number.isFinite(opts.accSlot) ? Math.max(0, Math.min(31, opts.accSlot | 0)) : 0;
+  const accSlot = opts && Number.isFinite(opts.accSlot) ? Math.max(0, Math.min(47, opts.accSlot | 0)) : 0;
   const scale = opts && Number.isFinite(opts.scale) ? opts.scale : 1;
   const scaleY = opts && Number.isFinite(opts.scaleY) ? opts.scaleY : 1;
   const tierScale = opts && Number.isFinite(opts.tierScale) ? opts.tierScale : 1;
   const rateScale = opts && Number.isFinite(opts.rateScale) ? opts.rateScale : 1;
   const noSmoke = opts && Number.isFinite(opts.noSmoke) ? opts.noSmoke : 0;
   const fixedRot = opts && Number.isFinite(opts.rot) ? opts.rot : NaN;
+  const ownerTag = opts && Number.isFinite(opts.owner) ? (opts.owner | 0) : 0;
+  let ownerRoom = opts && Number.isFinite(opts.ownerRoom) ? (opts.ownerRoom | 0) : 0;
   let dirX = opts && Number.isFinite(opts.dirX) ? opts.dirX : 0;
   let dirY = opts && Number.isFinite(opts.dirY) ? opts.dirY : 0;
   let dirZ = opts && Number.isFinite(opts.dirZ) ? opts.dirZ : 0;
@@ -1983,6 +1998,7 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
     const endScale = L.endScale !== undefined ? L.endScale : 1;
     const prio = L.priority !== undefined ? (L.priority | 0) : role;
     for (let i = 0; i < count; i++) {
+      if (ownerTag > 0 && ownerRoom <= 0) break;
       const tLife = lifeMin + Math.random() * (lifeMax - lifeMin);
       const tSize = (sizeMin + Math.random() * (sizeMax - sizeMin)) * scale;
       const tSizeY = (sizeYMin + Math.random() * (sizeYMax - sizeYMin)) * scale * scaleY;
@@ -2005,8 +2021,8 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
       const idx = _pSpawnFxRaw(wx, wy, wz, vx, vy, vz, tLife, tSize, tSizeY,
         r0, g0, b0, alpha, kind, gravity, drag, growX, growY, rot, 0, endScale,
         prio, mode, erosion, disturb, seed, fresnel, distort, flow,
-        aEnd, iEnd, overshoot, r0, g0, b0, r1, g1, b1, r2, g2, b2);
-      if (idx >= 0) emitted++;
+        aEnd, iEnd, overshoot, r0, g0, b0, r1, g1, b1, r2, g2, b2, ownerTag);
+      if (idx >= 0) { emitted++; if (ownerTag > 0) ownerRoom--; }
     }
   }
   return emitted;

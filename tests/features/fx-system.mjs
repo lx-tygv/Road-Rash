@@ -162,7 +162,9 @@ try {
       dbg.previewRiderFx(${JSON.stringify(triggerKind)});
       await new Promise(r => setTimeout(r, ${waitMs}));
       const s = dbg.__fxStats();
-      return { stats: s, glErrors: (() => { const gl = dbg.R.gl, e = []; let x; while ((x = gl.getError()) !== gl.NO_ERROR) e.push(x); return e; })() };
+      const oc = {}; let ownerMax = 0;
+      if (dbg.PARTS && dbg.PARTS.owner) { for (let i = 0; i < dbg.PARTS.count; i++) { const o = dbg.PARTS.owner[i]; if (o > 0) { oc[o] = (oc[o] || 0) + 1; if (oc[o] > ownerMax) ownerMax = oc[o]; } } }
+      return { stats: s, ownerMax, glErrors: (() => { const gl = dbg.R.gl, e = []; let x; while ((x = gl.getError()) !== gl.NO_ERROR) e.push(x); return e; })() };
     })()`);
   }
   const pilotCfg = [
@@ -176,6 +178,9 @@ try {
       const r = await stagePilot(q, target, trigger, waitMs);
       evidence.pilots[q][target] = r.stats;
       const s = r.stats;
+      const ownerCap = q === 'ultra' ? 64 : (q === 'high' ? 48 : 24);
+      assert(r.ownerMax <= ownerCap, `${q}/${target} per-rider constant FX cap exceeded ${r.ownerMax}/${ownerCap}`);
+      if (target === 'fx.overdrive.rings') assert(r.ownerMax > 0, `${q}/${target} owned constant FX missing`);
       assert(r.glErrors.length === 0, `${q}/${target} WebGL errors: ${r.glErrors.join(',')}`);
       assert(s.partsCount > 0, `${q}/${target} produced no particles`);
       assert(s.coreCount > 0, `${q}/${target} Core layer missing`);

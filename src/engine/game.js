@@ -681,11 +681,23 @@ function fxGlitch(v) { G.fx.glitch = Math.max(G.fx.glitch, v); }
 function fxChroma(v) { G.fx.chroma = Math.max(G.fx.chroma, v); }
 const _fxOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, tierScale: 1, dirX: 0, dirY: 0, dirZ: 0, personal: 1, emit: 1 };
 // Dedicated scratch option objects for vehicle emitters (avoid cross-talk and per-frame GC).
-const _fxBoostOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1 };
-const _fxTireOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1 };
-const _fxStreamOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1 };
-const _fxAiOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1 };
+const _fxBoostOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
+const _fxTireOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
+const _fxStreamOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
+const _fxAiOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
+const _fxAuraOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
+const _fxShieldOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
+const _fxShieldBreakOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxProjA = [0, 0, 0, 0], _fxProjB = [0, 0, 0, 0];
+// Per-rider persistent FX budget: max alive owned particles per tier (ultra 64 / high 48 / fast 24).
+function fxRiderOwnerCap() {
+  const q = getQualityPreset();
+  return q.fxTier >= 2 ? 64 : (q.fxTier === 1 ? 48 : 24);
+}
+function fxRiderOwnerRoom(tag) {
+  const alive = (typeof fxOwnerAlive === 'function') ? fxOwnerAlive(tag) : 0;
+  return Math.max(0, fxRiderOwnerCap() - alive);
+}
 function fxLight(x, y, z, lightArr, colorArr) {
   if (!lightArr || !(lightArr[0] > 0) || !(lightArr[1] > 0)) return;
   const f = G.fx;
@@ -1388,7 +1400,7 @@ function _overdriveBurstFx(z, lat, riderOpt) {
   const burstSpec = (auraFx && auraFx.layers) ? auraFx : FX_OVERDRIVE_RINGS_SPEC;
   _fxOpts.heavy = 1; _fxOpts.dt = 0; _fxOpts.scale = 1; _fxOpts.tierScale = 1;
   _fxOpts.dirX = 0; _fxOpts.dirY = 0; _fxOpts.dirZ = 0; _fxOpts.personal = 0; _fxOpts.emit = 1;
-  _fxOpts.accSlot = (((riderOpt && riderOpt.seat) || (G.player && G.player.seat) || 0) & 3) * 2 + 1;
+  _fxOpts.accSlot = (((riderOpt && riderOpt.seat) || (G.player && G.player.seat) || 0) & 3) * 6 + 2;
   fxImpactEvent(burstSpec, bx, by, bz, _fxOpts);
 }
 
@@ -1614,12 +1626,13 @@ function breakShield(p, reason, x, y, z) {
   const sx = typeof x === 'number' ? x : centerX(p.z) - p.lat;
   const sy = typeof y === 'number' ? y : roadY(p.z, p.lat) + 1.2;
   const sz = typeof z === 'number' ? z : p.z;
-  const col = [0.25, 0.9, 1.0];
-  fxBurst(sx, sy, sz, 18, col, 12, { life: 0.6 });
-  fxRing(sx, sy, sz, 0.85, col, 0.92, 0.4, 32);
-  fxRing(sx, sy, sz, 0.6, [1, 1, 1], 0.72, 0.3, 24);
-  fxGlow(sx, sy, sz, 2.1, col, 0.88, 0.24, { kind: 3, rotVel: 4 });
-  fxGlow(sx, sy, sz, 1.4, [0.7, 0.97, 1.0], 0.72, 0.18, { kind: 2, rotVel: -2 });
+  _fxShieldBreakOpts.heavy = 0; _fxShieldBreakOpts.dt = 0; _fxShieldBreakOpts.accSlot = 0;
+  _fxShieldBreakOpts.scale = 1; _fxShieldBreakOpts.scaleY = 1; _fxShieldBreakOpts.tierScale = 1;
+  _fxShieldBreakOpts.rateScale = 1; _fxShieldBreakOpts.noSmoke = 0; _fxShieldBreakOpts.rot = 0;
+  _fxShieldBreakOpts.dirX = 0; _fxShieldBreakOpts.dirY = 0.3; _fxShieldBreakOpts.dirZ = 0;
+  _fxShieldBreakOpts.personal = 0; _fxShieldBreakOpts.emit = 1;
+  _fxShieldBreakOpts.owner = 0; _fxShieldBreakOpts.ownerRoom = 0;
+  fxImpactEvent(FX_SHIELD_BREAK_SPEC, sx, sy, sz, _fxShieldBreakOpts);
   worldPop('护盾抵挡', sx, sy + 1.6, sz, 'shield');
   if (p === G.player) {
     SFX.shieldBreak();
@@ -2923,6 +2936,9 @@ const _FX_DEF_EMBER_LIFE = [0.35, 0.65];
 
 function emitRiderFX(p, dt, isPlayer) {
   if (!p.alive) return;
+  const fxOwnerTag = 1 + ((p.seat | 0) & 3);
+  let fxOwnerRoom = dt > 0 ? fxRiderOwnerRoom(fxOwnerTag) : 0;
+  const seatBase = ((p.seat | 0) & 3) * 6;
   const cos = _riderCos(p);
   const boosting = p.boosting || (p._previewBoostT > 0);
   const over = (p.overdriveT > 0) || (p._previewAuraT > 0);
@@ -2933,12 +2949,13 @@ function emitRiderFX(p, dt, isPlayer) {
   const dx = centerXd(p.z), yaw = Math.atan(dx);
   const backX = -Math.sin(yaw), backZ = -Math.cos(yaw); // approx backward
   if (!previewNoSpray && dt > 0) {
-    _fxTireOpts.heavy = 0; _fxTireOpts.dt = dt; _fxTireOpts.accSlot = ((p.seat | 0) & 3) * 5 + 4;
+    _fxTireOpts.heavy = 0; _fxTireOpts.dt = dt; _fxTireOpts.accSlot = seatBase;
     _fxTireOpts.scale = 1; _fxTireOpts.scaleY = 1; _fxTireOpts.tierScale = 1;
     _fxTireOpts.rateScale = 0.55 + p.speed * 0.014; _fxTireOpts.noSmoke = 0; _fxTireOpts.rot = 0;
     _fxTireOpts.dirX = backX; _fxTireOpts.dirY = 0.2; _fxTireOpts.dirZ = backZ;
     _fxTireOpts.personal = 0; _fxTireOpts.emit = 1;
-    fxEmitLayered(FX_TIRE_SPRAY_SPEC, fx0, fy0 + 0.35, p.z - 1.0, _fxTireOpts);
+    _fxTireOpts.owner = fxOwnerTag; _fxTireOpts.ownerRoom = fxOwnerRoom;
+    fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(FX_TIRE_SPRAY_SPEC, fx0, fy0 + 0.35, p.z - 1.0, _fxTireOpts));
   }
   // nitro / overdrive flames & embers from exhausts (layered descriptors)
   const boostId = cos && cos.fxBoost;
@@ -2977,55 +2994,59 @@ function emitRiderFX(p, dt, isPlayer) {
   if (boosting || over || boostEnvMode === 2) {
     const auraIdP = cos && cos.fxAura;
     const auraFxP = (typeof getCosmeticFx === 'function') ? getCosmeticFx('fxAura', auraIdP) : null;
-    const seatSlot = ((p.seat | 0) & 3) * 2;
     if (boostEnvMode > 0) {
       const bSpec = (boostFxP && boostFxP.layers) ? boostFxP : FX_NITRO_PLUME_SPEC;
       p._plumeT = -(p._plumeT || 1);
       const side = p._plumeT > 0 ? 1 : -1;
-      _fxBoostOpts.heavy = 0; _fxBoostOpts.dt = dt; _fxBoostOpts.accSlot = seatSlot;
+      _fxBoostOpts.heavy = 0; _fxBoostOpts.dt = dt; _fxBoostOpts.accSlot = seatBase + 1;
       _fxBoostOpts.scale = boostEnvScale; _fxBoostOpts.scaleY = boostEnvLen; _fxBoostOpts.tierScale = 1;
       _fxBoostOpts.rateScale = boostEnvRate; _fxBoostOpts.noSmoke = 0; _fxBoostOpts.rot = 0;
       _fxBoostOpts.dirX = backX; _fxBoostOpts.dirY = 0.16; _fxBoostOpts.dirZ = backZ;
       _fxBoostOpts.personal = 0; _fxBoostOpts.emit = 1;
-      fxEmitLayered(bSpec, fx0 + side * 0.31, fy0 + 0.86, p.z - 1.08, _fxBoostOpts);
+      _fxBoostOpts.owner = fxOwnerTag; _fxBoostOpts.ownerRoom = fxOwnerRoom;
+      fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, fx0 + side * 0.31, fy0 + 0.86, p.z - 1.08, _fxBoostOpts));
       if (boostEnvMode === 1 && bSpec.feedback && bSpec.feedback.light && bSpec.feedback.light[0] > 0) fxLight(fx0, fy0 + 0.8, p.z - 0.6, bSpec.feedback.light, bSpec.feedback.lightColor);
     }
     if (over) {
       const aSpec = (auraFxP && auraFxP.layers) ? auraFxP : FX_OVERDRIVE_RINGS_SPEC;
-      _fxOpts.heavy = 0; _fxOpts.dt = dt; _fxOpts.accSlot = seatSlot + 1; _fxOpts.scale = 1; _fxOpts.tierScale = 1;
-      _fxOpts.dirX = 0; _fxOpts.dirY = 0; _fxOpts.dirZ = 0;
-      fxEmitLayered(aSpec, fx0, fy0 + 0.45, p.z - 0.3, _fxOpts);
+      _fxAuraOpts.heavy = 0; _fxAuraOpts.dt = dt; _fxAuraOpts.accSlot = seatBase + 2;
+      _fxAuraOpts.scale = 1; _fxAuraOpts.scaleY = 1; _fxAuraOpts.tierScale = 1;
+      _fxAuraOpts.rateScale = 1; _fxAuraOpts.noSmoke = 0; _fxAuraOpts.rot = 0;
+      _fxAuraOpts.dirX = 0; _fxAuraOpts.dirY = 0; _fxAuraOpts.dirZ = 0;
+      _fxAuraOpts.personal = 0; _fxAuraOpts.emit = 1;
+      _fxAuraOpts.owner = fxOwnerTag; _fxAuraOpts.ownerRoom = fxOwnerRoom;
+      fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(aSpec, fx0, fy0 + 0.45, p.z - 0.3, _fxAuraOpts));
     }
-    _fxOpts.dt = 0;
   }
   // energy shield: soft cyan aura ring/glow around the bike
-  if (p.shieldT > 0) {
-    p._shieldFxT = (p._shieldFxT || 0) - dt;
-    if (p._shieldFxT <= 0) {
-      p._shieldFxT = 0.085;
-      const sc = _FX_SHIELD;
-      fxGlow(fx0, fy0 + 0.95, p.z, 1.45, sc, 0.34, 0.16, { kind: 2, rotVel: 2.2, endScale: 0.35, growX: 0.25, growY: 0.25 });
-      fxRing(fx0, fy0 + 0.85, p.z, 1.25, sc, 0.42, 0.22, 8, 2, { rotVel: 1.6 });
-      if (Math.random() < 0.55) {
-        _pSpawnRaw(fx0 + (Math.random() - 0.5) * 1.3, fy0 + 0.5 + Math.random() * 0.9, p.z + (Math.random() - 0.5) * 1.4, (Math.random() - 0.5) * 1.8, 1.2 + Math.random() * 1.2, backZ * (2.5 + p.speed * 0.35), 0.34 + Math.random() * 0.2, 0.07, 0.24, sc[0] * 1.8, sc[1] * 1.8, sc[2] * 1.8, 0.85, 1, 0, 1.6, 0, 0, 0, 0, 1.3, 1.0);
-      }
-    }
+  if (p.shieldT > 0 && dt > 0) {
+    _fxShieldOpts.heavy = 0; _fxShieldOpts.dt = dt; _fxShieldOpts.accSlot = seatBase + 5;
+    _fxShieldOpts.scale = 1; _fxShieldOpts.scaleY = 1; _fxShieldOpts.tierScale = 1;
+    _fxShieldOpts.rateScale = 1; _fxShieldOpts.noSmoke = 0; _fxShieldOpts.rot = 0;
+    _fxShieldOpts.dirX = 0; _fxShieldOpts.dirY = 0.1; _fxShieldOpts.dirZ = backZ;
+    _fxShieldOpts.personal = 0; _fxShieldOpts.emit = 1;
+    _fxShieldOpts.owner = fxOwnerTag; _fxShieldOpts.ownerRoom = fxOwnerRoom;
+    fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(FX_SHIELD_ENERGY_SPEC, fx0, fy0 + 0.9, p.z, _fxShieldOpts));
   }
   // juggernaut ram: dense fiery orange-gold sparks & glow front-to-back
   if (p.ramT > 0) {
-    const ramSlot = ((p.seat | 0) & 3) * 5 + 2;
-    _fxOpts.heavy = 0; _fxOpts.dt = dt; _fxOpts.accSlot = ramSlot; _fxOpts.scale = 1; _fxOpts.tierScale = 1;
-    _fxOpts.dirX = backX; _fxOpts.dirY = 0.2; _fxOpts.dirZ = backZ; _fxOpts.personal = 0; _fxOpts.emit = 1;
-    fxEmitLayered(FX_RAM_SPEC, fx0, fy0 + 0.6, p.z - 0.3, _fxOpts);
-    _fxOpts.dt = 0;
+    _fxTireOpts.heavy = 0; _fxTireOpts.dt = dt; _fxTireOpts.accSlot = seatBase + 3;
+    _fxTireOpts.scale = 1; _fxTireOpts.scaleY = 1; _fxTireOpts.tierScale = 1;
+    _fxTireOpts.rateScale = 1; _fxTireOpts.noSmoke = 0; _fxTireOpts.rot = 0;
+    _fxTireOpts.dirX = backX; _fxTireOpts.dirY = 0.2; _fxTireOpts.dirZ = backZ;
+    _fxTireOpts.personal = 0; _fxTireOpts.emit = 1;
+    _fxTireOpts.owner = fxOwnerTag; _fxTireOpts.ownerRoom = fxOwnerRoom;
+    fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(FX_RAM_SPEC, fx0, fy0 + 0.6, p.z - 0.3, _fxTireOpts));
   }
   // berserk weapon: subtle magenta electric sparks
   if ((p.weaponCharges || 0) > 0) {
-    const wpSlot = ((p.seat | 0) & 3) * 5 + 3;
-    _fxOpts.heavy = 0; _fxOpts.dt = dt; _fxOpts.accSlot = wpSlot; _fxOpts.scale = 1; _fxOpts.tierScale = 1;
-    _fxOpts.dirX = 0; _fxOpts.dirY = 0.4; _fxOpts.dirZ = backZ; _fxOpts.personal = 0; _fxOpts.emit = 1;
-    fxEmitLayered(FX_WEAPON_INFUSE_SPEC, fx0, fy0 + 0.7, p.z + 0.2, _fxOpts);
-    _fxOpts.dt = 0;
+    _fxTireOpts.heavy = 0; _fxTireOpts.dt = dt; _fxTireOpts.accSlot = seatBase + 4;
+    _fxTireOpts.scale = 1; _fxTireOpts.scaleY = 1; _fxTireOpts.tierScale = 1;
+    _fxTireOpts.rateScale = 1; _fxTireOpts.noSmoke = 0; _fxTireOpts.rot = 0;
+    _fxTireOpts.dirX = 0; _fxTireOpts.dirY = 0.4; _fxTireOpts.dirZ = backZ;
+    _fxTireOpts.personal = 0; _fxTireOpts.emit = 1;
+    _fxTireOpts.owner = fxOwnerTag; _fxTireOpts.ownerRoom = fxOwnerRoom;
+    fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(FX_WEAPON_INFUSE_SPEC, fx0, fy0 + 0.7, p.z + 0.2, _fxTireOpts));
   }
 }
 
@@ -3034,10 +3055,12 @@ function emitAIBikeGlow(ai, dt) {
   const p = nearestHumanTo(ai);
   const dz = Math.abs(ai.z - p.z);
   const playerDz = G.player ? Math.abs(ai.z - G.player.z) : dz;
-  const aiSlot = 20 + ((ai.id | 0) % 12);
+  const aiSlot = 24 + ((ai.id | 0) % 24);
+  const aiOwnerTag = 100 + (ai.id | 0);
   const fx0 = centerX(ai.z) - ai.lat, fy0 = roadY(ai.z, ai.lat);
   const dx = centerXd(ai.z), yaw = Math.atan(dx);
   const backX = -Math.sin(yaw), backZ = -Math.cos(yaw);
+  let aiRoom = ((dz < 40 || (ai.boosting && playerDz <= 100)) && dt > 0) ? fxRiderOwnerRoom(aiOwnerTag) : 0;
   // tires spray for nearby AIs (LOD: only within 40m, scaled rate)
   if (dz < 40 && dt > 0) {
     _fxAiOpts.heavy = 0; _fxAiOpts.dt = dt; _fxAiOpts.accSlot = aiSlot;
@@ -3045,7 +3068,8 @@ function emitAIBikeGlow(ai, dt) {
     _fxAiOpts.rateScale = 0.5 + ai.speed * 0.008; _fxAiOpts.noSmoke = 0; _fxAiOpts.rot = 0;
     _fxAiOpts.dirX = backX; _fxAiOpts.dirY = 0.2; _fxAiOpts.dirZ = backZ;
     _fxAiOpts.personal = 0; _fxAiOpts.emit = 1;
-    fxEmitLayered(FX_TIRE_SPRAY_SPEC, fx0, fy0 + 0.35, ai.z - 0.9, _fxAiOpts);
+    _fxAiOpts.owner = aiOwnerTag; _fxAiOpts.ownerRoom = aiRoom;
+    aiRoom = Math.max(0, aiRoom - fxEmitLayered(FX_TIRE_SPRAY_SPEC, fx0, fy0 + 0.35, ai.z - 0.9, _fxAiOpts));
   }
   // visible AI nitro / summon exhaust flames & sparks (descriptor-driven, LOD > 60m: x0.6 rate, no smoke)
   if (ai.boosting && playerDz <= 100 && dt > 0) {
@@ -3059,7 +3083,8 @@ function emitAIBikeGlow(ai, dt) {
     _fxAiOpts.rateScale = far ? 0.6 : 1; _fxAiOpts.noSmoke = far ? 1 : 0; _fxAiOpts.rot = 0;
     _fxAiOpts.dirX = backX; _fxAiOpts.dirY = 0.16; _fxAiOpts.dirZ = backZ;
     _fxAiOpts.personal = 0; _fxAiOpts.emit = 1;
-    fxEmitLayered(spec, fx0 + side * 0.31, fy0 + 0.86, ai.z - 1.08, _fxAiOpts);
+    _fxAiOpts.owner = aiOwnerTag; _fxAiOpts.ownerRoom = aiRoom;
+    aiRoom = Math.max(0, aiRoom - fxEmitLayered(spec, fx0 + side * 0.31, fy0 + 0.86, ai.z - 1.08, _fxAiOpts));
   }
 }
 

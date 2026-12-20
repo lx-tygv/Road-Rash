@@ -183,10 +183,11 @@ const FX_OVERDRIVE_RINGS_SPEC = {
   phases: { a: 0.145, i: 0.348, overshoot: 1.25 },
   layers: [
     { role: 0, kind: 2, count: 1, rate: 1 / 1.2, activationCount: 3, life: [0.52, 0.58], size: [1.5, 1.5], sizeY: [1.5, 1.5], speed: [0, 0], growX: 28, growY: 28, ramp: FX_OVER_RAMP_CORE, alpha: 0.95, erosion: 0.35, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 0, drag: 0, endScale: 1.0 },
-    { role: 1, kind: 3, count: 4, life: [0.26, 0.44], size: [0.12, 0.2], sizeY: [0.12, 0.2], speed: [2.2, 3.0], ramp: FX_OVER_RAMP_SECONDARY, alpha: 0.9, erosion: 0.25, disturb: 0.2, fresnel: 0, distort: 0, mode: 0, flow: 0.6, gravity: 0, drag: 0.8, endScale: 1.0 },
-    { role: 1, kind: 5, count: 1, rate: 14, life: [0.30, 0.50], size: [0.12, 0.18], sizeY: [0.25, 0.36], speed: [1.5, 3.0], ramp: FX_OVER_RAMP_SECONDARY, alpha: 0.85, erosion: 0.2, disturb: 0.2, fresnel: 0, distort: 0, mode: 0, flow: 0.8, gravity: -1.0, drag: 1.0, endScale: 1.15 },
-    { role: 2, kind: 5, count: 1, rate: 14, life: [0.30, 0.50], size: [0.07, 0.12], sizeY: [0.14, 0.22], speed: [1.0, 2.4], ramp: FX_OVER_RAMP_EMBER, alpha: 0.7, erosion: 0.3, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: -1.4, drag: 1.2, endScale: 0.9 },
-    { role: 2, kind: 10, count: 2, rate: 2 / 1.2, life: [0.30, 0.50], size: [0.25, 0.55], sizeY: [0.25, 0.55], speed: [0.5, 1.2], ramp: FX_OVER_RAMP_SMOKE, alpha: 0.12, erosion: 0.45, disturb: 0.25, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 1.4, endScale: 1.3, minTier: 1 },
+    { role: 1, kind: 3, count: 4, rate: 10, activationCount: 4, life: [0.26, 0.44], size: [0.12, 0.2], sizeY: [0.12, 0.2], speed: [2.2, 3.0], ramp: FX_OVER_RAMP_SECONDARY, alpha: 0.9, erosion: 0.25, disturb: 0.2, fresnel: 0, distort: 0, mode: 0, flow: 0.6, gravity: 0, drag: 0.8, endScale: 1.0 },
+    { role: 1, kind: 5, count: 1, rate: 14, activationCount: 8, life: [0.30, 0.50], size: [0.12, 0.18], sizeY: [0.25, 0.36], speed: [1.5, 3.0], ramp: FX_OVER_RAMP_SECONDARY, alpha: 0.85, erosion: 0.2, disturb: 0.2, fresnel: 0, distort: 0, mode: 0, flow: 0.8, gravity: -1.0, drag: 1.0, endScale: 1.15 },
+    { role: 1, kind: 1, count: 1, rate: 12, activationCount: 6, life: [0.34, 0.52], size: [0.05, 0.08], sizeY: [1.2, 2.0], speed: [1.5, 3.0], ramp: FX_OVER_RAMP_SECONDARY, alpha: 0.75, erosion: 0.25, disturb: 0.2, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: -2.0, drag: 1.1, endScale: 1.15 },
+    { role: 2, kind: 5, count: 1, rate: 14, activationCount: 6, life: [0.30, 0.50], size: [0.07, 0.12], sizeY: [0.14, 0.22], speed: [1.0, 2.4], ramp: FX_OVER_RAMP_EMBER, alpha: 0.7, erosion: 0.3, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: -1.4, drag: 1.2, endScale: 0.9 },
+    { role: 2, kind: 10, count: 2, rate: 2 / 1.2, activationCount: 2, life: [0.30, 0.50], size: [0.25, 0.55], sizeY: [0.25, 0.55], speed: [0.5, 1.2], ramp: FX_OVER_RAMP_SMOKE, alpha: 0.12, erosion: 0.45, disturb: 0.25, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 1.4, endScale: 1.3, minTier: 1 },
   ],
   feedback: { hitstop: 0, slowMo: 0.35, shake: 0.42, camKick: 0.12, flash: 0.16, chroma: 0.55, light: [9, 2.2, 0.22], lightColor: [1.0, 0.45, 0.10] },
 };
@@ -455,11 +456,51 @@ const FX_AI_EXHAUST_FIERY_SPEC = {
   feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
 };
 
+// ---------------------------------------------------------------------------
+// Batch 3 persistent status descriptors: shield bubble/energy and shield break.
+// ---------------------------------------------------------------------------
+const FX_SHIELD_CORE_RAMP = [[1.45, 1.95, 2.05], [0.35, 0.92, 1.0], [0.08, 0.24, 0.38]];
+const FX_SHIELD_SEC_RAMP = [[0.85, 1.28, 1.35], [0.28, 0.72, 0.95], [0.07, 0.17, 0.28]];
+const FX_SHIELD_AMB_RAMP = [[0.44, 0.52, 0.6], [0.22, 0.27, 0.34], [0.06, 0.08, 0.1]];
+const FX_SHIELD_SMOKE_RAMP = [[0.24, 0.32, 0.36], [0.12, 0.16, 0.2], [0.04, 0.05, 0.06]];
+
+const FX_SHIELD_ENERGY_SPEC = {
+  shape: 'bubble',
+  phases: { a: 0.12, i: 0.34, overshoot: 1.18 },
+  layers: [
+    { role: 0, kind: 11, count: 1, rate: 4, life: [0.34, 0.52], size: [0.40, 0.58], sizeY: [0.40, 0.58], speed: [0.25, 0.8], ramp: FX_SHIELD_CORE_RAMP, alpha: 0.62, erosion: 0.3, disturb: 0.2, fresnel: 0.9, distort: 0, mode: 0, flow: 0.2, gravity: 0, drag: 0.8, endScale: 1.12 },
+    { role: 0, kind: 2, count: 1, rate: 1.5, life: [0.28, 0.4], size: [0.52, 0.72], speed: [0, 0], growX: 18, growY: 18, ramp: FX_SHIELD_CORE_RAMP, alpha: 0.82, erosion: 0.2, disturb: 0.1, fresnel: 0, distort: 0.15, mode: 0, flow: 0.3, gravity: 0, drag: 0, endScale: 1.0 },
+    { role: 1, kind: 3, count: 1, rate: 6, life: [0.24, 0.4], size: [0.1, 0.16], sizeY: [0.1, 0.16], speed: [1.2, 2.4], ramp: FX_SHIELD_SEC_RAMP, alpha: 0.82, erosion: 0.2, disturb: 0.18, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 0, drag: 1.0, endScale: 1.0 },
+    { role: 2, kind: 1, count: 1, rate: 4, life: [0.28, 0.46], size: [0.035, 0.055], sizeY: [0.35, 0.6], speed: [1.5, 3.0], ramp: FX_SHIELD_AMB_RAMP, alpha: 0.64, erosion: 0.25, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.25, gravity: 2, drag: 1.3, endScale: 1.0 },
+    { role: 2, kind: 10, count: 1, rate: 1, life: [0.32, 0.5], size: [0.28, 0.55], sizeY: [0.28, 0.55], speed: [0.4, 1.1], ramp: FX_SHIELD_SMOKE_RAMP, alpha: 0.16, erosion: 0.42, disturb: 0.22, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.1, drag: 1.5, endScale: 1.25, minTier: 1 },
+  ],
+  feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [2.0, 0.9, 0.06], lightColor: [0.3, 0.9, 1.0] },
+};
+
+const FX_SHIELD_BREAK_SPEC = {
+  shape: 'broken',
+  phases: { a: 0.09, i: 0.28, overshoot: 1.32 },
+  layers: [
+    { role: 0, kind: 3, count: 2, life: [0.07, 0.12], size: [0.8, 1.2], speed: [0, 1.8], ramp: FX_SHIELD_CORE_RAMP, alpha: 0.96, erosion: 0, disturb: 0.1, fresnel: 0.4, distort: 0.25, mode: 0, flow: 0.35, gravity: 0, drag: 0.8, endScale: 1.0 },
+    { role: 0, kind: 2, count: 2, life: [0.22, 0.34], size: [0.65, 0.95], speed: [0, 0], growX: 32, growY: 32, ramp: FX_SHIELD_CORE_RAMP, alpha: 0.86, erosion: 0.2, disturb: 0.12, fresnel: 0, distort: 0.2, mode: 0, flow: 0.35, gravity: 0, drag: 0, endScale: 1.0 },
+    { role: 1, kind: 4, count: 14, life: [0.24, 0.5], size: [0.09, 0.15], sizeY: [0.09, 0.15], speed: [6, 12], ramp: FX_SHIELD_SEC_RAMP, alpha: 0.95, erosion: 0.35, disturb: 0.12, fresnel: 0.25, distort: 0, mode: 0, flow: 0.1, gravity: 9, drag: 1.2, endScale: 0.9 },
+    { role: 1, kind: 1, count: 10, life: [0.16, 0.32], size: [0.045, 0.07], sizeY: [0.8, 1.3], speed: [10, 16], ramp: FX_SHIELD_SEC_RAMP, alpha: 0.95, erosion: 0.3, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 7, drag: 1.2, endScale: 1.0 },
+    { role: 2, kind: 4, count: 4, life: [0.36, 0.62], size: [0.08, 0.13], speed: [2.5, 5.5], ramp: FX_SHIELD_AMB_RAMP, alpha: 0.58, erosion: 0.52, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 10, drag: 1.1, endScale: 0.95 },
+    { role: 2, kind: 10, count: 2, life: [0.36, 0.62], size: [0.32, 0.85], speed: [0.6, 1.5], ramp: FX_SHIELD_SMOKE_RAMP, alpha: 0.16, erosion: 0.52, disturb: 0.2, fresnel: 0, distort: 0, mode: 1, flow: 0.12, gravity: -0.1, drag: 1.4, endScale: 1.1, minTier: 1 },
+  ],
+  feedback: { hitstop: 0, slowMo: 0, shake: 0.45, camKick: 0.24, flash: 0.14, chroma: 0.3, light: [6.8, 2.2, 0.12], lightColor: [0.35, 0.90, 1.0] },
+};
+
 const FX_SPECS = {
   'fx.combat.hit': FX_HIT_LIGHT_SPEC,
   'fx.combat.heavy': FX_HIT_HEAVY_SPEC,
   'fx.nitro.flame-plume': FX_NITRO_PLUME_SPEC,
   'fx.overdrive.rings': FX_OVERDRIVE_RINGS_SPEC,
+  'fx.overdrive.embers': FX_OVERDRIVE_RINGS_SPEC,
+  'fx.overdrive.orbit': FX_OVERDRIVE_RINGS_SPEC,
+  'fx.overdrive.pillars': FX_OVERDRIVE_RINGS_SPEC,
+  'fx.overdrive.burst': FX_OVERDRIVE_RINGS_SPEC,
+  'fx.overdrive.activation': FX_OVERDRIVE_RINGS_SPEC,
   'fx.combat.parry': FX_PARRY_SPEC,
   'fx.combat.block': FX_GUARD_SPEC,
   'fx.combat.hurt': FX_HURT_SPEC,
@@ -476,6 +517,8 @@ const FX_SPECS = {
   'fx.tire.spray': FX_TIRE_SPRAY_SPEC,
   'fx.streamline.ribbons': FX_STREAMLINE_SPEC,
   'fx.ai.exhaust-glow': FX_AI_EXHAUST_CYAN_SPEC,
+  'fx.shield.energy': FX_SHIELD_ENERGY_SPEC,
+  'fx.shield.break': FX_SHIELD_BREAK_SPEC,
 };
 const FX_PILOT_SPECS = FX_SPECS;
 
