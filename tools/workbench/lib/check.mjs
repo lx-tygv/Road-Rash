@@ -21,6 +21,7 @@ const MAP_ATMOSPHERE_IDS = [
   'env.yunque.atmosphere',
   'env.chixiu.atmosphere',
   'env.youchao.atmosphere',
+  'env.ashen.atmosphere',
 ];
 
 function dedupe(list) {

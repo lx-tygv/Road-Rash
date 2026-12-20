@@ -82,7 +82,7 @@ try {
   };
   const evidence = { viewport: '390x844 Chrome headless; not a real phone', runs: {} };
   const maps = [
-    { id: 'neon', z: 3300 }, { id: 'yunque', z: 4200 }, { id: 'chixiu', z: 5700 }, { id: 'youchao', z: 6380 },
+    { id: 'neon', z: 3300 }, { id: 'yunque', z: 4200 }, { id: 'chixiu', z: 5700 }, { id: 'youchao', z: 6380 }, { id: 'ashen', z: 6840 },
   ];
   for (const map of maps) {
     await page.eval(`document.querySelector('#map-select .map-card[data-map-id="${map.id}"]').click()`);

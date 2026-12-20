@@ -12,6 +12,7 @@ const mapFiles = {
   yunque: '10-yunque.js',
   chixiu: '20-chixiu.js',
   youchao: '30-youchao.js',
+  ashen: '40-ashen.js',
 };
 const engineFiles = ['math', 'fx', 'builder', 'cosmetics', 'achievements', 'world', 'render', 'entities', 'game', 'ui', 'audio', 'mapruntime', 'main']
   .map(n => `src/engine/${n}.js`);

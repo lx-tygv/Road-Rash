@@ -170,7 +170,7 @@ try {
   })()`);
 
   // -------------------------------------------------------------------------
-  // 0. Map scaling: summon caps + four themed dialogue banks (title state)
+  // 0. Map scaling: summon caps + five themed dialogue banks (title state)
   // -------------------------------------------------------------------------
   const mapScaling = await page.eval(`(() => {
     const dbg = window.__game, G = dbg.G, assert = window.__ap.assert;
@@ -179,12 +179,14 @@ try {
       yunque:  { len: 9600,  elite: 4, boss: 5 },
       chixiu:  { len: 12000, elite: 5, boss: 6 },
       youchao: { len: 10400, elite: 5, boss: 6 },
+      ashen:   { len: 10800, elite: 5, boss: 6 },
     };
     const themeRe = {
       neon: /夜之城|霓虹|赤龙|高架|太子/,
       yunque: /云|山|金顶|天路|玄冥/,
       chixiu: /锈|废土|盐滩|落日|焦油/,
       youchao: /潮|黑雨|归墟|灯塔|船/,
+      ashen: /烬殿|圣灰|玫瑰窗|圣殿|烛火|典狱长|前庭/,
     };
     const tones = ['angry', 'fierce', 'taunt', 'boss', 'reply'];
     const banks = {};

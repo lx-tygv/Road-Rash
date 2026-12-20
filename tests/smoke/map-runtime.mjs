@@ -74,19 +74,20 @@ try {
   const result = await page.eval(`(() => {
     const dbg = window.__game, G = dbg.G;
     const assert = (ok, msg) => { if (!ok) throw new Error('ASSERT: ' + msg); };
-    const order = ['yunque', 'chixiu', 'youchao', 'neon'];
+    const order = ['yunque', 'chixiu', 'youchao', 'ashen', 'neon'];
     const recs = {
       neon: { grade: 'A', score: 1111, title: '霓虹实证' },
       yunque: { grade: 'S', score: 2222, title: '云阙实证' },
       chixiu: { grade: 'B', score: 3333, title: '赤锈实证' },
       youchao: { grade: 'C', score: 4444, title: '幽潮实证' },
+      ashen: { grade: 'B', score: 5555, title: '烬殿实证' },
     };
     const key = id => id === 'neon' ? 'baoli_moto_best_v1' : 'baoli_moto_best_' + id + '_v1';
     for (const id of Object.keys(recs)) localStorage.setItem(key(id), JSON.stringify(recs[id]));
 
     const cards = [...document.querySelectorAll('#map-select .map-card')];
-    assert(cards.length === 4, 'expected 4 map cards, got ' + cards.length);
-    assert(cards.map(c => c.dataset.mapId).join(',') === 'neon,yunque,chixiu,youchao', 'map card order/ids');
+    assert(cards.length === 5, 'expected 5 map cards, got ' + cards.length);
+    assert(cards.map(c => c.dataset.mapId).join(',') === 'neon,yunque,chixiu,youchao,ashen', 'map card order/ids');
     assert(document.documentElement.dataset.map === 'neon', 'boot map should be neon');
     assert(dbg.mapInfo().districts.length === 5, 'neon districts');
     assert(dbg.mapInfo().roster.length === 12, 'neon roster size');
@@ -145,14 +146,14 @@ try {
       maps[id].result = { grade: rr.verdict.grade, score: rr.verdict.score, sectorScore: sectorGain };
     }
 
-    assert(seenRosters.size === 4, 'each map must have a distinct roster');
-    assert(new Set(Object.values(maps).map(m => m.roster.join('|'))).size === 4, 'rosters must differ');
-    assert(new Set(Object.values(maps).map(m => m.length)).size === 4, 'lengths must differ');
+    assert(seenRosters.size === 5, 'each map must have a distinct roster');
+    assert(new Set(Object.values(maps).map(m => m.roster.join('|'))).size === 5, 'rosters must differ');
+    assert(new Set(Object.values(maps).map(m => m.length)).size === 5, 'lengths must differ');
     assert(initialLabel.length >= 0, 'record label');
 
     // keyboard cycle, title only
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyQ', bubbles: true }));
-    assert(document.documentElement.dataset.map === 'youchao', 'KeyQ should wrap to youchao');
+    assert(document.documentElement.dataset.map === 'ashen', 'KeyQ should wrap to ashen');
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', bubbles: true }));
     assert(document.documentElement.dataset.map === 'neon', 'KeyE should return to neon');
     // map selector is locked while LAN is open

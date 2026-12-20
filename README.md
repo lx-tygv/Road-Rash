@@ -42,7 +42,7 @@ node build.mjs --only chixiu --out test.html
 
 ```bash
 npm run workbench                 # 启动本地服务 http://127.0.0.1:4173（可用 WB_PORT 或 --port 覆盖）
-npm run workbench:check           # 严格校验语义侧车、锚点、163/163 舞台与底图、24/24 换装与 4/4 地图 atmosphere
+npm run workbench:check           # 严格校验语义侧车、锚点、164/164 舞台与底图、24/24 换装与 5/5 地图 atmosphere
 npm run workbench:plates          # 采集/重建 24 张静态底图（960×540 WebP，post/env/hud）
 npm run workbench:shots -- --id cos.boost.boost_hellfire,post.bloom   # 按需生成 WebP 缩略图入库（默认独立特效舞台）
 npm run workbench:shots -- --scene --id post.bloom   # 捕获静态底图场景（要求底图已加载、无回退）
@@ -51,14 +51,14 @@ npm run workbench:shots -- --changed                 # 对比 HEAD 快照，仅�
 
 详情页实时预览默认进入模拟冻结的独立特效舞台（深灰底，背景关、循环开、静音）；背景开时按层合成静态底图（post 完整高光底图、fx/cosmetic/env 环境底图、ui HUD 底图），并彻底停止 AI/物理/计分/随机事件等玩法模拟，只保留目标特效动画。支持底图预设、底图风格（raw/dim/clean；post 恒 raw）、post 的 pulse/compare 模式，以及循环/暂停/声音/点击重播；舞台配置无效或底图/舞台失败时自动回退完整场景并提示。偏好保存在 `localStorage.workbench.preview`（`background/loop/sound/style/postMode`），底图预设按条目重置，不记录播放进度。
 
-全量特效升级的设计、分层粒子契约与验收标准见 [`docs/VFX_UPGRADE.md`](docs/VFX_UPGRADE.md)：`src/engine/fx.js` 提供纯数据描述符与质量档位参数，运行时通过 `fxEmitLayered` / `fxImpactEvent` 接入 40 条 `fx.*`、24 套换装、60 条 `env.*`、46 条 `ui.*` 与 15 条 `post.*` 条目；四张地图通过 `fxProfile` 声明环境氛围预算与节奏。
+全量特效升级的设计、分层粒子契约与验收标准见 [`docs/VFX_UPGRADE.md`](docs/VFX_UPGRADE.md)：`src/engine/fx.js` 提供纯数据描述符与质量档位参数，运行时通过 `fxEmitLayered` / `fxImpactEvent` 接入 40 条 `fx.*`、24 套换装、61 条 `env.*`（含合并自 master 的 `env.ashen.atmosphere`）、46 条 `ui.*` 与 15 条 `post.*` 条目；五张地图中 neon/yunque/chixiu/youchao 通过 `fxProfile` 声明环境氛围预算与节奏，ashen 使用默认 `ENV_DEFAULT_FX_PROFILE` 回退。
 
 工作台入口 `tools/workbench/`：
 
 - `tools/workbench/server.mjs`：零依赖 HTTP 服务（静态 SPA、`/game/` 构建产物、只读 API、`/api/media/`、`/api/plates` 与静态底图）。
 - `tools/workbench/public/`：中性灰阶 SPA、实时预览 recipe 执行器、共享预览控制器 `preview-controller.js` 与 `preview.html`（含精简控件与 URL 参数 `id/bg/loop/sound/preset/style/postmode/controls/capture`）。
 - `tools/workbench/lib/`：`extract`（语义侧车 + 锚点抽取 + 底图/清单校验）、`snapshot`（快照/去重/状态）、`diff`、`git`、`check`、`shots`（无头 Chromium + CDP WebP 捕获）、`capture-plates`（真实游戏冻结帧静态底图采集）。
-- `tools/workbench/data/`：`vfx.catalog.json`（人工语义侧车，含 163 条 live 的 `preview.stage` 与 `preview.plate`）、`plates.json` + `plates/<post|env|hud>/*.webp`（14 场景 / 24 张静态底图，入库）、`vfx.snapshot.json`（自动快照，入库）、`changelog.md`、`media/<64hex fingerprint>/<id>.webp`（按需生成并入库）。
+- `tools/workbench/data/`：`vfx.catalog.json`（人工语义侧车，含 164 条 live 的 `preview.stage` 与 `preview.plate`）、`plates.json` + `plates/<post|env|hud>/*.webp`（14 场景 / 24 张静态底图，入库）、`vfx.snapshot.json`（自动快照，入库）、`changelog.md`、`media/<64hex fingerprint>/<id>.webp`（按需生成并入库）。
 
 快照指纹格式为 `sha256:<64hex>`；Windows 安全的媒体目录与 `/api/media/` URL 使用去掉冒号前缀的 `<64hex>`。历史媒体缺失时按版本回退到最近的历史 fingerprint。
 
@@ -73,7 +73,7 @@ Road-Rash/
 │  ├─ style.css          # 样式
 │  ├─ runtime/           # IIFE 前后缀（head.js / tail.js）
 │  ├─ engine/            # 引擎模块（世界、渲染、实体、游戏逻辑、UI、音频等）
-│  └─ maps/              # 地图定义：neon / yunque / chixiu / youchao + registry.js
+│  └─ maps/              # 地图定义：neon / yunque / chixiu / youchao / ashen + registry.js
 ├─ tests/
 │  ├─ smoke/             # 地图冒烟测试（map-*.mjs、yunque-smoke.mjs）
 │  ├─ features/          # 功能与回归测试（成就、AI、道具、LAN、移动端、近身擦碰等）
@@ -94,7 +94,7 @@ Road-Rash/
 测试均为独立的无头浏览器脚本（Node 内置 fetch + WebSocket 驱动 CDP，无 npm 依赖），先构建再运行。默认启动 `C:\Program Files\Google\Chrome\Application\chrome.exe`，所有测试都可用 `CHROME_PATH` 覆盖。
 
 ```bash
-npm run test:smoke      # 地图运行时 + 4 张地图冒烟
+npm run test:smoke      # 地图运行时 + 5 张地图冒烟
 npm run test:features   # 功能与回归测试（含 tests/features/workbench.mjs、tests/features/fx-system.mjs）
 npm run test:perf       # 性能基准（对比基线）
 npm run test:fx         # 单独运行分层特效与三档预算验证
