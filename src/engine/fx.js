@@ -390,6 +390,71 @@ const FX_SLASH_FALLBACK_SPEC = {
   feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
 };
 
+// ---------------------------------------------------------------------------
+// Batch 2 vehicle / racing descriptors (tire spray, streamline ribbons, AI exhausts).
+// Six boost cosmetics define their own layers in cosmetics.js; these cover shared
+// runtime emitters and AI LOD fallbacks.
+// ---------------------------------------------------------------------------
+const FX_TIRE_CORE_RAMP = [[1.2, 1.55, 1.85], [0.45, 0.75, 1.0], [0.15, 0.25, 0.35]];
+const FX_TIRE_SEC_RAMP = [[1.0, 1.25, 1.35], [0.35, 0.75, 0.95], [0.08, 0.18, 0.28]];
+const FX_TIRE_AMB_RAMP = [[0.34, 0.4, 0.48], [0.18, 0.22, 0.28], [0.05, 0.06, 0.08]];
+const FX_STREAM_CORE_RAMP = [[1.5, 1.9, 2.0], [0.45, 0.85, 1.0], [0.12, 0.28, 0.42]];
+const FX_STREAM_SEC_RAMP = [[1.0, 1.25, 1.35], [0.35, 0.75, 0.95], [0.08, 0.18, 0.28]];
+const FX_STREAM_AMB_RAMP = [[0.45, 0.5, 0.58], [0.22, 0.27, 0.34], [0.06, 0.08, 0.1]];
+const FX_AI_CYAN_CORE_RAMP = [[1.35, 1.75, 2.0], [0.3, 0.7, 1.0], [0.08, 0.2, 0.42]];
+const FX_AI_CYAN_SEC_RAMP = [[1.0, 1.25, 1.35], [0.28, 0.65, 0.9], [0.07, 0.16, 0.26]];
+const FX_AI_CYAN_AMB_RAMP = [[0.45, 0.52, 0.6], [0.22, 0.27, 0.34], [0.06, 0.08, 0.1]];
+const FX_AI_FIERY_CORE_RAMP = [[2.0, 1.55, 0.95], [1.1, 0.45, 0.12], [0.32, 0.1, 0.04]];
+const FX_AI_FIERY_SEC_RAMP = [[1.35, 1.0, 0.5], [0.95, 0.4, 0.14], [0.22, 0.08, 0.04]];
+const FX_AI_FIERY_AMB_RAMP = [[0.56, 0.42, 0.3], [0.28, 0.2, 0.14], [0.07, 0.05, 0.04]];
+
+const FX_TIRE_SPRAY_SPEC = {
+  shape: 'fluid',
+  phases: { a: 0.07, i: 0.22, overshoot: 1.15 },
+  layers: [
+    { role: 0, kind: 1, count: 1, rate: 8, life: [0.16, 0.28], size: [0.035, 0.06], sizeY: [0.45, 0.75], speed: [5, 9], ramp: FX_TIRE_CORE_RAMP, alpha: 0.85, erosion: 0.2, disturb: 0.2, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 3, drag: 1.8, endScale: 1.0 },
+    { role: 1, kind: 1, count: 1, rate: 16, life: [0.22, 0.38], size: [0.04, 0.07], sizeY: [0.5, 0.9], speed: [4, 8], ramp: FX_TIRE_SEC_RAMP, alpha: 0.8, erosion: 0.35, disturb: 0.25, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: 2, drag: 2.0, endScale: 1.15 },
+    { role: 2, kind: 10, count: 1, rate: 5, life: [0.4, 0.7], size: [0.25, 0.55], sizeY: [0.2, 0.4], speed: [1, 2.5], ramp: FX_TIRE_AMB_RAMP, alpha: 0.22, erosion: 0.5, disturb: 0.3, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.1, drag: 1.8, endScale: 1.4, minTier: 1 },
+  ],
+  feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
+};
+
+const FX_STREAMLINE_SPEC = {
+  shape: 'fluid',
+  phases: { a: 0.09, i: 0.28, overshoot: 1.22 },
+  layers: [
+    { role: 0, kind: 6, count: 2, life: [0.28, 0.36], size: [0.045, 0.06], sizeY: [1.2, 1.6], speed: [10, 14], ramp: FX_STREAM_CORE_RAMP, alpha: 0.75, erosion: 0.2, disturb: 0.18, fresnel: 0.1, distort: 0.12, mode: 0, flow: 0.6, gravity: 0, drag: 1.2, endScale: 1.0 },
+    { role: 1, kind: 6, count: 16, life: [0.22, 0.32], size: [0.03, 0.045], sizeY: [0.9, 1.35], speed: [8, 12], ramp: FX_STREAM_SEC_RAMP, alpha: 0.68, erosion: 0.2, disturb: 0.18, fresnel: 0, distort: 0, mode: 0, flow: 0.55, gravity: 0, drag: 1.3, endScale: 1.0 },
+    { role: 2, kind: 1, count: 3, life: [0.3, 0.45], size: [0.03, 0.05], sizeY: [0.5, 0.9], speed: [4, 7], ramp: FX_STREAM_AMB_RAMP, alpha: 0.5, erosion: 0.35, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: 0, drag: 1.4, endScale: 1.0 },
+    { role: 2, kind: 10, count: 2, life: [0.3, 0.45], size: [0.2, 0.45], sizeY: [0.2, 0.45], speed: [1, 2.5], ramp: FX_TIRE_AMB_RAMP, alpha: 0.18, erosion: 0.5, disturb: 0.25, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.1, drag: 1.6, endScale: 1.25, minTier: 1 },
+  ],
+  feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
+};
+
+const FX_AI_EXHAUST_CYAN_SPEC = {
+  shape: 'fluid',
+  phases: { a: 0.08, i: 0.2, overshoot: 1.25 },
+  layers: [
+    { role: 0, kind: 5, count: 1, rate: 16, life: [0.1, 0.18], size: [0.1, 0.16], sizeY: [0.24, 0.36], speed: [8, 10], ramp: FX_AI_CYAN_CORE_RAMP, alpha: 0.8, erosion: 0.3, disturb: 0.2, fresnel: 0, distort: 0, mode: 0, flow: 0.9, gravity: 0, drag: 2.4, endScale: 1.25 },
+    { role: 1, kind: 5, count: 1, rate: 26, life: [0.16, 0.3], size: [0.14, 0.22], sizeY: [0.26, 0.38], speed: [8, 11], ramp: FX_AI_CYAN_SEC_RAMP, alpha: 0.8, erosion: 0.35, disturb: 0.25, fresnel: 0, distort: 0, mode: 0, flow: 1.1, gravity: 0, drag: 2.4, endScale: 1.45 },
+    { role: 2, kind: 1, count: 1, rate: 5, life: [0.3, 0.5], size: [0.035, 0.06], sizeY: [0.32, 0.55], speed: [8, 12], ramp: FX_AI_CYAN_AMB_RAMP, alpha: 0.8, erosion: 0.3, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.45, gravity: 3, drag: 1.4, endScale: 1.0 },
+    { role: 2, kind: 10, count: 1, rate: 1, life: [0.35, 0.55], size: [0.2, 0.48], sizeY: [0.2, 0.48], speed: [0.6, 1.6], ramp: FX_TIRE_AMB_RAMP, alpha: 0.2, erosion: 0.5, disturb: 0.25, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 1.6, endScale: 1.35, minTier: 1 },
+  ],
+  feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
+};
+
+const FX_AI_EXHAUST_FIERY_SPEC = {
+  shape: 'fluid',
+  phases: { a: 0.08, i: 0.2, overshoot: 1.28 },
+  layers: [
+    { role: 0, kind: 5, count: 1, rate: 18, life: [0.1, 0.18], size: [0.1, 0.16], sizeY: [0.24, 0.36], speed: [8, 10], ramp: FX_AI_FIERY_CORE_RAMP, alpha: 0.82, erosion: 0.3, disturb: 0.2, fresnel: 0, distort: 0, mode: 0, flow: 0.9, gravity: 0, drag: 2.4, endScale: 1.25 },
+    { role: 1, kind: 5, count: 1, rate: 28, life: [0.16, 0.3], size: [0.14, 0.22], sizeY: [0.26, 0.38], speed: [8, 11], ramp: FX_AI_FIERY_SEC_RAMP, alpha: 0.82, erosion: 0.35, disturb: 0.25, fresnel: 0, distort: 0, mode: 0, flow: 1.1, gravity: 0, drag: 2.4, endScale: 1.45 },
+    { role: 2, kind: 1, count: 1, rate: 6, life: [0.3, 0.5], size: [0.035, 0.06], sizeY: [0.32, 0.55], speed: [8, 12], ramp: FX_AI_FIERY_AMB_RAMP, alpha: 0.8, erosion: 0.3, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.45, gravity: 3, drag: 1.4, endScale: 1.0 },
+    { role: 2, kind: 10, count: 1, rate: 1, life: [0.35, 0.55], size: [0.2, 0.48], sizeY: [0.2, 0.48], speed: [0.6, 1.6], ramp: FX_TIRE_AMB_RAMP, alpha: 0.2, erosion: 0.5, disturb: 0.25, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 1.6, endScale: 1.35, minTier: 1 },
+  ],
+  feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
+};
+
 const FX_SPECS = {
   'fx.combat.hit': FX_HIT_LIGHT_SPEC,
   'fx.combat.heavy': FX_HIT_HEAVY_SPEC,
@@ -408,6 +473,9 @@ const FX_SPECS = {
   'fx.weapon.infuse': FX_WEAPON_INFUSE_SPEC,
   'fx.weapon.air-swing': FX_AIR_SWING_SPEC,
   'fx.weapon.slash': FX_SLASH_FALLBACK_SPEC,
+  'fx.tire.spray': FX_TIRE_SPRAY_SPEC,
+  'fx.streamline.ribbons': FX_STREAMLINE_SPEC,
+  'fx.ai.exhaust-glow': FX_AI_EXHAUST_CYAN_SPEC,
 };
 const FX_PILOT_SPECS = FX_SPECS;
 

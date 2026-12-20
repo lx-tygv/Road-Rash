@@ -680,6 +680,12 @@ function fxHitFlash(v) { G.fx.hitFlash = Math.max(G.fx.hitFlash, v); }
 function fxGlitch(v) { G.fx.glitch = Math.max(G.fx.glitch, v); }
 function fxChroma(v) { G.fx.chroma = Math.max(G.fx.chroma, v); }
 const _fxOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, tierScale: 1, dirX: 0, dirY: 0, dirZ: 0, personal: 1, emit: 1 };
+// Dedicated scratch option objects for vehicle emitters (avoid cross-talk and per-frame GC).
+const _fxBoostOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1 };
+const _fxTireOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1 };
+const _fxStreamOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1 };
+const _fxAiOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1 };
+const _fxProjA = [0, 0, 0, 0], _fxProjB = [0, 0, 0, 0];
 function fxLight(x, y, z, lightArr, colorArr) {
   if (!lightArr || !(lightArr[0] > 0) || !(lightArr[1] > 0)) return;
   const f = G.fx;
@@ -1198,43 +1204,24 @@ function fxBurstAtPlayer(count, color, speed, rider) {
 }
 function fxStreamlineAt(rider) {
   const p = rider || G.player;
-  const speed = p.speed || 0;
-  const vx = centerXd(p.z) * speed - (p.latVel || 0);
-  const vy = (baseElevD(p.z) + p.lat * bankSlopeD(p.z)) * speed + (p.latVel || 0) * bankSlope(p.z);
-  // shortcut: ribbons coast at spawn velocity for their 0.3s life; fine for a short burst.
-  const layers = [
-    { apex: 2.4, mid: [-0.8, -0.84, 1.86], tail: [-0.8, -1.84, 0.54], w: 0.045, c: [0.3, 0.8, 1.0], a: 0.62 },
-    { apex: 2.225, mid: [-0.8, -0.72, 1.5], tail: [-0.8, -1.4, 0.58], w: 0.036, c: [0.45, 0.9, 1.0], a: 0.72 },
-    { apex: 2.05, mid: [-0.8, -0.44, 1.42], tail: [-0.8, -0.92, 0.7], w: 0.027, c: [0.8, 0.97, 1.0], a: 0.84 },
-  ];
-  const rib = (a, b, w, c, alpha) => {
-    const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
-    const len = Math.hypot(dx, dy, dz);
-    if (len < 0.01) return;
-    const pad = len * 0.18, ux = dx / len, uy = dy / len, uz = dz / len;
-    const a2 = [a[0] - ux * pad, a[1] - uy * pad, a[2] - uz * pad];
-    const b2 = [b[0] + ux * pad, b[1] + uy * pad, b[2] + uz * pad];
-    const sa = projectToScreen(G.camVP, a2[0], a2[1], a2[2], R.cssW, R.cssH);
-    const sb = projectToScreen(G.camVP, b2[0], b2[1], b2[2], R.cssW, R.cssH);
-    const sdx = sb.x - sa.x, sdy = sb.y - sa.y;
-    const rot = Math.hypot(sdx, sdy) > 1 ? Math.atan2(-sdx, -sdy) : 0;
-    pSpawn((a2[0] + b2[0]) * 0.5, (a2[1] + b2[1]) * 0.5, (a2[2] + b2[2]) * 0.5,
-      vx, vy, speed, 0.3, w, Math.hypot(b2[0] - a2[0], b2[1] - a2[1], b2[2] - a2[2]) * 0.5,
-      c[0], c[1], c[2], alpha, 6, { rot, fadePow: 1.2 });
-  };
-  for (const L of layers) {
-    for (const side of [-1, 1]) {
-      const pt = (dz, latOff, yOff) => {
-        const z = p.z + dz, lat = p.lat + latOff * side;
-        return [centerX(z) - lat, roadY(z, lat) + yOff, z];
-      };
-      const p0 = pt(0, 0, L.apex), p1 = pt(L.mid[0], L.mid[1], L.mid[2]), p2 = pt(L.tail[0], L.tail[1], L.tail[2]);
-      rib(p0, p1, L.w, L.c, L.a);
-      rib(p1, p2, L.w, L.c, L.a);
-    }
+  const fx0 = centerX(p.z) - p.lat, fy0 = roadY(p.z, p.lat) + 1.2;
+  // Screen-space tangent rotation computed without any per-call projection objects.
+  xform4(G.camVP, fx0, fy0, p.z - 2.0, _fxProjA);
+  xform4(G.camVP, fx0, fy0, p.z, _fxProjB);
+  let rot = 0;
+  if (_fxProjA[3] > 0.05 && _fxProjB[3] > 0.05) {
+    const ia = 1 / _fxProjA[3], ib = 1 / _fxProjB[3];
+    const sax = (_fxProjA[0] * ia * 0.5 + 0.5) * R.cssW, say = (0.5 - _fxProjA[1] * ia * 0.5) * R.cssH;
+    const sbx = (_fxProjB[0] * ib * 0.5 + 0.5) * R.cssW, sby = (0.5 - _fxProjB[1] * ib * 0.5) * R.cssH;
+    const sdx = sbx - sax, sdy = sby - say;
+    if (Math.hypot(sdx, sdy) > 1) rot = Math.atan2(-sdx, -sdy);
   }
-  const ax = centerX(p.z) - p.lat, ay = roadY(p.z, p.lat) + 2.4, az = p.z;
-  fxGlow(ax, ay, az, 0.34, [0.75, 0.95, 1.0], 0.9, 0.24, { vx, vy, vz: speed, fadePow: 1.6, endScale: 0.6 });
+  _fxStreamOpts.heavy = 0; _fxStreamOpts.dt = 0; _fxStreamOpts.accSlot = 0;
+  _fxStreamOpts.scale = 1; _fxStreamOpts.scaleY = 1; _fxStreamOpts.tierScale = 1;
+  _fxStreamOpts.rateScale = 1; _fxStreamOpts.noSmoke = 0; _fxStreamOpts.rot = rot;
+  _fxStreamOpts.dirX = centerXd(p.z); _fxStreamOpts.dirY = baseElevD(p.z); _fxStreamOpts.dirZ = 1;
+  _fxStreamOpts.personal = 0; _fxStreamOpts.emit = 1;
+  fxEmitLayered(FX_STREAMLINE_SPEC, fx0, fy0, p.z - 0.7, _fxStreamOpts);
 }
 
 // ---------------------------------------------------------------------------
@@ -2942,30 +2929,66 @@ function emitRiderFX(p, dt, isPlayer) {
   p._fxAcc = (p._fxAcc || 0) + dt;
   // tire spray / mist at speed (suppressed for frozen preview stages except the spray target)
   const previewNoSpray = typeof PREVIEW !== 'undefined' && PREVIEW.enabled && PREVIEW.simFrozen && PREVIEW.target !== 'fx.tire.spray';
-  p._sprayAcc = (p._sprayAcc || 0) + dt * (previewNoSpray ? 0 : (10 + p.speed * 0.32));
   const fx0 = centerX(p.z) - p.lat, fy0 = roadY(p.z, p.lat);
   const dx = centerXd(p.z), yaw = Math.atan(dx);
   const backX = -Math.sin(yaw), backZ = -Math.cos(yaw); // approx backward
-  while (!previewNoSpray && p._sprayAcc >= 1) {
-    p._sprayAcc -= 1;
-    const side = (Math.random() - 0.5) * 0.5;
-    _pSpawnRaw(fx0 + side, fy0 + 0.32 + Math.random() * 0.15, p.z - 1.0 - Math.random() * 0.5, backX * 4 + side * 3 + (Math.random() - 0.5) * 2, 1.2 + Math.random() * 1.6, backZ * 3 - Math.random() * 2, 0.34 + Math.random() * 0.25, 0.22, 0.32, 0.34, 0.52, 0.85, 0.10 + p.speed * 0.0022, 0, 0, 1.8, 0.75, 0.75, 0, 0, 1.6, 1.0);
+  if (!previewNoSpray && dt > 0) {
+    _fxTireOpts.heavy = 0; _fxTireOpts.dt = dt; _fxTireOpts.accSlot = ((p.seat | 0) & 3) * 5 + 4;
+    _fxTireOpts.scale = 1; _fxTireOpts.scaleY = 1; _fxTireOpts.tierScale = 1;
+    _fxTireOpts.rateScale = 0.55 + p.speed * 0.014; _fxTireOpts.noSmoke = 0; _fxTireOpts.rot = 0;
+    _fxTireOpts.dirX = backX; _fxTireOpts.dirY = 0.2; _fxTireOpts.dirZ = backZ;
+    _fxTireOpts.personal = 0; _fxTireOpts.emit = 1;
+    fxEmitLayered(FX_TIRE_SPRAY_SPEC, fx0, fy0 + 0.35, p.z - 1.0, _fxTireOpts);
   }
   // nitro / overdrive flames & embers from exhausts (layered descriptors)
-  if (boosting || over) {
-    const boostId = cos && cos.fxBoost;
-    const boostFxP = (typeof getCosmeticFx === 'function') ? getCosmeticFx('fxBoost', boostId) : null;
+  const boostId = cos && cos.fxBoost;
+  const boostFxP = (typeof getCosmeticFx === 'function') ? getCosmeticFx('fxBoost', boostId) : null;
+  // Boost envelope: 80ms preheat (scale 0.6->0.9, rate 0.6->0.9), 120ms burst
+  // (rate x1.6, length x1.2), steady, then 180ms easeOutCubic release to zero.
+  let boostEnvMode = 0, boostEnvRate = 1, boostEnvScale = 1, boostEnvLen = 1;
+  if (boosting) {
+    p._plumeOnT = Math.min(1, (p._plumeOnT || 0) + dt);
+    p._plumeOffT = 0;
+    const envT = p._plumeOnT;
+    if (envT < 0.08) {
+      const u = envT / 0.08;
+      boostEnvRate = 0.6 + 0.3 * u;
+      boostEnvScale = 0.6 + 0.3 * u;
+    } else if (envT < 0.20) {
+      boostEnvRate = 1.6;
+      boostEnvScale = 0.9 + 0.1 * ((envT - 0.08) / 0.12);
+      boostEnvLen = 1.2;
+    }
+    boostEnvMode = 1;
+  } else if ((p._plumeOnT || 0) > 0) {
+    p._plumeOnT = 0;
+    if (!((p._plumeOffT || 0) > 0)) p._plumeOffT = 0.18;
+  }
+  if (!boosting && (p._plumeOffT || 0) > 0) {
+    const rem = Math.max(0, p._plumeOffT - dt);
+    p._plumeOffT = rem;
+    if (rem > 0) {
+      const u = rem / 0.18;
+      boostEnvRate = fxEaseOutCubic(u);
+      boostEnvScale = 0.9;
+      boostEnvMode = 2;
+    }
+  }
+  if (boosting || over || boostEnvMode === 2) {
     const auraIdP = cos && cos.fxAura;
     const auraFxP = (typeof getCosmeticFx === 'function') ? getCosmeticFx('fxAura', auraIdP) : null;
     const seatSlot = ((p.seat | 0) & 3) * 2;
-    if (boosting) {
+    if (boostEnvMode > 0) {
       const bSpec = (boostFxP && boostFxP.layers) ? boostFxP : FX_NITRO_PLUME_SPEC;
       p._plumeT = -(p._plumeT || 1);
       const side = p._plumeT > 0 ? 1 : -1;
-      _fxOpts.heavy = 0; _fxOpts.dt = dt; _fxOpts.accSlot = seatSlot; _fxOpts.scale = 1; _fxOpts.tierScale = 1; _fxOpts.personal = 0; _fxOpts.emit = 1;
-      _fxOpts.dirX = backX; _fxOpts.dirY = 0.16; _fxOpts.dirZ = backZ;
-      fxEmitLayered(bSpec, fx0 + side * 0.31, fy0 + 0.86, p.z - 1.08, _fxOpts);
-      if (bSpec.feedback && bSpec.feedback.light && bSpec.feedback.light[0] > 0) fxLight(fx0, fy0 + 0.8, p.z - 0.6, bSpec.feedback.light, bSpec.feedback.lightColor);
+      _fxBoostOpts.heavy = 0; _fxBoostOpts.dt = dt; _fxBoostOpts.accSlot = seatSlot;
+      _fxBoostOpts.scale = boostEnvScale; _fxBoostOpts.scaleY = boostEnvLen; _fxBoostOpts.tierScale = 1;
+      _fxBoostOpts.rateScale = boostEnvRate; _fxBoostOpts.noSmoke = 0; _fxBoostOpts.rot = 0;
+      _fxBoostOpts.dirX = backX; _fxBoostOpts.dirY = 0.16; _fxBoostOpts.dirZ = backZ;
+      _fxBoostOpts.personal = 0; _fxBoostOpts.emit = 1;
+      fxEmitLayered(bSpec, fx0 + side * 0.31, fy0 + 0.86, p.z - 1.08, _fxBoostOpts);
+      if (boostEnvMode === 1 && bSpec.feedback && bSpec.feedback.light && bSpec.feedback.light[0] > 0) fxLight(fx0, fy0 + 0.8, p.z - 0.6, bSpec.feedback.light, bSpec.feedback.lightColor);
     }
     if (over) {
       const aSpec = (auraFxP && auraFxP.layers) ? auraFxP : FX_OVERDRIVE_RINGS_SPEC;
@@ -3011,40 +3034,32 @@ function emitAIBikeGlow(ai, dt) {
   const p = nearestHumanTo(ai);
   const dz = Math.abs(ai.z - p.z);
   const playerDz = G.player ? Math.abs(ai.z - G.player.z) : dz;
-  // tires spray for nearby AIs
-  if (dz <= 60) {
-    ai._sprayT = (ai._sprayT || 0) + dt * (6 + ai.speed * 0.18);
-    if (dz < 40) {
-      while (ai._sprayT >= 1) {
-        ai._sprayT -= 1;
-        const x = centerX(ai.z) - ai.lat, y = roadY(ai.z, ai.lat) + 0.3;
-        _pSpawnRaw(x + (Math.random() - 0.5) * 0.4, y, ai.z - 0.9, (Math.random() - 0.5) * 2.5, 1 + Math.random(), -2 - Math.random() * 2.5, 0.3 + Math.random() * 0.2, 0.18, 0.25, 0.34, 0.52, 0.85, 0.07 + ai.speed * 0.0018, 0, 0, 1.8, 0.65, 0.65, 0, 0, 1.6, 1.0);
-      }
-    }
+  const aiSlot = 20 + ((ai.id | 0) % 12);
+  const fx0 = centerX(ai.z) - ai.lat, fy0 = roadY(ai.z, ai.lat);
+  const dx = centerXd(ai.z), yaw = Math.atan(dx);
+  const backX = -Math.sin(yaw), backZ = -Math.cos(yaw);
+  // tires spray for nearby AIs (LOD: only within 40m, scaled rate)
+  if (dz < 40 && dt > 0) {
+    _fxAiOpts.heavy = 0; _fxAiOpts.dt = dt; _fxAiOpts.accSlot = aiSlot;
+    _fxAiOpts.scale = 1; _fxAiOpts.scaleY = 1; _fxAiOpts.tierScale = 1;
+    _fxAiOpts.rateScale = 0.5 + ai.speed * 0.008; _fxAiOpts.noSmoke = 0; _fxAiOpts.rot = 0;
+    _fxAiOpts.dirX = backX; _fxAiOpts.dirY = 0.2; _fxAiOpts.dirZ = backZ;
+    _fxAiOpts.personal = 0; _fxAiOpts.emit = 1;
+    fxEmitLayered(FX_TIRE_SPRAY_SPEC, fx0, fy0 + 0.35, ai.z - 0.9, _fxAiOpts);
   }
-  // visible AI nitro / summon exhaust flames & sparks
-  if (ai.boosting && playerDz <= 100) {
-    const fx0 = centerX(ai.z) - ai.lat, fy0 = roadY(ai.z, ai.lat);
-    const dx = centerXd(ai.z), yaw = Math.atan(dx);
-    const backX = -Math.sin(yaw), backZ = -Math.cos(yaw);
+  // visible AI nitro / summon exhaust flames & sparks (descriptor-driven, LOD > 60m: x0.6 rate, no smoke)
+  if (ai.boosting && playerDz <= 100 && dt > 0) {
     const fiery = ai.boss || ai.nitroKind === 'summon';
-    const cA = fiery ? _FX_AI_FIERY_A : _FX_AI_CYAN_A;
-    const cB = fiery ? _FX_AI_FIERY_B : _FX_AI_CYAN_B;
-    ai._flameAcc = (ai._flameAcc || 0) + dt * (fiery ? 96 : 76);
-    while (ai._flameAcc >= 1) {
-      ai._flameAcc -= 1;
-      ai._flameFlip = !ai._flameFlip;
-      const side = ai._flameFlip ? -1 : 1;
-      const t = Math.random();
-      const mixT = t * 0.7;
-      const colR = cA[0] + (cB[0] - cA[0]) * mixT;
-      const colG = cA[1] + (cB[1] - cA[1]) * mixT;
-      const colB = cA[2] + (cB[2] - cA[2]) * mixT;
-      _pSpawnRaw(fx0 + side * 0.31 + (Math.random() - 0.5) * 0.1, fy0 + 0.86 + (Math.random() - 0.5) * 0.08, ai.z - 1.08, backX * 9 + (Math.random() - 0.5) * 2.2, 0.5 + Math.random() * 1.2, backZ * 9, 0.16 + Math.random() * 0.16, 0.15 + Math.random() * 0.11, 0.25 + Math.random() * 0.15, colR * 0.95, colG * 0.95, colB * 0.95, 0.9, 5, 0, 2.6, 0.8, 1.2, 0, 0, 1.3, 1.6);
-      if (Math.random() < 0.35) {
-        _pSpawnRaw(fx0 + side * 0.32, fy0 + 0.86, ai.z - 1.15, backX * 11 + (Math.random() - 0.5) * 5, 1.5 + Math.random() * 2.6, backZ * 11, 0.35 + Math.random() * 0.3, 0.05, 0.34, colR * 1.9, colG * 1.9, colB * 1.9, 1, 1, 3, 1.8, 0, 0, 0, 0, 1.2, 1.0);
-      }
-    }
+    const spec = fiery ? FX_AI_EXHAUST_FIERY_SPEC : FX_AI_EXHAUST_CYAN_SPEC;
+    const far = dz > 60;
+    ai._flameFlip = !ai._flameFlip;
+    const side = ai._flameFlip ? -1 : 1;
+    _fxAiOpts.heavy = 0; _fxAiOpts.dt = dt; _fxAiOpts.accSlot = aiSlot;
+    _fxAiOpts.scale = far ? 0.8 : 1; _fxAiOpts.scaleY = 1; _fxAiOpts.tierScale = 1;
+    _fxAiOpts.rateScale = far ? 0.6 : 1; _fxAiOpts.noSmoke = far ? 1 : 0; _fxAiOpts.rot = 0;
+    _fxAiOpts.dirX = backX; _fxAiOpts.dirY = 0.16; _fxAiOpts.dirZ = backZ;
+    _fxAiOpts.personal = 0; _fxAiOpts.emit = 1;
+    fxEmitLayered(spec, fx0 + side * 0.31, fy0 + 0.86, ai.z - 1.08, _fxAiOpts);
   }
 }
 

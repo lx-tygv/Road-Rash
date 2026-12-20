@@ -1357,7 +1357,7 @@ function previewResetEffect(opts) {
   if (p && opts && (opts.layer === 'fx' || opts.layer === 'cosmetic')) {
     p._previewBoostT = 0; p._previewAuraT = 0; p.attackAnim = null;
     p._flameAcc = 0; p._auraAcc = 0; p._auraPulseT = 0; p._auraOrbitT = 0; p._auraPillarT = 0;
-    p._plumeT = 0; p._plumeOffT = 0; p._smokeAcc = 0; p._sprayAcc = 0;
+    p._plumeT = 0; p._plumeOffT = 0; p._plumeOnT = 0; p._smokeAcc = 0; p._sprayAcc = 0;
   }
   if (PREVIEW.enabled && PREVIEW.layer === 'post' && PREVIEW.postMode !== 'compare') PREVIEW.pulseT = 0;
   return previewStageState();

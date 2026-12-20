@@ -402,8 +402,12 @@ function updateScarfFor(r, root, time) {
   const rx = root[0], ry = root[1], rz = root[2];
   const ux = root[4], uy = root[5], uz = root[6];
   const fx = root[8], fy = root[9], fz = root[10];
+  const qp = (typeof getQualityPreset === 'function') ? getQualityPreset() : null;
+  const fxTier = qp && qp.fxTier !== undefined ? (qp.fxTier | 0) : 2;
+  const scarfLod = fxTier >= 2 ? 1 : (fxTier === 1 ? 0.85 : 0.68);
+  const scarfEmis = fxTier >= 2 ? 1 : (fxTier === 1 ? 0.9 : 0.72);
   const sp = r.speed || 40;
-  const wind = 0.65 + sp * 0.012;
+  const wind = (0.65 + sp * 0.012) * scarfLod;
   const cA = r.palette.accent, cB = r.palette.scarf2 || r.palette.accent;
   const aR = cA[0], aG = cA[1], aB = cA[2];
   const bR = cB[0], bG = cB[1], bB = cB[2];
@@ -425,8 +429,8 @@ function updateScarfFor(r, root, time) {
     const pRx = px - ux * w, pRy = py - uy * w, pRz = pz - uz * w;
     const pR = aR + (bR - aR) * t, pG = aG + (bG - aG) * t, pB = aB + (bB - aB) * t;
     if (i > 0) {
-      const eA = 1.7 * (1 - ((i - 1) / SCARF_SEG) * 0.6);
-      const eB = 1.7 * (1 - (i / SCARF_SEG) * 0.6);
+      const eA = 1.7 * scarfEmis * (1 - ((i - 1) / SCARF_SEG) * 0.6);
+      const eB = 1.7 * scarfEmis * (1 - (i / SCARF_SEG) * 0.6);
       // triangles (l_i, r_i, r_i+1), (l_i, r_i+1, l_i+1)
       o = _scPut(data, o, prevLx, prevLy, prevLz, nx, ny, nz, prevR, prevG, prevB, eA);
       o = _scPut(data, o, prevRx, prevRy, prevRz, nx, ny, nz, prevR, prevG, prevB, eA);
@@ -452,7 +456,7 @@ function drawScarves(cam, fx) {
   u1f(p, 'uHoloBoost', (fx.holoBoost ?? 1.0) * 1.25);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST);
   gl.bindBuffer(gl.ARRAY_BUFFER, SCARF.vbo);
-  gl.bufferSubData(gl.ARRAY_BUFFER, 0, SCARF.data.subarray(0, n * 11));
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, SCARF.data, 0, n * 11);
   uM4(p, 'uModel', IDENTITY_M4);
   gl.bindVertexArray(SCARF.vao);
   gl.drawArrays(gl.TRIANGLES, 0, n);

@@ -1877,7 +1877,7 @@ function fxSmoke(x, y, z, count, color, size = 0.8, speed = 3) {
 }
 // Preallocated per-rider/per-kind layer rate accumulators for continuous emitters.
 // Layout: 8 slots x 32 layers; zero allocations on the per-frame emission path.
-const _fxRateAcc = new Float32Array(8 * 32);
+const _fxRateAcc = new Float32Array(32 * 32);
 function fxResetRateAcc() { _fxRateAcc.fill(0); }
 // Layered descriptor emitter (zero-GC: numeric opts only, preallocated scratch).
 function fxEmitLayered(spec, wx, wy, wz, opts) {
@@ -1887,9 +1887,13 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
   const heavy = opts && Number.isFinite(opts.heavy) ? opts.heavy : 0;
   const dt = opts && Number.isFinite(opts.dt) && opts.dt > 0 ? opts.dt : 0;
   const continuous = dt > 0;
-  const accSlot = opts && Number.isFinite(opts.accSlot) ? Math.max(0, Math.min(7, opts.accSlot | 0)) : 0;
+  const accSlot = opts && Number.isFinite(opts.accSlot) ? Math.max(0, Math.min(31, opts.accSlot | 0)) : 0;
   const scale = opts && Number.isFinite(opts.scale) ? opts.scale : 1;
+  const scaleY = opts && Number.isFinite(opts.scaleY) ? opts.scaleY : 1;
   const tierScale = opts && Number.isFinite(opts.tierScale) ? opts.tierScale : 1;
+  const rateScale = opts && Number.isFinite(opts.rateScale) ? opts.rateScale : 1;
+  const noSmoke = opts && Number.isFinite(opts.noSmoke) ? opts.noSmoke : 0;
+  const fixedRot = opts && Number.isFinite(opts.rot) ? opts.rot : NaN;
   let dirX = opts && Number.isFinite(opts.dirX) ? opts.dirX : 0;
   let dirY = opts && Number.isFinite(opts.dirY) ? opts.dirY : 0;
   let dirZ = opts && Number.isFinite(opts.dirZ) ? opts.dirZ : 0;
@@ -1907,6 +1911,8 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
     if (!L) continue;
     const minTier = L.minTier !== undefined ? (L.minTier | 0) : 0;
     if (tier < minTier) continue;
+    const kind = L.kind !== undefined ? (L.kind | 0) : 0;
+    if (noSmoke > 0 && kind === 10) continue;
     const role = L.role | 0;
     const rate = L.rate !== undefined ? L.rate : 0;
     const hasAct = L.activationCount !== undefined && L.activationCount > 0;
@@ -1922,7 +1928,7 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
         if (role === FX_ROLE.SECONDARY) rateMul = q.secondaryScale ?? 0.6;
         else if (role === FX_ROLE.AMBIENT) rateMul = q.ambientScale ?? 0.35;
         const ai = accSlot * 32 + (li & 31);
-        let acc = _fxRateAcc[ai] + rate * rateMul * dt;
+        let acc = _fxRateAcc[ai] + rate * rateMul * rateScale * dt;
         count = Math.floor(acc);
         if (count > 24) count = 24;
         _fxRateAcc[ai] = acc - count;
@@ -1969,7 +1975,6 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
     } else {
       r0 = 1; g0 = 1; b0 = 1; r1 = r0; g1 = g0; b1 = b0; r2 = r0; g2 = g0; b2 = b0;
     }
-    const kind = L.kind !== undefined ? (L.kind | 0) : 0;
     const alpha = L.alpha !== undefined ? L.alpha : 1;
     const erosion = L.erosion || 0, disturb = L.disturb || 0, fresnel = L.fresnel || 0, distort = L.distort || 0;
     const mode = L.mode !== undefined ? (L.mode | 0) : 0;
@@ -1980,7 +1985,7 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
     for (let i = 0; i < count; i++) {
       const tLife = lifeMin + Math.random() * (lifeMax - lifeMin);
       const tSize = (sizeMin + Math.random() * (sizeMax - sizeMin)) * scale;
-      const tSizeY = (sizeYMin + Math.random() * (sizeYMax - sizeYMin)) * scale;
+      const tSizeY = (sizeYMin + Math.random() * (sizeYMax - sizeYMin)) * scale * scaleY;
       const sp = speedMin + Math.random() * (speedMax - speedMin);
       const rx = Math.random() * 2 - 1, ry = Math.random() * 2 - 1, rz = Math.random() * 2 - 1;
       let vx, vy, vz;
@@ -1996,7 +2001,7 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
         vz = Math.sin(ang) * ce * sp;
       }
       const seed = Math.random() * 8.0;
-      const rot = Math.random() * TAU;
+      const rot = Number.isFinite(fixedRot) ? fixedRot + (Math.random() - 0.5) * 0.2 : Math.random() * TAU;
       const idx = _pSpawnFxRaw(wx, wy, wz, vx, vy, vz, tLife, tSize, tSizeY,
         r0, g0, b0, alpha, kind, gravity, drag, growX, growY, rot, 0, endScale,
         prio, mode, erosion, disturb, seed, fresnel, distort, flow,
