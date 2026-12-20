@@ -90,9 +90,17 @@ function _makeBoostFx(id, cfg) {
     life: [0.16, 0.32], size: [0.15, 0.26], length: [0.25, 0.40],
     drag: 2.6, grow: [0.8, 1.2], endScale: 1.6,
     emberRate: 0.3, emberSpeed: 11, emberSize: [0.05, 0.08], emberLife: [0.35, 0.65], emberGravity: 3,
-    alpha: 0.85, emis: 0.9, shape: 5, flicker: 0, flickerSpeed: 12,
+    alpha: 0.85, emis: 0.9, shape: 'fluid', particleShape: 5, flicker: 0, flickerSpeed: 12,
     hueSpeed: 0, hueSpan: 0.16, hueOffset: 0,
     arc: false, trailGlow: 0,
+    phases: { a: 0.08, i: 0.2, overshoot: 1.25 },
+    layers: [
+      { role: 0, kind: 5, count: 1, rate: 28, life: [0.10, 0.18], size: [0.10, 0.16], sizeY: [0.26, 0.38], speed: [8.5, 9.5], ramp: [[1.8, 2.0, 2.0], [0.15, 0.9, 1.0], [0.02, 0.25, 0.3]], alpha: 1, erosion: 0, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.9, gravity: 0, drag: 2.2, growX: 0, growY: 0, endScale: 1.2, minTier: 0 },
+      { role: 1, kind: 5, count: 1, rate: 46, life: [0.16, 0.30], size: [0.15, 0.23], sizeY: [0.26, 0.38], speed: [9, 11], ramp: [[0.3, 1.25, 1.35], [0.1, 0.75, 0.95], [0.02, 0.16, 0.22]], alpha: 0.9, erosion: 0.25, disturb: 0.25, fresnel: 0, distort: 0, mode: 0, flow: 1.2, gravity: 0, drag: 2.4, growX: 0, growY: 0, endScale: 1.45, minTier: 0 },
+      { role: 2, kind: 1, count: 1, rate: 8, life: [0.35, 0.60], size: [0.04, 0.07], sizeY: [0.3, 0.5], speed: [9, 12], ramp: [[0.42, 0.6, 0.6], [0.25, 0.4, 0.45], [0.06, 0.08, 0.1]], alpha: 0.8, erosion: 0.3, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 3, drag: 1.4, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
+      { role: 2, kind: 10, count: 1, rate: 2, life: [0.35, 0.55], size: [0.2, 0.5], sizeY: [0.2, 0.5], speed: [0.7, 1.8], ramp: [[0.3, 0.34, 0.36], [0.15, 0.17, 0.18], [0.04, 0.05, 0.06]], alpha: 0.16, erosion: 0.45, disturb: 0.25, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.3, drag: 1.7, growX: 0, growY: 0, endScale: 1.5, minTier: 1 },
+    ],
+    feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
   };
   const merged = Object.assign({}, base, cfg);
   merged.colors = Object.assign({}, base.colors, (cfg && cfg.colors) || {});
@@ -107,7 +115,7 @@ function _makeBoostFx(id, cfg) {
 function _makeCombatFx(id, cfg) {
   const base = {
     slot: 'fxCombat', id,
-    style: 'spark', shape: 'spark',
+    style: 'spark', shape: 'sharp',
     colors: { a: '#ff8a2a', b: '#ffe8b8', c: '#24f0ff' },
     sparkCount: 15, sparkCountKick: 24, sparkSpeed: 12.5, sparkSpeedKick: 16,
     sparkLen: 1.0, sparkWidth: 0.06,
@@ -119,6 +127,15 @@ function _makeCombatFx(id, cfg) {
     gravity: 16, drag: 1.5,
     screenKick: 1.0, flash: 1.0, chroma: 1.0,
     arcs: 0, shards: 0, petals: 0, swirl: false,
+    phases: { a: 0.09375, i: 0.3125, overshoot: 1.22 },
+    layers: [
+      { role: 0, kind: 3, count: 1, life: [0.06, 0.10], size: [0.65, 1.15], sizeY: [0.65, 1.15], speed: [0, 1.5], ramp: [[1.9, 1.9, 1.9], [1.0, 0.78, 0.5], [0.35, 0.12, 0.08]], alpha: 1, erosion: 0, disturb: 0, fresnel: 0, distort: 0.35, mode: 0, flow: 0.3, gravity: 0, drag: 0.8, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
+      { role: 0, kind: 2, count: 1, life: [0.06, 0.10], size: [0.45, 0.65], sizeY: [0.45, 0.65], speed: [0, 0], ramp: [[1.9, 1.9, 1.9], [1.0, 0.78, 0.5], [0.35, 0.12, 0.08]], alpha: 0.95, erosion: 0, disturb: 0, fresnel: 0, distort: 0.25, mode: 0, flow: 0, gravity: 0, drag: 0, growX: 13, growY: 13, endScale: 1.0, minTier: 0 },
+      { role: 1, kind: 1, count: 10, life: [0.14, 0.32], size: [0.045, 0.06], sizeY: [0.8, 1.4], speed: [9, 15], ramp: [[1.3, 0.75, 0.3], [1.0, 0.45, 0.18], [0.2, 0.08, 0.06]], alpha: 1, erosion: 0.35, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 8, drag: 1.2, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
+      { role: 2, kind: 4, count: 3, life: [0.35, 0.65], size: [0.09, 0.14], sizeY: [0.09, 0.14], speed: [2.5, 5.5], ramp: [[0.42, 0.28, 0.55], [0.24, 0.16, 0.32], [0.06, 0.05, 0.08]], alpha: 0.75, erosion: 0.55, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 10, drag: 1.1, growX: 0, growY: 0, endScale: 0.95, minTier: 0 },
+      { role: 2, kind: 10, count: 2, life: [0.35, 0.65], size: [0.35, 0.9], sizeY: [0.35, 0.9], speed: [0.6, 1.6], ramp: [[0.35, 0.28, 0.32], [0.18, 0.15, 0.18], [0.06, 0.05, 0.08]], alpha: 0.22, erosion: 0.55, disturb: 0.2, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 1.4, growX: 0, growY: 0, endScale: 1.1, minTier: 1 },
+    ],
+    feedback: { hitstop: 0.05, slowMo: 0, shake: 0.38, camKick: 0.22, flash: 0.16, chroma: 0.28, light: [5.5, 1.8, 0.10], lightColor: [1.0, 0.78, 0.50] },
   };
   const merged = Object.assign({}, base, cfg);
   merged.colors = Object.assign({}, base.colors, (cfg && cfg.colors) || {});
@@ -133,7 +150,7 @@ function _makeCombatFx(id, cfg) {
 function _makeAuraFx(id, cfg) {
   const base = {
     slot: 'fxAura', id,
-    style: 'ember', shape: 5,
+    style: 'ember', shape: 'round', particleShape: 5,
     colors: { a: '#ff731a', b: '#ffe0a0', c: '#ff9a3c' },
     emberRate: 17, emberSize: [0.09, 0.16], emberSizeB: [0.22, 0.34],
     emberSpeed: [2.2, 4.8], emberLife: [0.32, 0.57], emberSpread: 1.5,
@@ -144,6 +161,15 @@ function _makeAuraFx(id, cfg) {
     glowSize: 1.4, glowAlpha: 0.6, glowLife: 0.5,
     secondary: false, smokeCount: 0, pillars: 0, orbitCount: 0,
     screenTint: null, screenKick: 1.0, flash: 1.0, wave: 0,
+    phases: { a: 0.145, i: 0.348, overshoot: 1.25 },
+    layers: [
+      { role: 0, kind: 2, count: 1, rate: 0.833333, activationCount: 3, life: [0.52, 0.58], size: [1.5, 1.5], sizeY: [1.5, 1.5], speed: [0, 0], ramp: [[1.35, 1.3, 1.25], [1.0, 0.45, 0.1], [0.35, 0.08, 0.05]], alpha: 0.95, erosion: 0.35, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 0, drag: 0, growX: 28, growY: 28, endScale: 1.0, minTier: 0 },
+      { role: 1, kind: 3, count: 4, rate: 0, life: [0.26, 0.44], size: [0.12, 0.2], sizeY: [0.12, 0.2], speed: [2.2, 3.0], ramp: [[1.15, 1.08, 0.95], [1.0, 0.42, 0.1], [0.2, 0.08, 0.05]], alpha: 0.9, erosion: 0.25, disturb: 0.2, fresnel: 0, distort: 0, mode: 0, flow: 0.6, gravity: 0, drag: 0.8, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
+      { role: 1, kind: 5, count: 1, rate: 14, life: [0.30, 0.50], size: [0.12, 0.18], sizeY: [0.25, 0.36], speed: [1.5, 3.0], ramp: [[1.15, 1.08, 0.95], [1.0, 0.42, 0.1], [0.2, 0.08, 0.05]], alpha: 0.85, erosion: 0.2, disturb: 0.2, fresnel: 0, distort: 0, mode: 0, flow: 0.8, gravity: -1.0, drag: 1.0, growX: 0, growY: 0, endScale: 1.15, minTier: 0 },
+      { role: 2, kind: 5, count: 1, rate: 14, life: [0.30, 0.50], size: [0.07, 0.12], sizeY: [0.14, 0.22], speed: [1.0, 2.4], ramp: [[0.45, 0.3, 0.15], [0.26, 0.16, 0.08], [0.1, 0.05, 0.03]], alpha: 0.7, erosion: 0.3, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: -1.4, drag: 1.2, growX: 0, growY: 0, endScale: 0.9, minTier: 0 },
+      { role: 2, kind: 10, count: 2, rate: 1.666667, life: [0.30, 0.50], size: [0.25, 0.55], sizeY: [0.25, 0.55], speed: [0.5, 1.2], ramp: [[0.25, 0.2, 0.2], [0.12, 0.1, 0.1], [0.04, 0.03, 0.04]], alpha: 0.12, erosion: 0.45, disturb: 0.25, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 1.4, growX: 0, growY: 0, endScale: 1.3, minTier: 1 },
+    ],
+    feedback: { hitstop: 0, slowMo: 0.35, shake: 0.42, camKick: 0.12, flash: 0.16, chroma: 0.55, light: [9, 2.2, 0.22], lightColor: [1.0, 0.45, 0.10] },
   };
   const merged = Object.assign({}, base, cfg);
   merged.colors = Object.assign({}, base.colors, (cfg && cfg.colors) || {});
@@ -158,7 +184,7 @@ function _makeAuraFx(id, cfg) {
 function _makeSlashFx(id, cfg) {
   const base = {
     slot: 'weapon', id,
-    style: 'fist', kind: 'punch', shape: 'arc',
+    style: 'fist', kind: 'punch', shape: 'sharp', particleShape: 7,
     colors: { a: '#24f0ff', b: '#ffffff', c: '#9df8ff' },
     arcWidth: 1.0, arcLength: 1.0, arcs: 1, arcCurve: 0.0,
     trailLife: 0.28, trailAlpha: 0.8, trailGrow: 16,
@@ -167,6 +193,13 @@ function _makeSlashFx(id, cfg) {
     emberCount: 0, emberRate: 0, shards: 0, smoke: 0,
     shockwave: false, ringSize: 0.7, ringGrow: 14,
     flash: 1.0, screenKick: 1.0, weight: 1.0,
+    phases: { a: 0.09, i: 0.31, overshoot: 1.22 },
+    layers: [
+      { role: 0, kind: 7, count: 2, life: [0.06, 0.12], size: [0.45, 0.85], sizeY: [0.12, 0.25], speed: [6, 12], ramp: [[1.7, 1.7, 1.7], [0.85, 0.9, 1.0], [0.12, 0.12, 0.18]], alpha: 0.95, erosion: 0, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 0.2, gravity: 0, drag: 2.0, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
+      { role: 1, kind: 7, count: 10, life: [0.14, 0.32], size: [0.08, 0.16], sizeY: [0.6, 1.2], speed: [8, 14], ramp: [[1.1, 1.1, 1.2], [0.6, 0.85, 1.0], [0.1, 0.12, 0.18]], alpha: 0.9, erosion: 0.3, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: 0, drag: 1.6, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
+      { role: 2, kind: 1, count: 4, life: [0.25, 0.45], size: [0.05, 0.08], sizeY: [0.3, 0.5], speed: [3, 7], ramp: [[0.36, 0.4, 0.5], [0.22, 0.3, 0.42], [0.06, 0.08, 0.1]], alpha: 0.6, erosion: 0.2, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 0.2, gravity: 4, drag: 1.4, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
+    ],
+    feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
   };
   const merged = Object.assign({}, base, cfg);
   merged.colors = Object.assign({}, base.colors, (cfg && cfg.colors) || {});
@@ -201,7 +234,7 @@ const COSMETICS = {
     desc: '不借助任何武器，以双拳与车技正面硬撼。',
     swatch: ['#8a99b4', '#24f0ff'], achId: null,
     fx: _makeSlashFx('wpn_none', {
-      style: 'fist', kind: 'punch', shape: 'arc',
+      style: 'fist', kind: 'punch', shape: 'sharp',
       colors: { a: '#24f0ff', b: '#ffffff', c: '#9df8ff' },
       arcWidth: 1.0, arcLength: 1.0, trailLife: 0.24, glowSize: 1.15, glowAlpha: 0.72,
       sparkCount: 12, sparkSpeed: 12, weight: 1.0,
@@ -221,7 +254,7 @@ const COSMETICS = {
     desc: '命中与碰撞时迸发的经典炽热火花。',
     swatch: ['#ff8a2a', '#ffe8b8'], achId: null,
     fx: _makeCombatFx('combat_default', {
-      style: 'spark', shape: 'spark',
+      style: 'spark', shape: 'sharp',
       colors: { a: '#ff8a2a', b: '#ffe8b8', c: '#24f0ff' },
     }),
   },
@@ -318,7 +351,7 @@ const COSMETICS = {
     swatch: ['#cfd8e6', '#24f0ff'], achId: 'career_takedowns_5',
     meshScale: 0.86, meshPivot: [0.095, -0.39, 0.38],
     fx: _makeSlashFx('wpn_pipe', {
-      style: 'pipe', kind: 'weapon', shape: 'arc',
+      style: 'pipe', kind: 'weapon', shape: 'sharp',
       colors: { a: '#b8ccff', b: '#ffffff', c: '#5a8cff' },
       arcWidth: 1.18, arcLength: 1.06, trailLife: 0.34, glowSize: 1.4, glowAlpha: 0.8,
       sparkCount: 16, sparkSpeed: 13, shockwave: true, ringSize: 0.75, ringGrow: 16,
@@ -331,7 +364,7 @@ const COSMETICS = {
     swatch: ['#22e5ff', '#b8f7ff'], achId: 'combo_15',
     meshScale: 0.86, meshPivot: [0.105, -0.36, 0.5], meshEmis: 0.85,
     fx: _makeSlashFx('wpn_chain', {
-      style: 'chain', kind: 'weapon', shape: 'chainArc',
+      style: 'chain', kind: 'weapon', shape: 'sharp',
       colors: { a: '#22e5ff', b: '#e8fbff', c: '#6f7dff' },
       arcWidth: 1.1, arcLength: 1.08, arcs: 3, trailLife: 0.3, glowSize: 1.35, glowAlpha: 0.82,
       sparkCount: 20, sparkSpeed: 15, emberCount: 6, emberRate: 20, shards: 5,
@@ -344,7 +377,7 @@ const COSMETICS = {
     swatch: ['#ff4a1a', '#ffd66b'], achId: 'takedowns_8_run',
     meshScale: 0.85, meshPivot: [0.095, -0.4, 0.4], meshEmis: 0.82,
     fx: _makeSlashFx('wpn_dragon_blade', {
-      style: 'dragonBlade', kind: 'weapon', shape: 'crescent',
+      style: 'dragonBlade', kind: 'weapon', shape: 'sharp',
       colors: { a: '#ff4a1a', b: '#ffd66b', c: '#ff9a3c' },
       arcWidth: 1.15, arcLength: 1.1, arcs: 2, trailLife: 0.32, glowSize: 1.5, glowAlpha: 0.85,
       sparkCount: 20, sparkSpeed: 14, emberCount: 14, emberRate: 34, shards: 6,
@@ -357,7 +390,7 @@ const COSMETICS = {
     swatch: ['#8fe9ff', '#2fbfae'], achId: 'boss_chixiu',
     meshScale: 0.82, meshPivot: [0.096, -0.4, 0.38], meshEmis: 0.82,
     fx: _makeSlashFx('wpn_yunque_halberd', {
-      style: 'yunqueHalberd', kind: 'weapon', shape: 'frostArc',
+      style: 'yunqueHalberd', kind: 'weapon', shape: 'fluid',
       colors: { a: '#8fe9ff', b: '#f4feff', c: '#3dffc0' },
       arcWidth: 1.12, arcLength: 1.12, trailLife: 0.34, glowSize: 1.45, glowAlpha: 0.82,
       sparkCount: 18, sparkSpeed: 13, emberCount: 8, shards: 8,
@@ -371,7 +404,7 @@ const COSMETICS = {
     swatch: ['#33ffc8', '#2f5cff'], achId: 'all_maps_clear',
     meshScale: 0.84, meshPivot: [0.096, -0.4, 0.38], meshEmis: 0.82,
     fx: _makeSlashFx('wpn_abyss_scythe', {
-      style: 'abyssScythe', kind: 'weapon', shape: 'tideArc',
+      style: 'abyssScythe', kind: 'weapon', shape: 'fluid',
       colors: { a: '#33ffc8', b: '#d4fff4', c: '#2f5cff' },
       arcWidth: 1.28, arcLength: 1.2, arcs: 2, trailLife: 0.38, glowSize: 1.65, glowAlpha: 0.88,
       sparkCount: 22, sparkSpeed: 14, emberCount: 14, emberRate: 30, shards: 8,
@@ -385,7 +418,7 @@ const COSMETICS = {
     swatch: ['#ff3a1f', '#ffc23d'], achId: 'hell_boss_ko', hellOnly: true,
     meshScale: 0.76, meshPivot: [0.098, -0.38, 0.45], meshEmis: 0.62,
     fx: _makeSlashFx('wpn_hell_greatsword', {
-      style: 'hellGreatsword', kind: 'weapon', shape: 'hellArc',
+      style: 'hellGreatsword', kind: 'weapon', shape: 'broken',
       colors: { a: '#ff2a1f', b: '#ffc23d', c: '#3a0709' },
       arcWidth: 1.08, arcLength: 1.02, arcs: 2, trailLife: 0.34, trailAlpha: 0.68,
       glowSize: 1.15, glowAlpha: 0.6, sparkCount: 16, sparkSpeed: 14,
@@ -423,11 +456,19 @@ const COSMETICS = {
     desc: '云阙仙岚自排气管弥漫，青玉薄雾中浮光点点。',
     swatch: ['#3dffc0', '#e8fff5'], achId: 'all_bikes_clear',
     fx: _makeBoostFx('boost_jade_mist', {
-      style: 'jadeMist', shape: 4,
+      style: 'jadeMist', shape: 'fluid', particleShape: 4,
       colors: { a: '#3dffc0', b: '#e8fff5', ember: '#a8ffe2' },
       rate: 72, speed: 7, spread: 1.8, size: [0.18, 0.32], length: [0.28, 0.44],
       drag: 3.2, grow: [1.0, 1.5], endScale: 2.0,
       emberRate: 0.22, emberSpeed: 8, alpha: 0.55, emis: 0.8,
+      phases: { a: 0.08, i: 0.2, overshoot: 1.25 },
+      layers: [
+        { role: 0, kind: 4, count: 1, rate: 24, life: [0.12, 0.2], size: [0.1, 0.18], sizeY: [0.2, 0.32], speed: [7, 9], ramp: [[0.6, 1.5, 1.2], [0.2, 1.0, 0.75], [0.02, 0.2, 0.15]], alpha: 0.7, erosion: 0, disturb: 0.4, fresnel: 0, distort: 0, mode: 0, flow: 0.8, gravity: 0, drag: 2.8, growX: 0, growY: 0, endScale: 1.35, minTier: 0 },
+        { role: 1, kind: 10, count: 1, rate: 34, life: [0.24, 0.42], size: [0.18, 0.34], sizeY: [0.2, 0.34], speed: [6, 8], ramp: [[0.55, 1.0, 0.85], [0.35, 0.85, 0.65], [0.03, 0.18, 0.14]], alpha: 0.55, erosion: 0.45, disturb: 0.4, fresnel: 0, distort: 0, mode: 1, flow: 0.3, gravity: -0.2, drag: 3.2, growX: 0, growY: 0, endScale: 2.0, minTier: 0 },
+        { role: 2, kind: 8, count: 1, rate: 8, life: [0.35, 0.6], size: [0.05, 0.09], sizeY: [0.06, 0.12], speed: [6, 9], ramp: [[0.45, 0.8, 0.7], [0.3, 0.65, 0.55], [0.06, 0.12, 0.1]], alpha: 0.55, erosion: 0.3, disturb: 0.35, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 2, drag: 1.8, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
+        { role: 2, kind: 10, count: 1, rate: 2, life: [0.4, 0.7], size: [0.24, 0.55], sizeY: [0.24, 0.55], speed: [0.5, 1.4], ramp: [[0.3, 0.42, 0.4], [0.16, 0.24, 0.22], [0.04, 0.06, 0.06]], alpha: 0.22, erosion: 0.5, disturb: 0.4, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.2, drag: 1.8, growX: 0, growY: 0, endScale: 1.5, minTier: 1 },
+      ],
+      feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
     }),
   },
   'boost_prism_nova': {
@@ -435,11 +476,19 @@ const COSMETICS = {
     desc: '棱镜折射般的彩虹流光尾焰，色相随时间平滑流转。',
     swatch: ['#ff4fd8', '#24f0ff'], achId: 'grade_s_plus',
     fx: _makeBoostFx('boost_prism_nova', {
-      style: 'prism', rainbow: true,
+      style: 'prism', rainbow: true, shape: 'fluid',
       colors: { a: '#ff4fd8', b: '#24f0ff', ember: '#fff3a8' },
       rate: 98, speed: 9.5, spread: 2.5, size: [0.16, 0.30], length: [0.28, 0.46],
       endScale: 1.8, emberRate: 0.45, emberSpeed: 13,
       hueSpeed: 0.35, hueSpan: 0.16, hueOffset: 0.86, alpha: 0.9,
+      phases: { a: 0.08, i: 0.2, overshoot: 1.25 },
+      layers: [
+        { role: 0, kind: 5, count: 1, rate: 28, life: [0.10, 0.18], size: [0.10, 0.16], sizeY: [0.26, 0.38], speed: [8.5, 9.5], ramp: [[1.8, 1.8, 2.0], [0.9, 0.3, 1.0], [0.15, 0.05, 0.25]], alpha: 1, erosion: 0, disturb: 0.2, fresnel: 0, distort: 0, mode: 0, flow: 0.9, gravity: 0, drag: 2.2, growX: 0, growY: 0, endScale: 1.2, minTier: 0 },
+        { role: 1, kind: 5, count: 1, rate: 46, life: [0.16, 0.30], size: [0.15, 0.23], sizeY: [0.26, 0.38], speed: [9, 11], ramp: [[1.2, 0.8, 1.3], [0.2, 0.9, 1.0], [0.05, 0.15, 0.25]], alpha: 0.9, erosion: 0.25, disturb: 0.3, fresnel: 0, distort: 0, mode: 0, flow: 1.2, gravity: 0, drag: 2.4, growX: 0, growY: 0, endScale: 1.45, minTier: 0 },
+        { role: 2, kind: 1, count: 1, rate: 8, life: [0.35, 0.60], size: [0.04, 0.07], sizeY: [0.3, 0.5], speed: [9, 12], ramp: [[0.9, 0.8, 0.9], [1.0, 0.95, 0.6], [0.15, 0.15, 0.2]], alpha: 0.8, erosion: 0.3, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 3, drag: 1.4, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
+        { role: 2, kind: 10, count: 1, rate: 2, life: [0.35, 0.55], size: [0.2, 0.5], sizeY: [0.2, 0.5], speed: [0.7, 1.8], ramp: [[0.32, 0.3, 0.38], [0.18, 0.16, 0.22], [0.04, 0.04, 0.06]], alpha: 0.16, erosion: 0.45, disturb: 0.25, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.3, drag: 1.7, growX: 0, growY: 0, endScale: 1.5, minTier: 1 },
+      ],
+      feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
     }),
   },
   'boost_hellfire': {
@@ -447,11 +496,19 @@ const COSMETICS = {
     desc: '地狱限定 · 黑炎内芯裹挟赤金火舌，暗红核心灼烧出炼狱尾迹。',
     swatch: ['#ff2a1f', '#ffc23d'], achId: 'hell_first_clear', hellOnly: true,
     fx: _makeBoostFx('boost_hellfire', {
-      style: 'hellfire',
+      style: 'hellfire', shape: 'fluid',
       colors: { a: '#2a0508', b: '#ffc23d', ember: '#ff5a1f' },
       rate: 64, speed: 9, spread: 1.8, size: [0.11, 0.21], length: [0.22, 0.38],
       drag: 2.4, grow: [0.8, 1.2], endScale: 1.55,
       emberRate: 0.24, emberSpeed: 11, flicker: 0.25, flickerSpeed: 13, alpha: 0.62, emis: 0.7,
+      phases: { a: 0.08, i: 0.2, overshoot: 1.25 },
+      layers: [
+        { role: 0, kind: 5, count: 1, rate: 28, life: [0.10, 0.18], size: [0.10, 0.16], sizeY: [0.26, 0.38], speed: [8.5, 9.5], ramp: [[1.2, 0.5, 0.25], [0.45, 0.03, 0.04], [0.08, 0.01, 0.02]], alpha: 0.8, erosion: 0.35, disturb: 0.18, fresnel: 0, distort: 0, mode: 0, flow: 0.9, gravity: 0, drag: 2.4, growX: 0, growY: 0, endScale: 1.25, minTier: 0 },
+        { role: 1, kind: 5, count: 1, rate: 46, life: [0.16, 0.30], size: [0.15, 0.23], sizeY: [0.26, 0.38], speed: [9, 11], ramp: [[1.25, 1.05, 0.45], [1.0, 0.72, 0.22], [0.2, 0.08, 0.03]], alpha: 0.85, erosion: 0.35, disturb: 0.25, fresnel: 0, distort: 0, mode: 0, flow: 1.2, gravity: 0, drag: 2.4, growX: 0, growY: 0, endScale: 1.5, minTier: 0 },
+        { role: 2, kind: 1, count: 1, rate: 8, life: [0.35, 0.60], size: [0.04, 0.07], sizeY: [0.3, 0.5], speed: [9, 12], ramp: [[1.1, 0.55, 0.25], [0.9, 0.35, 0.12], [0.2, 0.06, 0.03]], alpha: 0.85, erosion: 0.3, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 3, drag: 1.4, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
+        { role: 2, kind: 10, count: 1, rate: 2, life: [0.35, 0.55], size: [0.2, 0.5], sizeY: [0.2, 0.5], speed: [0.7, 1.8], ramp: [[0.28, 0.14, 0.12], [0.14, 0.07, 0.06], [0.04, 0.02, 0.02]], alpha: 0.18, erosion: 0.5, disturb: 0.25, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.3, drag: 1.7, growX: 0, growY: 0, endScale: 1.5, minTier: 1 },
+      ],
+      feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
     }),
   },
 
@@ -461,11 +518,20 @@ const COSMETICS = {
     desc: '命中瞬间炸开蓝白雷暴，电弧撕裂并崩碎敌方护甲。',
     swatch: ['#6fc3ff', '#e8fbff'], achId: 'parry_3_run',
     fx: _makeCombatFx('combat_thunder', {
-      style: 'thunder', shape: 'arc',
+      style: 'thunder', shape: 'sharp',
       colors: { a: '#5ec8ff', b: '#f2fbff', c: '#9b6bff' },
       sparkCount: 22, sparkCountKick: 34, sparkSpeed: 15, sparkSpeedKick: 19,
       glowSize: 1.5, glowSizeKick: 2.0, ringSize: 0.75, ringGrow: 15, ringGrowKick: 22,
       burstCount: 10, burstSpeed: 12, arcs: 3, flash: 1.15, chroma: 1.15, screenKick: 1.1,
+      phases: { a: 0.09, i: 0.31, overshoot: 1.24 },
+      layers: [
+        { role: 0, kind: 3, count: 2, life: [0.06, 0.10], size: [0.7, 1.2], sizeY: [0.7, 1.2], speed: [0, 1.5], ramp: [[1.9, 1.95, 2.0], [0.37, 0.78, 1.0], [0.2, 0.25, 0.45]], alpha: 1, erosion: 0, disturb: 0, fresnel: 0, distort: 0.35, mode: 0, flow: 0.3, gravity: 0, drag: 0.8, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
+        { role: 0, kind: 2, count: 1, life: [0.07, 0.11], size: [0.5, 0.7], sizeY: [0.5, 0.7], speed: [0, 0], ramp: [[1.9, 1.95, 2.0], [0.37, 0.78, 1.0], [0.2, 0.25, 0.45]], alpha: 0.95, erosion: 0, disturb: 0, fresnel: 0, distort: 0.25, mode: 0, flow: 0, gravity: 0, drag: 0, growX: 18, growY: 18, endScale: 1.0, minTier: 0 },
+        { role: 1, kind: 9, count: 14, life: [0.14, 0.34], size: [0.05, 0.07], sizeY: [0.9, 1.5], speed: [10, 16], ramp: [[1.0, 1.25, 1.35], [0.37, 0.78, 1.0], [0.16, 0.14, 0.35]], alpha: 1, erosion: 0.35, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.45, gravity: 8, drag: 1.2, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
+        { role: 2, kind: 4, count: 4, life: [0.35, 0.62], size: [0.09, 0.14], sizeY: [0.09, 0.14], speed: [2.5, 5.5], ramp: [[0.4, 0.34, 0.62], [0.24, 0.2, 0.42], [0.06, 0.05, 0.1]], alpha: 0.72, erosion: 0.55, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 10, drag: 1.1, growX: 0, growY: 0, endScale: 0.95, minTier: 0 },
+        { role: 2, kind: 10, count: 2, life: [0.35, 0.65], size: [0.35, 0.9], sizeY: [0.35, 0.9], speed: [0.6, 1.6], ramp: [[0.28, 0.32, 0.4], [0.15, 0.18, 0.24], [0.05, 0.06, 0.09]], alpha: 0.2, erosion: 0.55, disturb: 0.22, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 1.4, growX: 0, growY: 0, endScale: 1.1, minTier: 1 },
+      ],
+      feedback: { hitstop: 0.05, slowMo: 0, shake: 0.44, camKick: 0.26, flash: 0.18, chroma: 0.32, light: [6.5, 2.1, 0.12], lightColor: [0.5, 0.8, 1.0] },
     }),
   },
   'combat_crimson_lotus': {
@@ -473,12 +539,21 @@ const COSMETICS = {
     desc: '赤焰如莲瓣层层绽放，命中时卷起灼热红莲业火。',
     swatch: ['#ff3b2f', '#ffb03d'], achId: 'career_takedowns_30',
     fx: _makeCombatFx('combat_crimson_lotus', {
-      style: 'lotus', shape: 'petal',
+      style: 'lotus', shape: 'fluid',
       colors: { a: '#ff3b2f', b: '#ffb03d', c: '#ff4f8a' },
       sparkCount: 18, sparkCountKick: 28, sparkSpeed: 13, sparkSpeedKick: 17,
       glowSize: 1.45, glowSizeKick: 1.95, ringSize: 0.72, ringGrow: 15, ringGrowKick: 21,
       ringCount: 2, ring2Size: 0.5, ring2Grow: 12,
       burstCount: 12, burstSpeed: 11, petals: 5, flash: 1.1,
+      phases: { a: 0.09, i: 0.3, overshoot: 1.26 },
+      layers: [
+        { role: 0, kind: 3, count: 1, life: [0.06, 0.10], size: [0.65, 1.15], sizeY: [0.65, 1.15], speed: [0, 1.5], ramp: [[1.9, 1.85, 1.8], [1.0, 0.5, 0.25], [0.35, 0.1, 0.12]], alpha: 1, erosion: 0, disturb: 0, fresnel: 0, distort: 0.3, mode: 0, flow: 0.3, gravity: 0, drag: 0.8, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
+        { role: 0, kind: 2, count: 2, life: [0.08, 0.14], size: [0.45, 0.7], sizeY: [0.45, 0.7], speed: [0, 0], ramp: [[1.9, 1.85, 1.8], [1.0, 0.5, 0.25], [0.35, 0.1, 0.12]], alpha: 0.92, erosion: 0, disturb: 0, fresnel: 0, distort: 0.2, mode: 0, flow: 0, gravity: 0, drag: 0, growX: 14, growY: 14, endScale: 1.0, minTier: 0 },
+        { role: 1, kind: 8, count: 12, life: [0.2, 0.42], size: [0.14, 0.24], sizeY: [0.3, 0.55], speed: [7, 12], ramp: [[1.3, 0.85, 0.45], [1.0, 0.28, 0.2], [0.32, 0.08, 0.12]], alpha: 0.92, erosion: 0.3, disturb: 0.2, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 5, drag: 1.9, growX: 0, growY: 0, endScale: 0.7, minTier: 0 },
+        { role: 2, kind: 8, count: 3, life: [0.35, 0.6], size: [0.06, 0.1], sizeY: [0.12, 0.22], speed: [2, 5], ramp: [[0.5, 0.3, 0.35], [0.28, 0.14, 0.22], [0.07, 0.04, 0.06]], alpha: 0.6, erosion: 0.5, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.1, gravity: 5, drag: 1.4, growX: 0, growY: 0, endScale: 0.9, minTier: 0 },
+        { role: 2, kind: 10, count: 2, life: [0.35, 0.65], size: [0.35, 0.9], sizeY: [0.35, 0.9], speed: [0.6, 1.6], ramp: [[0.32, 0.22, 0.24], [0.18, 0.12, 0.14], [0.06, 0.04, 0.06]], alpha: 0.2, erosion: 0.55, disturb: 0.2, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 1.4, growX: 0, growY: 0, endScale: 1.1, minTier: 1 },
+      ],
+      feedback: { hitstop: 0.05, slowMo: 0, shake: 0.42, camKick: 0.24, flash: 0.17, chroma: 0.3, light: [5.5, 1.9, 0.1], lightColor: [1.0, 0.55, 0.32] },
     }),
   },
   'combat_golden_stamp': {
@@ -486,11 +561,20 @@ const COSMETICS = {
     desc: '碎金星爆四散飞溅，每一击都如金印砸落、星屑迸射。',
     swatch: ['#ffc23d', '#fff3c4'], achId: 'career_hits_150',
     fx: _makeCombatFx('combat_golden_stamp', {
-      style: 'goldStamp', shape: 'star',
+      style: 'goldStamp', shape: 'sharp',
       colors: { a: '#ffc23d', b: '#fff3c4', c: '#ff8a2a' },
       sparkCount: 18, sparkCountKick: 28, sparkSpeed: 13.5, sparkSpeedKick: 17,
       sparkLen: 1.35, glowSize: 1.4, glowSizeKick: 1.9, ringSize: 0.7, ringGrow: 14, ringGrowKick: 20,
       burstCount: 12, burstSpeed: 12, shards: 6, flash: 1.1,
+      phases: { a: 0.09375, i: 0.3125, overshoot: 1.28 },
+      layers: [
+        { role: 0, kind: 3, count: 2, life: [0.07, 0.11], size: [0.75, 1.25], sizeY: [0.75, 1.25], speed: [0, 2], ramp: [[1.95, 1.9, 1.75], [1.0, 0.76, 0.24], [0.35, 0.14, 0.04]], alpha: 1, erosion: 0, disturb: 0, fresnel: 0, distort: 0.35, mode: 0, flow: 0.35, gravity: 0, drag: 0.8, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
+        { role: 0, kind: 2, count: 1, life: [0.07, 0.11], size: [0.55, 0.8], sizeY: [0.55, 0.8], speed: [0, 0], ramp: [[1.95, 1.9, 1.75], [1.0, 0.76, 0.24], [0.35, 0.14, 0.04]], alpha: 0.95, erosion: 0, disturb: 0, fresnel: 0, distort: 0.25, mode: 0, flow: 0, gravity: 0, drag: 0, growX: 18, growY: 18, endScale: 1.0, minTier: 0 },
+        { role: 1, kind: 3, count: 14, life: [0.16, 0.36], size: [0.08, 0.13], sizeY: [0.8, 1.4], speed: [10, 16], ramp: [[1.35, 1.25, 0.9], [1.0, 0.76, 0.24], [0.28, 0.12, 0.05]], alpha: 1, erosion: 0.3, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 6, drag: 1.4, growX: 0, growY: 0, endScale: 0.85, minTier: 0 },
+        { role: 2, kind: 4, count: 4, life: [0.35, 0.62], size: [0.09, 0.14], sizeY: [0.09, 0.14], speed: [2.5, 5.5], ramp: [[0.48, 0.38, 0.24], [0.28, 0.2, 0.1], [0.07, 0.05, 0.04]], alpha: 0.72, erosion: 0.55, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 10, drag: 1.1, growX: 0, growY: 0, endScale: 0.95, minTier: 0 },
+        { role: 2, kind: 10, count: 2, life: [0.35, 0.65], size: [0.35, 0.9], sizeY: [0.35, 0.9], speed: [0.6, 1.6], ramp: [[0.34, 0.3, 0.24], [0.18, 0.16, 0.12], [0.06, 0.05, 0.05]], alpha: 0.2, erosion: 0.55, disturb: 0.2, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 1.4, growX: 0, growY: 0, endScale: 1.1, minTier: 1 },
+      ],
+      feedback: { hitstop: 0.05, slowMo: 0, shake: 0.4, camKick: 0.23, flash: 0.17, chroma: 0.3, light: [6, 2.0, 0.11], lightColor: [1.0, 0.82, 0.42] },
     }),
   },
   'combat_abyss_tide': {
@@ -498,13 +582,22 @@ const COSMETICS = {
     desc: '幽潮漩涡自命中点卷起，青蓝潮光将对手拖入深渊暗流。',
     swatch: ['#38ffd0', '#2f6cff'], achId: 'secret_parry_ko',
     fx: _makeCombatFx('combat_abyss_tide', {
-      style: 'abyssTide', shape: 'tide',
+      style: 'abyssTide', shape: 'fluid',
       colors: { a: '#38ffd0', b: '#c8fff6', c: '#2f6cff' },
       sparkCount: 20, sparkCountKick: 30, sparkSpeed: 13, sparkSpeedKick: 17,
       glowSize: 1.5, glowSizeKick: 2.0, ringSize: 0.8, ringGrow: 18, ringGrowKick: 25, ringLife: 0.34,
       ringCount: 2, ring2Size: 0.55, ring2Grow: 14,
       burstCount: 9, burstSpeed: 11, smokeCount: 5, smokeSize: 1.0,
       swirl: true, flash: 1.1, chroma: 1.15,
+      phases: { a: 0.09, i: 0.3, overshoot: 1.24 },
+      layers: [
+        { role: 0, kind: 3, count: 1, life: [0.06, 0.1], size: [0.65, 1.15], sizeY: [0.65, 1.15], speed: [0, 1.5], ramp: [[1.75, 1.95, 1.9], [0.22, 1.0, 0.82], [0.06, 0.2, 0.42]], alpha: 1, erosion: 0, disturb: 0, fresnel: 0, distort: 0.35, mode: 0, flow: 0.3, gravity: 0, drag: 0.8, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
+        { role: 0, kind: 2, count: 2, life: [0.09, 0.16], size: [0.5, 0.8], sizeY: [0.5, 0.8], speed: [0, 0], ramp: [[1.75, 1.95, 1.9], [0.22, 1.0, 0.82], [0.06, 0.2, 0.42]], alpha: 0.92, erosion: 0, disturb: 0, fresnel: 0, distort: 0.25, mode: 0, flow: 0, gravity: 0, drag: 0, growX: 18, growY: 18, endScale: 1.0, minTier: 0 },
+        { role: 1, kind: 6, count: 12, life: [0.18, 0.38], size: [0.1, 0.18], sizeY: [0.7, 1.3], speed: [9, 15], ramp: [[1.0, 1.3, 1.35], [0.22, 1.0, 0.82], [0.12, 0.25, 0.55]], alpha: 0.92, erosion: 0.3, disturb: 0.25, fresnel: 0, distort: 0, mode: 0, flow: 0.6, gravity: 2.2, drag: 1.1, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
+        { role: 2, kind: 11, count: 4, life: [0.35, 0.6], size: [0.08, 0.14], sizeY: [0.08, 0.14], speed: [2, 4.5], ramp: [[0.35, 0.5, 0.55], [0.2, 0.4, 0.45], [0.06, 0.1, 0.14]], alpha: 0.6, erosion: 0.35, disturb: 0.2, fresnel: 0.6, distort: 0, mode: 0, flow: 0.2, gravity: 2.2, drag: 1.1, growX: 0, growY: 0, endScale: 1.1, minTier: 0 },
+        { role: 2, kind: 10, count: 3, life: [0.35, 0.65], size: [0.35, 0.9], sizeY: [0.35, 0.9], speed: [0.6, 1.6], ramp: [[0.24, 0.34, 0.38], [0.12, 0.22, 0.26], [0.04, 0.07, 0.1]], alpha: 0.22, erosion: 0.55, disturb: 0.25, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.2, drag: 1.4, growX: 0, growY: 0, endScale: 1.1, minTier: 1 },
+      ],
+      feedback: { hitstop: 0.05, slowMo: 0, shake: 0.42, camKick: 0.24, flash: 0.18, chroma: 0.32, light: [6, 2.0, 0.11], lightColor: [0.35, 0.95, 0.82] },
     }),
   },
   'combat_hell_shatter': {
@@ -512,7 +605,7 @@ const COSMETICS = {
     desc: '地狱限定 · 天崩狱灭，黑红冲击波与黄金熔岩碎片将一切碾碎。',
     swatch: ['#ff2a1f', '#ffc23d'], achId: 'hell_combat_master', hellOnly: true,
     fx: _makeCombatFx('combat_hell_shatter', {
-      style: 'hellShatter', shape: 'shatter',
+      style: 'hellShatter', shape: 'broken',
       colors: { a: '#ff2a1f', b: '#ffc23d', c: '#7a0b12' },
       sparkCount: 18, sparkCountKick: 26, sparkSpeed: 13, sparkSpeedKick: 16,
       glowSize: 1.1, glowSizeKick: 1.45, glowAlpha: 0.62,
@@ -521,6 +614,16 @@ const COSMETICS = {
       burstCount: 10, burstSpeed: 11, burstLife: 0.48,
       smokeCount: 4, smokeSize: 0.9, smokeSpeed: 3,
       shards: 6, arcs: 1, screenKick: 0.85, flash: 0.82, chroma: 0.75,
+      phases: { a: 0.095238, i: 0.309524, overshoot: 1.32 },
+      layers: [
+        { role: 0, kind: 3, count: 2, life: [0.07, 0.11], size: [0.8, 1.35], sizeY: [0.8, 1.35], speed: [0, 2], ramp: [[1.9, 1.7, 1.45], [1.0, 0.4, 0.14], [0.28, 0.05, 0.04]], alpha: 1, erosion: 0, disturb: 0, fresnel: 0, distort: 0.4, mode: 0, flow: 0.35, gravity: 0, drag: 0.8, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
+        { role: 0, kind: 2, count: 2, life: [0.07, 0.11], size: [0.55, 0.8], sizeY: [0.55, 0.8], speed: [0, 0], ramp: [[1.9, 1.7, 1.45], [1.0, 0.4, 0.14], [0.28, 0.05, 0.04]], alpha: 0.95, erosion: 0, disturb: 0, fresnel: 0, distort: 0.3, mode: 0, flow: 0, gravity: 0, drag: 0, growX: 19, growY: 19, endScale: 1.0, minTier: 0 },
+        { role: 1, kind: 9, count: 12, life: [0.14, 0.34], size: [0.05, 0.07], sizeY: [0.9, 1.5], speed: [10, 16], ramp: [[1.3, 0.95, 0.35], [1.0, 0.45, 0.14], [0.25, 0.06, 0.05]], alpha: 1, erosion: 0.35, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.45, gravity: 8, drag: 1.2, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
+        { role: 1, kind: 1, count: 6, life: [0.16, 0.36], size: [0.055, 0.08], sizeY: [1.0, 1.6], speed: [12, 18], ramp: [[1.25, 0.8, 0.3], [1.0, 0.36, 0.12], [0.2, 0.05, 0.04]], alpha: 1, erosion: 0.4, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.45, gravity: 7, drag: 1.1, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
+        { role: 2, kind: 4, count: 6, life: [0.38, 0.7], size: [0.1, 0.16], sizeY: [0.1, 0.16], speed: [3, 6.5], ramp: [[0.42, 0.22, 0.16], [0.24, 0.1, 0.08], [0.06, 0.03, 0.03]], alpha: 0.78, erosion: 0.58, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 10, drag: 1.1, growX: 0, growY: 0, endScale: 0.95, minTier: 0 },
+        { role: 2, kind: 10, count: 4, life: [0.4, 0.75], size: [0.4, 1.0], sizeY: [0.4, 1.0], speed: [0.7, 1.9], ramp: [[0.3, 0.16, 0.12], [0.16, 0.08, 0.06], [0.05, 0.03, 0.03]], alpha: 0.24, erosion: 0.58, disturb: 0.22, fresnel: 0, distort: 0, mode: 1, flow: 0.18, gravity: -0.2, drag: 1.4, growX: 0, growY: 0, endScale: 1.12, minTier: 1 },
+      ],
+      feedback: { hitstop: 0.075, slowMo: 0, shake: 0.47, camKick: 0.3, flash: 0.2, chroma: 0.32, light: [6.4, 2.3, 0.12], lightColor: [1.0, 0.52, 0.22] },
     }),
   },
 

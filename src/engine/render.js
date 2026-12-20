@@ -6,6 +6,7 @@ const R = {
   gl: null, canvas: null, cssW: 1, cssH: 1, dpr: 1, renderScale: 1.0, rw: 1, rh: 1, dw: 1, dh: 1,
   hdr: false, useMSAA: false, msaaSamples: 2, maxSamples: 0, quality: 'high',
   programs: {}, targets: null, quadVAO: null, atlasTex: null,
+  fxNoiseTex: null, fxTime: 0,
   stats: { calls: 0, postPasses: 0 },
 };
 const _WHITE3 = [1, 1, 1];
@@ -75,9 +76,9 @@ function previewBoardMode() {
 // ---------------------------------------------------------------------------
 const QUALITY_STORAGE_KEY = 'baoli_moto_quality_v1';
 const QUALITY_PRESETS = {
-  ultra: { id: 'ultra', name: '原汁极致', en: 'ULTRA', desc: '4×MSAA · 完整泛光', msaaSamples: 4, bloomLevels: 4, useStreak: true, compositeTaps: 6, perfMode: 0, resScale: 1.0, useHdr: true, viewDist: 560, particleCap: 2600, rainScale: 1.0, lodDist: 145 },
-  high: { id: 'high', name: '高画质', en: 'HIGH', desc: '推荐默认 · 无损加速', msaaSamples: 2, bloomLevels: 3, useStreak: true, compositeTaps: 3, perfMode: 0, resScale: 1.0, useHdr: true, viewDist: 460, particleCap: 1600, rainScale: 0.72, lodDist: 45 },
-  fast: { id: 'fast', name: '极速', en: 'FAST', desc: '关MSAA · 极限帧率', msaaSamples: 0, bloomLevels: 1, useStreak: false, compositeTaps: 1, perfMode: 1, resScale: 0.72, useHdr: false, viewDist: 340, particleCap: 700, rainScale: 0.35, lodDist: 30 },
+  ultra: { id: 'ultra', name: '原汁极致', en: 'ULTRA', desc: '4×MSAA · 完整泛光', msaaSamples: 4, bloomLevels: 4, useStreak: true, compositeTaps: 6, perfMode: 0, resScale: 1.0, useHdr: true, viewDist: 560, particleCap: 2600, rainScale: 1.0, lodDist: 145, fxTier: 2, fxDistortCap: 96, fxLightCount: 4, ambientScale: 1.0, secondaryScale: 1.0, bloomThreshold: 1.15, bloomAmt: 0.42, streakAmt: 0.20 },
+  high: { id: 'high', name: '高画质', en: 'HIGH', desc: '推荐默认 · 无损加速', msaaSamples: 2, bloomLevels: 3, useStreak: true, compositeTaps: 3, perfMode: 0, resScale: 1.0, useHdr: true, viewDist: 460, particleCap: 1600, rainScale: 0.72, lodDist: 45, fxTier: 1, fxDistortCap: 48, fxLightCount: 2, ambientScale: 0.65, secondaryScale: 0.6, bloomThreshold: 1.15, bloomAmt: 0.42, streakAmt: 0.20 },
+  fast: { id: 'fast', name: '极速', en: 'FAST', desc: '关MSAA · 极限帧率', msaaSamples: 0, bloomLevels: 1, useStreak: false, compositeTaps: 1, perfMode: 1, resScale: 0.72, useHdr: false, viewDist: 340, particleCap: 700, rainScale: 0.35, lodDist: 30, fxTier: 0, fxDistortCap: 0, fxLightCount: 0, ambientScale: 0.35, secondaryScale: 0.35, bloomThreshold: 1.15, bloomAmt: 0.42, streakAmt: 0.20 },
 };
 function loadQualitySelection() {
   try {
@@ -102,7 +103,7 @@ function setQualityTier(id, opts) {
   R.msaaSamples = preset.msaaSamples > 1 ? Math.min(preset.msaaSamples, R.maxSamples || 0) : 0;
   if (R.gl) {
     buildRenderTargets();
-    PARTS.count = Math.min(PARTS.count, preset.particleCap);
+    _trimParticlesToCap(preset.particleCap);
   }
   if (typeof uiSyncQuality === 'function') uiSyncQuality();
   return true;
@@ -141,6 +142,8 @@ function u1f(p, n, v) { const l = U(p, n); if (l) R.gl.uniform1f(l, v); }
 function u1i(p, n, v) { const l = U(p, n); if (l) R.gl.uniform1i(l, v); }
 function u2f(p, n, a, b) { const l = U(p, n); if (l) R.gl.uniform2f(l, a, b); }
 function u3f(p, n, v) { const l = U(p, n); if (l) R.gl.uniform3f(l, v[0], v[1], v[2]); }
+function u3fv(p, n, v) { const l = U(p, n); if (l) R.gl.uniform3fv(l, v); }
+function u1fv(p, n, v) { const l = U(p, n); if (l) R.gl.uniform1fv(l, v); }
 function u4f(p, n, a, b, c, d) { const l = U(p, n); if (l) R.gl.uniform4f(l, a, b, c, d); }
 function uM4(p, n, m) { const l = U(p, n); if (l) R.gl.uniformMatrix4fv(l, false, m); }
 
@@ -293,6 +296,10 @@ out vec4 outColor;
 uniform vec3 uCamPos, uTint, uFogColor;
 uniform float uFogDensity, uTime, uEmisBoost, uFlash, uAlpha;
 uniform vec3 uEdgeA, uEdgeB;
+uniform vec3 uFxLightPos[4];
+uniform vec3 uFxLightCol[4];
+uniform float uFxLightRad[4];
+uniform int uFxLightCount;
 void main(){
   vec3 N = normalize(vNormal);
   vec3 V = normalize(uCamPos - vWorld);
@@ -306,6 +313,17 @@ void main(){
   vec3 amb = mix(ambBot, ambTop, N.y*0.5+0.5) * 1.55;
   amb += mix(uEdgeB, uEdgeA, smoothstep(-0.5,0.5,N.x)) * 0.22;
   vec3 lit = base * (amb * 0.86 + vec3(1.0,0.88,0.82) * ndl * 0.95);
+  if (uFxLightCount > 0) {
+    for (int i = 0; i < 4; i++) {
+      if (i >= uFxLightCount) break;
+      vec3 Lv = uFxLightPos[i] - vWorld;
+      float ld = length(Lv);
+      float att = clamp(1.0 - ld / max(uFxLightRad[i], 1e-4), 0.0, 1.0);
+      att *= att;
+      float lndl = max(dot(N, Lv / max(ld, 1e-4)), 0.0);
+      lit += base * uFxLightCol[i] * att * (0.25 + 0.75 * lndl);
+    }
+  }
   // fake env reflection for metallic / glossy parts
   vec3 Rv = reflect(-V, N);
   vec3 env = mix(vec3(0.36,0.07,0.32), vec3(0.025,0.095,0.28), smoothstep(-0.25,0.75,Rv.y));
@@ -473,6 +491,10 @@ out vec4 outColor;
 uniform vec3 uCamPos, uFogColor, uEdgeA, uEdgeB;
 uniform float uTime, uFogDensity, uTunnel, uFinishZ, uStartZ, uFlash, uPerfMode;
 uniform float uMaskPuddle, uMaskLane, uMaskTunnel, uMaskFinish;
+uniform vec3 uFxLightPos[4];
+uniform vec3 uFxLightCol[4];
+uniform float uFxLightRad[4];
+uniform int uFxLightCount;
 ${GLSL_COMMON_NOISE}
 float lineM(float d, float w, float aa){ return 1.0 - smoothstep(w, w + aa, d); }
 void main(){
@@ -579,6 +601,18 @@ void main(){
   }
   float sz = abs(z - uStartZ);
   if (sz < 0.4) col += vec3(0.8,0.85,0.9) * (1.0 - smoothstep(0.1, 0.4, sz)) * 1.2 * uMaskFinish;
+  if (uFxLightCount > 0) {
+    vec3 roadN = vec3(0.0, 1.0, 0.0);
+    for (int i = 0; i < 4; i++) {
+      if (i >= uFxLightCount) break;
+      vec3 Lv = uFxLightPos[i] - vWorld;
+      float ld = length(Lv);
+      float att = clamp(1.0 - ld / max(uFxLightRad[i], 1e-4), 0.0, 1.0);
+      att *= att;
+      float lndl = max(dot(roadN, Lv / max(ld, 1e-4)), 0.0);
+      col += asphalt * uFxLightCol[i] * att * (0.25 + 0.75 * lndl);
+    }
+  }
   col += uFlash * 0.1 * (0.3 + 0.7*fres);
   float dist = length(uCamPos - vWorld);
   float fog = 1.0 - exp(-dist * uFogDensity);
@@ -753,8 +787,10 @@ layout(location=0) in vec3 aPos;
 layout(location=1) in vec3 aVel;
 layout(location=2) in vec4 aColor;
 layout(location=3) in vec4 aMisc; // sizeX, sizeY, kind, rot
+layout(location=4) in vec4 aFx;   // normAge, erosion, disturb, seed
+layout(location=5) in vec4 aFx2;  // fresnel, distortion, mode, flow
 uniform mat4 uVP; uniform vec3 uCamRight, uCamUp;
-out vec2 vUV; out vec4 vColor; out float vKind;
+out vec2 vUV; out vec4 vColor; out float vKind; out vec4 vFx; out vec4 vFx2;
 void main(){
   int ci = gl_VertexID % 6;
   float cx = (ci==1 || ci==4) ? 1.0 : (ci==2 ? 1.0 : -1.0);
@@ -782,14 +818,16 @@ void main(){
     vec2 r = vec2(corner.x*cr - corner.y*sr, corner.x*sr + corner.y*cr);
     wp += uCamRight * (r.x * aMisc.x) + uCamUp * (r.y * aMisc.y);
   }
-  vUV = uv; vColor = aColor; vKind = kind;
+  vUV = uv; vColor = aColor; vKind = kind; vFx = aFx; vFx2 = aFx2;
   gl_Position = uVP * vec4(wp, 1.0);
 }`;
 
 const FS_PARTICLE = `#version 300 es
 precision highp float;
-in vec2 vUV; in vec4 vColor; in float vKind;
+in vec2 vUV; in vec4 vColor; in float vKind; in vec4 vFx; in vec4 vFx2;
 out vec4 outColor;
+uniform sampler2D uFxNoise;
+uniform float uFxTier, uFxTime;
 void main(){
   float d = length(vUV);
   float a = 0.0;
@@ -813,11 +851,79 @@ void main(){
     // screen-aligned streamline ribbon: x across, y along
     a = exp(-vUV.x*vUV.x*5.0) * smoothstep(1.0, 0.2, abs(vUV.y));
   } else {
-    // flame blob (hotter core)
-    a = pow(max(0.0, 1.0 - d), 1.5) + exp(-d*d*7.0) * 0.6;
+    if (vKind > 6.5 && vKind < 7.5) {
+      // blade slash: crescent arc sweeping across
+      float arc = exp(-pow((d - 0.78) * 5.0, 2.0));
+      float sweep = smoothstep(-1.0, 0.85, vUV.x) * smoothstep(-1.0, -0.3, vUV.y);
+      a = arc * sweep * 1.15;
+    } else if (vKind > 7.5 && vKind < 8.5) {
+      // petal: tapered leaf with soft central crease
+      float width = 0.82 * max(0.0, 1.0 - vUV.y * vUV.y);
+      float body = 1.0 - smoothstep(width * 0.45, width + 0.05, abs(vUV.x));
+      float taper = smoothstep(-1.05, -0.15, vUV.y) * (1.0 - smoothstep(0.65, 1.0, vUV.y) * 0.25);
+      float crease = 0.82 + 0.18 * smoothstep(0.0, 0.25, abs(vUV.x));
+      a = body * taper * crease;
+    } else if (vKind > 8.5 && vKind < 9.5) {
+      // jagged bolt
+      float center = sin(vUV.y * 8.0) * 0.20 + sin(vUV.y * 19.0 + 1.3) * 0.10;
+      float width = 0.16 * (1.0 - 0.45 * abs(vUV.y));
+      float line = 1.0 - smoothstep(width * 0.45, width, abs(vUV.x - center));
+      float caps = smoothstep(1.0, 0.72, abs(vUV.y));
+      a = line * caps * 1.25;
+    } else if (vKind > 9.5 && vKind < 10.5) {
+      // smoke puff
+      float puff = pow(max(0.0, 1.0 - d * 0.92), 1.6);
+      a = clamp(puff + exp(-d*d*2.4) * 0.35, 0.0, 1.15);
+    } else if (vKind > 10.5 && vKind < 11.5) {
+      // bubble shell
+      float shell = smoothstep(1.0, 0.78, d) * (0.30 + 0.70 * smoothstep(0.45, 0.95, d));
+      a = clamp(shell + exp(-d*d*3.2) * 0.22, 0.0, 1.2);
+    } else {
+      // flame blob (hotter core)
+      a = pow(max(0.0, 1.0 - d), 1.5) + exp(-d*d*7.0) * 0.6;
+    }
   }
   a = clamp(a, 0.0, 1.5);
-  outColor = vec4(vColor.rgb * vColor.a * a, 1.0);
+  float cov = a * vColor.a;
+  vec3 rgb = vColor.rgb;
+  if (uFxTier > 0.5) {
+    float ero = vFx.y;
+    float dis = vFx.z;
+    if (ero > 0.001 || dis > 0.001) {
+      vec2 nuv = vUV * 0.85 + vFx.w * vec2(0.37, 0.71) + vFx2.w * uFxTime * vec2(0.45, 0.25);
+      nuv += dis * 0.22 * vec2(vUV.y, -vUV.x);
+      float n = texture(uFxNoise, nuv).r;
+      float edge = 0.0;
+      if (ero > 0.001) {
+        float cut = ero * smoothstep(0.40, 1.0, vFx.x);
+        float keep = smoothstep(cut - 0.12, cut + 0.12, n);
+        edge = keep * (1.0 - smoothstep(cut + 0.08, cut + 0.24, n));
+        cov *= keep;
+      }
+      cov *= mix(1.0, 0.75 + 0.35 * n, dis * 0.5);
+      rgb += edge * (vColor.rgb * 1.45 + vec3(0.35, 0.22, 0.10));
+    }
+    if (vFx2.x > 0.001) {
+      float nz = sqrt(max(0.0, 1.0 - dot(vUV, vUV)));
+      float rim = pow(1.0 - clamp(nz, 0.0, 1.0), 3.0) * vFx2.x;
+      rim *= smoothstep(1.02, 0.82, d);
+      rgb += (vColor.rgb * 0.9 + vec3(0.12, 0.14, 0.18)) * rim;
+    }
+  }
+  if (vFx2.z < 0.5) outColor = vec4(rgb * cov, 0.0);
+  else outColor = vec4(rgb * cov, clamp(cov, 0.0, 0.85));
+}`;
+
+const FS_DISTORT = `#version 300 es
+precision highp float;
+in vec2 vUV; in vec4 vColor; in vec4 vFx2;
+out vec4 outColor;
+void main(){
+  float d = length(vUV);
+  float m = smoothstep(1.0, 0.15, d) * vColor.a;
+  vec2 dir = vUV / max(d, 1e-4);
+  float str = clamp(vFx2.y, 0.0, 2.0) * m;
+  outColor = vec4(dir * str * 0.5, 0.0, m);
 }`;
 
 const VS_RAIN = `#version 300 es
@@ -937,12 +1043,12 @@ void main(){
 const FS_COMPOSITE = `#version 300 es
 precision highp float;
 in vec2 vUV; out vec4 outColor;
-uniform sampler2D uScene, uB0, uB1, uB2, uB3, uStreak;
+uniform sampler2D uScene, uB0, uB1, uB2, uB3, uStreak, uDistort;
 uniform vec2 uRes;
 uniform int uBlurTaps, uBloomCount;
 uniform float uUseStreak, uPerfMode;
 uniform float uTime, uSpeed, uBoost, uSpeedLines, uHit, uFlash, uDamage, uGlitch, uLetterbox, uSlowMo, uChroma, uExposure, uFade, uFocus;
-uniform float uPreviewCompare, uPreviewSplit, uBloomAmt, uStreakAmt, uSatAmt, uVignetteAmt, uGrainAmt, uPreviewShake, uPreviewFovKick;
+uniform float uPreviewCompare, uPreviewSplit, uBloomAmt, uStreakAmt, uSatAmt, uVignetteAmt, uGrainAmt, uPreviewShake, uPreviewFovKick, uDistortStrength;
 ${GLSL_COMMON_NOISE}
 float hash21b(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
 vec3 ACES(vec3 x){
@@ -962,6 +1068,10 @@ void main(){
   vec2 uv = vUV;
   if (uPreviewFovKick > 0.0001) uv = (uv - 0.5) / (1.0 + uPreviewFovKick * 0.08) + 0.5;
   if (uPreviewShake > 0.0001) uv += vec2(sin(uTime*73.0), cos(uTime*61.0)) * uPreviewShake;
+  if (uDistortStrength > 0.0001) {
+    vec2 dist = (texture(uDistort, vUV).rg - 0.5) * uDistortStrength;
+    uv = clamp(uv + dist, 0.0008, 0.9992);
+  }
   vec2 c = uv - 0.5;
   float aspect = uRes.x / uRes.y;
   // glitch horizontal slices
@@ -1250,6 +1360,7 @@ function buildRenderTargets() {
   if (R.targets) {
     if (R.targets.scene) destroyTarget(R.targets.scene);
     if (R.targets.msaa) destroyTarget(R.targets.msaa);
+    if (R.targets.distort) destroyTarget(R.targets.distort);
     if (R.targets.bloom) {
       for (let i = 0; i < R.targets.bloom.length; i++) {
         const l = R.targets.bloom[i];
@@ -1269,8 +1380,14 @@ function buildRenderTargets() {
   R.useMSAA = !!msaa;
   const levels = Math.max(1, Math.min(4, q.bloomLevels | 0));
   const fastQuarter = levels === 1;
+  let distort = null;
+  const fxTier = q.fxTier | 0;
+  if (fxTier > 0 && (q.fxDistortCap | 0) > 0) {
+    const div = fxTier >= 2 ? 4 : 8;
+    distort = createColorTarget(gl, Math.max(2, Math.floor(w / div)), Math.max(2, Math.floor(h / div)), false, false);
+  }
   R.targets = {
-    scene, msaa, bloom: [], streakA: null, streakB: null,
+    scene, msaa, distort, bloom: [], streakA: null, streakB: null,
     bloomW: [], bloomH: [], bloomLevels: levels, useStreak: !!q.useStreak, fastQuarter, useHdr,
   };
   // fast tier: bright/bloom L0 starts at quarter-res (w/4 x h/4) for 16x less fillrate.
@@ -1295,6 +1412,20 @@ function buildRenderTargets() {
   }
 }
 
+function initFxNoiseTexture(gl) {
+  const data = typeof fxMakeNoiseData === 'function' ? fxMakeNoiseData() : new Uint8Array(64 * 64 * 4);
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 64, 64, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  R.fxNoiseTex = tex;
+  FX_FRAME.noiseReady = true;
+  return tex;
+}
+
 function initRenderer(canvas) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   if (!gl) throw new Error('WebGL2 not supported');
@@ -1313,6 +1444,7 @@ function initRenderer(canvas) {
   R.programs.board = makeProgram(gl, 'board', VS_BOARD, FS_BOARD);
   R.programs.holo = makeProgram(gl, 'holo', VS_HOLO, FS_HOLO);
   R.programs.particle = makeProgram(gl, 'particle', VS_PARTICLE, FS_PARTICLE);
+  R.programs.distort = makeProgram(gl, 'distort', VS_PARTICLE, FS_DISTORT);
   R.programs.rain = makeProgram(gl, 'rain', VS_RAIN, FS_RAIN);
   R.programs.shadow = makeProgram(gl, 'shadow', VS_SHADOW, FS_SHADOW);
   R.programs.bright = makeProgram(gl, 'bright', VS_FULLSCREEN, FS_BRIGHT);
@@ -1325,6 +1457,7 @@ function initRenderer(canvas) {
   R.quadVAO = gl.createVertexArray();
   // particle system + rain buffers + blob shadow batch
   initParticles(gl);
+  initFxNoiseTexture(gl);
   initRain(gl);
   initShadowBatch(gl);
   resizeRenderer(canvas);
@@ -1371,6 +1504,19 @@ function createCanvasTexture(gl, canvas, flipY = true) {
 // Particle system (instanced additive billboards)
 // ---------------------------------------------------------------------------
 const MAX_PARTS = 2600;
+const DIST_MAX = 96;
+const FX_FRAME = {
+  distortionCount: 0, particleDrawCalls: 0, distortionDrawCalls: 0,
+  vboRebuilds: 0, overflowEvictions: 0, coreEvictions: 0, noiseReady: false,
+};
+// Preallocated distortion small pool (same 22-float layout as PARTS.data).
+const DIST = { data: new Float32Array(DIST_MAX * 22), count: 0 };
+// Module-level scratch arrays for zero-GC phase/ramp sampling in prepareParticles.
+const _fxScratchC0 = [0, 0, 0], _fxScratchC1 = [0, 0, 0], _fxScratchC2 = [0, 0, 0], _fxScratchOut = [0, 0, 0];
+// Preallocated per-frame point-light uniform staging arrays (4 lights max).
+const _fxLightPos = new Float32Array(12);
+const _fxLightCol = new Float32Array(12);
+const _fxLightRad = new Float32Array(4);
 // Zero-GC Structure-of-Arrays particle pool: every field is a flat Float32Array.
 const PARTS = {
   count: 0, capacity: MAX_PARTS, data: null, vao: null, vbo: null, drawCount: 0,
@@ -1384,6 +1530,14 @@ const PARTS = {
   gx: new Float32Array(MAX_PARTS), gy: new Float32Array(MAX_PARTS),
   rot: new Float32Array(MAX_PARTS), rvel: new Float32Array(MAX_PARTS),
   fpow: new Float32Array(MAX_PARTS), escale: new Float32Array(MAX_PARTS),
+  baseA: new Float32Array(MAX_PARTS),
+  r0: new Float32Array(MAX_PARTS), g0: new Float32Array(MAX_PARTS), b0: new Float32Array(MAX_PARTS),
+  r1: new Float32Array(MAX_PARTS), g1: new Float32Array(MAX_PARTS), b1: new Float32Array(MAX_PARTS),
+  r2: new Float32Array(MAX_PARTS), g2: new Float32Array(MAX_PARTS), b2: new Float32Array(MAX_PARTS),
+  erosion: new Float32Array(MAX_PARTS), disturb: new Float32Array(MAX_PARTS), seed: new Float32Array(MAX_PARTS),
+  fresnel: new Float32Array(MAX_PARTS), distort: new Float32Array(MAX_PARTS), mode: new Float32Array(MAX_PARTS),
+  flow: new Float32Array(MAX_PARTS), p1: new Float32Array(MAX_PARTS), p2: new Float32Array(MAX_PARTS),
+  p3: new Float32Array(MAX_PARTS), prio: new Float32Array(MAX_PARTS),
 };
 // Compatibility shim: PARTS.list.length and PARTS.list.length = 0 stay O(1) & zero-GC.
 const _partListShim = {
@@ -1406,6 +1560,8 @@ function _partView(i) {
     r: p.r[i], g: p.g[i], b: p.b[i], a: p.a[i], kind: p.kind[i],
     gravity: p.grav[i], drag: p.drag[i], growX: p.gx[i], growY: p.gy[i],
     rot: p.rot[i], rotVel: p.rvel[i], fadePow: p.fpow[i], endScale: p.escale[i],
+    erosion: p.erosion[i], disturb: p.disturb[i], seed: p.seed[i], fresnel: p.fresnel[i],
+    distort: p.distort[i], mode: p.mode[i], flow: p.flow[i], prio: p.prio[i], baseA: p.baseA[i],
   };
 }
 PARTS.list = typeof Proxy === 'function'
@@ -1421,26 +1577,85 @@ PARTS.list = typeof Proxy === 'function'
   : _partListShim;
 
 function initParticles(gl) {
-  PARTS.data = new Float32Array(MAX_PARTS * 14);
+  if (PARTS.vbo) FX_FRAME.vboRebuilds++;
+  PARTS.data = new Float32Array(MAX_PARTS * 22);
+  DIST.data = new Float32Array(DIST_MAX * 22);
   PARTS.count = 0;
   PARTS.drawCount = 0;
   const vao = gl.createVertexArray(), vbo = gl.createBuffer();
   gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
   gl.bufferData(gl.ARRAY_BUFFER, PARTS.data.byteLength, gl.DYNAMIC_DRAW);
-  const stride = 14 * 4;
+  const stride = 22 * 4;
   let off = 0;
   const attr = (loc, n) => { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, stride, off); gl.vertexAttribDivisor(loc, 1); off += n * 4; };
-  attr(0, 3); attr(1, 3); attr(2, 4); attr(3, 4);
+  attr(0, 3); attr(1, 3); attr(2, 4); attr(3, 4); attr(4, 4); attr(5, 4);
   gl.bindVertexArray(null);
   PARTS.vao = vao; PARTS.vbo = vbo;
 }
-// Core spawn: raw numeric parameters, zero object allocation.
-function _pSpawnRaw(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind, gravity, drag, growX, growY, rot, rotVel, fadePow, endScale) {
+// Priority eviction: Ambient(2) oldest -> Secondary(1) oldest -> Core(0) only for incoming Core.
+// Lower priority incoming (Secondary/Ambient) can never overwrite Core slots.
+function _pAcquireSlot(prio) {
   const q = getQualityPreset();
   const cap = Math.max(1, Math.min(MAX_PARTS, q.particleCap | 0 || MAX_PARTS));
-  let idx;
-  if (PARTS.count < cap) idx = PARTS.count++;
-  else idx = (Math.random() * cap) | 0;
+  const count = PARTS.count;
+  if (count < cap) { PARTS.count = count + 1; return count; }
+  const prioA = PARTS.prio, lifeA = PARTS.life, maxA = PARTS.maxLife;
+  let victim = -1, victimPrio = -1, victimAge = -1;
+  for (let i = 0; i < count; i++) {
+    const pr = prioA[i] | 0;
+    if (pr < prio) continue;
+    const ml = maxA[i];
+    const age = ml > 0 ? 1 - lifeA[i] / ml : 1;
+    if (pr > victimPrio || (pr === victimPrio && age > victimAge)) {
+      victim = i; victimPrio = pr; victimAge = age;
+    }
+  }
+  FX_FRAME.overflowEvictions++;
+  if (victim < 0) return -1;
+  if (victimPrio === 0) FX_FRAME.coreEvictions++;
+  return victim;
+}
+function _pCopySlot(dst, src) {
+  const p = PARTS;
+  p.px[dst] = p.px[src]; p.py[dst] = p.py[src]; p.pz[dst] = p.pz[src];
+  p.vx[dst] = p.vx[src]; p.vy[dst] = p.vy[src]; p.vz[dst] = p.vz[src];
+  p.life[dst] = p.life[src]; p.maxLife[dst] = p.maxLife[src];
+  p.sx[dst] = p.sx[src]; p.sy[dst] = p.sy[src];
+  p.r[dst] = p.r[src]; p.g[dst] = p.g[src]; p.b[dst] = p.b[src]; p.a[dst] = p.a[src];
+  p.kind[dst] = p.kind[src];
+  p.grav[dst] = p.grav[src]; p.drag[dst] = p.drag[src];
+  p.gx[dst] = p.gx[src]; p.gy[dst] = p.gy[src];
+  p.rot[dst] = p.rot[src]; p.rvel[dst] = p.rvel[src];
+  p.fpow[dst] = p.fpow[src]; p.escale[dst] = p.escale[src];
+  p.baseA[dst] = p.baseA[src];
+  p.r0[dst] = p.r0[src]; p.g0[dst] = p.g0[src]; p.b0[dst] = p.b0[src];
+  p.r1[dst] = p.r1[src]; p.g1[dst] = p.g1[src]; p.b1[dst] = p.b1[src];
+  p.r2[dst] = p.r2[src]; p.g2[dst] = p.g2[src]; p.b2[dst] = p.b2[src];
+  p.erosion[dst] = p.erosion[src]; p.disturb[dst] = p.disturb[src]; p.seed[dst] = p.seed[src];
+  p.fresnel[dst] = p.fresnel[src]; p.distort[dst] = p.distort[src]; p.mode[dst] = p.mode[src];
+  p.flow[dst] = p.flow[src]; p.p1[dst] = p.p1[src]; p.p2[dst] = p.p2[src]; p.p3[dst] = p.p3[src];
+  p.prio[dst] = p.prio[src];
+}
+function _trimParticlesToCap(cap) {
+  cap = Math.max(1, Math.min(MAX_PARTS, cap | 0 || MAX_PARTS));
+  while (PARTS.count > cap) {
+    let victim = -1, bestPrio = -1, bestAge = -1;
+    for (let i = 0; i < PARTS.count; i++) {
+      const pr = PARTS.prio[i] | 0;
+      const ml = PARTS.maxLife[i];
+      const age = ml > 0 ? 1 - PARTS.life[i] / ml : 1;
+      if (pr > bestPrio || (pr === bestPrio && age > bestAge)) {
+        victim = i; bestPrio = pr; bestAge = age;
+      }
+    }
+    const last = --PARTS.count;
+    if (victim >= 0 && victim !== last) _pCopySlot(victim, last);
+  }
+}
+// Core spawn: raw numeric parameters, zero object allocation (legacy 22-arg signature).
+function _pSpawnRaw(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind, gravity, drag, growX, growY, rot, rotVel, fadePow, endScale) {
+  const idx = _pAcquireSlot(1);
+  if (idx < 0) return -1;
   PARTS.px[idx] = x; PARTS.py[idx] = y; PARTS.pz[idx] = z;
   PARTS.vx[idx] = vx; PARTS.vy[idx] = vy; PARTS.vz[idx] = vz;
   PARTS.life[idx] = life; PARTS.maxLife[idx] = life;
@@ -1451,6 +1666,38 @@ function _pSpawnRaw(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind, gravity
   PARTS.gx[idx] = growX; PARTS.gy[idx] = growY;
   PARTS.rot[idx] = rot; PARTS.rvel[idx] = rotVel;
   PARTS.fpow[idx] = fadePow; PARTS.escale[idx] = endScale;
+  PARTS.prio[idx] = 1; PARTS.mode[idx] = 0;
+  PARTS.erosion[idx] = 0; PARTS.disturb[idx] = 0; PARTS.seed[idx] = 0;
+  PARTS.fresnel[idx] = 0; PARTS.distort[idx] = 0; PARTS.flow[idx] = 0;
+  PARTS.p1[idx] = 0; PARTS.p2[idx] = 0; PARTS.p3[idx] = 0;
+  PARTS.baseA[idx] = a;
+  PARTS.r0[idx] = r; PARTS.g0[idx] = g; PARTS.b0[idx] = b;
+  PARTS.r1[idx] = r; PARTS.g1[idx] = g; PARTS.b1[idx] = b;
+  PARTS.r2[idx] = r; PARTS.g2[idx] = g; PARTS.b2[idx] = b;
+  return idx;
+}
+// Full FX spawn: raw numeric parameters, zero object allocation.
+function _pSpawnFxRaw(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind, gravity, drag, growX, growY, rot, rotVel, endScale, prio, mode, erosion, disturb, seed, fresnel, distort, flow, aEnd, iEnd, overshoot, r0, g0, b0, r1, g1, b1, r2, g2, b2) {
+  const idx = _pAcquireSlot(prio | 0);
+  if (idx < 0) return -1;
+  PARTS.px[idx] = x; PARTS.py[idx] = y; PARTS.pz[idx] = z;
+  PARTS.vx[idx] = vx; PARTS.vy[idx] = vy; PARTS.vz[idx] = vz;
+  PARTS.life[idx] = life; PARTS.maxLife[idx] = life;
+  PARTS.sx[idx] = sx; PARTS.sy[idx] = sy;
+  PARTS.r[idx] = r; PARTS.g[idx] = g; PARTS.b[idx] = b; PARTS.a[idx] = a;
+  PARTS.kind[idx] = kind;
+  PARTS.grav[idx] = gravity; PARTS.drag[idx] = drag;
+  PARTS.gx[idx] = growX; PARTS.gy[idx] = growY;
+  PARTS.rot[idx] = rot; PARTS.rvel[idx] = rotVel;
+  PARTS.fpow[idx] = 0; PARTS.escale[idx] = endScale;
+  PARTS.prio[idx] = prio | 0; PARTS.mode[idx] = mode | 0;
+  PARTS.erosion[idx] = erosion; PARTS.disturb[idx] = disturb; PARTS.seed[idx] = seed;
+  PARTS.fresnel[idx] = fresnel; PARTS.distort[idx] = distort; PARTS.flow[idx] = flow;
+  PARTS.p1[idx] = aEnd; PARTS.p2[idx] = iEnd; PARTS.p3[idx] = overshoot;
+  PARTS.baseA[idx] = a;
+  PARTS.r0[idx] = r0; PARTS.g0[idx] = g0; PARTS.b0[idx] = b0;
+  PARTS.r1[idx] = r1; PARTS.g1[idx] = g1; PARTS.b1[idx] = b1;
+  PARTS.r2[idx] = r2; PARTS.g2[idx] = g2; PARTS.b2[idx] = b2;
   return idx;
 }
 function pSpawn(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind = 0, opts = null) {
@@ -1469,18 +1716,7 @@ function updateParticles(dt) {
     const life = PARTS.life[i] - dt;
     if (life <= 0) {
       const last = --PARTS.count;
-      if (i !== last) {
-        PARTS.px[i] = PARTS.px[last]; PARTS.py[i] = PARTS.py[last]; PARTS.pz[i] = PARTS.pz[last];
-        PARTS.vx[i] = PARTS.vx[last]; PARTS.vy[i] = PARTS.vy[last]; PARTS.vz[i] = PARTS.vz[last];
-        PARTS.life[i] = PARTS.life[last]; PARTS.maxLife[i] = PARTS.maxLife[last];
-        PARTS.sx[i] = PARTS.sx[last]; PARTS.sy[i] = PARTS.sy[last];
-        PARTS.r[i] = PARTS.r[last]; PARTS.g[i] = PARTS.g[last]; PARTS.b[i] = PARTS.b[last]; PARTS.a[i] = PARTS.a[last];
-        PARTS.kind[i] = PARTS.kind[last];
-        PARTS.grav[i] = PARTS.grav[last]; PARTS.drag[i] = PARTS.drag[last];
-        PARTS.gx[i] = PARTS.gx[last]; PARTS.gy[i] = PARTS.gy[last];
-        PARTS.rot[i] = PARTS.rot[last]; PARTS.rvel[i] = PARTS.rvel[last];
-        PARTS.fpow[i] = PARTS.fpow[last]; PARTS.escale[i] = PARTS.escale[last];
-      }
+      if (i !== last) _pCopySlot(i, last);
       i--; continue;
     }
     PARTS.life[i] = life;
@@ -1495,33 +1731,71 @@ function updateParticles(dt) {
 function prepareParticles(gl) {
   const data = PARTS.data;
   const n = Math.min(PARTS.count, MAX_PARTS);
+  const q = getQualityPreset();
+  const fxTier = q.fxTier | 0;
+  const distortCap = Math.min(DIST_MAX, Math.max(0, q.fxDistortCap | 0));
+  FX_FRAME.distortionCount = 0;
   const px = PARTS.px, py = PARTS.py, pz = PARTS.pz;
   const vx = PARTS.vx, vy = PARTS.vy, vz = PARTS.vz;
   const lifeA = PARTS.life, maxA = PARTS.maxLife;
   const sxA = PARTS.sx, syA = PARTS.sy;
   const rA = PARTS.r, gA = PARTS.g, bA = PARTS.b, aA = PARTS.a;
   const kindA = PARTS.kind, rotA = PARTS.rot, fpowA = PARTS.fpow, escaleA = PARTS.escale;
+  const eroA = PARTS.erosion, disA = PARTS.disturb, seedA = PARTS.seed, fresA = PARTS.fresnel;
+  const dstA = PARTS.distort, modeA = PARTS.mode, flowA = PARTS.flow;
+  const p1A = PARTS.p1, p2A = PARTS.p2, p3A = PARTS.p3, baseAA = PARTS.baseA;
+  const r0A = PARTS.r0, g0A = PARTS.g0, b0A = PARTS.b0;
+  const r1A = PARTS.r1, g1A = PARTS.g1, b1A = PARTS.b1;
+  const r2A = PARTS.r2, g2A = PARTS.g2, b2A = PARTS.b2;
+  const c0 = _fxScratchC0, c1 = _fxScratchC1, c2 = _fxScratchC2, out = _fxScratchOut;
+  const distData = DIST.data;
   for (let i = 0; i < n; i++) {
-    const o = i * 14;
+    const o = i * 22;
     const ml = maxA[i];
-    const age = ml > 0 ? 1 - lifeA[i] / ml : 1;
-    let rem = 1 - age; if (rem < 0) rem = 0;
-    const fp = fpowA[i];
-    let fade;
-    if (fp === 1.5) fade = rem * Math.sqrt(rem);
-    else if (fp === 2) fade = rem * rem;
-    else if (fp === 1) fade = rem;
-    else fade = Math.pow(rem, fp);
-    const sc = 1.0 + (escaleA[i] - 1.0) * age;
+    let age = ml > 0 ? 1 - lifeA[i] / ml : 1;
+    if (age < 0) age = 0; else if (age > 1) age = 1;
+    const p1 = p1A[i], p2 = p2A[i];
+    let rgbR, rgbG, rgbB, alpha, sc;
+    if (p1 === 0 && p2 === 0) {
+      // Legacy curve path (fadePow/endScale) kept bit-compatible for old emitters.
+      const rem = 1 - age;
+      const fp = fpowA[i];
+      let fade;
+      if (fp === 1.5) fade = rem * Math.sqrt(rem);
+      else if (fp === 2) fade = rem * rem;
+      else if (fp === 1) fade = rem;
+      else fade = Math.pow(rem, fp);
+      sc = 1.0 + (escaleA[i] - 1.0) * age;
+      rgbR = rA[i]; rgbG = gA[i]; rgbB = bA[i];
+      alpha = aA[i] * fade;
+    } else {
+      // Three-phase scale/alpha + hot->theme->dark ramp, sampled via fx.js pure helpers.
+      const ph = fxPhaseScale(age, p1, p2, p3A[i]);
+      const pa = fxPhaseAlpha(age, p1, p2, 1.5);
+      sc = ph * (1.0 + (escaleA[i] - 1.0) * age);
+      c0[0] = r0A[i]; c0[1] = g0A[i]; c0[2] = b0A[i];
+      c1[0] = r1A[i]; c1[1] = g1A[i]; c1[2] = b1A[i];
+      c2[0] = r2A[i]; c2[1] = g2A[i]; c2[2] = b2A[i];
+      fxRamp3(out, c0, c1, c2, age);
+      rgbR = out[0]; rgbG = out[1]; rgbB = out[2];
+      alpha = baseAA[i] * pa;
+    }
     data[o] = px[i]; data[o + 1] = py[i]; data[o + 2] = pz[i];
     data[o + 3] = vx[i]; data[o + 4] = vy[i]; data[o + 5] = vz[i];
-    data[o + 6] = rA[i]; data[o + 7] = gA[i]; data[o + 8] = bA[i]; data[o + 9] = aA[i] * fade;
+    data[o + 6] = rgbR; data[o + 7] = rgbG; data[o + 8] = rgbB; data[o + 9] = alpha;
     data[o + 10] = sxA[i] * sc; data[o + 11] = syA[i] * sc; data[o + 12] = kindA[i]; data[o + 13] = rotA[i];
+    data[o + 14] = age; data[o + 15] = eroA[i]; data[o + 16] = disA[i]; data[o + 17] = seedA[i];
+    data[o + 18] = fresA[i]; data[o + 19] = dstA[i]; data[o + 20] = modeA[i]; data[o + 21] = flowA[i];
+    if (dstA[i] > 0 && fxTier > 0 && distortCap > 0 && FX_FRAME.distortionCount < distortCap) {
+      const d = FX_FRAME.distortionCount * 22;
+      for (let k = 0; k < 22; k++) distData[d + k] = data[o + k];
+      FX_FRAME.distortionCount++;
+    }
   }
   PARTS.drawCount = n;
   if (n > 0) {
     gl.bindBuffer(gl.ARRAY_BUFFER, PARTS.vbo);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data.subarray(0, n * 14));
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n * 22);
   }
 }
 
@@ -1601,6 +1875,137 @@ function fxSmoke(x, y, z, count, color, size = 0.8, speed = 3) {
       color[0], color[1], color[2], 0.38, 4, 0, 1.2, size * 1.2, size * 1.2, 0, 0.6, 1.6, 1.0);
   }
 }
+// Preallocated per-rider/per-kind layer rate accumulators for continuous emitters.
+// Layout: 8 slots x 32 layers; zero allocations on the per-frame emission path.
+const _fxRateAcc = new Float32Array(8 * 32);
+function fxResetRateAcc() { _fxRateAcc.fill(0); }
+// Layered descriptor emitter (zero-GC: numeric opts only, preallocated scratch).
+function fxEmitLayered(spec, wx, wy, wz, opts) {
+  if (!spec || !spec.layers) return 0;
+  const q = getQualityPreset();
+  const tier = q.fxTier | 0;
+  const heavy = opts && Number.isFinite(opts.heavy) ? opts.heavy : 0;
+  const dt = opts && Number.isFinite(opts.dt) && opts.dt > 0 ? opts.dt : 0;
+  const continuous = dt > 0;
+  const accSlot = opts && Number.isFinite(opts.accSlot) ? Math.max(0, Math.min(7, opts.accSlot | 0)) : 0;
+  const scale = opts && Number.isFinite(opts.scale) ? opts.scale : 1;
+  const tierScale = opts && Number.isFinite(opts.tierScale) ? opts.tierScale : 1;
+  let dirX = opts && Number.isFinite(opts.dirX) ? opts.dirX : 0;
+  let dirY = opts && Number.isFinite(opts.dirY) ? opts.dirY : 0;
+  let dirZ = opts && Number.isFinite(opts.dirZ) ? opts.dirZ : 0;
+  const dl = Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);
+  const hasDir = dl > 1e-6;
+  if (hasDir) { dirX /= dl; dirY /= dl; dirZ /= dl; }
+  const layers = spec.layers;
+  const phases = spec.phases;
+  const aEnd = phases && Number.isFinite(phases.a) ? phases.a : 0.09;
+  const iEnd = phases && Number.isFinite(phases.i) ? phases.i : 0.31;
+  const overshoot = phases && Number.isFinite(phases.overshoot) ? phases.overshoot : 1.22;
+  let emitted = 0;
+  for (let li = 0; li < layers.length; li++) {
+    const L = layers[li];
+    if (!L) continue;
+    const minTier = L.minTier !== undefined ? (L.minTier | 0) : 0;
+    if (tier < minTier) continue;
+    const role = L.role | 0;
+    const rate = L.rate !== undefined ? L.rate : 0;
+    const hasAct = L.activationCount !== undefined && L.activationCount > 0;
+    let count = 0;
+    if (continuous) {
+      // Continuous mode: only rate-driven layers accumulate; burst-only layers
+      // fire on activation (heavy) calls instead of every frame.
+      if (!(rate > 0)) continue;
+      if (heavy > 0 && hasAct) {
+        count = L.activationCount | 0;
+      } else {
+        let rateMul = 1;
+        if (role === FX_ROLE.SECONDARY) rateMul = q.secondaryScale ?? 0.6;
+        else if (role === FX_ROLE.AMBIENT) rateMul = q.ambientScale ?? 0.35;
+        const ai = accSlot * 32 + (li & 31);
+        let acc = _fxRateAcc[ai] + rate * rateMul * dt;
+        count = Math.floor(acc);
+        if (count > 24) count = 24;
+        _fxRateAcc[ai] = acc - count;
+      }
+      if (count <= 0) continue;
+    } else {
+      // Burst mode: rate-only layers are skipped unless they define an
+      // activationCount and this is an activation (heavy) event.
+      if (rate > 0) {
+        if (!(heavy > 0 && hasAct)) continue;
+        count = L.activationCount | 0;
+      } else {
+        count = L.count !== undefined ? (L.count | 0) : 0;
+        if (count <= 0) continue;
+      }
+      if (role === FX_ROLE.SECONDARY) {
+        if (tier === FX_TIER.HIGH) {
+          count = Math.round(count * (q.secondaryScale ?? 0.6));
+          if (count < 4 && count > 0 && L.count !== undefined && L.count >= 4) count = 4;
+          if (count < 1) count = 1;
+        } else if (tier === FX_TIER.FAST) {
+          count = Math.round(count * (q.secondaryScale ?? 0.35));
+          if (count < 2 && count > 0) count = 2;
+          if (count < 1) count = 1;
+        }
+      } else if (role === FX_ROLE.AMBIENT) {
+        count = Math.round(count * q.ambientScale);
+        if (count < 1) count = 1;
+      }
+      count = Math.round(count * tierScale);
+      if (count <= 0) continue;
+    }
+    const life = L.life, size = L.size, sizeY = L.sizeY || L.size, speed = L.speed;
+    const lifeMin = life ? life[0] : 0.3, lifeMax = life ? life[1] : lifeMin;
+    const sizeMin = size ? size[0] : 0.3, sizeMax = size ? size[1] : sizeMin;
+    const sizeYMin = sizeY ? sizeY[0] : sizeMin, sizeYMax = sizeY ? sizeY[1] : sizeYMin;
+    const speedMin = speed ? speed[0] : 0, speedMax = speed ? speed[1] : speedMin;
+    const ramp = L.ramp;
+    let r0, g0, b0, r1, g1, b1, r2, g2, b2;
+    if (ramp && ramp.length >= 3) {
+      r0 = ramp[0][0]; g0 = ramp[0][1]; b0 = ramp[0][2];
+      r1 = ramp[1][0]; g1 = ramp[1][1]; b1 = ramp[1][2];
+      r2 = ramp[2][0]; g2 = ramp[2][1]; b2 = ramp[2][2];
+    } else {
+      r0 = 1; g0 = 1; b0 = 1; r1 = r0; g1 = g0; b1 = b0; r2 = r0; g2 = g0; b2 = b0;
+    }
+    const kind = L.kind !== undefined ? (L.kind | 0) : 0;
+    const alpha = L.alpha !== undefined ? L.alpha : 1;
+    const erosion = L.erosion || 0, disturb = L.disturb || 0, fresnel = L.fresnel || 0, distort = L.distort || 0;
+    const mode = L.mode !== undefined ? (L.mode | 0) : 0;
+    const flow = L.flow || 0;
+    const gravity = L.gravity || 0, drag = L.drag || 0, growX = L.growX || 0, growY = L.growY || 0;
+    const endScale = L.endScale !== undefined ? L.endScale : 1;
+    const prio = L.priority !== undefined ? (L.priority | 0) : role;
+    for (let i = 0; i < count; i++) {
+      const tLife = lifeMin + Math.random() * (lifeMax - lifeMin);
+      const tSize = (sizeMin + Math.random() * (sizeMax - sizeMin)) * scale;
+      const tSizeY = (sizeYMin + Math.random() * (sizeYMax - sizeYMin)) * scale;
+      const sp = speedMin + Math.random() * (speedMax - speedMin);
+      const rx = Math.random() * 2 - 1, ry = Math.random() * 2 - 1, rz = Math.random() * 2 - 1;
+      let vx, vy, vz;
+      if (hasDir) {
+        vx = dirX * sp + rx * sp * 0.35;
+        vy = dirY * sp + ry * sp * 0.35;
+        vz = dirZ * sp + rz * sp * 0.35;
+      } else {
+        const ang = Math.random() * TAU, el = (Math.random() - 0.35) * 1.3;
+        const ce = Math.cos(el);
+        vx = Math.cos(ang) * ce * sp;
+        vy = Math.sin(el) * sp;
+        vz = Math.sin(ang) * ce * sp;
+      }
+      const seed = Math.random() * 8.0;
+      const rot = Math.random() * TAU;
+      const idx = _pSpawnFxRaw(wx, wy, wz, vx, vy, vz, tLife, tSize, tSizeY,
+        r0, g0, b0, alpha, kind, gravity, drag, growX, growY, rot, 0, endScale,
+        prio, mode, erosion, disturb, seed, fresnel, distort, flow,
+        aEnd, iEnd, overshoot, r0, g0, b0, r1, g1, b1, r2, g2, b2);
+      if (idx >= 0) emitted++;
+    }
+  }
+  return emitted;
+}
 
 // Dynamic blob-shadow batch (grounding shadows under bikes & cars)
 function initShadowBatch(gl) {
@@ -1649,6 +2054,7 @@ function initRain(gl) {
 function setSceneGlobals(p, cam, fx) {
   uM4(p, 'uVP', cam.vp);
   u3f(p, 'uCamPos', cam.pos);
+  R.fxTime = fx.time || 0;
   u1f(p, 'uTime', fx.time);
   u3f(p, 'uFogColor', fx.fogColor);
   u1f(p, 'uFogDensity', fx.fogDensity);
@@ -1672,6 +2078,32 @@ function setSceneGlobals(p, cam, fx) {
   if (U(p, 'uMaskWindows')) {
     const cm = previewCityMasks();
     u1f(p, 'uMaskWindows', cm[0]); u1f(p, 'uMaskShop', cm[1]); u1f(p, 'uMaskNeon', cm[2]);
+  }
+  if (U(p, 'uFxLightCount')) {
+    const q = getQualityPreset();
+    const maxL = Math.min(4, q.fxLightCount | 0);
+    if (maxL <= 0) {
+      // fast tier: zero local point lights, skip the upload loop entirely
+      u1i(p, 'uFxLightCount', 0);
+    } else {
+      const gfx = (typeof G !== 'undefined') ? G.fx : null;
+      const lights = gfx && gfx.lights ? gfx.lights : null;
+      let n = 0;
+      for (let i = 0; i < maxL; i++) {
+        const L = lights ? lights[i] : null;
+        if (!L || !(L.life > 0) || !(L.radius > 0)) continue;
+        const k = n * 3;
+        const fade = L.maxLife > 0 ? Math.max(0, Math.min(1, L.life / L.maxLife)) : 1;
+        _fxLightPos[k] = L.x; _fxLightPos[k + 1] = L.y; _fxLightPos[k + 2] = L.z;
+        _fxLightCol[k] = L.r * fade; _fxLightCol[k + 1] = L.g * fade; _fxLightCol[k + 2] = L.b * fade;
+        _fxLightRad[n] = L.radius;
+        n++;
+      }
+      u3fv(p, 'uFxLightPos[0]', _fxLightPos);
+      u3fv(p, 'uFxLightCol[0]', _fxLightCol);
+      u1fv(p, 'uFxLightRad[0]', _fxLightRad);
+      u1i(p, 'uFxLightCount', n);
+    }
   }
 }
 
@@ -2059,10 +2491,18 @@ function drawParticles(cam) {
   const p = R.programs.particle;
   gl.useProgram(p.program);
   uM4(p, 'uVP', cam.vp); u3f(p, 'uCamRight', cam.right); u3f(p, 'uCamUp', cam.up);
-  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+  if (R.fxNoiseTex) {
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R.fxNoiseTex);
+  }
+  u1i(p, 'uFxNoise', 0);
+  u1f(p, 'uFxTier', getQualityPreset().fxTier | 0);
+  const fTime = R.fxTime || ((typeof G !== 'undefined' && G.time) || 0);
+  u1f(p, 'uFxTime', fTime);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
   gl.bindVertexArray(PARTS.vao);
   gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, PARTS.drawCount);
   gl.depthMask(true); gl.disable(gl.BLEND);
+  FX_FRAME.particleDrawCalls++;
   R.stats.calls++;
 }
 
@@ -2084,6 +2524,15 @@ function drawRain(cam, fx) {
   R.stats.calls++;
 }
 
+function postQuad(gl) {
+  gl.bindVertexArray(R.quadVAO);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+function bindPostTexture(gl, unit, tex) {
+  gl.activeTexture(gl.TEXTURE0 + unit);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+}
+
 function runPost(cam, post) {
   const gl = R.gl, T = R.targets;
   const q = getQualityPreset();
@@ -2091,7 +2540,6 @@ function runPost(cam, post) {
   let passes = 0;
   gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(false);
   gl.bindVertexArray(R.quadVAO);
-  const fsQuad = () => { gl.bindVertexArray(R.quadVAO); gl.drawArrays(gl.TRIANGLES, 0, 3); passes++; };
   // resolve MSAA -> scene texture (fast tier has no MSAA target, skips the blit)
   if (R.useMSAA && T.msaa) {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.msaa.fbo);
@@ -2103,8 +2551,9 @@ function runPost(cam, post) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, L0.a.fbo); gl.viewport(0, 0, L0.w, L0.h);
   let p = R.programs.bright; gl.useProgram(p.program);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.scene.tex); u1i(p, 'uTex', 0);
-  u2f(p, 'uTexel', 1 / T.scene.w, 1 / T.scene.h); u1f(p, 'uThreshold', T.useHdr ? (post.bloomThreshold ?? 0.85) : Math.min(0.72, post.bloomThreshold ?? 0.72));
-  fsQuad();
+  const bloomThr = Number.isFinite(post.bloomThreshold) ? post.bloomThreshold : (q.bloomThreshold ?? 1.15);
+  u2f(p, 'uTexel', 1 / T.scene.w, 1 / T.scene.h); u1f(p, 'uThreshold', T.useHdr ? bloomThr : Math.min(0.72, bloomThr));
+  postQuad(gl); passes++;
   // blur chain over active pyramid levels (4 ultra / 3 high / 1 fast)
   const blur = R.programs.blur, down = R.programs.down;
   let srcTex = L0.a.tex, srcW = L0.w, srcH = L0.h;
@@ -2115,18 +2564,18 @@ function runPost(cam, post) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, lv.a.fbo); gl.viewport(0, 0, lv.w, lv.h);
       gl.useProgram(down.program);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, srcTex); u1i(down, 'uTex', 0);
-      u2f(down, 'uTexel', 1 / srcW, 1 / srcH); fsQuad();
+      u2f(down, 'uTexel', 1 / srcW, 1 / srcH); postQuad(gl); passes++;
       srcTex = lv.a.tex;
     }
     // H blur a -> b
     gl.bindFramebuffer(gl.FRAMEBUFFER, lv.b.fbo); gl.viewport(0, 0, lv.w, lv.h);
     gl.useProgram(blur.program);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, lv.a.tex); u1i(blur, 'uTex', 0);
-    u2f(blur, 'uDir', 1 / lv.w, 0); fsQuad();
+    u2f(blur, 'uDir', 1 / lv.w, 0); postQuad(gl); passes++;
     // V blur b -> out
     gl.bindFramebuffer(gl.FRAMEBUFFER, lv.out.fbo); gl.viewport(0, 0, lv.w, lv.h);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, lv.b.tex); u1i(blur, 'uTex', 0);
-    u2f(blur, 'uDir', 0, 1 / lv.h); fsQuad();
+    u2f(blur, 'uDir', 0, 1 / lv.h); postQuad(gl); passes++;
     srcTex = lv.out.tex; srcW = lv.w; srcH = lv.h;
   }
   // anamorphic streak at quarter res from L0.out (9-tap billinear blur); skipped on fast
@@ -2136,26 +2585,50 @@ function runPost(cam, post) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, SA.fbo); gl.viewport(0, 0, SA.w, SA.h);
     gl.useProgram(down.program);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, L0.out.tex); u1i(down, 'uTex', 0);
-    u2f(down, 'uTexel', 1 / L0.w, 1 / L0.h); fsQuad();
+    u2f(down, 'uTexel', 1 / L0.w, 1 / L0.h); postQuad(gl); passes++;
     const streakP = R.programs.streak;
     gl.useProgram(streakP.program);
     gl.bindFramebuffer(gl.FRAMEBUFFER, SB.fbo); gl.viewport(0, 0, SB.w, SB.h);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, SA.tex); u1i(streakP, 'uTex', 0);
-    u2f(streakP, 'uDir', (1.6 + (post.streakBoost || 0) * 2.5) / SA.w, 0); fsQuad();
+    u2f(streakP, 'uDir', (1.6 + (post.streakBoost || 0) * 2.5) / SA.w, 0); postQuad(gl); passes++;
     gl.bindFramebuffer(gl.FRAMEBUFFER, SA.fbo); gl.viewport(0, 0, SA.w, SA.h);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, SB.tex); u1i(streakP, 'uTex', 0);
-    u2f(streakP, 'uDir', (3.0 + (post.streakBoost || 0) * 3.5) / SA.w, 0); fsQuad();
+    u2f(streakP, 'uDir', (3.0 + (post.streakBoost || 0) * 3.5) / SA.w, 0); postQuad(gl); passes++;
+  }
+  // distortion mask pass: ultra/high only, one extra small instanced draw when distort particles exist
+  const fxTier = q.fxTier | 0;
+  const distortOn = fxTier > 0 && FX_FRAME.distortionCount > 0 && !!T.distort;
+  if (distortOn) {
+    const dT = T.distort;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, dT.fbo);
+    gl.viewport(0, 0, dT.w, dT.h);
+    gl.clearColor(0.5, 0.5, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.bindBuffer(gl.ARRAY_BUFFER, PARTS.vbo);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, DIST.data, 0, FX_FRAME.distortionCount * 22);
+    const dp = R.programs.distort;
+    gl.useProgram(dp.program);
+    uM4(dp, 'uVP', cam.vp); u3f(dp, 'uCamRight', cam.right); u3f(dp, 'uCamUp', cam.up);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.disable(gl.CULL_FACE);
+    gl.bindVertexArray(PARTS.vao);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, FX_FRAME.distortionCount);
+    FX_FRAME.distortionDrawCalls++;
+    R.stats.calls++;
+    passes++;
+    gl.disable(gl.BLEND);
   }
   // composite to screen
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, R.dw, R.dh);
   const comp = R.programs.composite; gl.useProgram(comp.program);
-  const bind = (unit, tex) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); };
-  bind(0, T.scene.tex); u1i(comp, 'uScene', 0);
-  bind(1, T.bloom[0].out.tex); u1i(comp, 'uB0', 1);
-  bind(2, (T.bloom[1] || L0).out.tex); u1i(comp, 'uB1', 2);
-  bind(3, (T.bloom[2] || L0).out.tex); u1i(comp, 'uB2', 3);
-  bind(4, (T.bloom[3] || L0).out.tex); u1i(comp, 'uB3', 4);
-  bind(5, (SA || L0.b).tex); u1i(comp, 'uStreak', 5);
+  bindPostTexture(gl, 0, T.scene.tex); u1i(comp, 'uScene', 0);
+  bindPostTexture(gl, 1, T.bloom[0].out.tex); u1i(comp, 'uB0', 1);
+  bindPostTexture(gl, 2, (T.bloom[1] || L0).out.tex); u1i(comp, 'uB1', 2);
+  bindPostTexture(gl, 3, (T.bloom[2] || L0).out.tex); u1i(comp, 'uB2', 3);
+  bindPostTexture(gl, 4, (T.bloom[3] || L0).out.tex); u1i(comp, 'uB3', 4);
+  bindPostTexture(gl, 5, (SA || L0.b).tex); u1i(comp, 'uStreak', 5);
+  bindPostTexture(gl, 6, T.distort ? T.distort.tex : T.scene.tex); u1i(comp, 'uDistort', 6);
+  const distortStrength = distortOn ? (Number.isFinite(post.distortStrength) ? post.distortStrength : (fxTier >= 2 ? 0.012 : 0.008)) : 0;
+  u1f(comp, 'uDistortStrength', distortStrength);
   u2f(comp, 'uRes', R.dw, R.dh);
   // adaptive composite blur taps: ultra 6, high 3 only when motion blur is visible else 1, fast 1.
   const blurStrength = Math.min(0.045, Math.max(0, speed * 0.009 + boost * 0.016 + hit * 0.004));
@@ -2186,14 +2659,70 @@ function runPost(cam, post) {
   u1f(comp, 'uFocus', post.focus ?? 0);
   u1f(comp, 'uPreviewCompare', post.previewCompare ? 1 : 0);
   u1f(comp, 'uPreviewSplit', Number.isFinite(post.previewSplit) ? post.previewSplit : 0.5);
-  u1f(comp, 'uBloomAmt', Number.isFinite(post.bloomAmt) ? post.bloomAmt : (0.52 + boost * 0.16 + hit * 0.10));
-  u1f(comp, 'uStreakAmt', Number.isFinite(post.streakAmt) ? post.streakAmt : (0.26 * (1 + boost * 0.35)));
+  u1f(comp, 'uBloomAmt', Number.isFinite(post.bloomAmt) ? post.bloomAmt : ((q.bloomAmt ?? 0.42) + boost * 0.16 + hit * 0.10));
+  u1f(comp, 'uStreakAmt', Number.isFinite(post.streakAmt) ? post.streakAmt : ((q.streakAmt ?? 0.20) * (1 + boost * 0.35)));
   u1f(comp, 'uSatAmt', Number.isFinite(post.satAmt) ? post.satAmt : 1.16);
   u1f(comp, 'uVignetteAmt', Number.isFinite(post.vignetteAmt) ? post.vignetteAmt : 0.5);
   u1f(comp, 'uGrainAmt', Number.isFinite(post.grainAmt) ? post.grainAmt : 0.04);
   u1f(comp, 'uPreviewShake', Number.isFinite(post.previewShake) ? post.previewShake : 0);
   u1f(comp, 'uPreviewFovKick', Number.isFinite(post.previewFovKick) ? post.previewFovKick : 0);
-  fsQuad();
+  postQuad(gl); passes++;
   R.stats.postPasses = passes;
   gl.depthMask(true);
+}
+
+function fxResetFrameStats() {
+  FX_FRAME.particleDrawCalls = 0;
+  FX_FRAME.distortionDrawCalls = 0;
+  FX_FRAME.distortionCount = 0;
+  R.stats.postPasses = 0;
+}
+
+function fxGetStats() {
+  const q = getQualityPreset();
+  let core = 0, secondary = 0, ambient = 0;
+  const n = PARTS.count;
+  for (let i = 0; i < n; i++) {
+    const pr = PARTS.prio[i] | 0;
+    if (pr === 0) core++; else if (pr === 1) secondary++; else ambient++;
+  }
+  const gfx = (typeof G !== 'undefined') ? G.fx : null;
+  const srcLights = (gfx && gfx.lights) ? gfx.lights : [];
+  const lights = [];
+  let activeLights = 0;
+  const lim = Math.min(4, srcLights.length);
+  const maxL = Math.min(4, q.fxLightCount | 0);
+  for (let i = 0; i < lim; i++) {
+    const L = srcLights[i];
+    if (!L) {
+      lights.push({ x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, radius: 0, life: 0, maxLife: 0 });
+      continue;
+    }
+    lights.push({ x: L.x, y: L.y, z: L.z, r: L.r, g: L.g, b: L.b, radius: L.radius, life: L.life, maxLife: L.maxLife });
+    if (i < maxL && L.life > 0 && L.radius > 0) activeLights++;
+  }
+  const bloomLevels = R.targets ? (R.targets.bloom ? R.targets.bloom.length : 0) : (q.bloomLevels | 0);
+  return {
+    quality: getQualityId(),
+    fxTier: q.fxTier | 0,
+    fxDistortCap: q.fxDistortCap | 0,
+    fxDistortEnabled: !!(q.fxTier > 0 && R.targets && R.targets.distort),
+    distortionCount: FX_FRAME.distortionCount,
+    particleCap: Math.max(1, Math.min(MAX_PARTS, q.particleCap | 0 || MAX_PARTS)),
+    partsCount: PARTS.count,
+    coreCount: core,
+    secondaryCount: secondary,
+    ambientCount: ambient,
+    particleDrawCalls: FX_FRAME.particleDrawCalls,
+    distortionDrawCalls: FX_FRAME.distortionDrawCalls,
+    vboRebuilds: FX_FRAME.vboRebuilds,
+    lightCount: q.fxLightCount | 0,
+    activeLights,
+    lights,
+    bloomLevels,
+    postPasses: R.stats.postPasses,
+    noiseReady: FX_FRAME.noiseReady,
+    overflowEvictions: FX_FRAME.overflowEvictions,
+    coreEvictions: FX_FRAME.coreEvictions,
+  };
 }

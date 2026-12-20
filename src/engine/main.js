@@ -313,9 +313,32 @@ function handleKeyDown(code) {
 // ---------------------------------------------------------------------------
 // Simulation flow per frame
 // ---------------------------------------------------------------------------
-function _decayFX(dt) {
+function _decayFxLights(dtVisual) {
   const f = G.fx;
+  const lights = f && f.lights;
+  if (!lights) return;
+  const k = Math.exp(-dtVisual * 10);
+  for (let i = 0; i < lights.length; i++) {
+    const L = lights[i];
+    if (L.life > 0) {
+      L.life *= k;
+      if (L.life < 0.0005) L.life = 0;
+    }
+  }
+}
+
+function _decayFX(dt, dtVisual) {
+  const f = G.fx;
+  const vdt = dtVisual === undefined ? dt : dtVisual;
   f.shake = Math.max(0, f.shake * Math.exp(-dt * 4.6) - dt * 0.35);
+  f.shakeDx = (f.shakeDx || 0) + (f.shakeVx || 0) * dt;
+  f.shakeDy = (f.shakeDy || 0) + (f.shakeVy || 0) * dt;
+  const shDecay = Math.exp(-dt * 7.5);
+  f.shakeVx = (f.shakeVx || 0) * shDecay;
+  f.shakeVy = (f.shakeVy || 0) * shDecay;
+  f.shakeDx *= Math.exp(-dt * 8.0);
+  f.shakeDy *= Math.exp(-dt * 8.0);
+  _decayFxLights(vdt);
   f.hitFlash *= Math.exp(-dt * 9.5);
   f.flash *= Math.exp(-dt * 5.2);
   f.glitch *= Math.exp(-dt * 4.2);
@@ -336,7 +359,9 @@ function _decayFX(dt) {
 function updateFlow(dtReal) {
   const f = G.fx;
   const state = G.state;
-  _decayFX(dtReal);
+  const raceHitStop = state === 'race' && f.hitStop > 0;
+  const visDt = raceHitStop ? dtReal * 0.15 : dtReal;
+  _decayFX(dtReal, visDt);
   if (state === 'paused') return;
   if (MP.active && MP.role === 'guest' && MP.waiting) return;
   if (MP.active && MP.role === 'host' && MP.hostHidden) return;
@@ -369,7 +394,7 @@ function updateFlow(dtReal) {
     if (f.hitStop > 0) {
       f.hitStop -= dtReal;
       dtSim = 0;
-      updateParticles(0);
+      updateParticles(visDt);
     } else {
       let ts = 1;
       if (f.slowMo > 0) { ts = 0.36; f.slowMo = Math.max(0, f.slowMo - dtReal); }
@@ -628,8 +653,8 @@ function buildCamera(dtReal) {
   const sh = G.fx.shake;
   if (sh > 0.001) {
     const tt = G.time * 1000 + 3.1;
-    ex += (Math.sin(tt * 0.073) + Math.sin(tt * 0.031 + 1.7)) * 0.10 * sh;
-    ey += (Math.sin(tt * 0.091 + 0.6) + Math.sin(tt * 0.043)) * 0.085 * sh;
+    ex += (Math.sin(tt * 0.073) + Math.sin(tt * 0.031 + 1.7)) * 0.10 * sh + (G.fx.shakeDx || 0) * 0.35;
+    ey += (Math.sin(tt * 0.091 + 0.6) + Math.sin(tt * 0.043)) * 0.085 * sh + (G.fx.shakeDy || 0) * 0.35;
     lx += Math.sin(tt * 0.057 + 2.1) * 0.15 * sh;
     ly += Math.sin(tt * 0.083 + 0.2) * 0.13 * sh;
     roll += Math.sin(tt * 0.087 + 1.1) * 0.018 * sh;
@@ -820,6 +845,7 @@ function drawPreviewMaglev(cam, fxU) {
 
 function renderFrame(dtReal, nowMs) {
   R.stats.calls = 0;
+  if (typeof fxResetFrameStats === 'function') fxResetFrameStats();
   resetScarves();
   // quality tier drives chunk view distance and dynamic draw cull distance
   let viewDist = 460;
@@ -1317,15 +1343,21 @@ function previewSetMuted(v) {
 
 function previewResetEffect(opts) {
   if (typeof PARTS !== 'undefined' && PARTS) PARTS.count = 0;
+  if (typeof fxResetFrameStats === 'function') fxResetFrameStats();
+  if (typeof fxResetRateAcc === 'function') fxResetRateAcc();
   const f = G.fx;
   if (f) {
     f.shake = 0; f.hitFlash = 0; f.flash = 0; f.glitch = 0; f.chroma = 0; f.camKick = 0;
     f.damageFlash = 0; f.slowMo = 0; f.hitStop = 0; f.lightning = 0; f.boostVis = 0; f.overdriveFlash = 0;
+    f.shakeDx = 0; f.shakeDy = 0; f.shakeVx = 0; f.shakeVy = 0;
+    if (f.lights) for (let i = 0; i < f.lights.length; i++) { const L = f.lights[i]; L.x = 0; L.y = 0; L.z = 0; L.r = 0; L.g = 0; L.b = 0; L.radius = 0; L.life = 0; L.maxLife = 0; }
     if (G.state !== 'finish' && G.state !== 'results') f.letterbox = 0;
   }
   const p = G.player;
   if (p && opts && (opts.layer === 'fx' || opts.layer === 'cosmetic')) {
     p._previewBoostT = 0; p._previewAuraT = 0; p.attackAnim = null;
+    p._flameAcc = 0; p._auraAcc = 0; p._auraPulseT = 0; p._auraOrbitT = 0; p._auraPillarT = 0;
+    p._plumeT = 0; p._plumeOffT = 0; p._smokeAcc = 0; p._sprayAcc = 0;
   }
   if (PREVIEW.enabled && PREVIEW.layer === 'post' && PREVIEW.postMode !== 'compare') PREVIEW.pulseT = 0;
   return previewStageState();
@@ -1411,6 +1443,9 @@ function previewUpdateFlow(dt) {
   }
   // deterministic visual-only decay; never touches gameplay state
   f.shake *= Math.exp(-dt * 3.0);
+  f.shakeDx = (f.shakeDx || 0) * Math.exp(-dt * 3.0);
+  f.shakeDy = (f.shakeDy || 0) * Math.exp(-dt * 3.0);
+  _decayFxLights(dt);
   f.hitFlash *= Math.exp(-dt * 4.2);
   f.flash *= Math.exp(-dt * 5.0);
   f.glitch *= Math.exp(-dt * 4.2);
@@ -1667,6 +1702,8 @@ function exposeDebug() {
     previewSetMuted,
     previewPostParams,
     previewResetEffect,
+    __fxStats: () => (typeof fxGetStats === 'function' ? fxGetStats() : null),
+    __fxSpecs: (typeof FX_SPECS !== 'undefined' ? FX_SPECS : null),
     previewRetriggerStage,
     perfStats: () => ({ fps: G._fps || 0, ft: G._ft || 0, jsMs: G._jsMs || 0, calls: R.stats.calls || 0, parts: PARTS.count ?? PARTS.list.length, chunksBuilt: WORLD.builtCount ?? WORLD.chunks.length, chunksTotal: WORLD.chunks.length, quality: typeof getQualityId === 'function' ? getQualityId() : 'high', renderScale: R.renderScale, msaa: R.msaaSamples, useMSAA: R.useMSAA }),
     resetAdaptiveScale: () => {

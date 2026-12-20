@@ -1584,8 +1584,8 @@
         {
           "file": "src/engine/render.js",
           "extractor": "range",
-          "start": "\\} else \\{\\r?\\n    // flame blob \\(hotter core\\)",
-          "end": "a = pow\\(max\\(0\\.0, 1\\.0 - d\\), 1\\.5\\) \\+ exp\\(-d\\*d\\*7\\.0\\) \\* 0\\.6;\\r?\\n  \\}(?=\\r?\\n  a = clamp)"
+          "start": "\\} else \\{\\r?\\n      // flame blob \\(hotter core\\)",
+          "end": "a = pow\\(max\\(0\\.0, 1\\.0 - d\\), 1\\.5\\) \\+ exp\\(-d\\*d\\*7\\.0\\) \\* 0\\.6;\\r?\\n    \\}(?=\\r?\\n  \\})"
         }
       ],
       "qualityNotes": {
@@ -2276,7 +2276,7 @@
           "file": "src/engine/game.js",
           "extractor": "range",
           "start": "^    if \\(over\\) \\{",
-          "end": "^      if \\(auraCustom && auraFx && auraFx\\.style\\) \\{",
+          "end": "^  // energy shield: soft cyan aura ring/glow around the bike",
           "includeEnd": false
         }
       ],
@@ -2370,8 +2370,8 @@
         {
           "file": "src/engine/game.js",
           "extractor": "range",
-          "start": "^        if \\(pulsed\\) \\{",
-          "end": "^          const orbitCount",
+          "start": "^function _overdriveBurstFx",
+          "end": "^  _fxOpts\\.accSlot = ",
           "includeEnd": false
         }
       ],
@@ -2467,8 +2467,8 @@
         {
           "file": "src/engine/game.js",
           "extractor": "range",
-          "start": "^          const orbitCount",
-          "end": "^          const pillars",
+          "start": "^  _fxOpts\\.accSlot = ",
+          "end": "^  fxImpactEvent\\(burstSpec",
           "includeEnd": false
         }
       ],
@@ -2563,8 +2563,8 @@
         {
           "file": "src/engine/game.js",
           "extractor": "range",
-          "start": "^          const pillars",
-          "end": "^        if \\(\\(auraFx\\.smokeCount",
+          "start": "^  fxImpactEvent\\(burstSpec",
+          "end": "^// Presentation-only hit feedback",
           "includeEnd": false
         }
       ],

@@ -166,7 +166,7 @@ try {
     })()`);
   }
   const pilotCfg = [
-    ['fx.combat.hit', 'combat', 60],
+    ['fx.combat.hit', 'combat', 30],
     ['fx.nitro.flame-plume', 'boost', 620],
     ['fx.overdrive.rings', 'aura', 420],
   ];
