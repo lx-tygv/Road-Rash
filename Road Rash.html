@@ -14488,18 +14488,22 @@ function triggerPurpleLightning(picker) {
   const mult = LIGHTNING_RES_MULT[Math.min(LIGHTNING_RES_MULT.length - 1, prevStacks)];
   const maxHp = leader.isHuman ? (leader.maxHealth || 100) : (leader.healthMax || 100);
   const rawDmg = Math.min(LIGHTNING_MAX_DMG, maxHp / 3);
-  const dmg = Math.max(8, Math.round(rawDmg * mult));
+  const strikeDmg = Math.max(8, Math.round(rawDmg * mult));
   leader.lightningRes = Math.min(3, prevStacks + 1);
   leader.lightningResT = LIGHTNING_RES_DECAY_SEC;
   fxPurpleLightningAt(leader.z, leader.lat);
   let shieldBlocked = false;
+  let dmg = strikeDmg;
   if (leader.isHuman && leader.shieldT > 0) {
     shieldBlocked = true;
     breakShield(leader, '抵御天罚紫雷', centerX(leader.z) - leader.lat, roadY(leader.z, leader.lat) + 1.2, leader.z);
     leader.lightningSlowT = Math.max(leader.lightningSlowT || 0, 1.2);
     leader.speed *= 0.85;
   } else if (leader.isHuman) {
-    leader.health -= dmg;
+    // Non-lethal: overflowing damage leaves the leader at 1 HP instead of crashing them.
+    const hpBefore = leader.health;
+    leader.health = Math.max(1, hpBefore - strikeDmg);
+    dmg = Math.round(Math.max(0, hpBefore - leader.health));
     leader.lightningSlowT = Math.max(leader.lightningSlowT || 0, 3.0);
     leader.speed *= 0.62; leader.hitFlinch = 1.0; leader.boosting = false;
     leader.hitByHuman = picker; leader.hitByHumanT = G.raceTime;
@@ -14507,18 +14511,16 @@ function triggerPurpleLightning(picker) {
       G.fx.damageFlash = Math.max(G.fx.damageFlash, 0.85);
       fxGlitch(0.45); fxChroma(0.65); fxShake(0.65);
     }
-    if (leader.health <= 0) {
-      leader.health = 0;
-      playerCrash(leader, '遭 ' + (picker.name || '对手') + ' 紫色闪电劈翻', false);
-    }
   } else {
     interruptAINitro(leader, 5.5);
     if (leader.atk) clearAIAttack(leader);
-    leader.health -= dmg;
+    // Non-lethal: overflowing damage leaves the leader at 1 HP instead of knocking them off.
+    const hpBefore = leader.health;
+    leader.health = Math.max(1, hpBefore - strikeDmg);
+    dmg = Math.round(Math.max(0, hpBefore - leader.health));
     leader.lightningSlowT = Math.max(leader.lightningSlowT || 0, 3.2);
     leader.speed *= 0.58; leader.stunT = Math.max(leader.stunT || 0, 1.1); leader.hitFlinch = 1.0;
     leader.hitByHuman = picker; leader.hitByHumanT = G.raceTime; leader.lastHitBy = picker;
-    if (leader.health <= 0) knockOffAI(leader, 'player', 1, picker);
   }
   bindStats(picker);
   addScore('style', 95); addOverdrive(6);

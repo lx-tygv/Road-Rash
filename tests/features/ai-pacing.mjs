@@ -1114,6 +1114,39 @@ try {
     assert(hpLow - lowLead.health === 8, 'minimum damage hp delta mismatch: ' + (hpLow - lowLead.health));
     out.minDamage = { dmg: lowStrike.dmg, prevStacks: lowStrike.prevStacks };
 
+    // --- Purple Lightning is non-lethal: overflow damage clamps the leader to 1 HP ---
+    H.resetRace(); H.parkAIs(); H.clearWorld();
+    p = H.prepPlayer(G.player);
+    p.z = 1000; p.lat = 0; p.speed = 0; p.invuln = 999;
+    const lowHpAi = G.ais.find(a => a.tier === 0 && !a.boss);
+    H.resetAI(lowHpAi, 1100, 0, 40);
+    lowHpAi.health = 5; lowHpAi.lightningRes = 0; lowHpAi.lightningResT = 0; lowHpAi.lightningSlowT = 0; lowHpAi.summonCd = 1e6;
+    const lethalAiStrike = dbg.triggerPurpleLightning(p);
+    assert(lethalAiStrike && lethalAiStrike.mode === 'strike', 'low-hp AI strike mode wrong: ' + JSON.stringify(lethalAiStrike && lethalAiStrike.mode));
+    assert(lowHpAi.health === 1, 'overflow lightning must leave AI leader at 1 HP, got ' + lowHpAi.health);
+    assert(lowHpAi.alive === true && lowHpAi.crashTimer === 0 && !lowHpAi.eliminated, 'lightning must not knock off AI leader at low HP');
+    assert(lethalAiStrike.dmg === 4, 'overflow strike reported dmg expected 4 (5 -> 1), got ' + lethalAiStrike.dmg);
+    out.lethalAi = { health: lowHpAi.health, alive: lowHpAi.alive, dmg: lethalAiStrike.dmg };
+
+    H.resetRace(); H.parkAIs(); H.clearWorld();
+    p = H.prepPlayer(G.player);
+    p.z = 1100; p.lat = 0; p.speed = 40; p.health = 5; p.invuln = 0; p.shieldT = 0; p.alive = true; p.crashTimer = 0;
+    p.lightningSlowT = 0; p.lightningRes = 0; p.lightningResT = 0;
+    const lowHpPicker = H.cloneHuman(1, 1000, 0);
+    lowHpPicker.invuln = 999; lowHpPicker.alive = true; lowHpPicker.crashTimer = 0;
+    G.humans = [p, lowHpPicker];
+    try {
+      const lethalHumanStrike = dbg.triggerPurpleLightning(lowHpPicker);
+      assert(lethalHumanStrike && lethalHumanStrike.mode === 'strike' && lethalHumanStrike.shieldBlocked === false, 'low-hp human leader should be struck');
+      assert(p.health === 1, 'overflow lightning must leave human leader at 1 HP, got ' + p.health);
+      assert(p.alive === true && p.crashTimer === 0, 'lightning must not crash human leader at low HP: alive=' + p.alive + ' crashTimer=' + p.crashTimer);
+      assert(lethalHumanStrike.dmg === 4, 'overflow human strike reported dmg expected 4 (5 -> 1), got ' + lethalHumanStrike.dmg);
+      out.lethalHuman = { health: p.health, alive: p.alive, crashTimer: p.crashTimer, dmg: lethalHumanStrike.dmg };
+    } finally {
+      G.humans = [G.player];
+      p.health = p.maxHealth; p.lightningSlowT = 0; p.invuln = 999; p.alive = true; p.crashTimer = 0;
+    }
+
     // --- Boss consecutive strike scaling 100% -> 70% -> 45% -> 30% + 30s decay ---
     H.resetRace(); H.parkAIs(); H.clearWorld();
     p = H.prepPlayer(G.player);
