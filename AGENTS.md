@@ -44,10 +44,10 @@ node tests/smoke/map-runtime.mjs   # 单个测试（路径同理）
 - 提交信息沿用仓库既有风格，使用 Conventional Commits：
   - 标题：`<emoji> <type>(<scope>): <summary>`（可省 `<scope>`），中文动宾短语/英文祈使句，≤ 72 字符。
   - 正文（**必须写，完整记录本次改动**）：用要点列出「改了什么、为什么改、验证了什么」，例如：
-  
+
     ```text
     🔧 chore(tests): 按测试类型整理子目录并补充说明文档
-    
+
     - 为解决根目录测试脚本杂乱问题，将 12 个浏览器测试迁移至 tests/{smoke,features,perf} 并修正产物路径
     - 在 package.json 中新增对应测试脚本，并补充 README.md 说明
     - 同步更新 docs/MAP_CONTRACT.md 与 .gitignore 忽略规则
