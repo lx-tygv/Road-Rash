@@ -42,15 +42,16 @@ node tests/smoke/map-runtime.mjs   # 单个测试（路径同理）
 - **每完成一版（一轮）修改，就在结束回复前完成一次本地 git 提交**；不要留下已完成但未提交的改动。
 - 只暂存本次有意修改的文件。**禁止提交** `artifacts/`、`*.log`、截图、临时文件或其他被忽略的输出。
 - 提交信息沿用仓库既有风格，使用 Conventional Commits：
-  - 标题：`<type>(<scope>): <summary>` 或 `<type>: <summary>`，`type` 取 `feat` / `fix` / `chore` / `perf` / `refactor` / `docs` / `test`，英文祈使句，简洁明确（≤ 72 字符左右）。
+  - 标题：`<emoji> <type>(<scope>): <summary>`（可省 `<scope>`），中文动宾短语/英文祈使句，≤ 72 字符。
   - 正文（**必须写，完整记录本次改动**）：用要点列出「改了什么、为什么改、验证了什么」，例如：
+  
     ```text
-    chore: organize tests into subdirectories and add README
-
-    - Move 12 browser tests into tests/{smoke,features,perf} and fix artifact paths
-    - Add package.json scripts and README.md
-    - Update docs/MAP_CONTRACT.md and .gitignore
-    - Verified: node --check on all tests; tests/features/near-miss.mjs passes
+    🔧 chore(tests): 按测试类型整理子目录并补充说明文档
+    
+    - 为解决根目录测试脚本杂乱问题，将 12 个浏览器测试迁移至 tests/{smoke,features,perf} 并修正产物路径
+    - 在 package.json 中新增对应测试脚本，并补充 README.md 说明
+    - 同步更新 docs/MAP_CONTRACT.md 与 .gitignore 忽略规则
+    - 验证：全部测试文件 `node --check` 通过；`tests/features/near-miss.mjs` 运行通过
     ```
 - 一个提交只做一件事；不相关的改动拆成多个提交。
 - 不要 `amend`、`rebase`、`reset` 或改写已有提交，除非用户明确要求。
