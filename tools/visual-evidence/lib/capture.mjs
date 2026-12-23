@@ -192,6 +192,8 @@ export async function captureSequences({ page, outRoot, releaseDirRel, currentHt
   await page.ensureGameBoot(currentHtml, 'current');
   const items = {};
   for (const spec of specs) {
+    // The previous sequence navigated to its contact.html; re-open the game build.
+    await page.ensureGameBoot(currentHtml, 'current');
     const cfg = stageCfg({
       layer: spec.layer, target: spec.target, carrier: spec.carrier, loopMs: 2000,
     });
