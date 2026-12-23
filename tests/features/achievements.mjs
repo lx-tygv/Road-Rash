@@ -135,13 +135,13 @@ try {
       assert(def && def.slot === s.id && def.rarity === 'default' && !def.achId, 'bad default for slot ' + s.id);
     }
     const cos = Object.values(dbg.COSMETICS);
-    assert(cos.length === 38, 'cosmetics length ' + cos.length);
+    assert(cos.length === 39, 'cosmetics length ' + cos.length);
     const defaults = cos.filter(c => c.rarity === 'default' && !c.achId);
     const unlockables = cos.filter(c => !!c.achId);
     const free = cos.filter(c => !c.achId && c.rarity !== 'default');
     assert(defaults.length === 6, 'defaults ' + defaults.length);
     assert(unlockables.length === 31, 'unlockables ' + unlockables.length);
-    assert(free.length === 1 && free[0].id === 'boost_storm_sigil', 'free cosmetic ' + free.map(c => c.id));
+    assert(free.length === 2 && free.some(c => c.id === 'boost_storm_sigil') && free.some(c => c.id === 'boost_astral_circle'), 'free cosmetics ' + free.map(c => c.id));
     assert(defaults.length + unlockables.length + free.length === cos.length, 'all cosmetics accounted');
     const mythic = cos.filter(c => c.rarity === 'mythic');
     assert(mythic.length === 6, 'mythic ' + mythic.length);

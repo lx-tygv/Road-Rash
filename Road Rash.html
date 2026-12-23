@@ -2103,13 +2103,13 @@ const FX_ROLE = { CORE: 0, SECONDARY: 1, AMBIENT: 2 };
 const FX_SHAPE = {
   ROUND: 0, STREAK: 1, RING: 2, STAR: 3, SHARD: 4, FLAME: 5,
   RIBBON: 6, BLADE: 7, PETAL: 8, BOLT: 9, SMOKE: 10, BUBBLE: 11,
-  SIGIL: 12, ARC: 13, GROUND_SIGIL: 14,
+  SIGIL: 12, ARC: 13, GROUND_SIGIL: 14, MAGIC_CIRCLE: 15, TAIL_RIBBON: 16,
 };
 const FX_TIER = { FAST: 0, HIGH: 1, ULTRA: 2 };
 const FX_SHAPE_FAMILY = [
   'round', 'sharp', 'round', 'sharp', 'broken', 'fluid',
   'fluid', 'sharp', 'fluid', 'sharp', 'broken', 'round',
-  'round', 'sharp', 'broken',
+  'round', 'sharp', 'broken', 'round', 'sharp',
 ];
 
 // HDR ceilings per layer role (Core <= 2.2; ordinary strikes target <= 1.9, high-energy/heavy may reach 2.2).
@@ -3045,7 +3045,7 @@ function _makeSlashFx(id, cfg) {
 }
 
 // ---------------------------------------------------------------------------
-// 4. Cosmetic registry — 6 defaults + 31 unlockables + 1 free = 38 items
+// 4. Cosmetic registry — 6 defaults + 31 unlockables + 2 free = 39 items
 // ---------------------------------------------------------------------------
 const COSMETICS = {
   // ---- defaults (achId: null, rarity: 'default') --------------------------
@@ -3380,6 +3380,34 @@ const COSMETICS = {
         { role: 2, kind: 5, count: 1, rate: 4, spread: 0.3, life: [0.22, 0.42], size: [0.03, 0.055], sizeY: [0.06, 0.11], speed: [2.0, 4.0], ramp: [[0.42, 0.52, 0.6], [0.22, 0.30, 0.42], [0.05, 0.07, 0.12]], alpha: 0.6, erosion: 0.3, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: -0.6, drag: 1.6, growX: 0, growY: 0, endScale: 0.85, minTier: 0 },
         { role: 2, kind: 1, count: 1, rate: 3, spread: 0.22, life: [0.22, 0.40], size: [0.03, 0.045], sizeY: [0.22, 0.36], speed: [5.5, 8], ramp: [[0.58, 0.42, 0.2], [0.4, 0.25, 0.1], [0.14, 0.06, 0.03]], alpha: 0.85, erosion: 0.25, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: 5, drag: 1.4, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
         { role: 2, kind: 10, count: 1, rate: 1.2, spread: 0.2, life: [0.25, 0.45], size: [0.16, 0.36], sizeY: [0.16, 0.36], speed: [1.5, 3], ramp: [[0.24, 0.28, 0.42], [0.12, 0.14, 0.24], [0.04, 0.05, 0.09]], alpha: 0.10, erosion: 0.5, disturb: 0.25, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.3, drag: 1.7, growX: 0, growY: 0, endScale: 1.5, minTier: 1 },
+      ],
+      feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
+    }),
+  },
+  'boost_astral_circle': {
+    id: 'boost_astral_circle', slot: 'fxBoost', name: '星穹霆阵', en: 'ASTRAL THUNDER CIRCLE', rarity: 'epic',
+    desc: '星穹法阵悬于排气管口，蓝白雷丝如枝杈向后撕裂，冰蓝火花与排气爆闪随氮气喷薄，开气展开、收气即散。',
+    swatch: ['#4f8dff', '#eafcff'], achId: null,
+    fx: _makeBoostFx('boost_astral_circle', {
+      style: 'astralCircle', shape: 'sharp', arcaneCircle: 1,
+      colors: { a: '#4f8dff', b: '#eafcff', ember: '#9ed8ff' },
+      rate: 92, speed: 9.5, spread: 2.2, size: [0.14, 0.25], length: [0.26, 0.42],
+      endScale: 1.55, emberRate: 0.5, emberSpeed: 13, arc: true, flicker: 0.2, flickerSpeed: 24,
+      phases: { a: 0.08, i: 0.2, overshoot: 1.3 },
+      layers: [
+        // Ignition burst (fires once on the heavy activation call; rate>0 + activationCount)
+        { role: 0, kind: 3, count: 1, rate: 1, activationCount: 2, life: [0.08, 0.13], size: [0.55, 0.92], sizeY: [0.55, 0.92], speed: [0, 1.2], ramp: [[2.1, 2.2, 2.2], [0.65, 1.05, 2.0], [0.10, 0.25, 0.60]], alpha: 0.95, erosion: 0.15, disturb: 0.12, fresnel: 0.25, distort: 0.2, mode: 0, flow: 0.3, gravity: 0, drag: 0.8, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
+        { role: 0, kind: 0, count: 1, rate: 1, activationCount: 6, spread: 0.9, life: [0.12, 0.22], size: [0.22, 0.46], sizeY: [0.22, 0.46], speed: [3, 9], ramp: [[1.8, 2.05, 2.2], [0.40, 0.85, 2.05], [0.08, 0.22, 0.55]], alpha: 0.85, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.2, gravity: 0, drag: 2.4, growX: 0, growY: 0, endScale: 1.3, minTier: 0 },
+        { role: 1, kind: 1, count: 1, rate: 1, activationCount: 24, spread: 1.0, life: [0.22, 0.48], size: [0.028, 0.05], sizeY: [0.12, 0.26], speed: [6, 15], ramp: [[1.15, 1.32, 1.35], [0.45, 0.72, 1.2], [0.10, 0.17, 0.34]], alpha: 0.92, erosion: 0.25, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 5, drag: 1.45, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
+        // Continuous sustain: exhaust flare, core plume, sheath, arc filaments, ice sparks
+        { role: 0, kind: 0, count: 1, rate: 24, spread: 0.06, life: [0.05, 0.09], size: [0.12, 0.22], sizeY: [0.12, 0.22], speed: [1.5, 3.5], ramp: [[1.8, 2.05, 2.2], [0.40, 0.85, 2.05], [0.08, 0.22, 0.55]], alpha: 0.68, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.2, gravity: 0, drag: 2.6, growX: 0, growY: 0, endScale: 1.1, minTier: 0 },
+        { role: 0, kind: 5, count: 1, rate: 22, spread: 0.12, life: [0.08, 0.15], size: [0.07, 0.115], sizeY: [0.18, 0.28], speed: [8.0, 9.8], ramp: [[2.0, 2.2, 2.2], [0.55, 1.0, 2.0], [0.10, 0.26, 0.62]], alpha: 0.72, erosion: 0.18, disturb: 0.2, fresnel: 0, distort: 0, mode: 0, flow: 1.0, gravity: 0, drag: 2.2, growX: 0, growY: 0, endScale: 1.3, minTier: 0 },
+        { role: 1, kind: 5, count: 1, rate: 22, spread: 0.18, life: [0.14, 0.26], size: [0.10, 0.17], sizeY: [0.18, 0.28], speed: [8.5, 10.8], ramp: [[1.0, 1.25, 1.35], [0.32, 0.62, 1.25], [0.08, 0.15, 0.40]], alpha: 0.44, erosion: 0.3, disturb: 0.25, fresnel: 0, distort: 0, mode: 0, flow: 1.15, gravity: 0, drag: 2.4, growX: 0, growY: 0, endScale: 1.45, minTier: 0 },
+        { role: 1, kind: 13, count: 1, rate: 20, spread: 0.22, life: [0.09, 0.17], size: [0.06, 0.10], sizeY: [0.34, 0.62], speed: [6.8, 10.2], ramp: [[1.0, 1.25, 1.35], [0.32, 0.62, 1.25], [0.08, 0.15, 0.40]], alpha: 0.82, erosion: 0.12, disturb: 0.18, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 0, drag: 1.4, growX: 0, growY: 0, endScale: 1.06, minTier: 0 },
+        { role: 1, kind: 9, count: 1, rate: 10, spread: 0.35, life: [0.07, 0.13], size: [0.04, 0.065], sizeY: [0.32, 0.58], speed: [6, 10], ramp: [[1.0, 1.25, 1.35], [0.32, 0.62, 1.25], [0.08, 0.15, 0.40]], alpha: 0.75, erosion: 0.22, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 0, drag: 1.5, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
+        { role: 1, kind: 1, count: 1, rate: 104, spread: 1.35, life: [0.22, 0.46], size: [0.026, 0.048], sizeY: [0.10, 0.21], speed: [7, 14], ramp: [[1.15, 1.32, 1.35], [0.45, 0.72, 1.2], [0.10, 0.17, 0.34]], alpha: 0.86, erosion: 0.25, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 5, drag: 1.45, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
+        { role: 2, kind: 1, count: 1, rate: 30, spread: 1.5, life: [0.35, 0.62], size: [0.024, 0.042], sizeY: [0.10, 0.22], speed: [6, 11], ramp: [[0.55, 0.6, 0.6], [0.38, 0.52, 0.6], [0.12, 0.18, 0.26]], alpha: 0.65, erosion: 0.3, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 3, drag: 1.5, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
+        { role: 2, kind: 4, count: 1, rate: 10, spread: 1.2, life: [0.32, 0.55], size: [0.035, 0.065], sizeY: [0.035, 0.065], speed: [4, 8], ramp: [[0.55, 0.6, 0.6], [0.38, 0.52, 0.6], [0.12, 0.18, 0.26]], alpha: 0.6, erosion: 0.45, disturb: 0.15, fresnel: 0.2, distort: 0, mode: 0, flow: 0.1, gravity: 4, drag: 1.5, growX: 0, growY: 0, endScale: 0.9, minTier: 0 },
       ],
       feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
     }),
@@ -8909,6 +8937,14 @@ void main(){
     float cr = cos(rot), sr = sin(rot);
     vec2 s = vec2(corner.x * aMisc.x, corner.y * aMisc.y);
     wp += flatR * (s.x*cr - s.y*sr) + flatF * (s.x*sr + s.y*cr);
+  } else if (kind > 15.5 && kind < 16.5) {
+    // anchored astral ribbon: aPos is the root, rot is the screen-plane ray angle,
+    // corner.y maps 0..1 from root to tip, corner.x is lateral envelope
+    vec2 dir = vec2(cos(rot), sin(rot));
+    vec2 side = vec2(-dir.y, dir.x);
+    float along = (corner.y * 0.5 + 0.5) * aMisc.y;
+    wp += (uCamRight * dir.x + uCamUp * dir.y) * along;
+    wp += (uCamRight * side.x + uCamUp * side.y) * (corner.x * aMisc.x);
   } else {
     float cr = cos(rot), sr = sin(rot);
     vec2 r = vec2(corner.x*cr - corner.y*sr, corner.x*sr + corner.y*cr);
@@ -8924,6 +8960,23 @@ in vec2 vUV; in vec4 vColor; in float vKind; in vec4 vFx; in vec4 vFx2;
 out vec4 outColor;
 uniform sampler2D uFxNoise;
 uniform float uFxTier, uFxTime;
+float _fxBand(float d, float c, float w, float aa) {
+  return 1.0 - smoothstep(w, w + aa, abs(d - c));
+}
+float _fxHash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+vec2 _fxRot(vec2 p, float a) {
+  float c = cos(a), s = sin(a);
+  return vec2(p.x * c - p.y * s, p.x * s + p.y * c);
+}
+float _fxTriSdf(vec2 p, float R) {
+  float a = R * 0.5;
+  float f0 = -p.y - a;
+  float f1 = p.x * 0.8660254 + p.y * 0.5 - a;
+  float f2 = -p.x * 0.8660254 + p.y * 0.5 - a;
+  return max(f0, max(f1, f2));
+}
 void main(){
   float d = length(vUV);
   float a = 0.0;
@@ -9009,6 +9062,110 @@ void main(){
       float fork = (1.0 - smoothstep(w2 * 0.3, w2, abs(vUV.x - c2))) * branchMask;
       float caps = smoothstep(1.0, 0.86, abs(y));
       a = clamp((core * 1.2 + glow * 0.55 + fork * 0.85) * caps, 0.0, 1.5);
+    } else if (vKind > 14.5 && vKind < 15.5) {
+      // astral thunder circle: concentric bands, 56-tick ring, 18 rune cells,
+      // counter-rotating hexagram + diamond, core boss, clockwise opening sweep
+      vec2 p = vUV;
+      float r = length(p);
+      float aa = fwidth(r) * 0.9 + 0.002;
+      float openP = clamp(vFx.x, 0.0, 1.0);
+      float tm = vFx2.w;
+      float sd = vFx.w;
+      float ang0 = atan(p.x, p.y);
+      if (ang0 < 0.0) ang0 += 6.2831853;
+      float sweep = openP * 6.6831853 - 0.2;
+      float reveal = 1.0 - smoothstep(sweep - 0.32, sweep, ang0);
+      float outerRing = _fxBand(r, 0.885, 0.0085, aa);
+      float midRing = _fxBand(r, 0.845, 0.004, aa);
+      float innerRing = _fxBand(r, 0.700, 0.005, aa);
+      float runeOuter = _fxBand(r, 0.660, 0.004, aa);
+      float runeInner = _fxBand(r, 0.520, 0.0045, aa);
+      // tick ring: 56 ticks, alternating long/short, slow rotation
+      float tAng = atan(p.x, p.y) + tm * 0.32;
+      float tickScale = 56.0 / 6.2831853;
+      float tickRaw = tAng * tickScale;
+      float tickIdx = floor(tickRaw);
+      float tickD = abs(fract(tickRaw) - 0.5) / tickScale;
+      float tickArc = tickD * max(r, 0.2);
+      float tickAngMask = 1.0 - smoothstep(0.012, 0.028, tickArc);
+      float tickHash = _fxHash(vec2(tickIdx, 3.7 + sd));
+      float tickR0 = mix(0.735, 0.715, step(0.55, tickHash));
+      float tickR1 = mix(0.812, 0.832, step(0.55, tickHash));
+      float tickRad = smoothstep(tickR0 - 0.006, tickR0 + 0.006, r) * (1.0 - smoothstep(tickR1 - 0.006, tickR1 + 0.006, r));
+      float ticks = tickAngMask * tickRad;
+      // rune ring: 18 radial cells, each a 3x3 stroke glyph, counter-rotating
+      float rAng = atan(p.x, p.y) - tm * 0.2;
+      float runeRaw = rAng * (18.0 / 6.2831853);
+      float runeIdx = floor(runeRaw);
+      float runeU = fract(runeRaw);
+      float runeV = clamp((r - 0.535) / 0.110, 0.0, 1.0);
+      float runeMask = smoothstep(0.532, 0.536, r) * (1.0 - smoothstep(0.644, 0.648, r));
+      float runeMarginU = smoothstep(0.08, 0.16, runeU) * (1.0 - smoothstep(0.84, 0.92, runeU));
+      float runeMarginV = smoothstep(0.08, 0.16, runeV) * (1.0 - smoothstep(0.84, 0.92, runeV));
+      vec2 gp = vec2((runeU - 0.5) * 0.78 + 0.5, runeV);
+      vec2 gg = gp * 3.0;
+      vec2 gi = floor(gg);
+      vec2 gf = fract(gg);
+      float gA = fwidth(gf.x) * 0.9 + 0.012;
+      float gB = fwidth(gf.y) * 0.9 + 0.012;
+      float hGlyph = _fxHash(vec2(runeIdx * 1.37 + gi.x * 3.1, gi.y * 5.7 + runeIdx * 0.71 + sd * 2.0));
+      float gw = 0.105;
+      float stroke = 0.0;
+      stroke = max(stroke, (1.0 - smoothstep(gw - gA, gw + gA, abs(gf.x - 0.5))) * step(0.42, fract(hGlyph * 7.13)));
+      stroke = max(stroke, (1.0 - smoothstep(gw - gB, gw + gB, abs(gf.y - 0.5))) * step(0.34, fract(hGlyph * 3.77)));
+      stroke = max(stroke, (1.0 - smoothstep(0.055 - gA, 0.10 + gA, abs(gf.x - gf.y))) * step(0.56, fract(hGlyph * 11.9)));
+      stroke = max(stroke, (1.0 - smoothstep(0.055 - gA, 0.10 + gA, abs(gf.x + gf.y - 1.0))) * step(0.62, fract(hGlyph * 5.3)));
+      stroke *= smoothstep(0.06, 0.14, gf.x) * (1.0 - smoothstep(0.86, 0.94, gf.x));
+      stroke *= smoothstep(0.06, 0.14, gf.y) * (1.0 - smoothstep(0.86, 0.94, gf.y));
+      float cellSep = max(1.0 - smoothstep(0.0, 0.04, min(runeU, 1.0 - runeU)), 1.0 - smoothstep(0.0, 0.035, min(runeV, 1.0 - runeV))) * 0.32;
+      float runes = max(stroke * runeMarginU * runeMarginV, cellSep * runeMarginV) * runeMask;
+      // counter-rotating hexagram
+      float t1 = _fxTriSdf(_fxRot(p, tm * 0.28), 0.465);
+      float t2 = _fxTriSdf(_fxRot(p, -tm * 0.28 + 1.0471976), 0.465);
+      float hw = 0.0065;
+      float hex = (1.0 - smoothstep(hw, hw + aa * 1.1, abs(t1))) + (1.0 - smoothstep(hw, hw + aa * 1.1, abs(t2)));
+      float hexGlow = exp(-pow(t1 / 0.038, 2.0)) * 0.09 + exp(-pow(t2 / 0.038, 2.0)) * 0.09;
+      // diamond + center ring + boss + soft energy field
+      vec2 dp = _fxRot(p, -tm * 0.55);
+      float diamond = 1.0 - smoothstep(0.0055, 0.0055 + aa * 1.1, abs(abs(dp.x) + abs(dp.y) - 0.398));
+      float ctrRing = _fxBand(r, 0.105, 0.0055, aa);
+      float ctrDot = 1.0 - smoothstep(0.018, 0.038, r);
+      float coreRay = max(exp(-abs(p.x) * 26.0) * exp(-abs(p.y) * 3.2), exp(-abs(p.y) * 26.0) * exp(-abs(p.x) * 3.2)) * 0.32;
+      float field = exp(-r * r * 2.4) * 0.055 + (1.0 - smoothstep(0.15, 0.95, r)) * 0.025;
+      float lines = outerRing * 0.82 + midRing * 0.50 + innerRing * 0.55 + runeOuter * 0.46 + runeInner * 0.46 + ticks * 0.64 + runes * 0.72 + hex * 0.68 + diamond * 0.50 + ctrRing * 0.60 + ctrDot * 0.75 + coreRay * 0.30;
+      float glow = (outerRing * 0.12 + innerRing * 0.085 + runes * 0.10 + hexGlow + diamond * 0.065 + field) * (0.9 + 0.1 * sin(tm * 7.0 + sd * 6.283));
+      a = (lines + glow) * reveal;
+    } else if (vKind > 15.5 && vKind < 16.5) {
+      // anchored lightning ribbon: root at vUV.y=-1, tip at +1, 24Hz crackle refit
+      float t = clamp(vUV.y * 0.5 + 0.5, 0.0, 1.0);
+      float x = vUV.x;
+      float sd = vFx.w;
+      float tm = vFx2.w;
+      float openP = clamp(vFx.x, 0.0, 1.0);
+      float tk = floor(tm * 24.0);
+      float segF = t * 7.0 + sd * 3.1;
+      float seg = floor(segF);
+      float sf = fract(segF);
+      float h1 = _fxHash(vec2(seg, sd * 9.1 + tk * 1.7)) - 0.5;
+      float h2 = _fxHash(vec2(seg + 1.0, sd * 9.1 + tk * 1.7)) - 0.5;
+      float c = mix(h1, h2, sf) * 1.42 + sin(t * 23.0 + sd * 2.0 + tk * 0.23) * 0.07;
+      c *= (0.14 + 0.86 * t);
+      float branchMask = smoothstep(0.08, 0.22, t) * (1.0 - smoothstep(0.58, 0.86, t));
+      float c2 = clamp(c + mix(0.12, 0.64, smoothstep(0.10, 0.56, t)) + sin(t * 29.0 + sd * 2.3 + tk * 0.31) * 0.09, -0.94, 0.94);
+      float branchMask2 = smoothstep(0.16, 0.30, t) * (1.0 - smoothstep(0.46, 0.74, t));
+      float c3 = clamp(c - mix(0.08, 0.54, smoothstep(0.16, 0.52, t)) - sin(t * 25.0 + sd * 3.7 + tk * 0.47) * 0.08, -0.94, 0.94);
+      float taper = 1.0 - 0.56 * t;
+      float w = 0.078 * taper;
+      float core = 1.0 - smoothstep(w * 0.30, w, abs(x - c));
+      float glow = exp(-pow((x - c) / (w * 3.3 + 0.03), 2.0)) * 0.46;
+      float fork = (1.0 - smoothstep(w * 0.12, w * 0.45, abs(x - c2))) * branchMask * 0.82;
+      float fork2 = (1.0 - smoothstep(w * 0.10, w * 0.38, abs(x - c3))) * branchMask2 * 0.52;
+      float rootFade = smoothstep(0.0, 0.05, t);
+      float tipFade = 1.0 - smoothstep(0.80, 1.0, t);
+      float span = 1.0 - smoothstep(openP - 0.10, openP + 0.05, t);
+      if (openP >= 0.999) span = 1.0;
+      float flicker = 0.78 + 0.22 * sin(tm * 27.0 + sd * 6.283 + t * 9.0);
+      a = clamp((core * 1.22 + glow + fork + fork2) * rootFade * tipFade * span * flicker, 0.0, 1.5);
     } else {
       // flame blob (hotter core)
       a = pow(max(0.0, 1.0 - d), 1.5) + exp(-d*d*7.0) * 0.6;
@@ -9597,7 +9754,6 @@ function initRenderer(canvas) {
 }
 
 function resizeRenderer(canvas) {
-  const gl = R.gl;
   canvas = canvas || R.canvas;
   const cw = Math.max(320, window.innerWidth), chh = Math.max(240, window.innerHeight);
   const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -9860,6 +10016,7 @@ function pSpawn(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind = 0, opts = 
 function updateParticles(dt) {
   fxGroundSigilTick(dt);
   fxShieldAuraTick(dt);
+  fxArcaneSigilTick(dt);
   for (let i = 0; i < PARTS.count; i++) {
     const life = PARTS.life[i] - dt;
     if (life <= 0) {
@@ -9888,7 +10045,12 @@ function prepareParticles(gl) {
     const sa = _fxShieldAuras[si];
     if (sa.owner > 0 && sa.alpha > 0.001) saCount++;
   }
-  const n = Math.min(PARTS.count, Math.max(0, MAX_PARTS - gsCount - saCount * FX_SHIELD_AURA_INST));
+  let acCount = 0;
+  for (let ai = 0; ai < FX_ARCANE_MAX; ai++) {
+    const ac = _fxArcaneSigils[ai];
+    if (ac.owner > 0 && ac.alpha > 0.001) acCount++;
+  }
+  const n = Math.min(PARTS.count, Math.max(0, MAX_PARTS - gsCount - saCount * FX_SHIELD_AURA_INST - acCount * FX_ARCANE_INST));
   const q = getQualityPreset();
   const fxTier = q.fxTier | 0;
   const distortCap = Math.min(DIST_MAX, Math.max(0, q.fxDistortCap | 0));
@@ -9992,6 +10154,41 @@ function prepareParticles(gl) {
       data[o + 10] = 0.12 + 0.025 * Math.sin(t * 3.1 + k); data[o + 11] = 0.12 + 0.025 * Math.sin(t * 3.1 + k); data[o + 12] = FX_SHAPE.STAR; data[o + 13] = t * 0.45 + k;
       data[o + 14] = 0.5; data[o + 15] = 0; data[o + 16] = 0; data[o + 17] = k;
       data[o + 18] = 0; data[o + 19] = 0; data[o + 20] = 0; data[o + 21] = 0;
+      drawN++;
+    }
+  }
+  // Carrier-locked astral circle + 6 anchored lightning ribbons per boosted rider,
+  // appended into the same single particle draw call (no extra VBO / draw call).
+  for (let ai = 0; ai < FX_ARCANE_MAX && drawN + FX_ARCANE_INST <= MAX_PARTS; ai++) {
+    const ac = _fxArcaneSigils[ai];
+    if (!(ac.owner > 0) || ac.alpha <= 0.001) continue;
+    const op = ac.open;
+    const omt = 1 - op;
+    const ob = 1 - 2.70158 * omt * omt * omt + 1.70158 * omt * omt;
+    const scl = 0.62 + 0.38 * ob;
+    const eo = 1 - omt * omt * omt;
+    const seedBase = (ac.owner * 0.6180339887) % 1;
+    const tm = ac.time;
+    const baseA = ac.alpha;
+    let o = drawN * 22;
+    data[o] = ac.x; data[o + 1] = ac.y; data[o + 2] = ac.z;
+    data[o + 3] = 0; data[o + 4] = 0; data[o + 5] = 0;
+    data[o + 6] = 0.50; data[o + 7] = 0.74; data[o + 8] = 1.55; data[o + 9] = baseA * 0.78;
+    data[o + 10] = ac.size * scl; data[o + 11] = ac.size * scl; data[o + 12] = FX_SHAPE.MAGIC_CIRCLE; data[o + 13] = 0;
+    data[o + 14] = op; data[o + 15] = 0; data[o + 16] = 0; data[o + 17] = seedBase;
+    data[o + 18] = 0; data[o + 19] = 0; data[o + 20] = 0; data[o + 21] = tm;
+    drawN++;
+    const lenGrow = 0.80 + 0.20 * eo;
+    for (let k = 0; k < FX_ARCANE_RAYS && drawN < MAX_PARTS; k++) {
+      const rb = k * 4;
+      const ang = _fxArcaneRays[rb], len = _fxArcaneRays[rb + 1], hw = _fxArcaneRays[rb + 2], rsd = _fxArcaneRays[rb + 3];
+      o = drawN * 22;
+      data[o] = ac.x; data[o + 1] = ac.y; data[o + 2] = ac.z;
+      data[o + 3] = 0; data[o + 4] = 0; data[o + 5] = 0;
+      data[o + 6] = 0.46; data[o + 7] = 0.72; data[o + 8] = 1.58; data[o + 9] = baseA * (0.92 - k * 0.02);
+      data[o + 10] = hw; data[o + 11] = len * lenGrow; data[o + 12] = FX_SHAPE.TAIL_RIBBON; data[o + 13] = ang;
+      data[o + 14] = op; data[o + 15] = 0; data[o + 16] = 0; data[o + 17] = rsd + seedBase * 2.0;
+      data[o + 18] = 0; data[o + 19] = 0; data[o + 20] = 0; data[o + 21] = tm;
       drawN++;
     }
   }
@@ -10180,6 +10377,77 @@ function fxShieldAuraTick(dt) {
     } else {
       s.alpha -= dt * 6.5;
       if (s.alpha <= 0) { s.alpha = 0; s.owner = 0; }
+    }
+  }
+}
+// Carrier-locked astral thunder circle (boost preset `arcaneCircle: 1`).
+// The overlay follows the rider's exhaust, opens clockwise over 0.25s, sustains
+// with rotating rings/ribbons, and fades out over 0.30s after release. Appended
+// by prepareParticles as 1 circle + 6 anchored ribbons in the particle draw call.
+const FX_ARCANE_MAX = 4;
+const FX_ARCANE_RAYS = 6;
+const FX_ARCANE_INST = 1 + FX_ARCANE_RAYS;
+const _fxArcaneRays = new Float32Array([
+  4.712389, 2.15, 0.33, 1.7,   // main downward bolt
+  3.228859, 1.95, 0.29, 3.1,   // left lateral
+  3.926991, 1.82, 0.30, 4.6,   // lower-left fork
+  5.480334, 1.88, 0.30, 6.2,   // lower-right fork
+  6.003932, 1.90, 0.28, 7.8,   // right lateral
+  2.443461, 1.32, 0.24, 9.4,   // short upper-left fork
+]);
+const _fxArcaneSigils = [];
+for (let _ai = 0; _ai < FX_ARCANE_MAX; _ai++) {
+  _fxArcaneSigils.push({ owner: 0, on: 0, x: 0, y: 0, z: 0, size: 1.7, time: 0, alpha: 0, open: 0 });
+}
+function fxArcaneSigilReset() {
+  for (let i = 0; i < FX_ARCANE_MAX; i++) {
+    const a = _fxArcaneSigils[i];
+    a.owner = 0; a.on = 0; a.alpha = 0; a.time = 0; a.open = 0;
+  }
+}
+function fxArcaneSigilOn(owner, x, y, z, size) {
+  owner = owner | 0;
+  if (owner <= 0) return;
+  let s = null;
+  for (let i = 0; i < FX_ARCANE_MAX; i++) {
+    const c = _fxArcaneSigils[i];
+    if (c.owner === owner) { s = c; break; }
+    if (!s && c.owner === 0) s = c;
+  }
+  if (!s) return;
+  if (s.owner !== owner) { s.owner = owner; s.alpha = 0; s.time = 0; s.open = 0; }
+  s.on = 1; s.x = x; s.y = y; s.z = z; s.size = size;
+}
+function fxArcaneSigilTrack(owner, x, y, z, size) {
+  owner = owner | 0;
+  if (owner <= 0) return;
+  for (let i = 0; i < FX_ARCANE_MAX; i++) {
+    const s = _fxArcaneSigils[i];
+    if (s.owner === owner) { s.x = x; s.y = y; s.z = z; s.size = size; break; }
+  }
+}
+function fxArcaneSigilOff(owner) {
+  owner = owner | 0;
+  for (let i = 0; i < FX_ARCANE_MAX; i++) {
+    const s = _fxArcaneSigils[i];
+    if (s.owner === owner) s.on = 0;
+  }
+}
+function fxArcaneSigilTick(dt) {
+  if (!(dt > 0)) return;
+  for (let i = 0; i < FX_ARCANE_MAX; i++) {
+    const s = _fxArcaneSigils[i];
+    if (s.owner <= 0) continue;
+    if (s.on > 0) {
+      s.alpha += dt * 6.0;
+      if (s.alpha > 1) s.alpha = 1;
+      s.open += dt * 4.0;
+      if (s.open > 1) s.open = 1;
+      s.time += dt;
+    } else {
+      s.alpha -= dt * 3.333333;
+      if (s.alpha <= 0) { s.alpha = 0; s.owner = 0; }
+      s.time += dt;
     }
   }
 }
@@ -11072,6 +11340,11 @@ function fxGetStats() {
     if (i < maxL && L.life > 0 && L.radius > 0) activeLights++;
   }
   const bloomLevels = R.targets ? (R.targets.bloom ? R.targets.bloom.length : 0) : (q.bloomLevels | 0);
+  let arcaneSigils = 0;
+  for (let i = 0; i < FX_ARCANE_MAX; i++) {
+    const ac = _fxArcaneSigils[i];
+    if (ac.owner > 0 && ac.alpha > 0.001) arcaneSigils++;
+  }
   return {
     quality: getQualityId(),
     fxTier: q.fxTier | 0,
@@ -11094,6 +11367,7 @@ function fxGetStats() {
     noiseReady: FX_FRAME.noiseReady,
     overflowEvictions: FX_FRAME.overflowEvictions,
     coreEvictions: FX_FRAME.coreEvictions,
+    arcaneSigils,
   };
 }
 // ==================== entities.js ====================
@@ -12727,6 +13001,7 @@ const _fxOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, tierScale: 1, dirX: 0, 
 const _FX_DEFAULT_LIGHT_COLOR = [1, 0.8, 0.5];
 // Dedicated scratch option objects for vehicle emitters (avoid cross-talk and per-frame GC).
 const _fxBoostOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
+const _fxBoostBurstOpts = { heavy: 1, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxTireOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxStreamOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxAiOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
@@ -12983,6 +13258,7 @@ function resetFX() {
   if (typeof fxResetRateAcc === 'function') fxResetRateAcc();
   if (typeof fxGroundSigilReset === 'function') fxGroundSigilReset();
   if (typeof fxShieldAuraReset === 'function') fxShieldAuraReset();
+  if (typeof fxArcaneSigilReset === 'function') fxArcaneSigilReset();
 }
 
 function setupTitleScene() {
@@ -14984,6 +15260,7 @@ function emitRiderFX(p, dt, isPlayer) {
   const fxOwnerTag = 1 + ((p.seat | 0) & 3);
   if (!p.alive) {
     if (typeof fxShieldAuraOff === 'function') fxShieldAuraOff(fxOwnerTag);
+    if (typeof fxArcaneSigilOff === 'function') fxArcaneSigilOff(fxOwnerTag);
     return;
   }
   let fxOwnerRoom = dt > 0 ? fxRiderOwnerRoom(fxOwnerTag) : 0;
@@ -15009,7 +15286,9 @@ function emitRiderFX(p, dt, isPlayer) {
   // Boost envelope: 80ms preheat (scale 0.6->0.9, rate 0.6->0.9), 120ms burst
   // (rate x1.6, length x1.2), steady, then 180ms easeOutCubic release to zero.
   let boostEnvMode = 0, boostEnvRate = 1, boostEnvScale = 1, boostEnvLen = 1;
+  let boostIgnite = false;
   if (boosting) {
+    if (!((p._plumeOnT || 0) > 0)) boostIgnite = true;
     p._plumeOnT = Math.min(1, (p._plumeOnT || 0) + dt);
     p._plumeOffT = 0;
     const envT = p._plumeOnT;
@@ -15045,6 +15324,16 @@ function emitRiderFX(p, dt, isPlayer) {
     const auraFxP = (typeof getCosmeticFx === 'function') ? getCosmeticFx('fxAura', auraIdP) : null;
     if (boostEnvMode > 0) {
       const bSpec = (boostFxP && boostFxP.layers) ? boostFxP : FX_NITRO_PLUME_SPEC;
+      const bx = fx0, by = fy0 + 0.72, bz = p.z - 1.26;
+      if (boostIgnite && dt > 0) {
+        _fxBoostBurstOpts.heavy = 1; _fxBoostBurstOpts.dt = 0; _fxBoostBurstOpts.accSlot = seatBase + 5;
+        _fxBoostBurstOpts.scale = 1; _fxBoostBurstOpts.scaleY = 1; _fxBoostBurstOpts.tierScale = 1;
+        _fxBoostBurstOpts.rateScale = 1; _fxBoostBurstOpts.noSmoke = 0; _fxBoostBurstOpts.rot = 0;
+        _fxBoostBurstOpts.dirX = 0; _fxBoostBurstOpts.dirY = 0; _fxBoostBurstOpts.dirZ = 0;
+        _fxBoostBurstOpts.personal = 0; _fxBoostBurstOpts.emit = 1;
+        _fxBoostBurstOpts.owner = fxOwnerTag; _fxBoostBurstOpts.ownerRoom = fxOwnerRoom;
+        fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, bx, by, bz, _fxBoostBurstOpts));
+      }
       p._plumeT = -(p._plumeT || 1);
       const side = p._plumeT > 0 ? 1 : -1;
       _fxBoostOpts.heavy = 0; _fxBoostOpts.dt = dt; _fxBoostOpts.accSlot = seatBase + 1;
@@ -15053,7 +15342,16 @@ function emitRiderFX(p, dt, isPlayer) {
       _fxBoostOpts.dirX = backX; _fxBoostOpts.dirY = 0.16; _fxBoostOpts.dirZ = backZ;
       _fxBoostOpts.personal = 0; _fxBoostOpts.emit = 1;
       _fxBoostOpts.owner = fxOwnerTag; _fxBoostOpts.ownerRoom = fxOwnerRoom;
-      fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, fx0 + side * 0.31, fy0 + 0.86, p.z - 1.08, _fxBoostOpts));
+      const emitX = bSpec.arcaneCircle ? fx0 : fx0 + side * 0.31;
+      fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, emitX, fy0 + 0.86, p.z - 1.08, _fxBoostOpts));
+      if (bSpec.arcaneCircle) {
+        if (boostEnvMode === 1) {
+          if (typeof fxArcaneSigilOn === 'function') fxArcaneSigilOn(fxOwnerTag, bx, by, bz, 1.7);
+        } else {
+          if (typeof fxArcaneSigilTrack === 'function') fxArcaneSigilTrack(fxOwnerTag, bx, by, bz, 1.7);
+          if (typeof fxArcaneSigilOff === 'function') fxArcaneSigilOff(fxOwnerTag);
+        }
+      }
       if (bSpec.groundSigil) {
         if (boostEnvMode === 1) {
           const gsZ = p.z + backZ * 1.02;
@@ -15533,9 +15831,10 @@ function updateTitle(dtReal) {
       p.attackAnim.t += dtReal;
       if (p.attackAnim.t >= p.attackAnim.dur) p.attackAnim = null;
     }
+    const wasPreviewFx = p._previewBoostT > 0 || p._previewAuraT > 0;
     if (p._previewBoostT > 0) p._previewBoostT = Math.max(0, p._previewBoostT - dtReal);
     if (p._previewAuraT > 0) p._previewAuraT = Math.max(0, p._previewAuraT - dtReal);
-    if (p._previewBoostT > 0 || p._previewAuraT > 0) emitRiderFX(p, dtReal, true);
+    if (wasPreviewFx || p._previewBoostT > 0 || p._previewAuraT > 0) emitRiderFX(p, dtReal, true);
   }
   // sparkles around parked bike
   G._titleFxT = (G._titleFxT || 0) - dtReal;
@@ -20381,6 +20680,7 @@ function previewResetEffect(opts) {
   if (typeof fxResetRateAcc === 'function') fxResetRateAcc();
   if (typeof fxGroundSigilReset === 'function') fxGroundSigilReset();
   if (typeof fxShieldAuraReset === 'function') fxShieldAuraReset();
+  if (typeof fxArcaneSigilReset === 'function') fxArcaneSigilReset();
   const f = G.fx;
   if (f) {
     f.shake = 0; f.hitFlash = 0; f.flash = 0; f.glitch = 0; f.chroma = 0; f.camKick = 0;
@@ -20745,6 +21045,7 @@ function exposeDebug() {
     __fxStats: () => (typeof fxGetStats === 'function' ? fxGetStats() : null),
     __fxGroundSigils: () => (typeof _fxGroundSigils !== 'undefined' ? _fxGroundSigils : []),
     __fxShieldAuras: () => (typeof _fxShieldAuras !== 'undefined' ? _fxShieldAuras : []),
+    __fxArcaneSigils: () => (typeof _fxArcaneSigils !== 'undefined' ? _fxArcaneSigils : []),
     __fxSpecs: (typeof FX_SPECS !== 'undefined' ? FX_SPECS : null),
     previewRetriggerStage,
     perfStats: () => ({ fps: G._fps || 0, ft: G._ft || 0, jsMs: G._jsMs || 0, calls: R.stats.calls || 0, parts: PARTS.count ?? PARTS.list.length, chunksBuilt: WORLD.builtCount ?? WORLD.chunks.length, chunksTotal: WORLD.chunks.length, quality: typeof getQualityId === 'function' ? getQualityId() : 'high', renderScale: R.renderScale, msaa: R.msaaSamples, useMSAA: R.useMSAA }),

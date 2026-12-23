@@ -1,3 +1,9 @@
+## 2026-12-24 — feat(fx): add free Astral Thunder Circle boost preset
+
+- Effects: new free 8th boost preset `boost_astral_circle`（星穹霆阵）with carrier-locked magic circle (kind 15) + 6 anchored 24Hz lightning ribbons (kind 16) in the same particle draw call, icy blue sustain flames/short sparks, ignition burst; workbench catalog adds `cos.boost.boost_astral_circle` and updates snapshot.
+- Why: add an astral thunder-circle nitro fantasy inspired by the lightning-strike reference without long white spark streaks; keeps single draw call and fast tier parity.
+- Verification: `node build.mjs`；`node tests/features/fx-system.mjs`；`node tests/features/achievements.mjs`；`node tests/features/workbench.mjs`；`npm run workbench:check`.
+
 ## 2026-12-20 — fix(workbench): isolate speed lines from unrelated previews
 
 - Effects: 163 live entries; post recipes `post.bloom`, `post.streak`, `post.motion-blur`, `post.chromatic-aberration`, `post.speed-lines`, `post.fov-kick`

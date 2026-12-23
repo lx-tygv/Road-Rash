@@ -877,6 +877,14 @@ void main(){
     float cr = cos(rot), sr = sin(rot);
     vec2 s = vec2(corner.x * aMisc.x, corner.y * aMisc.y);
     wp += flatR * (s.x*cr - s.y*sr) + flatF * (s.x*sr + s.y*cr);
+  } else if (kind > 15.5 && kind < 16.5) {
+    // anchored astral ribbon: aPos is the root, rot is the screen-plane ray angle,
+    // corner.y maps 0..1 from root to tip, corner.x is lateral envelope
+    vec2 dir = vec2(cos(rot), sin(rot));
+    vec2 side = vec2(-dir.y, dir.x);
+    float along = (corner.y * 0.5 + 0.5) * aMisc.y;
+    wp += (uCamRight * dir.x + uCamUp * dir.y) * along;
+    wp += (uCamRight * side.x + uCamUp * side.y) * (corner.x * aMisc.x);
   } else {
     float cr = cos(rot), sr = sin(rot);
     vec2 r = vec2(corner.x*cr - corner.y*sr, corner.x*sr + corner.y*cr);
@@ -892,6 +900,23 @@ in vec2 vUV; in vec4 vColor; in float vKind; in vec4 vFx; in vec4 vFx2;
 out vec4 outColor;
 uniform sampler2D uFxNoise;
 uniform float uFxTier, uFxTime;
+float _fxBand(float d, float c, float w, float aa) {
+  return 1.0 - smoothstep(w, w + aa, abs(d - c));
+}
+float _fxHash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+vec2 _fxRot(vec2 p, float a) {
+  float c = cos(a), s = sin(a);
+  return vec2(p.x * c - p.y * s, p.x * s + p.y * c);
+}
+float _fxTriSdf(vec2 p, float R) {
+  float a = R * 0.5;
+  float f0 = -p.y - a;
+  float f1 = p.x * 0.8660254 + p.y * 0.5 - a;
+  float f2 = -p.x * 0.8660254 + p.y * 0.5 - a;
+  return max(f0, max(f1, f2));
+}
 void main(){
   float d = length(vUV);
   float a = 0.0;
@@ -977,6 +1002,110 @@ void main(){
       float fork = (1.0 - smoothstep(w2 * 0.3, w2, abs(vUV.x - c2))) * branchMask;
       float caps = smoothstep(1.0, 0.86, abs(y));
       a = clamp((core * 1.2 + glow * 0.55 + fork * 0.85) * caps, 0.0, 1.5);
+    } else if (vKind > 14.5 && vKind < 15.5) {
+      // astral thunder circle: concentric bands, 56-tick ring, 18 rune cells,
+      // counter-rotating hexagram + diamond, core boss, clockwise opening sweep
+      vec2 p = vUV;
+      float r = length(p);
+      float aa = fwidth(r) * 0.9 + 0.002;
+      float openP = clamp(vFx.x, 0.0, 1.0);
+      float tm = vFx2.w;
+      float sd = vFx.w;
+      float ang0 = atan(p.x, p.y);
+      if (ang0 < 0.0) ang0 += 6.2831853;
+      float sweep = openP * 6.6831853 - 0.2;
+      float reveal = 1.0 - smoothstep(sweep - 0.32, sweep, ang0);
+      float outerRing = _fxBand(r, 0.885, 0.0085, aa);
+      float midRing = _fxBand(r, 0.845, 0.004, aa);
+      float innerRing = _fxBand(r, 0.700, 0.005, aa);
+      float runeOuter = _fxBand(r, 0.660, 0.004, aa);
+      float runeInner = _fxBand(r, 0.520, 0.0045, aa);
+      // tick ring: 56 ticks, alternating long/short, slow rotation
+      float tAng = atan(p.x, p.y) + tm * 0.32;
+      float tickScale = 56.0 / 6.2831853;
+      float tickRaw = tAng * tickScale;
+      float tickIdx = floor(tickRaw);
+      float tickD = abs(fract(tickRaw) - 0.5) / tickScale;
+      float tickArc = tickD * max(r, 0.2);
+      float tickAngMask = 1.0 - smoothstep(0.012, 0.028, tickArc);
+      float tickHash = _fxHash(vec2(tickIdx, 3.7 + sd));
+      float tickR0 = mix(0.735, 0.715, step(0.55, tickHash));
+      float tickR1 = mix(0.812, 0.832, step(0.55, tickHash));
+      float tickRad = smoothstep(tickR0 - 0.006, tickR0 + 0.006, r) * (1.0 - smoothstep(tickR1 - 0.006, tickR1 + 0.006, r));
+      float ticks = tickAngMask * tickRad;
+      // rune ring: 18 radial cells, each a 3x3 stroke glyph, counter-rotating
+      float rAng = atan(p.x, p.y) - tm * 0.2;
+      float runeRaw = rAng * (18.0 / 6.2831853);
+      float runeIdx = floor(runeRaw);
+      float runeU = fract(runeRaw);
+      float runeV = clamp((r - 0.535) / 0.110, 0.0, 1.0);
+      float runeMask = smoothstep(0.532, 0.536, r) * (1.0 - smoothstep(0.644, 0.648, r));
+      float runeMarginU = smoothstep(0.08, 0.16, runeU) * (1.0 - smoothstep(0.84, 0.92, runeU));
+      float runeMarginV = smoothstep(0.08, 0.16, runeV) * (1.0 - smoothstep(0.84, 0.92, runeV));
+      vec2 gp = vec2((runeU - 0.5) * 0.78 + 0.5, runeV);
+      vec2 gg = gp * 3.0;
+      vec2 gi = floor(gg);
+      vec2 gf = fract(gg);
+      float gA = fwidth(gf.x) * 0.9 + 0.012;
+      float gB = fwidth(gf.y) * 0.9 + 0.012;
+      float hGlyph = _fxHash(vec2(runeIdx * 1.37 + gi.x * 3.1, gi.y * 5.7 + runeIdx * 0.71 + sd * 2.0));
+      float gw = 0.105;
+      float stroke = 0.0;
+      stroke = max(stroke, (1.0 - smoothstep(gw - gA, gw + gA, abs(gf.x - 0.5))) * step(0.42, fract(hGlyph * 7.13)));
+      stroke = max(stroke, (1.0 - smoothstep(gw - gB, gw + gB, abs(gf.y - 0.5))) * step(0.34, fract(hGlyph * 3.77)));
+      stroke = max(stroke, (1.0 - smoothstep(0.055 - gA, 0.10 + gA, abs(gf.x - gf.y))) * step(0.56, fract(hGlyph * 11.9)));
+      stroke = max(stroke, (1.0 - smoothstep(0.055 - gA, 0.10 + gA, abs(gf.x + gf.y - 1.0))) * step(0.62, fract(hGlyph * 5.3)));
+      stroke *= smoothstep(0.06, 0.14, gf.x) * (1.0 - smoothstep(0.86, 0.94, gf.x));
+      stroke *= smoothstep(0.06, 0.14, gf.y) * (1.0 - smoothstep(0.86, 0.94, gf.y));
+      float cellSep = max(1.0 - smoothstep(0.0, 0.04, min(runeU, 1.0 - runeU)), 1.0 - smoothstep(0.0, 0.035, min(runeV, 1.0 - runeV))) * 0.32;
+      float runes = max(stroke * runeMarginU * runeMarginV, cellSep * runeMarginV) * runeMask;
+      // counter-rotating hexagram
+      float t1 = _fxTriSdf(_fxRot(p, tm * 0.28), 0.465);
+      float t2 = _fxTriSdf(_fxRot(p, -tm * 0.28 + 1.0471976), 0.465);
+      float hw = 0.0065;
+      float hex = (1.0 - smoothstep(hw, hw + aa * 1.1, abs(t1))) + (1.0 - smoothstep(hw, hw + aa * 1.1, abs(t2)));
+      float hexGlow = exp(-pow(t1 / 0.038, 2.0)) * 0.09 + exp(-pow(t2 / 0.038, 2.0)) * 0.09;
+      // diamond + center ring + boss + soft energy field
+      vec2 dp = _fxRot(p, -tm * 0.55);
+      float diamond = 1.0 - smoothstep(0.0055, 0.0055 + aa * 1.1, abs(abs(dp.x) + abs(dp.y) - 0.398));
+      float ctrRing = _fxBand(r, 0.105, 0.0055, aa);
+      float ctrDot = 1.0 - smoothstep(0.018, 0.038, r);
+      float coreRay = max(exp(-abs(p.x) * 26.0) * exp(-abs(p.y) * 3.2), exp(-abs(p.y) * 26.0) * exp(-abs(p.x) * 3.2)) * 0.32;
+      float field = exp(-r * r * 2.4) * 0.055 + (1.0 - smoothstep(0.15, 0.95, r)) * 0.025;
+      float lines = outerRing * 0.82 + midRing * 0.50 + innerRing * 0.55 + runeOuter * 0.46 + runeInner * 0.46 + ticks * 0.64 + runes * 0.72 + hex * 0.68 + diamond * 0.50 + ctrRing * 0.60 + ctrDot * 0.75 + coreRay * 0.30;
+      float glow = (outerRing * 0.12 + innerRing * 0.085 + runes * 0.10 + hexGlow + diamond * 0.065 + field) * (0.9 + 0.1 * sin(tm * 7.0 + sd * 6.283));
+      a = (lines + glow) * reveal;
+    } else if (vKind > 15.5 && vKind < 16.5) {
+      // anchored lightning ribbon: root at vUV.y=-1, tip at +1, 24Hz crackle refit
+      float t = clamp(vUV.y * 0.5 + 0.5, 0.0, 1.0);
+      float x = vUV.x;
+      float sd = vFx.w;
+      float tm = vFx2.w;
+      float openP = clamp(vFx.x, 0.0, 1.0);
+      float tk = floor(tm * 24.0);
+      float segF = t * 7.0 + sd * 3.1;
+      float seg = floor(segF);
+      float sf = fract(segF);
+      float h1 = _fxHash(vec2(seg, sd * 9.1 + tk * 1.7)) - 0.5;
+      float h2 = _fxHash(vec2(seg + 1.0, sd * 9.1 + tk * 1.7)) - 0.5;
+      float c = mix(h1, h2, sf) * 1.42 + sin(t * 23.0 + sd * 2.0 + tk * 0.23) * 0.07;
+      c *= (0.14 + 0.86 * t);
+      float branchMask = smoothstep(0.08, 0.22, t) * (1.0 - smoothstep(0.58, 0.86, t));
+      float c2 = clamp(c + mix(0.12, 0.64, smoothstep(0.10, 0.56, t)) + sin(t * 29.0 + sd * 2.3 + tk * 0.31) * 0.09, -0.94, 0.94);
+      float branchMask2 = smoothstep(0.16, 0.30, t) * (1.0 - smoothstep(0.46, 0.74, t));
+      float c3 = clamp(c - mix(0.08, 0.54, smoothstep(0.16, 0.52, t)) - sin(t * 25.0 + sd * 3.7 + tk * 0.47) * 0.08, -0.94, 0.94);
+      float taper = 1.0 - 0.56 * t;
+      float w = 0.078 * taper;
+      float core = 1.0 - smoothstep(w * 0.30, w, abs(x - c));
+      float glow = exp(-pow((x - c) / (w * 3.3 + 0.03), 2.0)) * 0.46;
+      float fork = (1.0 - smoothstep(w * 0.12, w * 0.45, abs(x - c2))) * branchMask * 0.82;
+      float fork2 = (1.0 - smoothstep(w * 0.10, w * 0.38, abs(x - c3))) * branchMask2 * 0.52;
+      float rootFade = smoothstep(0.0, 0.05, t);
+      float tipFade = 1.0 - smoothstep(0.80, 1.0, t);
+      float span = 1.0 - smoothstep(openP - 0.10, openP + 0.05, t);
+      if (openP >= 0.999) span = 1.0;
+      float flicker = 0.78 + 0.22 * sin(tm * 27.0 + sd * 6.283 + t * 9.0);
+      a = clamp((core * 1.22 + glow + fork + fork2) * rootFade * tipFade * span * flicker, 0.0, 1.5);
     } else {
       // flame blob (hotter core)
       a = pow(max(0.0, 1.0 - d), 1.5) + exp(-d*d*7.0) * 0.6;
@@ -1565,7 +1694,6 @@ function initRenderer(canvas) {
 }
 
 function resizeRenderer(canvas) {
-  const gl = R.gl;
   canvas = canvas || R.canvas;
   const cw = Math.max(320, window.innerWidth), chh = Math.max(240, window.innerHeight);
   const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -1828,6 +1956,7 @@ function pSpawn(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind = 0, opts = 
 function updateParticles(dt) {
   fxGroundSigilTick(dt);
   fxShieldAuraTick(dt);
+  fxArcaneSigilTick(dt);
   for (let i = 0; i < PARTS.count; i++) {
     const life = PARTS.life[i] - dt;
     if (life <= 0) {
@@ -1856,7 +1985,12 @@ function prepareParticles(gl) {
     const sa = _fxShieldAuras[si];
     if (sa.owner > 0 && sa.alpha > 0.001) saCount++;
   }
-  const n = Math.min(PARTS.count, Math.max(0, MAX_PARTS - gsCount - saCount * FX_SHIELD_AURA_INST));
+  let acCount = 0;
+  for (let ai = 0; ai < FX_ARCANE_MAX; ai++) {
+    const ac = _fxArcaneSigils[ai];
+    if (ac.owner > 0 && ac.alpha > 0.001) acCount++;
+  }
+  const n = Math.min(PARTS.count, Math.max(0, MAX_PARTS - gsCount - saCount * FX_SHIELD_AURA_INST - acCount * FX_ARCANE_INST));
   const q = getQualityPreset();
   const fxTier = q.fxTier | 0;
   const distortCap = Math.min(DIST_MAX, Math.max(0, q.fxDistortCap | 0));
@@ -1960,6 +2094,41 @@ function prepareParticles(gl) {
       data[o + 10] = 0.12 + 0.025 * Math.sin(t * 3.1 + k); data[o + 11] = 0.12 + 0.025 * Math.sin(t * 3.1 + k); data[o + 12] = FX_SHAPE.STAR; data[o + 13] = t * 0.45 + k;
       data[o + 14] = 0.5; data[o + 15] = 0; data[o + 16] = 0; data[o + 17] = k;
       data[o + 18] = 0; data[o + 19] = 0; data[o + 20] = 0; data[o + 21] = 0;
+      drawN++;
+    }
+  }
+  // Carrier-locked astral circle + 6 anchored lightning ribbons per boosted rider,
+  // appended into the same single particle draw call (no extra VBO / draw call).
+  for (let ai = 0; ai < FX_ARCANE_MAX && drawN + FX_ARCANE_INST <= MAX_PARTS; ai++) {
+    const ac = _fxArcaneSigils[ai];
+    if (!(ac.owner > 0) || ac.alpha <= 0.001) continue;
+    const op = ac.open;
+    const omt = 1 - op;
+    const ob = 1 - 2.70158 * omt * omt * omt + 1.70158 * omt * omt;
+    const scl = 0.62 + 0.38 * ob;
+    const eo = 1 - omt * omt * omt;
+    const seedBase = (ac.owner * 0.6180339887) % 1;
+    const tm = ac.time;
+    const baseA = ac.alpha;
+    let o = drawN * 22;
+    data[o] = ac.x; data[o + 1] = ac.y; data[o + 2] = ac.z;
+    data[o + 3] = 0; data[o + 4] = 0; data[o + 5] = 0;
+    data[o + 6] = 0.50; data[o + 7] = 0.74; data[o + 8] = 1.55; data[o + 9] = baseA * 0.78;
+    data[o + 10] = ac.size * scl; data[o + 11] = ac.size * scl; data[o + 12] = FX_SHAPE.MAGIC_CIRCLE; data[o + 13] = 0;
+    data[o + 14] = op; data[o + 15] = 0; data[o + 16] = 0; data[o + 17] = seedBase;
+    data[o + 18] = 0; data[o + 19] = 0; data[o + 20] = 0; data[o + 21] = tm;
+    drawN++;
+    const lenGrow = 0.80 + 0.20 * eo;
+    for (let k = 0; k < FX_ARCANE_RAYS && drawN < MAX_PARTS; k++) {
+      const rb = k * 4;
+      const ang = _fxArcaneRays[rb], len = _fxArcaneRays[rb + 1], hw = _fxArcaneRays[rb + 2], rsd = _fxArcaneRays[rb + 3];
+      o = drawN * 22;
+      data[o] = ac.x; data[o + 1] = ac.y; data[o + 2] = ac.z;
+      data[o + 3] = 0; data[o + 4] = 0; data[o + 5] = 0;
+      data[o + 6] = 0.46; data[o + 7] = 0.72; data[o + 8] = 1.58; data[o + 9] = baseA * (0.92 - k * 0.02);
+      data[o + 10] = hw; data[o + 11] = len * lenGrow; data[o + 12] = FX_SHAPE.TAIL_RIBBON; data[o + 13] = ang;
+      data[o + 14] = op; data[o + 15] = 0; data[o + 16] = 0; data[o + 17] = rsd + seedBase * 2.0;
+      data[o + 18] = 0; data[o + 19] = 0; data[o + 20] = 0; data[o + 21] = tm;
       drawN++;
     }
   }
@@ -2148,6 +2317,77 @@ function fxShieldAuraTick(dt) {
     } else {
       s.alpha -= dt * 6.5;
       if (s.alpha <= 0) { s.alpha = 0; s.owner = 0; }
+    }
+  }
+}
+// Carrier-locked astral thunder circle (boost preset `arcaneCircle: 1`).
+// The overlay follows the rider's exhaust, opens clockwise over 0.25s, sustains
+// with rotating rings/ribbons, and fades out over 0.30s after release. Appended
+// by prepareParticles as 1 circle + 6 anchored ribbons in the particle draw call.
+const FX_ARCANE_MAX = 4;
+const FX_ARCANE_RAYS = 6;
+const FX_ARCANE_INST = 1 + FX_ARCANE_RAYS;
+const _fxArcaneRays = new Float32Array([
+  4.712389, 2.15, 0.33, 1.7,   // main downward bolt
+  3.228859, 1.95, 0.29, 3.1,   // left lateral
+  3.926991, 1.82, 0.30, 4.6,   // lower-left fork
+  5.480334, 1.88, 0.30, 6.2,   // lower-right fork
+  6.003932, 1.90, 0.28, 7.8,   // right lateral
+  2.443461, 1.32, 0.24, 9.4,   // short upper-left fork
+]);
+const _fxArcaneSigils = [];
+for (let _ai = 0; _ai < FX_ARCANE_MAX; _ai++) {
+  _fxArcaneSigils.push({ owner: 0, on: 0, x: 0, y: 0, z: 0, size: 1.7, time: 0, alpha: 0, open: 0 });
+}
+function fxArcaneSigilReset() {
+  for (let i = 0; i < FX_ARCANE_MAX; i++) {
+    const a = _fxArcaneSigils[i];
+    a.owner = 0; a.on = 0; a.alpha = 0; a.time = 0; a.open = 0;
+  }
+}
+function fxArcaneSigilOn(owner, x, y, z, size) {
+  owner = owner | 0;
+  if (owner <= 0) return;
+  let s = null;
+  for (let i = 0; i < FX_ARCANE_MAX; i++) {
+    const c = _fxArcaneSigils[i];
+    if (c.owner === owner) { s = c; break; }
+    if (!s && c.owner === 0) s = c;
+  }
+  if (!s) return;
+  if (s.owner !== owner) { s.owner = owner; s.alpha = 0; s.time = 0; s.open = 0; }
+  s.on = 1; s.x = x; s.y = y; s.z = z; s.size = size;
+}
+function fxArcaneSigilTrack(owner, x, y, z, size) {
+  owner = owner | 0;
+  if (owner <= 0) return;
+  for (let i = 0; i < FX_ARCANE_MAX; i++) {
+    const s = _fxArcaneSigils[i];
+    if (s.owner === owner) { s.x = x; s.y = y; s.z = z; s.size = size; break; }
+  }
+}
+function fxArcaneSigilOff(owner) {
+  owner = owner | 0;
+  for (let i = 0; i < FX_ARCANE_MAX; i++) {
+    const s = _fxArcaneSigils[i];
+    if (s.owner === owner) s.on = 0;
+  }
+}
+function fxArcaneSigilTick(dt) {
+  if (!(dt > 0)) return;
+  for (let i = 0; i < FX_ARCANE_MAX; i++) {
+    const s = _fxArcaneSigils[i];
+    if (s.owner <= 0) continue;
+    if (s.on > 0) {
+      s.alpha += dt * 6.0;
+      if (s.alpha > 1) s.alpha = 1;
+      s.open += dt * 4.0;
+      if (s.open > 1) s.open = 1;
+      s.time += dt;
+    } else {
+      s.alpha -= dt * 3.333333;
+      if (s.alpha <= 0) { s.alpha = 0; s.owner = 0; }
+      s.time += dt;
     }
   }
 }
@@ -3040,6 +3280,11 @@ function fxGetStats() {
     if (i < maxL && L.life > 0 && L.radius > 0) activeLights++;
   }
   const bloomLevels = R.targets ? (R.targets.bloom ? R.targets.bloom.length : 0) : (q.bloomLevels | 0);
+  let arcaneSigils = 0;
+  for (let i = 0; i < FX_ARCANE_MAX; i++) {
+    const ac = _fxArcaneSigils[i];
+    if (ac.owner > 0 && ac.alpha > 0.001) arcaneSigils++;
+  }
   return {
     quality: getQualityId(),
     fxTier: q.fxTier | 0,
@@ -3062,5 +3307,6 @@ function fxGetStats() {
     noiseReady: FX_FRAME.noiseReady,
     overflowEvictions: FX_FRAME.overflowEvictions,
     coreEvictions: FX_FRAME.coreEvictions,
+    arcaneSigils,
   };
 }

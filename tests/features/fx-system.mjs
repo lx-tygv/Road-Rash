@@ -278,6 +278,62 @@ try {
   assert(storm.fast.stats.fxTier === 0 && storm.fast.stats.particleDrawCalls === 1 && storm.fast.glErrors.length === 0, 'fast storm sigil tier/draw/gl check', storm.fast.stats);
   assert(!storm.fast.kindCounts[10], 'fast storm sigil must skip smoke (Ambient minTier=1)', storm.fast.kindCounts);
   assert(storm.afterReset === 0, 'previewResetEffect must clear persistent ground sigils', storm.afterReset);
+  // ---- 2a1. Astral Thunder Circle: free 8th boost preset — carrier-locked magic circle(15) + anchored ribbons(16) ----
+  const astral = await page.eval(`(async () => {
+    const dbg = window.__game;
+    const preset = dbg.COSMETICS && dbg.COSMETICS.boost_astral_circle;
+    if (!preset) return null;
+    const desc = preset.fx.layers.map(l => ({ role: l.role, kind: l.kind, rate: l.rate || 0, sizeY: l.sizeY || [0, 0], alpha: l.alpha, minTier: l.minTier || 0 }));
+    const free = !preset.achId && preset.rarity !== 'default';
+    const equipped = dbg.equipCosmetic('fxBoost', 'boost_astral_circle');
+    const snap = () => {
+      const kinds = {};
+      for (let i = 0; i < dbg.PARTS.count; i++) { const k = dbg.PARTS.kind[i] | 0; kinds[k] = (kinds[k] || 0) + 1; }
+      const sigils = dbg.__fxArcaneSigils().filter(s => s.owner > 0 && s.on === 1).map(s => ({ owner: s.owner, on: s.on, alpha: +s.alpha.toFixed(3), open: +s.open.toFixed(3), time: +s.time.toFixed(3), size: s.size }));
+      return { kinds, sigils, parts: dbg.PARTS.count, drawn: dbg.PARTS.drawCount, stats: dbg.__fxStats(), glErrors: (() => { const gl = dbg.R.gl, e = []; let x; while ((x = gl.getError()) !== gl.NO_ERROR) e.push(x); return e; })() };
+    };
+    const run = async (q, waitMs) => {
+      dbg.setQuality(q);
+      dbg.equipCosmetic('fxBoost', 'boost_astral_circle');
+      dbg.previewStage({ layer: 'cosmetic', target: 'cos.boost.boost_astral_circle', carrier: 'rider', background: false, muted: true });
+      dbg.previewFreezeSim(true);
+      dbg.previewResetEffect({ layer: 'cosmetic', target: 'cos.boost.boost_astral_circle' });
+      dbg.previewRiderFx('boost');
+      await new Promise(r => setTimeout(r, waitMs));
+      return snap();
+    };
+    const high = await run('high', 620);
+    const fast = await run('fast', 620);
+    // Release in normal title preview (not frozen stage) so the boost timer expires and the sigil fades.
+    dbg.previewStage(null);
+    dbg.previewResetEffect({ layer: 'cosmetic', target: 'cos.boost.boost_astral_circle' });
+    dbg.equipCosmetic('fxBoost', 'boost_astral_circle');
+    dbg.previewRiderFx('boost');
+    await new Promise(r => setTimeout(r, 520));
+    const live = snap();
+    dbg.G.player._previewBoostT = 0.02;
+    await new Promise(r => setTimeout(r, 720));
+    const released = snap();
+    dbg.previewResetEffect({ layer: 'cosmetic', target: 'cos.boost.boost_astral_circle' });
+    const afterReset = dbg.__fxArcaneSigils().filter(s => s.owner > 0 || s.alpha > 0.001).length;
+    return { free, equipped, style: preset.fx.style, desc, high, fast, live, released, afterReset };
+  })()`);
+  evidence.astralCircle = astral;
+  assert(astral && astral.style === 'astralCircle', 'astral circle preset missing', astral);
+  assert(astral.free && astral.equipped, 'astral circle must be free (achId=null) and equippable initially', { free: astral.free, equipped: astral.equipped });
+  assert(astral.desc.length === 11, 'astral circle should declare 11 layers', astral.desc.length);
+  assert(!astral.desc.some(l => l.kind === 15 || l.kind === 16), 'astral circle must not spawn overlay shapes as regular particles', astral.desc);
+  for (const l of astral.desc.filter(l => l.kind === 1)) {
+    assert(Math.max(l.sizeY[0], l.sizeY[1]) <= 0.30, 'astral circle sparks must stay short (no long white streaks)', l);
+  }
+  assert(astral.high.sigils.length === 1 && astral.high.sigils[0].alpha > 0.5 && astral.high.sigils[0].open > 0.9, 'high astral circle must attach one fully opened sigil on the rider', astral.high.sigils);
+  assert(astral.high.stats.arcaneSigils === 1 && astral.high.stats.particleDrawCalls === 1 && astral.high.glErrors.length === 0, 'high astral circle draw/gl check', astral.high.stats);
+  assert(astral.high.drawn >= astral.high.parts + 7, 'astral circle must append 1 circle + 6 ribbons into the particle draw', { parts: astral.high.parts, drawn: astral.high.drawn });
+  assert(astral.fast.sigils.length === 1 && astral.fast.stats.fxTier === 0 && astral.fast.stats.particleDrawCalls === 1 && astral.fast.glErrors.length === 0, 'fast astral circle keeps carrier-locked overlay at tier 0', astral.fast);
+  assert(astral.fast.drawn >= astral.fast.parts + 7, 'fast astral circle still appends 7 overlay instances', { parts: astral.fast.parts, drawn: astral.fast.drawn });
+  assert(astral.live.sigils.length === 1 && astral.live.sigils[0].alpha > 0.8, 'title preview must hold an active astral sigil while boosting', astral.live.sigils);
+  assert(astral.released.sigils.length === 0 && astral.released.drawn === astral.released.parts, 'astral circle must fade out and clear after release', astral.released);
+  assert(astral.afterReset === 0, 'previewResetEffect must clear astral sigils', astral.afterReset);
   // ---- 2a2. Shield Aura: carrier-locked bubble + 3 orbiting glints, no world-space rings/glow trail ----
   const shield = await page.eval(`(async () => {
     const dbg = window.__game;
