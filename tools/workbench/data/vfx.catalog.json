@@ -4804,7 +4804,7 @@
       "group": "fxBoost",
       "name": "星穹霆阵",
       "en": "ASTRAL THUNDER CIRCLE",
-      "summary": "第 8 套氮气预设、第二个 achId=null 的免费 boost：星穹法阵悬于排气口（kind=15 新粒子原型），6 条锚定锯齿雷丝（kind=16）随 24Hz 折角重排向外撕裂并分叉，配蓝白尾焰、冰蓝星火与点火爆闪；开气展开、收气 0.30s 内消散。",
+      "summary": "第 8 套氮气预设、第二个 achId=null 的免费 boost：星穹法阵悬于双排气管口中点（kind=15 新粒子原型，0.90 world 紧凑尺寸），6 条锚定锯齿雷丝（kind=16）随 24Hz 折角重排在后方 ±50° 锥形扇区内向下分叉喷薄，配向后收束成锥形的蓝白尾焰与冰蓝星火；开气展开、收气 0.30s 内消散。",
       "trigger": "初始可用（achId=null，免费解锁）；装备 slot=fxBoost 后在氮气/暴走/试喷时发射。",
       "tags": [
         "cosmetic",
@@ -4824,7 +4824,7 @@
         }
       ],
       "qualityNotes": {
-        "ultra": "11 层全部发射（3 点火层：星芒、柔光、24 枚冰蓝火花；8 持续层：柔光、双尾焰、分叉电弧、冰蓝火花与冰晶）；HDR + 4 级 Bloom 下法阵环带、符文与 6 条锚定雷丝清晰，火花保持短促不拉成长直白束。",
+        "ultra": "11 层全部发射（3 点火层：星芒、柔光、18 枚冰蓝火花；8 持续层：柔光、双尾焰、分叉电弧、冰蓝火花与冰晶）；法阵缩至 0.90 world 并锚定双排气管中点，HDR + 4 级 Bloom 下环带、符文与 6 条收束成后方锥形的锚定雷丝清晰，持续层 spread 收紧为锥形喷流，火花短促不拉成长直白束。",
         "high": "同 ultra 减层规则（Secondary×0.6 / Ambient×0.35），法阵、6 条锚定雷丝与尾焰核心完整（默认推荐）。",
         "fast": "仅 Core 层与法阵/雷丝保持可辨，无 HDR/Bloom 溢光；环带轮廓与短促星火点仍在。"
       },
@@ -4889,7 +4889,7 @@
         }
       },
       "sourceId": "boost_astral_circle",
-      "notes": "style=astralCircle；shape=sharp；arcaneCircle=1；colors a=#4f8dff b=#eafcff ember=#9ed8ff；rate=92。11 层：kind3 点火星芒(activationCount2)、kind0 点火柔光(activationCount6)、kind1 点火火花(activationCount24)；持续 kind0×24、kind5 Core×22、kind5 Secondary×22、kind13×20、kind9×10、kind1 Core×104、kind1 Ambient×30、kind4 Ambient×10。kind1 火花 sizeY 缩短至 0.10~0.26 world 避免长直白束；法阵/雷丝为 prepareParticles 的 carrier-locked overlay，随粒子同一次 drawArraysInstanced 提交。",
+      "notes": "style=astralCircle；shape=sharp；arcaneCircle=1；colors a=#4f8dff b=#eafcff ember=#9ed8ff；rate=92。11 层：kind3 点火星芒(activationCount2)、kind0 点火柔光(activationCount6)、kind1 点火火花(activationCount24)；持续 kind0×24、kind5 Core×22、kind5 Secondary×22、kind13×20、kind9×10、kind1 Core×104、kind1 Ambient×30、kind4 Ambient×10。kind1 火花 sizeY 缩短至 0.10~0.26 world 避免长直白束；法阵 0.90 world 锚定双排气管中点 (±0.305, 0.832, -1.04)，6 条锚定雷丝以相机投影后的排气方向为轴心限幅 ±50°（220°~320° 偏移）形成排气锥形，持续层 spread 收紧（kind13 0.08 / kind9 0.10 / kind1 0.36~0.38 / kind4 0.40 / kind5 0.08~0.10）形成锥形喷流；法阵/雷丝为 prepareParticles 的 carrier-locked overlay，随粒子同一次 drawArraysInstanced 提交。",
       "related": [
         "fx.nitro.flame-plume",
         "fx.particle.arc-fork",

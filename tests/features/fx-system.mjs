@@ -283,7 +283,7 @@ try {
     const dbg = window.__game;
     const preset = dbg.COSMETICS && dbg.COSMETICS.boost_astral_circle;
     if (!preset) return null;
-    const desc = preset.fx.layers.map(l => ({ role: l.role, kind: l.kind, rate: l.rate || 0, sizeY: l.sizeY || [0, 0], alpha: l.alpha, minTier: l.minTier || 0 }));
+    const desc = preset.fx.layers.map(l => ({ role: l.role, kind: l.kind, rate: l.rate || 0, sizeY: l.sizeY || [0, 0], alpha: l.alpha, spread: l.spread !== undefined ? l.spread : null, minTier: l.minTier || 0 }));
     const free = !preset.achId && preset.rarity !== 'default';
     const equipped = dbg.equipCosmetic('fxBoost', 'boost_astral_circle');
     const snap = () => {
@@ -316,7 +316,7 @@ try {
     const released = snap();
     dbg.previewResetEffect({ layer: 'cosmetic', target: 'cos.boost.boost_astral_circle' });
     const afterReset = dbg.__fxArcaneSigils().filter(s => s.owner > 0 || s.alpha > 0.001).length;
-    return { free, equipped, style: preset.fx.style, desc, high, fast, live, released, afterReset };
+    return { free, equipped, style: preset.fx.style, desc, rays: dbg.__fxArcaneRays(), high, fast, live, released, afterReset };
   })()`);
   evidence.astralCircle = astral;
   assert(astral && astral.style === 'astralCircle', 'astral circle preset missing', astral);
@@ -326,7 +326,19 @@ try {
   for (const l of astral.desc.filter(l => l.kind === 1)) {
     assert(Math.max(l.sizeY[0], l.sizeY[1]) <= 0.30, 'astral circle sparks must stay short (no long white streaks)', l);
   }
+  for (const l of astral.desc) {
+    if (l.spread !== null) assert(l.spread <= 0.56, 'astral layers must stay in a tight rear cone', l);
+  }
+  assert(Array.isArray(astral.rays) && astral.rays.length === 24, 'astral circle must expose 6 anchored ribbons (24 floats)', astral.rays);
+  const rayAngles = [];
+  for (let i = 0; i < astral.rays.length; i += 4) {
+    const ang = astral.rays[i];
+    rayAngles.push(ang);
+    assert(Math.abs(ang - 4.712389) <= 0.88, 'astral ribbons must fan downward in a rear cone (220°–320°)', { index: i / 4, ang });
+  }
+  assert(Math.max(...rayAngles) - Math.min(...rayAngles) >= 1.4, 'astral ribbons must span a readable cone', rayAngles);
   assert(astral.high.sigils.length === 1 && astral.high.sigils[0].alpha > 0.5 && astral.high.sigils[0].open > 0.9, 'high astral circle must attach one fully opened sigil on the rider', astral.high.sigils);
+  assert(astral.high.sigils[0].size >= 0.75 && astral.high.sigils[0].size <= 0.95, 'astral circle must use compact exhaust-sized overlay', astral.high.sigils[0].size);
   assert(astral.high.stats.arcaneSigils === 1 && astral.high.stats.particleDrawCalls === 1 && astral.high.glErrors.length === 0, 'high astral circle draw/gl check', astral.high.stats);
   assert(astral.high.drawn >= astral.high.parts + 7, 'astral circle must append 1 circle + 6 ribbons into the particle draw', { parts: astral.high.parts, drawn: astral.high.drawn });
   assert(astral.fast.sigils.length === 1 && astral.fast.stats.fxTier === 0 && astral.fast.stats.particleDrawCalls === 1 && astral.fast.glErrors.length === 0, 'fast astral circle keeps carrier-locked overlay at tier 0', astral.fast);

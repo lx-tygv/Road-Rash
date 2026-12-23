@@ -3006,7 +3006,8 @@ function emitRiderFX(p, dt, isPlayer) {
     const auraFxP = (typeof getCosmeticFx === 'function') ? getCosmeticFx('fxAura', auraIdP) : null;
     if (boostEnvMode > 0) {
       const bSpec = (boostFxP && boostFxP.layers) ? boostFxP : FX_NITRO_PLUME_SPEC;
-      const bx = fx0, by = fy0 + 0.72, bz = p.z - 1.26;
+      // twin-exhaust midpoint in bike-local space (±0.305, 0.832, -1.04)
+      const bx = fx0 + backX * 1.04, by = fy0 + 0.82, bz = p.z + backZ * 1.04;
       if (boostIgnite && dt > 0) {
         _fxBoostBurstOpts.heavy = 1; _fxBoostBurstOpts.dt = 0; _fxBoostBurstOpts.accSlot = seatBase + 5;
         _fxBoostBurstOpts.scale = 1; _fxBoostBurstOpts.scaleY = 1; _fxBoostBurstOpts.tierScale = 1;
@@ -3028,9 +3029,9 @@ function emitRiderFX(p, dt, isPlayer) {
       fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, emitX, fy0 + 0.86, p.z - 1.08, _fxBoostOpts));
       if (bSpec.arcaneCircle) {
         if (boostEnvMode === 1) {
-          if (typeof fxArcaneSigilOn === 'function') fxArcaneSigilOn(fxOwnerTag, bx, by, bz, 1.7);
+          if (typeof fxArcaneSigilOn === 'function') fxArcaneSigilOn(fxOwnerTag, bx, by, bz, 0.90);
         } else {
-          if (typeof fxArcaneSigilTrack === 'function') fxArcaneSigilTrack(fxOwnerTag, bx, by, bz, 1.7);
+          if (typeof fxArcaneSigilTrack === 'function') fxArcaneSigilTrack(fxOwnerTag, bx, by, bz, 0.90);
           if (typeof fxArcaneSigilOff === 'function') fxArcaneSigilOff(fxOwnerTag);
         }
       }

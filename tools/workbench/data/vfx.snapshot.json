@@ -2616,7 +2616,7 @@
             },
             {
               "activationCount": 6,
-              "alpha": 0.85,
+              "alpha": 0.72,
               "count": 1,
               "distort": 0,
               "disturb": 0,
@@ -2655,21 +2655,21 @@
               "rate": 1,
               "role": 0,
               "size": [
-                0.22,
-                0.46
+                0.2,
+                0.4
               ],
               "sizeY": [
-                0.22,
-                0.46
+                0.2,
+                0.4
               ],
               "speed": [
                 3,
                 9
               ],
-              "spread": 0.9
+              "spread": 0.55
             },
             {
-              "activationCount": 24,
+              "activationCount": 18,
               "alpha": 0.92,
               "count": 1,
               "distort": 0,
@@ -2720,10 +2720,10 @@
                 6,
                 15
               ],
-              "spread": 1
+              "spread": 0.55
             },
             {
-              "alpha": 0.68,
+              "alpha": 0.46,
               "count": 1,
               "distort": 0,
               "disturb": 0,
@@ -2759,15 +2759,15 @@
                   0.55
                 ]
               ],
-              "rate": 24,
+              "rate": 20,
               "role": 0,
               "size": [
-                0.12,
-                0.22
+                0.09,
+                0.17
               ],
               "sizeY": [
-                0.12,
-                0.22
+                0.09,
+                0.17
               ],
               "speed": [
                 1.5,
@@ -2776,7 +2776,7 @@
               "spread": 0.06
             },
             {
-              "alpha": 0.72,
+              "alpha": 0.56,
               "count": 1,
               "distort": 0,
               "disturb": 0.2,
@@ -2812,7 +2812,7 @@
                   0.62
                 ]
               ],
-              "rate": 22,
+              "rate": 20,
               "role": 0,
               "size": [
                 0.07,
@@ -2826,7 +2826,7 @@
                 8,
                 9.8
               ],
-              "spread": 0.12
+              "spread": 0.08
             },
             {
               "alpha": 0.44,
@@ -2865,7 +2865,7 @@
                   0.4
                 ]
               ],
-              "rate": 22,
+              "rate": 18,
               "role": 1,
               "size": [
                 0.1,
@@ -2879,7 +2879,7 @@
                 8.5,
                 10.8
               ],
-              "spread": 0.18
+              "spread": 0.1
             },
             {
               "alpha": 0.82,
@@ -2918,21 +2918,21 @@
                   0.4
                 ]
               ],
-              "rate": 20,
+              "rate": 22,
               "role": 1,
               "size": [
                 0.06,
                 0.1
               ],
               "sizeY": [
-                0.34,
-                0.62
+                0.4,
+                0.66
               ],
               "speed": [
-                6.8,
-                10.2
+                7.8,
+                9.8
               ],
-              "spread": 0.22
+              "spread": 0.08
             },
             {
               "alpha": 0.75,
@@ -2971,21 +2971,21 @@
                   0.4
                 ]
               ],
-              "rate": 10,
+              "rate": 9,
               "role": 1,
               "size": [
                 0.04,
                 0.065
               ],
               "sizeY": [
-                0.32,
-                0.58
+                0.38,
+                0.62
               ],
               "speed": [
-                6,
-                10
+                8,
+                10.2
               ],
-              "spread": 0.35
+              "spread": 0.1
             },
             {
               "alpha": 0.86,
@@ -2997,7 +2997,7 @@
               "erosion": 0.25,
               "flow": 0.4,
               "fresnel": 0,
-              "gravity": 5,
+              "gravity": 3,
               "growX": 0,
               "growY": 0,
               "kind": 1,
@@ -3024,7 +3024,7 @@
                   0.34
                 ]
               ],
-              "rate": 104,
+              "rate": 88,
               "role": 1,
               "size": [
                 0.026,
@@ -3035,10 +3035,10 @@
                 0.21
               ],
               "speed": [
-                7,
-                14
+                8.5,
+                11.5
               ],
-              "spread": 1.35
+              "spread": 0.36
             },
             {
               "alpha": 0.65,
@@ -3050,7 +3050,7 @@
               "erosion": 0.3,
               "flow": 0.35,
               "fresnel": 0,
-              "gravity": 3,
+              "gravity": 2,
               "growX": 0,
               "growY": 0,
               "kind": 1,
@@ -3077,7 +3077,7 @@
                   0.26
                 ]
               ],
-              "rate": 30,
+              "rate": 20,
               "role": 2,
               "size": [
                 0.024,
@@ -3088,10 +3088,10 @@
                 0.22
               ],
               "speed": [
-                6,
-                11
+                7.5,
+                10.5
               ],
-              "spread": 1.5
+              "spread": 0.38
             },
             {
               "alpha": 0.6,
@@ -3103,7 +3103,7 @@
               "erosion": 0.45,
               "flow": 0.1,
               "fresnel": 0.2,
-              "gravity": 4,
+              "gravity": 3,
               "growX": 0,
               "growY": 0,
               "kind": 4,
@@ -3130,7 +3130,7 @@
                   0.26
                 ]
               ],
-              "rate": 10,
+              "rate": 7,
               "role": 2,
               "size": [
                 0.035,
@@ -3141,10 +3141,10 @@
                 0.065
               ],
               "speed": [
-                4,
-                8
+                5,
+                7.5
               ],
-              "spread": 1.2
+              "spread": 0.4
             }
           ],
           "length": [
@@ -3162,7 +3162,7 @@
             "overshoot": 1.3
           },
           "rainbow": false,
-          "rate": 92,
+          "rate": 90,
           "shape": "sharp",
           "size": [
             0.14,
@@ -3170,7 +3170,7 @@
           ],
           "slot": "fxBoost",
           "speed": 9.5,
-          "spread": 2.2,
+          "spread": 0.3,
           "style": "astralCircle",
           "trailGlow": 0
         },
@@ -3178,7 +3178,7 @@
           {
             "endLine": 584,
             "file": "src/engine/cosmetics.js",
-            "sha256": "99fb5c62cbafe7cd3b29c51864a98517a8586bd89e8da654ae41a0bb37f82952",
+            "sha256": "a7b62afe9c229beead7f4e5997484f7d15bb1284f3e34d1dbdd36fb4fb46a340",
             "startLine": 562
           }
         ]
@@ -3187,7 +3187,7 @@
       "id": "cos.boost.boost_astral_circle",
       "layer": "cosmetic",
       "name": "星穹霆阵",
-      "notes": "style=astralCircle；shape=sharp；arcaneCircle=1；colors a=#4f8dff b=#eafcff ember=#9ed8ff；rate=92。11 层：kind3 点火星芒(activationCount2)、kind0 点火柔光(activationCount6)、kind1 点火火花(activationCount24)；持续 kind0×24、kind5 Core×22、kind5 Secondary×22、kind13×20、kind9×10、kind1 Core×104、kind1 Ambient×30、kind4 Ambient×10。kind1 火花 sizeY 缩短至 0.10~0.26 world 避免长直白束；法阵/雷丝为 prepareParticles 的 carrier-locked overlay，随粒子同一次 drawArraysInstanced 提交。",
+      "notes": "style=astralCircle；shape=sharp；arcaneCircle=1；colors a=#4f8dff b=#eafcff ember=#9ed8ff；rate=92。11 层：kind3 点火星芒(activationCount2)、kind0 点火柔光(activationCount6)、kind1 点火火花(activationCount24)；持续 kind0×24、kind5 Core×22、kind5 Secondary×22、kind13×20、kind9×10、kind1 Core×104、kind1 Ambient×30、kind4 Ambient×10。kind1 火花 sizeY 缩短至 0.10~0.26 world 避免长直白束；法阵 0.90 world 锚定双排气管中点 (±0.305, 0.832, -1.04)，6 条锚定雷丝以相机投影后的排气方向为轴心限幅 ±50°（220°~320° 偏移）形成排气锥形，持续层 spread 收紧（kind13 0.08 / kind9 0.10 / kind1 0.36~0.38 / kind4 0.40 / kind5 0.08~0.10）形成锥形喷流；法阵/雷丝为 prepareParticles 的 carrier-locked overlay，随粒子同一次 drawArraysInstanced 提交。",
       "preview": {
         "mode": "live",
         "plate": {
@@ -3251,7 +3251,7 @@
       "qualityNotes": {
         "fast": "仅 Core 层与法阵/雷丝保持可辨，无 HDR/Bloom 溢光；环带轮廓与短促星火点仍在。",
         "high": "同 ultra 减层规则（Secondary×0.6 / Ambient×0.35），法阵、6 条锚定雷丝与尾焰核心完整（默认推荐）。",
-        "ultra": "11 层全部发射（3 点火层：星芒、柔光、24 枚冰蓝火花；8 持续层：柔光、双尾焰、分叉电弧、冰蓝火花与冰晶）；HDR + 4 级 Bloom 下法阵环带、符文与 6 条锚定雷丝清晰，火花保持短促不拉成长直白束。"
+        "ultra": "11 层全部发射（3 点火层：星芒、柔光、18 枚冰蓝火花；8 持续层：柔光、双尾焰、分叉电弧、冰蓝火花与冰晶）；法阵缩至 0.90 world 并锚定双排气管中点，HDR + 4 级 Bloom 下环带、符文与 6 条收束成后方锥形的锚定雷丝清晰，持续层 spread 收紧为锥形喷流，火花短促不拉成长直白束。"
       },
       "related": [
         "fx.nitro.flame-plume",
@@ -3261,7 +3261,7 @@
       ],
       "sourceId": "boost_astral_circle",
       "status": "active",
-      "summary": "第 8 套氮气预设、第二个 achId=null 的免费 boost：星穹法阵悬于排气口（kind=15 新粒子原型），6 条锚定锯齿雷丝（kind=16）随 24Hz 折角重排向外撕裂并分叉，配蓝白尾焰、冰蓝星火与点火爆闪；开气展开、收气 0.30s 内消散。",
+      "summary": "第 8 套氮气预设、第二个 achId=null 的免费 boost：星穹法阵悬于双排气管口中点（kind=15 新粒子原型，0.90 world 紧凑尺寸），6 条锚定锯齿雷丝（kind=16）随 24Hz 折角重排在后方 ±50° 锥形扇区内向下分叉喷薄，配向后收束成锥形的蓝白尾焰与冰蓝星火；开气展开、收气 0.30s 内消散。",
       "tags": [
         "astral",
         "boost",
@@ -18778,10 +18778,10 @@
         },
         "sources": [
           {
-            "endLine": 3130,
+            "endLine": 3131,
             "file": "src/engine/game.js",
             "sha256": "c5255f6a5fdcf783619eda8cc40b266d8227fea376dcaa58c1247fd5ab40779e",
-            "startLine": 3088
+            "startLine": 3089
           }
         ]
       },
@@ -19335,10 +19335,10 @@
         },
         "sources": [
           {
-            "endLine": 2210,
+            "endLine": 2211,
             "file": "src/engine/render.js",
             "sha256": "e81257bb4e792d7dbbb550571eccba57e86c60f06d9b773eddd61f6aa9926977",
-            "startLine": 2195
+            "startLine": 2196
           }
         ]
       },
@@ -19439,10 +19439,10 @@
         },
         "sources": [
           {
-            "endLine": 2195,
+            "endLine": 2196,
             "file": "src/engine/render.js",
             "sha256": "5474418988c933363b0c6052beb4d79b1afc36c74dda91545333a3df65383d75",
-            "startLine": 2184
+            "startLine": 2185
           }
         ]
       },
@@ -19486,10 +19486,10 @@
         },
         "sources": [
           {
-            "endLine": 2172,
+            "endLine": 2173,
             "file": "src/engine/render.js",
             "sha256": "48e3f8460f4011f2fd066583c6e0884baf179b2686ab7e8d77b8c2eb257698f7",
-            "startLine": 2158
+            "startLine": 2159
           }
         ]
       },
@@ -19574,10 +19574,10 @@
         },
         "sources": [
           {
-            "endLine": 2184,
+            "endLine": 2185,
             "file": "src/engine/render.js",
             "sha256": "bce17ae3567297a65fb3bbc412f22b996be3fc4a4c2b289cea348120f215ca2c",
-            "startLine": 2172
+            "startLine": 2173
           }
         ]
       },
@@ -19658,14 +19658,14 @@
       "en": "FXSMOKE EMITTER",
       "extracted": {
         "params": {
-          "$text": "function fxSmoke(x, y, z, count, color, size = 0.8, speed = 3) {\n  for (let i = 0; i < count; i++) {\n    _pSpawnRaw(x + (Math.random() - 0.5) * 0.6, y + Math.random() * 0.3, z + (Math.random() - 0.5) * 0.6,\n      (Math.random() - 0.5) * speed, 1 + Math.random() * speed, (Math.random() - 0.5) * speed,\n      0.55 + Math.random() * 0.5, size * (0.6 + Math.random() * 0.6), size * (0.6 + Math.random() * 0.6),\n      color[0], color[1], color[2], 0.38, 4, 0, 1.2, size * 1.2, size * 1.2, 0, 0.6, 1.6, 1.0);\n  }\n}\n// Preallocated per-rider/per-kind layer rate accumulators for continuous emitters.\n// Layout: 72 slots x 32 layers (4 riders x 6 + 24 AI tire + 24 AI flame);\n// zero allocations on the per-frame emission path.\nconst _fxRateAcc = new Float32Array(72 * 32);\nfunction fxResetRateAcc() { _fxRateAcc.fill(0); }\n// Persistent ground-plane sigils (boost presets with `groundSigil: 1`).\n// State lives here so prepareParticles can append each sigil as one extra\n// instance in the single particle draw call; no extra VBO/draw call is added.\nconst FX_GSIGIL_MAX = 4;\nconst _fxGroundSigils = [];\nfor (let _gi = 0; _gi < FX_GSIGIL_MAX; _gi++) {\n  _fxGroundSigils.push({ owner: 0, on: 0, x: 0, y: 0, z: 0, size: 2.4, rot: 0, time: 0, alpha: 0 });\n}\nfunction fxGroundSigilReset() {\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const g = _fxGroundSigils[i];\n    g.owner = 0; g.on = 0; g.alpha = 0;\n  }\n}\nfunction fxGroundSigilOn(owner, x, y, z, size) {\n  owner = owner | 0;\n  if (owner <= 0) return;\n  let g = null;\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const s = _fxGroundSigils[i];\n    if (s.owner === owner) { g = s; break; }\n    if (!g && s.owner === 0) g = s;\n  }\n  if (!g) return;\n  if (g.owner !== owner) { g.owner = owner; g.alpha = 0; g.time = 0; g.rot = 0; }\n  g.on = 1; g.x = x; g.y = y; g.z = z; g.size = size;\n}\nfunction fxGroundSigilOff(owner) {\n  owner = owner | 0;\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const s = _fxGroundSigils[i];\n    if (s.owner === owner) s.on = 0;\n  }\n}\nfunction fxGroundSigilTick(dt) {\n  if (!(dt > 0)) return;\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const g = _fxGroundSigils[i];\n    if (g.owner <= 0) continue;\n    if (g.on > 0) {\n      g.alpha += dt * 6.5;\n      if (g.alpha > 1) g.alpha = 1;\n      g.time += dt;\n      g.rot -= dt * 0.9;\n    } else {\n      g.alpha -= dt * 5.0;\n      if (g.alpha <= 0) { g.alpha = 0; g.owner = 0; }\n    }\n  }\n}\n// Persistent carrier-locked shield auras (energy shield). Appended by prepareParticles\n// as 4 extra instances per shielded rider (1 bubble shell + 3 orbiting glints) inside\n// the single particle draw call, so the shield never spawns world-space trailing rings.\nconst FX_SHIELD_AURA_MAX = 4;\nconst FX_SHIELD_AURA_INST = 4;\nconst _fxShieldAuras = [];\nfor (let _si = 0; _si < FX_SHIELD_AURA_MAX; _si++) {\n  _fxShieldAuras.push({ owner: 0, on: 0, x: 0, y: 0, z: 0, time: 0, alpha: 0 });\n}\nfunction fxShieldAuraReset() {\n  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {\n    const s = _fxShieldAuras[i];\n    s.owner = 0; s.on = 0; s.alpha = 0; s.time = 0;\n  }\n}\nfunction fxShieldAuraOn(owner, x, y, z) {\n  owner = owner | 0;\n  if (owner <= 0) return;\n  let s = null;\n  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {\n    const c = _fxShieldAuras[i];\n    if (c.owner === owner) { s = c; break; }\n    if (!s && c.owner === 0) s = c;\n  }\n  if (!s) return;\n  if (s.owner !== owner) { s.owner = owner; s.alpha = 0; s.time = (owner & 3) * 0.37; }\n  s.on = 1; s.x = x; s.y = y; s.z = z;\n}\nfunction fxShieldAuraOff(owner) {\n  owner = owner | 0;\n  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {\n    const s = _fxShieldAuras[i];\n    if (s.owner === owner) s.on = 0;\n  }\n}\nfunction fxShieldAuraTick(dt) {\n  if (!(dt > 0)) return;\n  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {\n    const s = _fxShieldAuras[i];\n    if (s.owner <= 0) continue;\n    if (s.on > 0) {\n      s.alpha += dt * 5.5;\n      if (s.alpha > 1) s.alpha = 1;\n      s.time += dt;\n    } else {\n      s.alpha -= dt * 6.5;\n      if (s.alpha <= 0) { s.alpha = 0; s.owner = 0; }\n    }\n  }\n}\n// Carrier-locked astral thunder circle (boost preset `arcaneCircle: 1`).\n// The overlay follows the rider's exhaust, opens clockwise over 0.25s, sustains\n// with rotating rings/ribbons, and fades out over 0.30s after release. Appended\n// by prepareParticles as 1 circle + 6 anchored ribbons in the particle draw call.\nconst FX_ARCANE_MAX = 4;\nconst FX_ARCANE_RAYS = 6;\nconst FX_ARCANE_INST = 1 + FX_ARCANE_RAYS;\nconst _fxArcaneRays = new Float32Array([\n  4.712389, 2.15, 0.33, 1.7,   // main downward bolt\n  3.228859, 1.95, 0.29, 3.1,   // left lateral\n  3.926991, 1.82, 0.30, 4.6,   // lower-left fork\n  5.480334, 1.88, 0.30, 6.2,   // lower-right fork\n  6.003932, 1.90, 0.28, 7.8,   // right lateral\n  2.443461, 1.32, 0.24, 9.4,   // short upper-left fork\n]);\nconst _fxArcaneSigils = [];\nfor (let _ai = 0; _ai < FX_ARCANE_MAX; _ai++) {\n  _fxArcaneSigils.push({ owner: 0, on: 0, x: 0, y: 0, z: 0, size: 1.7, time: 0, alpha: 0, open: 0 });\n}\nfunction fxArcaneSigilReset() {\n  for (let i = 0; i < FX_ARCANE_MAX; i++) {\n    const a = _fxArcaneSigils[i];\n    a.owner = 0; a.on = 0; a.alpha = 0; a.time = 0; a.open = 0;\n  }\n}\nfunction fxArcaneSigilOn(owner, x, y, z, size) {\n  owner = owner | 0;\n  if (owner <= 0) return;\n  let s = null;\n  for (let i = 0; i < FX_ARCANE_MAX; i++) {\n    const c = _fxArcaneSigils[i];\n    if (c.owner === owner) { s = c; break; }\n    if (!s && c.owner === 0) s = c;\n  }\n  if (!s) return;\n  if (s.owner !== owner) { s.owner = owner; s.alpha = 0; s.time = 0; s.open = 0; }\n  s.on = 1; s.x = x; s.y = y; s.z = z; s.size = size;\n}\nfunction fxArcaneSigilTrack(owner, x, y, z, size) {\n  owner = owner | 0;\n  if (owner <= 0) return;\n  for (let i = 0; i < FX_ARCANE_MAX; i++) {\n    const s = _fxArcaneSigils[i];\n    if (s.owner === owner) { s.x = x; s.y = y; s.z = z; s.size = size; break; }\n  }\n}\nfunction fxArcaneSigilOff(owner) {\n  owner = owner | 0;\n  for (let i = 0; i < FX_ARCANE_MAX; i++) {\n    const s = _fxArcaneSigils[i];\n    if (s.owner === owner) s.on = 0;\n  }\n}\nfunction fxArcaneSigilTick(dt) {\n  if (!(dt > 0)) return;\n  for (let i = 0; i < FX_ARCANE_MAX; i++) {\n    const s = _fxArcaneSigils[i];\n    if (s.owner <= 0) continue;\n    if (s.on > 0) {\n      s.alpha += dt * 6.0;\n      if (s.alpha > 1) s.alpha = 1;\n      s.open += dt * 4.0;\n      if (s.open > 1) s.open = 1;\n      s.time += dt;\n    } else {\n      s.alpha -= dt * 3.333333;\n      if (s.alpha <= 0) { s.alpha = 0; s.owner = 0; }\n      s.time += dt;\n    }\n  }\n}\n// Layered descriptor emitter (zero-GC: numeric opts only, preallocated scratch).\n// Role/tier particle count scaling shared by burst mode and heavy activations in continuous mode.\nfunction _fxScaleCount(count, role, L, tier, q, isAuraSpec) {\n  if (role === FX_ROLE.SECONDARY) {\n    if (tier === FX_TIER.HIGH) {\n      count = Math.round(count * (q.secondaryScale ?? 0.6));\n      if (isAuraSpec) {\n        if (count > 3) count = 3;\n      } else {\n        if (count < 4 && count > 0 && L.count !== undefined && L.count >= 4) count = 4;\n      }\n      if (count < 1) count = 1;\n    } else if (tier === FX_TIER.FAST) {\n      count = Math.round(count * (q.secondaryScale ?? 0.35));\n      if (isAuraSpec) {\n        if (count > 3) count = 3;\n        if (count < 1) count = 1;\n      } else {\n        if (count < 2 && count > 0) count = 2;\n        if (count < 6 && L.count !== undefined && L.count >= 6) count = 6;\n        if (count < 1) count = 1;\n      }\n    }\n  } else if (role === FX_ROLE.AMBIENT) {\n    count = Math.round(count * q.ambientScale);\n    if (count < 1) count = 1;\n  }\n  return count <= 0 ? 0 : count;\n}\nfunction fxEmitLayered(spec, wx, wy, wz, opts) {\n  if (!spec || !spec.layers) return 0;\n  const q = getQualityPreset();\n  const tier = q.fxTier | 0;\n  const heavy = opts && Number.isFinite(opts.heavy) ? opts.heavy : 0;\n  const dt = opts && Number.isFinite(opts.dt) && opts.dt > 0 ? opts.dt : 0;\n  const continuous = dt > 0;\n  const accSlot = opts && Number.isFinite(opts.accSlot) ? Math.max(0, Math.min(71, opts.accSlot | 0)) : 0;\n  const scale = opts && Number.isFinite(opts.scale) ? opts.scale : 1;\n  const scaleY = opts && Number.isFinite(opts.scaleY) ? opts.scaleY : 1;\n  const tierScale = opts && Number.isFinite(opts.tierScale) ? opts.tierScale : 1;\n  const rateScale = opts && Number.isFinite(opts.rateScale) ? opts.rateScale : 1;\n  const noSmoke = opts && Number.isFinite(opts.noSmoke) ? opts.noSmoke : 0;\n  const fixedRot = opts && Number.isFinite(opts.rot) ? opts.rot : NaN;\n  const ownerTag = opts && Number.isFinite(opts.owner) ? (opts.owner | 0) : 0;\n  let ownerRoom = opts && Number.isFinite(opts.ownerRoom) ? (opts.ownerRoom | 0) : 0;\n  let dirX = opts && Number.isFinite(opts.dirX) ? opts.dirX : 0;\n  let dirY = opts && Number.isFinite(opts.dirY) ? opts.dirY : 0;\n  let dirZ = opts && Number.isFinite(opts.dirZ) ? opts.dirZ : 0;\n  const dl = Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);\n  const hasDir = dl > 1e-6;\n  if (hasDir) { dirX /= dl; dirY /= dl; dirZ /= dl; }\n  const layers = spec.layers;\n  const isAuraSpec = spec.slot === 'fxAura';\n  const phases = spec.phases;\n  const aEnd = phases && Number.isFinite(phases.a) ? phases.a : 0.09;\n  const iEnd = phases && Number.isFinite(phases.i) ? phases.i : 0.31;\n  const overshoot = phases && Number.isFinite(phases.overshoot) ? phases.overshoot : 1.22;\n  let emitted = 0;\n  for (let li = 0; li < layers.length; li++) {\n    const L = layers[li];\n    if (!L) continue;\n    const minTier = L.minTier !== undefined ? (L.minTier | 0) : 0;\n    if (tier < minTier) continue;\n    const kind = L.kind !== undefined ? (L.kind | 0) : 0;\n    if (noSmoke > 0 && kind === 10) continue;\n    const role = L.role | 0;\n    const rate = L.rate !== undefined ? L.rate : 0;\n    const hasAct = L.activationCount !== undefined && L.activationCount > 0;\n    let count = 0;\n    let scaled = false;\n    if (continuous) {\n      // Continuous mode: only rate-driven layers accumulate; burst-only layers\n      // fire on activation (heavy) calls instead of every frame.\n      if (!(rate > 0)) continue;\n      if (heavy > 0 && hasAct) {\n        count = L.activationCount | 0;\n        scaled = true;\n      } else {\n        let rateMul = 1;\n        if (role === FX_ROLE.SECONDARY) rateMul = q.secondaryScale ?? 0.6;\n        else if (role === FX_ROLE.AMBIENT) rateMul = q.ambientScale ?? 0.35;\n        if (isAuraSpec && tier === FX_TIER.HIGH && role === FX_ROLE.SECONDARY) rateMul *= 0.42;\n        const ai = accSlot * 32 + (li & 31);\n        let acc = _fxRateAcc[ai] + rate * rateMul * rateScale * dt;\n        count = Math.floor(acc);\n        if (count > 24) count = 24;\n        _fxRateAcc[ai] = acc - count;\n      }\n      if (count <= 0) continue;\n    } else {\n      // Burst mode: rate-only layers are skipped unless they define an\n      // activationCount and this is an activation (heavy) event.\n      if (rate > 0) {\n        if (!(heavy > 0 && hasAct)) continue;\n        count = L.activationCount | 0;\n      } else {\n        count = L.count !== undefined ? (L.count | 0) : 0;\n        if (count <= 0) continue;\n      }\n      scaled = true;\n    }\n    if (scaled) {\n      count = _fxScaleCount(count, role, L, tier, q, isAuraSpec);\n      count = Math.round(count * tierScale);\n      if (count <= 0) continue;\n    }\n    const life = L.life, size = L.size, sizeY = L.sizeY || L.size, speed = L.speed;\n    const lifeMin = life ? life[0] : 0.3, lifeMax = life ? life[1] : lifeMin;\n    const sizeMin = size ? size[0] : 0.3, sizeMax = size ? size[1] : sizeMin;\n    const sizeYMin = sizeY ? sizeY[0] : sizeMin, sizeYMax = sizeY ? sizeY[1] : sizeYMin;\n    const speedMin = speed ? speed[0] : 0, speedMax = speed ? speed[1] : speedMin;\n    const ramp = L.ramp;\n    let r0, g0, b0, r1, g1, b1, r2, g2, b2;\n    if (ramp && ramp.length >= 3) {\n      r0 = ramp[0][0]; g0 = ramp[0][1]; b0 = ramp[0][2];\n      r1 = ramp[1][0]; g1 = ramp[1][1]; b1 = ramp[1][2];\n      r2 = ramp[2][0]; g2 = ramp[2][1]; b2 = ramp[2][2];\n    } else {\n      r0 = 1; g0 = 1; b0 = 1; r1 = r0; g1 = g0; b1 = b0; r2 = r0; g2 = g0; b2 = b0;\n    }\n    const alpha = L.alpha !== undefined ? L.alpha : 1;\n    const erosion = L.erosion || 0, disturb = L.disturb || 0, fresnel = L.fresnel || 0, distort = L.distort || 0;\n    const mode = L.mode !== undefined ? (L.mode | 0) : 0;\n    const flow = L.flow || 0;\n    const gravity = L.gravity || 0, drag = L.drag || 0, growX = L.growX || 0, growY = L.growY || 0;\n    const endScale = L.endScale !== undefined ? L.endScale : 1;\n    const prio = L.priority !== undefined ? (L.priority | 0) : role;\n    const spread = L.spread !== undefined ? L.spread : 0.35;\n    for (let i = 0; i < count; i++) {\n      if (ownerTag > 0 && ownerRoom <= 0) break;\n      const tLife = lifeMin + Math.random() * (lifeMax - lifeMin);\n      const tSize = (sizeMin + Math.random() * (sizeMax - sizeMin)) * scale;\n      const tSizeY = (sizeYMin + Math.random() * (sizeYMax - sizeYMin)) * scale * scaleY;\n      const sp = speedMin + Math.random() * (speedMax - speedMin);\n      const rx = Math.random() * 2 - 1, ry = Math.random() * 2 - 1, rz = Math.random() * 2 - 1;\n      let vx, vy, vz;\n      if (hasDir) {\n        vx = dirX * sp + rx * sp * spread;\n        vy = dirY * sp + ry * sp * spread;\n        vz = dirZ * sp + rz * sp * spread;\n      } else {\n        const ang = Math.random() * TAU, el = (Math.random() - 0.35) * 1.3;\n        const ce = Math.cos(el);\n        vx = Math.cos(ang) * ce * sp;\n        vy = Math.sin(el) * sp;\n        vz = Math.sin(ang) * ce * sp;\n      }\n      const seed = Math.random() * 8.0;\n      const rot = Number.isFinite(fixedRot) ? fixedRot + (Math.random() - 0.5) * 0.2 : Math.random() * TAU;\n      const idx = _pSpawnFxRaw(wx, wy, wz, vx, vy, vz, tLife, tSize, tSizeY,\n        r0, g0, b0, alpha, kind, gravity, drag, growX, growY, rot, 0, endScale,\n        prio, mode, erosion, disturb, seed, fresnel, distort, flow,\n        aEnd, iEnd, overshoot, r0, g0, b0, r1, g1, b1, r2, g2, b2, ownerTag);\n      if (idx >= 0) { emitted++; if (ownerTag > 0) ownerRoom--; }\n    }\n  }\n  return emitted;\n}\n\n// Dynamic blob-shadow batch (grounding shadows under bikes & cars)"
+          "$text": "function fxSmoke(x, y, z, count, color, size = 0.8, speed = 3) {\n  for (let i = 0; i < count; i++) {\n    _pSpawnRaw(x + (Math.random() - 0.5) * 0.6, y + Math.random() * 0.3, z + (Math.random() - 0.5) * 0.6,\n      (Math.random() - 0.5) * speed, 1 + Math.random() * speed, (Math.random() - 0.5) * speed,\n      0.55 + Math.random() * 0.5, size * (0.6 + Math.random() * 0.6), size * (0.6 + Math.random() * 0.6),\n      color[0], color[1], color[2], 0.38, 4, 0, 1.2, size * 1.2, size * 1.2, 0, 0.6, 1.6, 1.0);\n  }\n}\n// Preallocated per-rider/per-kind layer rate accumulators for continuous emitters.\n// Layout: 72 slots x 32 layers (4 riders x 6 + 24 AI tire + 24 AI flame);\n// zero allocations on the per-frame emission path.\nconst _fxRateAcc = new Float32Array(72 * 32);\nfunction fxResetRateAcc() { _fxRateAcc.fill(0); }\n// Persistent ground-plane sigils (boost presets with `groundSigil: 1`).\n// State lives here so prepareParticles can append each sigil as one extra\n// instance in the single particle draw call; no extra VBO/draw call is added.\nconst FX_GSIGIL_MAX = 4;\nconst _fxGroundSigils = [];\nfor (let _gi = 0; _gi < FX_GSIGIL_MAX; _gi++) {\n  _fxGroundSigils.push({ owner: 0, on: 0, x: 0, y: 0, z: 0, size: 2.4, rot: 0, time: 0, alpha: 0 });\n}\nfunction fxGroundSigilReset() {\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const g = _fxGroundSigils[i];\n    g.owner = 0; g.on = 0; g.alpha = 0;\n  }\n}\nfunction fxGroundSigilOn(owner, x, y, z, size) {\n  owner = owner | 0;\n  if (owner <= 0) return;\n  let g = null;\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const s = _fxGroundSigils[i];\n    if (s.owner === owner) { g = s; break; }\n    if (!g && s.owner === 0) g = s;\n  }\n  if (!g) return;\n  if (g.owner !== owner) { g.owner = owner; g.alpha = 0; g.time = 0; g.rot = 0; }\n  g.on = 1; g.x = x; g.y = y; g.z = z; g.size = size;\n}\nfunction fxGroundSigilOff(owner) {\n  owner = owner | 0;\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const s = _fxGroundSigils[i];\n    if (s.owner === owner) s.on = 0;\n  }\n}\nfunction fxGroundSigilTick(dt) {\n  if (!(dt > 0)) return;\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const g = _fxGroundSigils[i];\n    if (g.owner <= 0) continue;\n    if (g.on > 0) {\n      g.alpha += dt * 6.5;\n      if (g.alpha > 1) g.alpha = 1;\n      g.time += dt;\n      g.rot -= dt * 0.9;\n    } else {\n      g.alpha -= dt * 5.0;\n      if (g.alpha <= 0) { g.alpha = 0; g.owner = 0; }\n    }\n  }\n}\n// Persistent carrier-locked shield auras (energy shield). Appended by prepareParticles\n// as 4 extra instances per shielded rider (1 bubble shell + 3 orbiting glints) inside\n// the single particle draw call, so the shield never spawns world-space trailing rings.\nconst FX_SHIELD_AURA_MAX = 4;\nconst FX_SHIELD_AURA_INST = 4;\nconst _fxShieldAuras = [];\nfor (let _si = 0; _si < FX_SHIELD_AURA_MAX; _si++) {\n  _fxShieldAuras.push({ owner: 0, on: 0, x: 0, y: 0, z: 0, time: 0, alpha: 0 });\n}\nfunction fxShieldAuraReset() {\n  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {\n    const s = _fxShieldAuras[i];\n    s.owner = 0; s.on = 0; s.alpha = 0; s.time = 0;\n  }\n}\nfunction fxShieldAuraOn(owner, x, y, z) {\n  owner = owner | 0;\n  if (owner <= 0) return;\n  let s = null;\n  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {\n    const c = _fxShieldAuras[i];\n    if (c.owner === owner) { s = c; break; }\n    if (!s && c.owner === 0) s = c;\n  }\n  if (!s) return;\n  if (s.owner !== owner) { s.owner = owner; s.alpha = 0; s.time = (owner & 3) * 0.37; }\n  s.on = 1; s.x = x; s.y = y; s.z = z;\n}\nfunction fxShieldAuraOff(owner) {\n  owner = owner | 0;\n  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {\n    const s = _fxShieldAuras[i];\n    if (s.owner === owner) s.on = 0;\n  }\n}\nfunction fxShieldAuraTick(dt) {\n  if (!(dt > 0)) return;\n  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {\n    const s = _fxShieldAuras[i];\n    if (s.owner <= 0) continue;\n    if (s.on > 0) {\n      s.alpha += dt * 5.5;\n      if (s.alpha > 1) s.alpha = 1;\n      s.time += dt;\n    } else {\n      s.alpha -= dt * 6.5;\n      if (s.alpha <= 0) { s.alpha = 0; s.owner = 0; }\n    }\n  }\n}\n// Carrier-locked astral thunder circle (boost preset `arcaneCircle: 1`).\n// The compact overlay (0.90 world) sits at the twin-exhaust midpoint, opens clockwise\n// over 0.25s, sustains with rotating rings and a rearward downward cone of ribbons\n// (220°-320°, ±50° around the camera-projected exhaust direction), and fades out over 0.30s after release. Appended\n// by prepareParticles as 1 circle + 6 anchored ribbons in the particle draw call.\nconst FX_ARCANE_MAX = 4;\nconst FX_ARCANE_RAYS = 6;\nconst FX_ARCANE_INST = 1 + FX_ARCANE_RAYS;\nconst FX_ARCANE_BASE_SIZE = 0.90;\nconst _fxArcaneRays = new Float32Array([\n  3.839724, 0.78, 0.24, 2.4,   // outer left (220°, -50°)\n  4.223697, 0.98, 0.22, 4.1,   // mid left (242°, -28°)\n  4.642576, 1.12, 0.28, 6.0,   // inner left (266°, -4°)\n  4.782202, 0.90, 0.25, 2.9,   // inner right (274°, +4°)\n  5.201081, 1.00, 0.23, 5.2,   // mid right (298°, +28°)\n  5.585053, 0.76, 0.22, 7.3,   // outer right (320°, +50°)\n]);\nlet _fxArcaneDirAngle = 4.712389;\nconst _fxArcaneSigils = [];\nfor (let _ai = 0; _ai < FX_ARCANE_MAX; _ai++) {\n  _fxArcaneSigils.push({ owner: 0, on: 0, x: 0, y: 0, z: 0, size: FX_ARCANE_BASE_SIZE, time: 0, alpha: 0, open: 0 });\n}\nfunction fxArcaneSigilReset() {\n  for (let i = 0; i < FX_ARCANE_MAX; i++) {\n    const a = _fxArcaneSigils[i];\n    a.owner = 0; a.on = 0; a.alpha = 0; a.time = 0; a.open = 0;\n  }\n}\nfunction fxArcaneSigilOn(owner, x, y, z, size) {\n  owner = owner | 0;\n  if (owner <= 0) return;\n  let s = null;\n  for (let i = 0; i < FX_ARCANE_MAX; i++) {\n    const c = _fxArcaneSigils[i];\n    if (c.owner === owner) { s = c; break; }\n    if (!s && c.owner === 0) s = c;\n  }\n  if (!s) return;\n  if (s.owner !== owner) { s.owner = owner; s.alpha = 0; s.time = 0; s.open = 0; }\n  s.on = 1; s.x = x; s.y = y; s.z = z; s.size = size;\n}\nfunction fxArcaneSigilTrack(owner, x, y, z, size) {\n  owner = owner | 0;\n  if (owner <= 0) return;\n  for (let i = 0; i < FX_ARCANE_MAX; i++) {\n    const s = _fxArcaneSigils[i];\n    if (s.owner === owner) { s.x = x; s.y = y; s.z = z; s.size = size; break; }\n  }\n}\nfunction fxArcaneSigilOff(owner) {\n  owner = owner | 0;\n  for (let i = 0; i < FX_ARCANE_MAX; i++) {\n    const s = _fxArcaneSigils[i];\n    if (s.owner === owner) s.on = 0;\n  }\n}\nfunction fxArcaneSigilTick(dt) {\n  if (!(dt > 0)) return;\n  for (let i = 0; i < FX_ARCANE_MAX; i++) {\n    const s = _fxArcaneSigils[i];\n    if (s.owner <= 0) continue;\n    if (s.on > 0) {\n      s.alpha += dt * 6.0;\n      if (s.alpha > 1) s.alpha = 1;\n      s.open += dt * 4.0;\n      if (s.open > 1) s.open = 1;\n      s.time += dt;\n    } else {\n      s.alpha -= dt * 3.333333;\n      if (s.alpha <= 0) { s.alpha = 0; s.owner = 0; }\n      s.time += dt;\n    }\n  }\n}\n// Layered descriptor emitter (zero-GC: numeric opts only, preallocated scratch).\n// Role/tier particle count scaling shared by burst mode and heavy activations in continuous mode.\nfunction _fxScaleCount(count, role, L, tier, q, isAuraSpec) {\n  if (role === FX_ROLE.SECONDARY) {\n    if (tier === FX_TIER.HIGH) {\n      count = Math.round(count * (q.secondaryScale ?? 0.6));\n      if (isAuraSpec) {\n        if (count > 3) count = 3;\n      } else {\n        if (count < 4 && count > 0 && L.count !== undefined && L.count >= 4) count = 4;\n      }\n      if (count < 1) count = 1;\n    } else if (tier === FX_TIER.FAST) {\n      count = Math.round(count * (q.secondaryScale ?? 0.35));\n      if (isAuraSpec) {\n        if (count > 3) count = 3;\n        if (count < 1) count = 1;\n      } else {\n        if (count < 2 && count > 0) count = 2;\n        if (count < 6 && L.count !== undefined && L.count >= 6) count = 6;\n        if (count < 1) count = 1;\n      }\n    }\n  } else if (role === FX_ROLE.AMBIENT) {\n    count = Math.round(count * q.ambientScale);\n    if (count < 1) count = 1;\n  }\n  return count <= 0 ? 0 : count;\n}\nfunction fxEmitLayered(spec, wx, wy, wz, opts) {\n  if (!spec || !spec.layers) return 0;\n  const q = getQualityPreset();\n  const tier = q.fxTier | 0;\n  const heavy = opts && Number.isFinite(opts.heavy) ? opts.heavy : 0;\n  const dt = opts && Number.isFinite(opts.dt) && opts.dt > 0 ? opts.dt : 0;\n  const continuous = dt > 0;\n  const accSlot = opts && Number.isFinite(opts.accSlot) ? Math.max(0, Math.min(71, opts.accSlot | 0)) : 0;\n  const scale = opts && Number.isFinite(opts.scale) ? opts.scale : 1;\n  const scaleY = opts && Number.isFinite(opts.scaleY) ? opts.scaleY : 1;\n  const tierScale = opts && Number.isFinite(opts.tierScale) ? opts.tierScale : 1;\n  const rateScale = opts && Number.isFinite(opts.rateScale) ? opts.rateScale : 1;\n  const noSmoke = opts && Number.isFinite(opts.noSmoke) ? opts.noSmoke : 0;\n  const fixedRot = opts && Number.isFinite(opts.rot) ? opts.rot : NaN;\n  const ownerTag = opts && Number.isFinite(opts.owner) ? (opts.owner | 0) : 0;\n  let ownerRoom = opts && Number.isFinite(opts.ownerRoom) ? (opts.ownerRoom | 0) : 0;\n  let dirX = opts && Number.isFinite(opts.dirX) ? opts.dirX : 0;\n  let dirY = opts && Number.isFinite(opts.dirY) ? opts.dirY : 0;\n  let dirZ = opts && Number.isFinite(opts.dirZ) ? opts.dirZ : 0;\n  const dl = Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);\n  const hasDir = dl > 1e-6;\n  if (hasDir) { dirX /= dl; dirY /= dl; dirZ /= dl; }\n  const layers = spec.layers;\n  const isAuraSpec = spec.slot === 'fxAura';\n  const phases = spec.phases;\n  const aEnd = phases && Number.isFinite(phases.a) ? phases.a : 0.09;\n  const iEnd = phases && Number.isFinite(phases.i) ? phases.i : 0.31;\n  const overshoot = phases && Number.isFinite(phases.overshoot) ? phases.overshoot : 1.22;\n  let emitted = 0;\n  for (let li = 0; li < layers.length; li++) {\n    const L = layers[li];\n    if (!L) continue;\n    const minTier = L.minTier !== undefined ? (L.minTier | 0) : 0;\n    if (tier < minTier) continue;\n    const kind = L.kind !== undefined ? (L.kind | 0) : 0;\n    if (noSmoke > 0 && kind === 10) continue;\n    const role = L.role | 0;\n    const rate = L.rate !== undefined ? L.rate : 0;\n    const hasAct = L.activationCount !== undefined && L.activationCount > 0;\n    let count = 0;\n    let scaled = false;\n    if (continuous) {\n      // Continuous mode: only rate-driven layers accumulate; burst-only layers\n      // fire on activation (heavy) calls instead of every frame.\n      if (!(rate > 0)) continue;\n      if (heavy > 0 && hasAct) {\n        count = L.activationCount | 0;\n        scaled = true;\n      } else {\n        let rateMul = 1;\n        if (role === FX_ROLE.SECONDARY) rateMul = q.secondaryScale ?? 0.6;\n        else if (role === FX_ROLE.AMBIENT) rateMul = q.ambientScale ?? 0.35;\n        if (isAuraSpec && tier === FX_TIER.HIGH && role === FX_ROLE.SECONDARY) rateMul *= 0.42;\n        const ai = accSlot * 32 + (li & 31);\n        let acc = _fxRateAcc[ai] + rate * rateMul * rateScale * dt;\n        count = Math.floor(acc);\n        if (count > 24) count = 24;\n        _fxRateAcc[ai] = acc - count;\n      }\n      if (count <= 0) continue;\n    } else {\n      // Burst mode: rate-only layers are skipped unless they define an\n      // activationCount and this is an activation (heavy) event.\n      if (rate > 0) {\n        if (!(heavy > 0 && hasAct)) continue;\n        count = L.activationCount | 0;\n      } else {\n        count = L.count !== undefined ? (L.count | 0) : 0;\n        if (count <= 0) continue;\n      }\n      scaled = true;\n    }\n    if (scaled) {\n      count = _fxScaleCount(count, role, L, tier, q, isAuraSpec);\n      count = Math.round(count * tierScale);\n      if (count <= 0) continue;\n    }\n    const life = L.life, size = L.size, sizeY = L.sizeY || L.size, speed = L.speed;\n    const lifeMin = life ? life[0] : 0.3, lifeMax = life ? life[1] : lifeMin;\n    const sizeMin = size ? size[0] : 0.3, sizeMax = size ? size[1] : sizeMin;\n    const sizeYMin = sizeY ? sizeY[0] : sizeMin, sizeYMax = sizeY ? sizeY[1] : sizeYMin;\n    const speedMin = speed ? speed[0] : 0, speedMax = speed ? speed[1] : speedMin;\n    const ramp = L.ramp;\n    let r0, g0, b0, r1, g1, b1, r2, g2, b2;\n    if (ramp && ramp.length >= 3) {\n      r0 = ramp[0][0]; g0 = ramp[0][1]; b0 = ramp[0][2];\n      r1 = ramp[1][0]; g1 = ramp[1][1]; b1 = ramp[1][2];\n      r2 = ramp[2][0]; g2 = ramp[2][1]; b2 = ramp[2][2];\n    } else {\n      r0 = 1; g0 = 1; b0 = 1; r1 = r0; g1 = g0; b1 = b0; r2 = r0; g2 = g0; b2 = b0;\n    }\n    const alpha = L.alpha !== undefined ? L.alpha : 1;\n    const erosion = L.erosion || 0, disturb = L.disturb || 0, fresnel = L.fresnel || 0, distort = L.distort || 0;\n    const mode = L.mode !== undefined ? (L.mode | 0) : 0;\n    const flow = L.flow || 0;\n    const gravity = L.gravity || 0, drag = L.drag || 0, growX = L.growX || 0, growY = L.growY || 0;\n    const endScale = L.endScale !== undefined ? L.endScale : 1;\n    const prio = L.priority !== undefined ? (L.priority | 0) : role;\n    const spread = L.spread !== undefined ? L.spread : 0.35;\n    for (let i = 0; i < count; i++) {\n      if (ownerTag > 0 && ownerRoom <= 0) break;\n      const tLife = lifeMin + Math.random() * (lifeMax - lifeMin);\n      const tSize = (sizeMin + Math.random() * (sizeMax - sizeMin)) * scale;\n      const tSizeY = (sizeYMin + Math.random() * (sizeYMax - sizeYMin)) * scale * scaleY;\n      const sp = speedMin + Math.random() * (speedMax - speedMin);\n      const rx = Math.random() * 2 - 1, ry = Math.random() * 2 - 1, rz = Math.random() * 2 - 1;\n      let vx, vy, vz;\n      if (hasDir) {\n        vx = dirX * sp + rx * sp * spread;\n        vy = dirY * sp + ry * sp * spread;\n        vz = dirZ * sp + rz * sp * spread;\n      } else {\n        const ang = Math.random() * TAU, el = (Math.random() - 0.35) * 1.3;\n        const ce = Math.cos(el);\n        vx = Math.cos(ang) * ce * sp;\n        vy = Math.sin(el) * sp;\n        vz = Math.sin(ang) * ce * sp;\n      }\n      const seed = Math.random() * 8.0;\n      const rot = Number.isFinite(fixedRot) ? fixedRot + (Math.random() - 0.5) * 0.2 : Math.random() * TAU;\n      const idx = _pSpawnFxRaw(wx, wy, wz, vx, vy, vz, tLife, tSize, tSizeY,\n        r0, g0, b0, alpha, kind, gravity, drag, growX, growY, rot, 0, endScale,\n        prio, mode, erosion, disturb, seed, fresnel, distort, flow,\n        aEnd, iEnd, overshoot, r0, g0, b0, r1, g1, b1, r2, g2, b2, ownerTag);\n      if (idx >= 0) { emitted++; if (ownerTag > 0) ownerRoom--; }\n    }\n  }\n  return emitted;\n}\n\n// Dynamic blob-shadow batch (grounding shadows under bikes & cars)"
         },
         "sources": [
           {
-            "endLine": 2554,
+            "endLine": 2558,
             "file": "src/engine/render.js",
-            "sha256": "cab0639c5948c481be3f705a72cdccc8c36a2e017c59919bc717f28b296e9a24",
-            "startLine": 2210
+            "sha256": "581cd3409bc594e53780b9e5e7d619edb34c247ba88acb09b8b9dee9ca866305",
+            "startLine": 2211
           }
         ]
       },
@@ -19766,10 +19766,10 @@
         },
         "sources": [
           {
-            "endLine": 2158,
+            "endLine": 2159,
             "file": "src/engine/render.js",
             "sha256": "5056fd107971b7dad584528aee8977d54427e825cf2129dd8f24befcc65691c7",
-            "startLine": 2143
+            "startLine": 2144
           }
         ]
       },
@@ -19870,10 +19870,10 @@
         },
         "sources": [
           {
-            "endLine": 3461,
+            "endLine": 3462,
             "file": "src/engine/game.js",
             "sha256": "96144b0001f1120ab9559c6e0503f6aab10754d96d068679a9b681c4e235646a",
-            "startLine": 3452
+            "startLine": 3453
           }
         ]
       },
@@ -20131,13 +20131,13 @@
       "en": "NITRO FLAME PLUME",
       "extracted": {
         "params": {
-          "$text": "  // nitro / overdrive flames & embers from exhausts (layered descriptors)\n  // Boost envelope: 80ms preheat (scale 0.6->0.9, rate 0.6->0.9), 120ms burst\n  // (rate x1.6, length x1.2), steady, then 180ms easeOutCubic release to zero.\n  let boostEnvMode = 0, boostEnvRate = 1, boostEnvScale = 1, boostEnvLen = 1;\n  let boostIgnite = false;\n  if (boosting) {\n    if (!((p._plumeOnT || 0) > 0)) boostIgnite = true;\n    p._plumeOnT = Math.min(1, (p._plumeOnT || 0) + dt);\n    p._plumeOffT = 0;\n    const envT = p._plumeOnT;\n    if (envT < 0.08) {\n      const u = envT / 0.08;\n      boostEnvRate = 0.6 + 0.3 * u;\n      boostEnvScale = 0.6 + 0.3 * u;\n    } else if (envT < 0.20) {\n      boostEnvRate = 1.6;\n      boostEnvScale = 0.9 + 0.1 * ((envT - 0.08) / 0.12);\n      boostEnvLen = 1.2;\n    }\n    boostEnvMode = 1;\n  } else if ((p._plumeOnT || 0) > 0) {\n    p._plumeOnT = 0;\n    if (!((p._plumeOffT || 0) > 0)) p._plumeOffT = 0.18;\n  }\n  if (!boosting && (p._plumeOffT || 0) > 0) {\n    const rem = Math.max(0, p._plumeOffT - dt);\n    p._plumeOffT = rem;\n    if (rem > 0) {\n      const u = rem / 0.18;\n      boostEnvRate = fxEaseOutCubic(u);\n      boostEnvScale = 0.9;\n      boostEnvMode = 2;\n    }\n  }\n  if (boosting || over || boostEnvMode === 2) {\n    const cos = _riderCos(p);\n    const boostId = cos && cos.fxBoost;\n    const boostFxP = (typeof getCosmeticFx === 'function') ? getCosmeticFx('fxBoost', boostId) : null;\n    const auraIdP = cos && cos.fxAura;\n    const auraFxP = (typeof getCosmeticFx === 'function') ? getCosmeticFx('fxAura', auraIdP) : null;\n    if (boostEnvMode > 0) {\n      const bSpec = (boostFxP && boostFxP.layers) ? boostFxP : FX_NITRO_PLUME_SPEC;\n      const bx = fx0, by = fy0 + 0.72, bz = p.z - 1.26;\n      if (boostIgnite && dt > 0) {\n        _fxBoostBurstOpts.heavy = 1; _fxBoostBurstOpts.dt = 0; _fxBoostBurstOpts.accSlot = seatBase + 5;\n        _fxBoostBurstOpts.scale = 1; _fxBoostBurstOpts.scaleY = 1; _fxBoostBurstOpts.tierScale = 1;\n        _fxBoostBurstOpts.rateScale = 1; _fxBoostBurstOpts.noSmoke = 0; _fxBoostBurstOpts.rot = 0;\n        _fxBoostBurstOpts.dirX = 0; _fxBoostBurstOpts.dirY = 0; _fxBoostBurstOpts.dirZ = 0;\n        _fxBoostBurstOpts.personal = 0; _fxBoostBurstOpts.emit = 1;\n        _fxBoostBurstOpts.owner = fxOwnerTag; _fxBoostBurstOpts.ownerRoom = fxOwnerRoom;\n        fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, bx, by, bz, _fxBoostBurstOpts));\n      }\n      p._plumeT = -(p._plumeT || 1);\n      const side = p._plumeT > 0 ? 1 : -1;\n      _fxBoostOpts.heavy = 0; _fxBoostOpts.dt = dt; _fxBoostOpts.accSlot = seatBase + 1;\n      _fxBoostOpts.scale = boostEnvScale; _fxBoostOpts.scaleY = boostEnvLen; _fxBoostOpts.tierScale = 1;\n      _fxBoostOpts.rateScale = boostEnvRate; _fxBoostOpts.noSmoke = 0; _fxBoostOpts.rot = 0;\n      _fxBoostOpts.dirX = backX; _fxBoostOpts.dirY = 0.16; _fxBoostOpts.dirZ = backZ;\n      _fxBoostOpts.personal = 0; _fxBoostOpts.emit = 1;\n      _fxBoostOpts.owner = fxOwnerTag; _fxBoostOpts.ownerRoom = fxOwnerRoom;\n      const emitX = bSpec.arcaneCircle ? fx0 : fx0 + side * 0.31;\n      fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, emitX, fy0 + 0.86, p.z - 1.08, _fxBoostOpts));\n      if (bSpec.arcaneCircle) {\n        if (boostEnvMode === 1) {\n          if (typeof fxArcaneSigilOn === 'function') fxArcaneSigilOn(fxOwnerTag, bx, by, bz, 1.7);\n        } else {\n          if (typeof fxArcaneSigilTrack === 'function') fxArcaneSigilTrack(fxOwnerTag, bx, by, bz, 1.7);\n          if (typeof fxArcaneSigilOff === 'function') fxArcaneSigilOff(fxOwnerTag);\n        }\n      }\n      if (bSpec.groundSigil) {\n        if (boostEnvMode === 1) {\n          const gsZ = p.z + backZ * 1.02;\n          const gsX = centerX(gsZ) - p.lat;\n          const gsY = roadY(gsZ, p.lat) + 0.05;\n          if (typeof fxGroundSigilOn === 'function') fxGroundSigilOn(fxOwnerTag, gsX, gsY, gsZ, 1.42);\n        } else if (typeof fxGroundSigilOff === 'function') {\n          fxGroundSigilOff(fxOwnerTag);\n        }\n      }\n      if (boostEnvMode === 1 && bSpec.feedback && bSpec.feedback.light && bSpec.feedback.light[0] > 0) fxLight(fx0, fy0 + 0.8, p.z - 0.6, bSpec.feedback.light, bSpec.feedback.lightColor);\n    }"
+          "$text": "  // nitro / overdrive flames & embers from exhausts (layered descriptors)\n  // Boost envelope: 80ms preheat (scale 0.6->0.9, rate 0.6->0.9), 120ms burst\n  // (rate x1.6, length x1.2), steady, then 180ms easeOutCubic release to zero.\n  let boostEnvMode = 0, boostEnvRate = 1, boostEnvScale = 1, boostEnvLen = 1;\n  let boostIgnite = false;\n  if (boosting) {\n    if (!((p._plumeOnT || 0) > 0)) boostIgnite = true;\n    p._plumeOnT = Math.min(1, (p._plumeOnT || 0) + dt);\n    p._plumeOffT = 0;\n    const envT = p._plumeOnT;\n    if (envT < 0.08) {\n      const u = envT / 0.08;\n      boostEnvRate = 0.6 + 0.3 * u;\n      boostEnvScale = 0.6 + 0.3 * u;\n    } else if (envT < 0.20) {\n      boostEnvRate = 1.6;\n      boostEnvScale = 0.9 + 0.1 * ((envT - 0.08) / 0.12);\n      boostEnvLen = 1.2;\n    }\n    boostEnvMode = 1;\n  } else if ((p._plumeOnT || 0) > 0) {\n    p._plumeOnT = 0;\n    if (!((p._plumeOffT || 0) > 0)) p._plumeOffT = 0.18;\n  }\n  if (!boosting && (p._plumeOffT || 0) > 0) {\n    const rem = Math.max(0, p._plumeOffT - dt);\n    p._plumeOffT = rem;\n    if (rem > 0) {\n      const u = rem / 0.18;\n      boostEnvRate = fxEaseOutCubic(u);\n      boostEnvScale = 0.9;\n      boostEnvMode = 2;\n    }\n  }\n  if (boosting || over || boostEnvMode === 2) {\n    const cos = _riderCos(p);\n    const boostId = cos && cos.fxBoost;\n    const boostFxP = (typeof getCosmeticFx === 'function') ? getCosmeticFx('fxBoost', boostId) : null;\n    const auraIdP = cos && cos.fxAura;\n    const auraFxP = (typeof getCosmeticFx === 'function') ? getCosmeticFx('fxAura', auraIdP) : null;\n    if (boostEnvMode > 0) {\n      const bSpec = (boostFxP && boostFxP.layers) ? boostFxP : FX_NITRO_PLUME_SPEC;\n      // twin-exhaust midpoint in bike-local space (±0.305, 0.832, -1.04)\n      const bx = fx0 + backX * 1.04, by = fy0 + 0.82, bz = p.z + backZ * 1.04;\n      if (boostIgnite && dt > 0) {\n        _fxBoostBurstOpts.heavy = 1; _fxBoostBurstOpts.dt = 0; _fxBoostBurstOpts.accSlot = seatBase + 5;\n        _fxBoostBurstOpts.scale = 1; _fxBoostBurstOpts.scaleY = 1; _fxBoostBurstOpts.tierScale = 1;\n        _fxBoostBurstOpts.rateScale = 1; _fxBoostBurstOpts.noSmoke = 0; _fxBoostBurstOpts.rot = 0;\n        _fxBoostBurstOpts.dirX = 0; _fxBoostBurstOpts.dirY = 0; _fxBoostBurstOpts.dirZ = 0;\n        _fxBoostBurstOpts.personal = 0; _fxBoostBurstOpts.emit = 1;\n        _fxBoostBurstOpts.owner = fxOwnerTag; _fxBoostBurstOpts.ownerRoom = fxOwnerRoom;\n        fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, bx, by, bz, _fxBoostBurstOpts));\n      }\n      p._plumeT = -(p._plumeT || 1);\n      const side = p._plumeT > 0 ? 1 : -1;\n      _fxBoostOpts.heavy = 0; _fxBoostOpts.dt = dt; _fxBoostOpts.accSlot = seatBase + 1;\n      _fxBoostOpts.scale = boostEnvScale; _fxBoostOpts.scaleY = boostEnvLen; _fxBoostOpts.tierScale = 1;\n      _fxBoostOpts.rateScale = boostEnvRate; _fxBoostOpts.noSmoke = 0; _fxBoostOpts.rot = 0;\n      _fxBoostOpts.dirX = backX; _fxBoostOpts.dirY = 0.16; _fxBoostOpts.dirZ = backZ;\n      _fxBoostOpts.personal = 0; _fxBoostOpts.emit = 1;\n      _fxBoostOpts.owner = fxOwnerTag; _fxBoostOpts.ownerRoom = fxOwnerRoom;\n      const emitX = bSpec.arcaneCircle ? fx0 : fx0 + side * 0.31;\n      fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, emitX, fy0 + 0.86, p.z - 1.08, _fxBoostOpts));\n      if (bSpec.arcaneCircle) {\n        if (boostEnvMode === 1) {\n          if (typeof fxArcaneSigilOn === 'function') fxArcaneSigilOn(fxOwnerTag, bx, by, bz, 0.90);\n        } else {\n          if (typeof fxArcaneSigilTrack === 'function') fxArcaneSigilTrack(fxOwnerTag, bx, by, bz, 0.90);\n          if (typeof fxArcaneSigilOff === 'function') fxArcaneSigilOff(fxOwnerTag);\n        }\n      }\n      if (bSpec.groundSigil) {\n        if (boostEnvMode === 1) {\n          const gsZ = p.z + backZ * 1.02;\n          const gsX = centerX(gsZ) - p.lat;\n          const gsY = roadY(gsZ, p.lat) + 0.05;\n          if (typeof fxGroundSigilOn === 'function') fxGroundSigilOn(fxOwnerTag, gsX, gsY, gsZ, 1.42);\n        } else if (typeof fxGroundSigilOff === 'function') {\n          fxGroundSigilOff(fxOwnerTag);\n        }\n      }\n      if (boostEnvMode === 1 && bSpec.feedback && bSpec.feedback.light && bSpec.feedback.light[0] > 0) fxLight(fx0, fy0 + 0.8, p.z - 0.6, bSpec.feedback.light, bSpec.feedback.lightColor);\n    }"
         },
         "sources": [
           {
-            "endLine": 3049,
+            "endLine": 3050,
             "file": "src/engine/game.js",
-            "sha256": "d89097d8ff94fa4d65ad27cd8b12561906cdd6c9bd011036ee838c7c63439bea",
+            "sha256": "8ff1891bc043b24796a1938da0080a84fe9b5623f81a55850e8f57b9fc6898c8",
             "startLine": 2967
           }
         ]
@@ -20420,10 +20420,10 @@
         },
         "sources": [
           {
-            "endLine": 3060,
+            "endLine": 3061,
             "file": "src/engine/game.js",
             "sha256": "aeef0e33bd85c77a58118eee91ff3c5654309c96cbc7e5719e5d2820767b7e92",
-            "startLine": 3049
+            "startLine": 3050
           }
         ]
       },
@@ -21683,10 +21683,10 @@
         },
         "sources": [
           {
-            "endLine": 3076,
+            "endLine": 3077,
             "file": "src/engine/game.js",
             "sha256": "afc50fd6a01f61a818a643f60bdb5928b19bff9f75543b497484349f46883df8",
-            "startLine": 3066
+            "startLine": 3067
           }
         ]
       },
@@ -21903,10 +21903,10 @@
         },
         "sources": [
           {
-            "endLine": 3066,
+            "endLine": 3067,
             "file": "src/engine/game.js",
             "sha256": "040fd84121b9fc41c20dc85cde6a0d804c21a0314055656e43116d427b2cfbc8",
-            "startLine": 3060
+            "startLine": 3061
           }
         ]
       },
@@ -22230,10 +22230,10 @@
         },
         "sources": [
           {
-            "endLine": 3088,
+            "endLine": 3089,
             "file": "src/engine/game.js",
             "sha256": "29117cb25eb3d72c506e41dc272bcde942a42e56e78d1727c47793030ad8c92f",
-            "startLine": 3076
+            "startLine": 3077
           }
         ]
       },
@@ -27258,6 +27258,6 @@
       }
     }
   },
-  "fingerprint": "sha256:35320900026de560df84c37bfd8aebc3c423f1277ef9bf470ee3df93f70c2ed0",
+  "fingerprint": "sha256:4395d0b104b8d57fae06f4b0f0bfed30975a1ee1f1eea50da341714eb67acd56",
   "schemaVersion": 1
 }

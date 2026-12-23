@@ -1015,7 +1015,7 @@ void main(){
       if (ang0 < 0.0) ang0 += 6.2831853;
       float sweep = openP * 6.6831853 - 0.2;
       float reveal = 1.0 - smoothstep(sweep - 0.32, sweep, ang0);
-      float outerRing = _fxBand(r, 0.885, 0.0085, aa);
+      float outerRing = _fxBand(r, 0.885, 0.0105, aa);
       float midRing = _fxBand(r, 0.845, 0.004, aa);
       float innerRing = _fxBand(r, 0.700, 0.005, aa);
       float runeOuter = _fxBand(r, 0.660, 0.004, aa);
@@ -1072,7 +1072,7 @@ void main(){
       float ctrDot = 1.0 - smoothstep(0.018, 0.038, r);
       float coreRay = max(exp(-abs(p.x) * 26.0) * exp(-abs(p.y) * 3.2), exp(-abs(p.y) * 26.0) * exp(-abs(p.x) * 3.2)) * 0.32;
       float field = exp(-r * r * 2.4) * 0.055 + (1.0 - smoothstep(0.15, 0.95, r)) * 0.025;
-      float lines = outerRing * 0.82 + midRing * 0.50 + innerRing * 0.55 + runeOuter * 0.46 + runeInner * 0.46 + ticks * 0.64 + runes * 0.72 + hex * 0.68 + diamond * 0.50 + ctrRing * 0.60 + ctrDot * 0.75 + coreRay * 0.30;
+      float lines = outerRing * 0.95 + midRing * 0.55 + innerRing * 0.60 + runeOuter * 0.50 + runeInner * 0.50 + ticks * 0.78 + runes * 0.82 + hex * 0.74 + diamond * 0.55 + ctrRing * 0.65 + ctrDot * 0.78 + coreRay * 0.28;
       float glow = (outerRing * 0.12 + innerRing * 0.085 + runes * 0.10 + hexGlow + diamond * 0.065 + field) * (0.9 + 0.1 * sin(tm * 7.0 + sd * 6.283));
       a = (lines + glow) * reveal;
     } else if (vKind > 15.5 && vKind < 16.5) {
@@ -2118,14 +2118,15 @@ function prepareParticles(gl) {
     data[o + 14] = op; data[o + 15] = 0; data[o + 16] = 0; data[o + 17] = seedBase;
     data[o + 18] = 0; data[o + 19] = 0; data[o + 20] = 0; data[o + 21] = tm;
     drawN++;
-    const lenGrow = 0.80 + 0.20 * eo;
+    const lenGrow = (0.80 + 0.20 * eo) * (ac.size / FX_ARCANE_BASE_SIZE);
     for (let k = 0; k < FX_ARCANE_RAYS && drawN < MAX_PARTS; k++) {
       const rb = k * 4;
-      const ang = _fxArcaneRays[rb], len = _fxArcaneRays[rb + 1], hw = _fxArcaneRays[rb + 2], rsd = _fxArcaneRays[rb + 3];
+      const ang = _fxArcaneDirAngle + (_fxArcaneRays[rb] - 4.712389);
+      const len = _fxArcaneRays[rb + 1], hw = _fxArcaneRays[rb + 2], rsd = _fxArcaneRays[rb + 3];
       o = drawN * 22;
       data[o] = ac.x; data[o + 1] = ac.y; data[o + 2] = ac.z;
       data[o + 3] = 0; data[o + 4] = 0; data[o + 5] = 0;
-      data[o + 6] = 0.46; data[o + 7] = 0.72; data[o + 8] = 1.58; data[o + 9] = baseA * (0.92 - k * 0.02);
+      data[o + 6] = 0.36; data[o + 7] = 0.62; data[o + 8] = 1.40; data[o + 9] = baseA * (0.70 - k * 0.01);
       data[o + 10] = hw; data[o + 11] = len * lenGrow; data[o + 12] = FX_SHAPE.TAIL_RIBBON; data[o + 13] = ang;
       data[o + 14] = op; data[o + 15] = 0; data[o + 16] = 0; data[o + 17] = rsd + seedBase * 2.0;
       data[o + 18] = 0; data[o + 19] = 0; data[o + 20] = 0; data[o + 21] = tm;
@@ -2321,23 +2322,26 @@ function fxShieldAuraTick(dt) {
   }
 }
 // Carrier-locked astral thunder circle (boost preset `arcaneCircle: 1`).
-// The overlay follows the rider's exhaust, opens clockwise over 0.25s, sustains
-// with rotating rings/ribbons, and fades out over 0.30s after release. Appended
+// The compact overlay (0.90 world) sits at the twin-exhaust midpoint, opens clockwise
+// over 0.25s, sustains with rotating rings and a rearward downward cone of ribbons
+// (220°-320°, ±50° around the camera-projected exhaust direction), and fades out over 0.30s after release. Appended
 // by prepareParticles as 1 circle + 6 anchored ribbons in the particle draw call.
 const FX_ARCANE_MAX = 4;
 const FX_ARCANE_RAYS = 6;
 const FX_ARCANE_INST = 1 + FX_ARCANE_RAYS;
+const FX_ARCANE_BASE_SIZE = 0.90;
 const _fxArcaneRays = new Float32Array([
-  4.712389, 2.15, 0.33, 1.7,   // main downward bolt
-  3.228859, 1.95, 0.29, 3.1,   // left lateral
-  3.926991, 1.82, 0.30, 4.6,   // lower-left fork
-  5.480334, 1.88, 0.30, 6.2,   // lower-right fork
-  6.003932, 1.90, 0.28, 7.8,   // right lateral
-  2.443461, 1.32, 0.24, 9.4,   // short upper-left fork
+  3.839724, 0.78, 0.24, 2.4,   // outer left (220°, -50°)
+  4.223697, 0.98, 0.22, 4.1,   // mid left (242°, -28°)
+  4.642576, 1.12, 0.28, 6.0,   // inner left (266°, -4°)
+  4.782202, 0.90, 0.25, 2.9,   // inner right (274°, +4°)
+  5.201081, 1.00, 0.23, 5.2,   // mid right (298°, +28°)
+  5.585053, 0.76, 0.22, 7.3,   // outer right (320°, +50°)
 ]);
+let _fxArcaneDirAngle = 4.712389;
 const _fxArcaneSigils = [];
 for (let _ai = 0; _ai < FX_ARCANE_MAX; _ai++) {
-  _fxArcaneSigils.push({ owner: 0, on: 0, x: 0, y: 0, z: 0, size: 1.7, time: 0, alpha: 0, open: 0 });
+  _fxArcaneSigils.push({ owner: 0, on: 0, x: 0, y: 0, z: 0, size: FX_ARCANE_BASE_SIZE, time: 0, alpha: 0, open: 0 });
 }
 function fxArcaneSigilReset() {
   for (let i = 0; i < FX_ARCANE_MAX; i++) {
@@ -3062,6 +3066,13 @@ function drawPreviewEnvStage(cam, fxU, cMin, cMax) {
 
 function drawParticles(cam) {
   const gl = R.gl;
+  if (cam && cam.right && cam.up) {
+    const bl = 1 / Math.sqrt(0.16 * 0.16 + 1.0);
+    const bx = 0, by = 0.16 * bl, bz = -bl;
+    const sr = cam.right.x * bx + cam.right.y * by + cam.right.z * bz;
+    const su = cam.up.x * bx + cam.up.y * by + cam.up.z * bz;
+    if (sr * sr + su * su > 1e-6) _fxArcaneDirAngle = Math.atan2(su, sr);
+  }
   prepareParticles(gl);
   if (!PARTS.drawCount) return;
   const p = R.programs.particle;
