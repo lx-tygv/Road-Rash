@@ -4501,6 +4501,7 @@
           },
           "flicker": 0.2,
           "flickerSpeed": 16,
+          "groundSigil": 1,
           "grow": [
             0.8,
             1.2
@@ -4514,136 +4515,85 @@
               "alpha": 0.95,
               "count": 1,
               "distort": 0,
-              "disturb": 0.2,
-              "drag": 1.4,
+              "disturb": 0.18,
+              "drag": 1.2,
               "endScale": 1.05,
-              "erosion": 0.15,
-              "flow": 0.5,
+              "erosion": 0.12,
+              "flow": 0.45,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
               "growY": 0,
               "kind": 13,
               "life": [
-                0.16,
-                0.28
+                0.09,
+                0.16
               ],
               "minTier": 0,
               "mode": 0,
               "ramp": [
                 [
-                  1,
-                  1.35,
-                  1.9
+                  0.9,
+                  1.4,
+                  2.2
                 ],
                 [
-                  0.32,
-                  0.58,
-                  1.1
-                ],
-                [
-                  0.08,
-                  0.12,
-                  0.3
-                ]
-              ],
-              "rate": 16,
-              "role": 0,
-              "size": [
-                0.075,
-                0.12
-              ],
-              "sizeY": [
-                1.3,
-                2.1
-              ],
-              "speed": [
-                8.5,
-                11.5
-              ]
-            },
-            {
-              "alpha": 0.55,
-              "count": 1,
-              "distort": 0,
-              "disturb": 0.25,
-              "drag": 1.6,
-              "endScale": 1.35,
-              "erosion": 0.25,
-              "flow": 0.8,
-              "fresnel": 0,
-              "gravity": 0,
-              "growX": 0,
-              "growY": 0,
-              "kind": 13,
-              "life": [
-                0.18,
-                0.34
-              ],
-              "minTier": 0,
-              "mode": 0,
-              "ramp": [
-                [
-                  0.45,
-                  0.72,
+                  0.28,
+                  0.55,
                   1.2
                 ],
                 [
-                  0.22,
-                  0.38,
-                  0.85
-                ],
-                [
-                  0.05,
-                  0.09,
-                  0.26
+                  0.07,
+                  0.12,
+                  0.32
                 ]
               ],
-              "rate": 22,
-              "role": 1,
+              "rate": 34,
+              "role": 0,
               "size": [
-                0.15,
-                0.24
+                0.11,
+                0.16
               ],
               "sizeY": [
-                1.4,
-                2.3
+                0.4,
+                0.68
               ],
               "speed": [
-                7.5,
-                10.5
-              ]
+                6.8,
+                9.4
+              ],
+              "spread": 0.11
             },
             {
-              "alpha": 0.85,
+              "alpha": 0.9,
               "count": 1,
               "distort": 0,
-              "disturb": 0.2,
-              "drag": 2.3,
-              "endScale": 1.35,
-              "erosion": 0.2,
-              "flow": 1,
+              "disturb": 0.18,
+              "drag": 2.2,
+              "endScale": 1.15,
+              "erosion": 0.15,
+              "flow": 0.85,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
               "growY": 0,
               "kind": 5,
               "life": [
-                0.1,
-                0.18
+                0.07,
+                0.12
               ],
               "minTier": 0,
               "mode": 0,
               "ramp": [
                 [
+                  1.4,
                   1.8,
-                  2,
-                  2.2
+                  2.15
                 ],
                 [
-                  0.32,
-                  0.58,
-                  1.15
+                  0.3,
+                  0.65,
+                  1.25
                 ],
                 [
                   0.06,
@@ -4651,38 +4601,145 @@
                   0.28
                 ]
               ],
-              "rate": 26,
+              "rate": 20,
               "role": 0,
               "size": [
-                0.1,
-                0.16
+                0.075,
+                0.11
               ],
               "sizeY": [
-                0.26,
-                0.4
+                0.14,
+                0.24
               ],
               "speed": [
-                8.5,
-                10
-              ]
+                7,
+                8.5
+              ],
+              "spread": 0.12
             },
             {
               "alpha": 0.8,
               "count": 1,
               "distort": 0,
+              "disturb": 0,
+              "drag": 2.5,
+              "endScale": 1,
+              "erosion": 0,
+              "flow": 0.2,
+              "fresnel": 0,
+              "gravity": 0,
+              "growX": 0,
+              "growY": 0,
+              "kind": 0,
+              "life": [
+                0.05,
+                0.08
+              ],
+              "minTier": 0,
+              "mode": 0,
+              "ramp": [
+                [
+                  1.5,
+                  2,
+                  2.2
+                ],
+                [
+                  0.4,
+                  0.8,
+                  1.3
+                ],
+                [
+                  0.1,
+                  0.2,
+                  0.4
+                ]
+              ],
+              "rate": 26,
+              "role": 0,
+              "size": [
+                0.1,
+                0.15
+              ],
+              "sizeY": [
+                0.1,
+                0.15
+              ],
+              "speed": [
+                2.5,
+                4
+              ],
+              "spread": 0.05
+            },
+            {
+              "alpha": 0.45,
+              "count": 1,
+              "distort": 0,
+              "disturb": 0.25,
+              "drag": 1.4,
+              "endScale": 1.15,
+              "erosion": 0.2,
+              "flow": 0.75,
+              "fresnel": 0,
+              "gravity": 0,
+              "growX": 0,
+              "growY": 0,
+              "kind": 13,
+              "life": [
+                0.11,
+                0.2
+              ],
+              "minTier": 0,
+              "mode": 0,
+              "ramp": [
+                [
+                  0.45,
+                  0.75,
+                  1.35
+                ],
+                [
+                  0.22,
+                  0.4,
+                  0.9
+                ],
+                [
+                  0.05,
+                  0.09,
+                  0.26
+                ]
+              ],
+              "rate": 24,
+              "role": 1,
+              "size": [
+                0.14,
+                0.2
+              ],
+              "sizeY": [
+                0.46,
+                0.78
+              ],
+              "speed": [
+                7.2,
+                9.8
+              ],
+              "spread": 0.14
+            },
+            {
+              "alpha": 0.35,
+              "count": 1,
+              "distort": 0,
               "disturb": 0.3,
               "drag": 2.4,
-              "endScale": 1.55,
+              "endScale": 1.45,
               "erosion": 0.35,
-              "flow": 1.3,
+              "flow": 1.1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
               "growY": 0,
               "kind": 5,
               "life": [
-                0.16,
-                0.3
+                0.11,
+                0.2
               ],
               "minTier": 0,
               "mode": 0,
@@ -4703,98 +4760,47 @@
                   0.26
                 ]
               ],
-              "rate": 40,
+              "rate": 14,
               "role": 1,
               "size": [
-                0.15,
-                0.23
+                0.1,
+                0.16
               ],
               "sizeY": [
-                0.28,
-                0.42
+                0.18,
+                0.3
               ],
               "speed": [
-                9,
-                11
-              ]
+                6.5,
+                8.5
+              ],
+              "spread": 0.22
             },
             {
               "alpha": 0.85,
               "count": 1,
               "distort": 0,
-              "disturb": 0.15,
-              "drag": 2.8,
-              "endScale": 1.35,
-              "erosion": 0.05,
-              "flow": 0.2,
-              "fresnel": 0,
-              "gravity": 0,
-              "growX": 0,
-              "growY": 0,
-              "kind": 12,
-              "life": [
-                0.16,
-                0.28
-              ],
-              "minTier": 0,
-              "mode": 0,
-              "ramp": [
-                [
-                  1.15,
-                  1.45,
-                  1.85
-                ],
-                [
-                  0.28,
-                  0.55,
-                  1.05
-                ],
-                [
-                  0.06,
-                  0.1,
-                  0.26
-                ]
-              ],
-              "rate": 10,
-              "role": 0,
-              "size": [
-                0.34,
-                0.48
-              ],
-              "sizeY": [
-                0.34,
-                0.48
-              ],
-              "speed": [
-                0.4,
-                1.2
-              ]
-            },
-            {
-              "alpha": 0.9,
-              "count": 1,
-              "distort": 0,
               "disturb": 0.1,
-              "drag": 1.5,
-              "endScale": 1.1,
+              "drag": 1.6,
+              "endScale": 1.05,
               "erosion": 0.2,
               "flow": 0.3,
               "fresnel": 0,
-              "gravity": 3,
+              "gravity": 2,
               "growX": 0,
               "growY": 0,
               "kind": 1,
               "life": [
-                0.25,
-                0.5
+                0.16,
+                0.3
               ],
               "minTier": 0,
               "mode": 0,
               "ramp": [
                 [
-                  1.1,
-                  1.25,
-                  1.35
+                  0.9,
+                  1.05,
+                  1.15
                 ],
                 [
                   0.5,
@@ -4807,90 +4813,39 @@
                   0.24
                 ]
               ],
-              "rate": 12,
+              "rate": 10,
               "role": 1,
               "size": [
-                0.035,
-                0.06
+                0.025,
+                0.04
               ],
               "sizeY": [
-                0.35,
-                0.65
+                0.22,
+                0.42
               ],
               "speed": [
-                8,
-                13
-              ]
+                6.5,
+                9.5
+              ],
+              "spread": 0.25
             },
             {
-              "alpha": 0.9,
-              "count": 1,
-              "distort": 0,
-              "disturb": 0.1,
-              "drag": 1.3,
-              "endScale": 1,
-              "erosion": 0.25,
-              "flow": 0.3,
-              "fresnel": 0,
-              "gravity": 6,
-              "growX": 0,
-              "growY": 0,
-              "kind": 1,
-              "life": [
-                0.3,
-                0.55
-              ],
-              "minTier": 0,
-              "mode": 0,
-              "ramp": [
-                [
-                  1.3,
-                  0.95,
-                  0.42
-                ],
-                [
-                  0.95,
-                  0.55,
-                  0.18
-                ],
-                [
-                  0.3,
-                  0.1,
-                  0.04
-                ]
-              ],
-              "rate": 5,
-              "role": 1,
-              "size": [
-                0.04,
-                0.065
-              ],
-              "sizeY": [
-                0.3,
-                0.55
-              ],
-              "speed": [
-                7,
-                12
-              ]
-            },
-            {
-              "alpha": 0.65,
+              "alpha": 0.6,
               "count": 1,
               "distort": 0,
               "disturb": 0.15,
-              "drag": 1.4,
+              "drag": 1.6,
               "endScale": 0.85,
               "erosion": 0.3,
               "flow": 0.3,
               "fresnel": 0,
-              "gravity": -1.2,
+              "gravity": -0.6,
               "growX": 0,
               "growY": 0,
               "kind": 5,
               "life": [
-                0.35,
-                0.65
+                0.22,
+                0.42
               ],
               "minTier": 0,
               "mode": 0,
@@ -4911,23 +4866,77 @@
                   0.12
                 ]
               ],
-              "rate": 6,
+              "rate": 4,
               "role": 2,
               "size": [
-                0.04,
-                0.075
+                0.03,
+                0.055
               ],
               "sizeY": [
-                0.08,
-                0.14
+                0.06,
+                0.11
               ],
               "speed": [
-                1.2,
-                3.2
-              ]
+                2,
+                4
+              ],
+              "spread": 0.3
             },
             {
-              "alpha": 0.16,
+              "alpha": 0.85,
+              "count": 1,
+              "distort": 0,
+              "disturb": 0.1,
+              "drag": 1.4,
+              "endScale": 1,
+              "erosion": 0.25,
+              "flow": 0.3,
+              "fresnel": 0,
+              "gravity": 5,
+              "growX": 0,
+              "growY": 0,
+              "kind": 1,
+              "life": [
+                0.22,
+                0.4
+              ],
+              "minTier": 0,
+              "mode": 0,
+              "ramp": [
+                [
+                  0.58,
+                  0.42,
+                  0.2
+                ],
+                [
+                  0.4,
+                  0.25,
+                  0.1
+                ],
+                [
+                  0.14,
+                  0.06,
+                  0.03
+                ]
+              ],
+              "rate": 3,
+              "role": 2,
+              "size": [
+                0.03,
+                0.045
+              ],
+              "sizeY": [
+                0.22,
+                0.36
+              ],
+              "speed": [
+                5.5,
+                8
+              ],
+              "spread": 0.22
+            },
+            {
+              "alpha": 0.1,
               "count": 1,
               "distort": 0,
               "disturb": 0.25,
@@ -4941,8 +4950,8 @@
               "growY": 0,
               "kind": 10,
               "life": [
-                0.35,
-                0.6
+                0.25,
+                0.45
               ],
               "minTier": 1,
               "mode": 1,
@@ -4963,20 +4972,21 @@
                   0.09
                 ]
               ],
-              "rate": 2.4,
+              "rate": 1.2,
               "role": 2,
               "size": [
-                0.2,
-                0.5
+                0.16,
+                0.36
               ],
               "sizeY": [
-                0.2,
-                0.5
+                0.16,
+                0.36
               ],
               "speed": [
-                0.7,
-                1.8
-              ]
+                1.5,
+                3
+              ],
+              "spread": 0.2
             }
           ],
           "length": [
@@ -5010,7 +5020,7 @@
           {
             "endLine": 556,
             "file": "src/engine/cosmetics.js",
-            "sha256": "36c3720535729d3e9caa00a97f331d3bcf1cf99c2ba1b98acc30598cd636a489",
+            "sha256": "aa88e28c28ede7f00d002dacf2f75624253b762a078864b77f21ce42b570c98c",
             "startLine": 538
           }
         ]
@@ -5019,7 +5029,7 @@
       "id": "cos.boost.boost_storm_sigil",
       "layer": "cosmetic",
       "name": "苍雷符印",
-      "notes": "style=stormSigil；colors a=#3d6df2 b=#c9ecff ember=#ffb454；rate=90。layers 共 9 层：Core ARC×16、FLAME×26、SIGIL×10；Secondary ARC×22、FLAME×40、STREAK 冷×12/琥珀×5；Ambient FLAME×6、SMOKE×2.4（minTier=1）。feedback 全 0。",
+      "notes": "style=stormSigil；colors a=#3d6df2 b=#c9ecff ember=#ffb454；rate=90；groundSigil=1。layers 共 9 层：Core ARC(kind13, rate34, spread0.11, flow0.45)、FLAME×20、ROUND×26；Secondary ARC(rate24, spread0.14, flow0.75)、FLAME×14、STREAK×10；Ambient 冷焰/琥珀余烬/SMOKE（minTier=1）。feedback 全 0。",
       "preview": {
         "mode": "live",
         "plate": {
@@ -5081,9 +5091,9 @@
         "url": ""
       },
       "qualityNotes": {
-        "fast": "仅 Core 层（ARC×16 + 星火×26 + SIGIL×10）保留，无 HDR/Bloom 溢光；符阵变暗但形状、三段节奏与冷色电弧仍在。",
-        "high": "同 ultra 减层规则（Secondary×0.6 / Ambient×0.35），符阵、电弧与余烬核心观感完整（默认推荐）。",
-        "ultra": "9 层全部发射（2 层电弧、2 层星火、符印环、冷/琥珀余烬、蓝烟与 Ambient 余烬）；HDR + 4 级 Bloom 下符阵与电弧最亮。"
+        "fast": "仅 Core 层保留且贴地符印保持常亮，无 HDR/Bloom 溢光；电弧束变暗但喷射方向、贴地符印轮廓与冷色仍在。",
+        "high": "同 ultra 减层规则（Secondary×0.6 / Ambient×0.35），贴地符印、电弧束与冷焰核心观感完整（默认推荐）。",
+        "ultra": "9 层全部发射（Core ARC×34/FLAME×20/圆光×26、Secondary ARC×24/FLAME×14/STREAK×10、Ambient 余烬/琥珀/蓝烟）；HDR + 4 级 Bloom 下贴地符印与后喷电弧束最亮。"
       },
       "related": [
         "fx.nitro.flame-plume",
@@ -5094,7 +5104,7 @@
       ],
       "sourceId": "boost_storm_sigil",
       "status": "active",
-      "summary": "第 7 套氮气预设、首个 achId=null 的免费 boost：排气口持续点亮像素符阵（kind=12），蓝白分叉电弧（kind=13）缠绕，辅以星火、余烬与稀薄蓝烟；无落雷、无点火瞬间。",
+      "summary": "第 7 套氮气预设、首个 achId=null 的免费 boost：蓝白电弧（kind=13）自双排气管向后持续喷射，车尾地面常亮贴地像素符印（kind=14，groundSigil=1），辅以冷焰、星火、余烬与稀薄蓝烟；无落雷、无点火瞬间。",
       "tags": [
         "boost",
         "common",
@@ -15330,10 +15340,10 @@
         },
         "sources": [
           {
-            "endLine": 1064,
+            "endLine": 1075,
             "file": "src/engine/render.js",
             "sha256": "6ad3317a7149926ca3391eb22e0146feb18d2e1b7cc7cc4bafd757eda069c53b",
-            "startLine": 1053
+            "startLine": 1064
           }
         ]
       },
@@ -15415,10 +15425,10 @@
         },
         "sources": [
           {
-            "endLine": 1051,
+            "endLine": 1062,
             "file": "src/engine/render.js",
             "sha256": "9d869225dc2fae5eedba733788ebfdcdde99df71815ebf359d7dc2d6fb8f2f9d",
-            "startLine": 1017
+            "startLine": 1028
           }
         ]
       },
@@ -17997,10 +18007,10 @@
         },
         "sources": [
           {
-            "endLine": 3096,
+            "endLine": 3107,
             "file": "src/engine/game.js",
             "sha256": "c5255f6a5fdcf783619eda8cc40b266d8227fea376dcaa58c1247fd5ab40779e",
-            "startLine": 3054
+            "startLine": 3065
           }
         ]
       },
@@ -18044,10 +18054,10 @@
         },
         "sources": [
           {
-            "endLine": 1472,
+            "endLine": 1473,
             "file": "src/engine/game.js",
             "sha256": "a8ca96ab37a52e725d12e65cbd455e78fc7272abfa489394e132ec92c9c13d24",
-            "startLine": 1463
+            "startLine": 1464
           }
         ]
       },
@@ -18150,10 +18160,10 @@
         },
         "sources": [
           {
-            "endLine": 1445,
+            "endLine": 1446,
             "file": "src/engine/game.js",
             "sha256": "602fc0dc7b4033b021fce6cf7494096fb651d46034fde9a470346cc9a16092bd",
-            "startLine": 1436
+            "startLine": 1437
           }
         ]
       },
@@ -18196,10 +18206,10 @@
         },
         "sources": [
           {
-            "endLine": 1383,
+            "endLine": 1384,
             "file": "src/engine/game.js",
             "sha256": "505e95af8115ea9861161f79f9c0fc504b2ac59a26e95967a2e75754df8001ba",
-            "startLine": 1264
+            "startLine": 1265
           }
         ]
       },
@@ -18303,10 +18313,10 @@
         },
         "sources": [
           {
-            "endLine": 1391,
+            "endLine": 1392,
             "file": "src/engine/game.js",
             "sha256": "92ac0959edcd8a8e2bc69a258b98c2ae38c55b05bc1bfc1a2e944b291ed482ab",
-            "startLine": 1383
+            "startLine": 1384
           }
         ]
       },
@@ -18409,10 +18419,10 @@
         },
         "sources": [
           {
-            "endLine": 1436,
+            "endLine": 1437,
             "file": "src/engine/game.js",
             "sha256": "6f790aebc88a8e3785632acf52b6034e0ad0d32288b7225bd643d8fe9772a253",
-            "startLine": 1425
+            "startLine": 1426
           }
         ]
       },
@@ -18457,10 +18467,10 @@
         },
         "sources": [
           {
-            "endLine": 1398,
+            "endLine": 1399,
             "file": "src/engine/game.js",
             "sha256": "2e6aa3e7d55bf48f50a498bf296eba92190b9a61b98738f1980389d2d621e009",
-            "startLine": 1391
+            "startLine": 1392
           }
         ]
       },
@@ -18505,10 +18515,10 @@
         },
         "sources": [
           {
-            "endLine": 1596,
+            "endLine": 1597,
             "file": "src/engine/game.js",
             "sha256": "e1d943e4d4f356e1d73bcb4f00a65590a7edc4f34d34f7de7a7c6b4b7c9776eb",
-            "startLine": 1568
+            "startLine": 1569
           }
         ]
       },
@@ -18554,10 +18564,10 @@
         },
         "sources": [
           {
-            "endLine": 1973,
+            "endLine": 2004,
             "file": "src/engine/render.js",
             "sha256": "e81257bb4e792d7dbbb550571eccba57e86c60f06d9b773eddd61f6aa9926977",
-            "startLine": 1958
+            "startLine": 1989
           }
         ]
       },
@@ -18658,10 +18668,10 @@
         },
         "sources": [
           {
-            "endLine": 1958,
+            "endLine": 1989,
             "file": "src/engine/render.js",
             "sha256": "5474418988c933363b0c6052beb4d79b1afc36c74dda91545333a3df65383d75",
-            "startLine": 1947
+            "startLine": 1978
           }
         ]
       },
@@ -18705,10 +18715,10 @@
         },
         "sources": [
           {
-            "endLine": 1935,
+            "endLine": 1966,
             "file": "src/engine/render.js",
             "sha256": "48e3f8460f4011f2fd066583c6e0884baf179b2686ab7e8d77b8c2eb257698f7",
-            "startLine": 1921
+            "startLine": 1952
           }
         ]
       },
@@ -18793,10 +18803,10 @@
         },
         "sources": [
           {
-            "endLine": 1947,
+            "endLine": 1978,
             "file": "src/engine/render.js",
             "sha256": "bce17ae3567297a65fb3bbc412f22b996be3fc4a4c2b289cea348120f215ca2c",
-            "startLine": 1935
+            "startLine": 1966
           }
         ]
       },
@@ -18877,14 +18887,14 @@
       "en": "FXSMOKE EMITTER",
       "extracted": {
         "params": {
-          "$text": "function fxSmoke(x, y, z, count, color, size = 0.8, speed = 3) {\n  for (let i = 0; i < count; i++) {\n    _pSpawnRaw(x + (Math.random() - 0.5) * 0.6, y + Math.random() * 0.3, z + (Math.random() - 0.5) * 0.6,\n      (Math.random() - 0.5) * speed, 1 + Math.random() * speed, (Math.random() - 0.5) * speed,\n      0.55 + Math.random() * 0.5, size * (0.6 + Math.random() * 0.6), size * (0.6 + Math.random() * 0.6),\n      color[0], color[1], color[2], 0.38, 4, 0, 1.2, size * 1.2, size * 1.2, 0, 0.6, 1.6, 1.0);\n  }\n}\n// Preallocated per-rider/per-kind layer rate accumulators for continuous emitters.\n// Layout: 72 slots x 32 layers (4 riders x 6 + 24 AI tire + 24 AI flame);\n// zero allocations on the per-frame emission path.\nconst _fxRateAcc = new Float32Array(72 * 32);\nfunction fxResetRateAcc() { _fxRateAcc.fill(0); }\n// Layered descriptor emitter (zero-GC: numeric opts only, preallocated scratch).\n// Role/tier particle count scaling shared by burst mode and heavy activations in continuous mode.\nfunction _fxScaleCount(count, role, L, tier, q, isAuraSpec) {\n  if (role === FX_ROLE.SECONDARY) {\n    if (tier === FX_TIER.HIGH) {\n      count = Math.round(count * (q.secondaryScale ?? 0.6));\n      if (isAuraSpec) {\n        if (count > 3) count = 3;\n      } else {\n        if (count < 4 && count > 0 && L.count !== undefined && L.count >= 4) count = 4;\n      }\n      if (count < 1) count = 1;\n    } else if (tier === FX_TIER.FAST) {\n      count = Math.round(count * (q.secondaryScale ?? 0.35));\n      if (isAuraSpec) {\n        if (count > 3) count = 3;\n        if (count < 1) count = 1;\n      } else {\n        if (count < 2 && count > 0) count = 2;\n        if (count < 6 && L.count !== undefined && L.count >= 6) count = 6;\n        if (count < 1) count = 1;\n      }\n    }\n  } else if (role === FX_ROLE.AMBIENT) {\n    count = Math.round(count * q.ambientScale);\n    if (count < 1) count = 1;\n  }\n  return count <= 0 ? 0 : count;\n}\nfunction fxEmitLayered(spec, wx, wy, wz, opts) {\n  if (!spec || !spec.layers) return 0;\n  const q = getQualityPreset();\n  const tier = q.fxTier | 0;\n  const heavy = opts && Number.isFinite(opts.heavy) ? opts.heavy : 0;\n  const dt = opts && Number.isFinite(opts.dt) && opts.dt > 0 ? opts.dt : 0;\n  const continuous = dt > 0;\n  const accSlot = opts && Number.isFinite(opts.accSlot) ? Math.max(0, Math.min(71, opts.accSlot | 0)) : 0;\n  const scale = opts && Number.isFinite(opts.scale) ? opts.scale : 1;\n  const scaleY = opts && Number.isFinite(opts.scaleY) ? opts.scaleY : 1;\n  const tierScale = opts && Number.isFinite(opts.tierScale) ? opts.tierScale : 1;\n  const rateScale = opts && Number.isFinite(opts.rateScale) ? opts.rateScale : 1;\n  const noSmoke = opts && Number.isFinite(opts.noSmoke) ? opts.noSmoke : 0;\n  const fixedRot = opts && Number.isFinite(opts.rot) ? opts.rot : NaN;\n  const ownerTag = opts && Number.isFinite(opts.owner) ? (opts.owner | 0) : 0;\n  let ownerRoom = opts && Number.isFinite(opts.ownerRoom) ? (opts.ownerRoom | 0) : 0;\n  let dirX = opts && Number.isFinite(opts.dirX) ? opts.dirX : 0;\n  let dirY = opts && Number.isFinite(opts.dirY) ? opts.dirY : 0;\n  let dirZ = opts && Number.isFinite(opts.dirZ) ? opts.dirZ : 0;\n  const dl = Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);\n  const hasDir = dl > 1e-6;\n  if (hasDir) { dirX /= dl; dirY /= dl; dirZ /= dl; }\n  const layers = spec.layers;\n  const isAuraSpec = spec.slot === 'fxAura';\n  const phases = spec.phases;\n  const aEnd = phases && Number.isFinite(phases.a) ? phases.a : 0.09;\n  const iEnd = phases && Number.isFinite(phases.i) ? phases.i : 0.31;\n  const overshoot = phases && Number.isFinite(phases.overshoot) ? phases.overshoot : 1.22;\n  let emitted = 0;\n  for (let li = 0; li < layers.length; li++) {\n    const L = layers[li];\n    if (!L) continue;\n    const minTier = L.minTier !== undefined ? (L.minTier | 0) : 0;\n    if (tier < minTier) continue;\n    const kind = L.kind !== undefined ? (L.kind | 0) : 0;\n    if (noSmoke > 0 && kind === 10) continue;\n    const role = L.role | 0;\n    const rate = L.rate !== undefined ? L.rate : 0;\n    const hasAct = L.activationCount !== undefined && L.activationCount > 0;\n    let count = 0;\n    let scaled = false;\n    if (continuous) {\n      // Continuous mode: only rate-driven layers accumulate; burst-only layers\n      // fire on activation (heavy) calls instead of every frame.\n      if (!(rate > 0)) continue;\n      if (heavy > 0 && hasAct) {\n        count = L.activationCount | 0;\n        scaled = true;\n      } else {\n        let rateMul = 1;\n        if (role === FX_ROLE.SECONDARY) rateMul = q.secondaryScale ?? 0.6;\n        else if (role === FX_ROLE.AMBIENT) rateMul = q.ambientScale ?? 0.35;\n        if (isAuraSpec && tier === FX_TIER.HIGH && role === FX_ROLE.SECONDARY) rateMul *= 0.42;\n        const ai = accSlot * 32 + (li & 31);\n        let acc = _fxRateAcc[ai] + rate * rateMul * rateScale * dt;\n        count = Math.floor(acc);\n        if (count > 24) count = 24;\n        _fxRateAcc[ai] = acc - count;\n      }\n      if (count <= 0) continue;\n    } else {\n      // Burst mode: rate-only layers are skipped unless they define an\n      // activationCount and this is an activation (heavy) event.\n      if (rate > 0) {\n        if (!(heavy > 0 && hasAct)) continue;\n        count = L.activationCount | 0;\n      } else {\n        count = L.count !== undefined ? (L.count | 0) : 0;\n        if (count <= 0) continue;\n      }\n      scaled = true;\n    }\n    if (scaled) {\n      count = _fxScaleCount(count, role, L, tier, q, isAuraSpec);\n      count = Math.round(count * tierScale);\n      if (count <= 0) continue;\n    }\n    const life = L.life, size = L.size, sizeY = L.sizeY || L.size, speed = L.speed;\n    const lifeMin = life ? life[0] : 0.3, lifeMax = life ? life[1] : lifeMin;\n    const sizeMin = size ? size[0] : 0.3, sizeMax = size ? size[1] : sizeMin;\n    const sizeYMin = sizeY ? sizeY[0] : sizeMin, sizeYMax = sizeY ? sizeY[1] : sizeYMin;\n    const speedMin = speed ? speed[0] : 0, speedMax = speed ? speed[1] : speedMin;\n    const ramp = L.ramp;\n    let r0, g0, b0, r1, g1, b1, r2, g2, b2;\n    if (ramp && ramp.length >= 3) {\n      r0 = ramp[0][0]; g0 = ramp[0][1]; b0 = ramp[0][2];\n      r1 = ramp[1][0]; g1 = ramp[1][1]; b1 = ramp[1][2];\n      r2 = ramp[2][0]; g2 = ramp[2][1]; b2 = ramp[2][2];\n    } else {\n      r0 = 1; g0 = 1; b0 = 1; r1 = r0; g1 = g0; b1 = b0; r2 = r0; g2 = g0; b2 = b0;\n    }\n    const alpha = L.alpha !== undefined ? L.alpha : 1;\n    const erosion = L.erosion || 0, disturb = L.disturb || 0, fresnel = L.fresnel || 0, distort = L.distort || 0;\n    const mode = L.mode !== undefined ? (L.mode | 0) : 0;\n    const flow = L.flow || 0;\n    const gravity = L.gravity || 0, drag = L.drag || 0, growX = L.growX || 0, growY = L.growY || 0;\n    const endScale = L.endScale !== undefined ? L.endScale : 1;\n    const prio = L.priority !== undefined ? (L.priority | 0) : role;\n    for (let i = 0; i < count; i++) {\n      if (ownerTag > 0 && ownerRoom <= 0) break;\n      const tLife = lifeMin + Math.random() * (lifeMax - lifeMin);\n      const tSize = (sizeMin + Math.random() * (sizeMax - sizeMin)) * scale;\n      const tSizeY = (sizeYMin + Math.random() * (sizeYMax - sizeYMin)) * scale * scaleY;\n      const sp = speedMin + Math.random() * (speedMax - speedMin);\n      const rx = Math.random() * 2 - 1, ry = Math.random() * 2 - 1, rz = Math.random() * 2 - 1;\n      let vx, vy, vz;\n      if (hasDir) {\n        vx = dirX * sp + rx * sp * 0.35;\n        vy = dirY * sp + ry * sp * 0.35;\n        vz = dirZ * sp + rz * sp * 0.35;\n      } else {\n        const ang = Math.random() * TAU, el = (Math.random() - 0.35) * 1.3;\n        const ce = Math.cos(el);\n        vx = Math.cos(ang) * ce * sp;\n        vy = Math.sin(el) * sp;\n        vz = Math.sin(ang) * ce * sp;\n      }\n      const seed = Math.random() * 8.0;\n      const rot = Number.isFinite(fixedRot) ? fixedRot + (Math.random() - 0.5) * 0.2 : Math.random() * TAU;\n      const idx = _pSpawnFxRaw(wx, wy, wz, vx, vy, vz, tLife, tSize, tSizeY,\n        r0, g0, b0, alpha, kind, gravity, drag, growX, growY, rot, 0, endScale,\n        prio, mode, erosion, disturb, seed, fresnel, distort, flow,\n        aEnd, iEnd, overshoot, r0, g0, b0, r1, g1, b1, r2, g2, b2, ownerTag);\n      if (idx >= 0) { emitted++; if (ownerTag > 0) ownerRoom--; }\n    }\n  }\n  return emitted;\n}\n\n// Dynamic blob-shadow batch (grounding shadows under bikes & cars)"
+          "$text": "function fxSmoke(x, y, z, count, color, size = 0.8, speed = 3) {\n  for (let i = 0; i < count; i++) {\n    _pSpawnRaw(x + (Math.random() - 0.5) * 0.6, y + Math.random() * 0.3, z + (Math.random() - 0.5) * 0.6,\n      (Math.random() - 0.5) * speed, 1 + Math.random() * speed, (Math.random() - 0.5) * speed,\n      0.55 + Math.random() * 0.5, size * (0.6 + Math.random() * 0.6), size * (0.6 + Math.random() * 0.6),\n      color[0], color[1], color[2], 0.38, 4, 0, 1.2, size * 1.2, size * 1.2, 0, 0.6, 1.6, 1.0);\n  }\n}\n// Preallocated per-rider/per-kind layer rate accumulators for continuous emitters.\n// Layout: 72 slots x 32 layers (4 riders x 6 + 24 AI tire + 24 AI flame);\n// zero allocations on the per-frame emission path.\nconst _fxRateAcc = new Float32Array(72 * 32);\nfunction fxResetRateAcc() { _fxRateAcc.fill(0); }\n// Persistent ground-plane sigils (boost presets with `groundSigil: 1`).\n// State lives here so prepareParticles can append each sigil as one extra\n// instance in the single particle draw call; no extra VBO/draw call is added.\nconst FX_GSIGIL_MAX = 4;\nconst _fxGroundSigils = [];\nfor (let _gi = 0; _gi < FX_GSIGIL_MAX; _gi++) {\n  _fxGroundSigils.push({ owner: 0, on: 0, x: 0, y: 0, z: 0, size: 2.4, rot: 0, time: 0, alpha: 0 });\n}\nfunction fxGroundSigilReset() {\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const g = _fxGroundSigils[i];\n    g.owner = 0; g.on = 0; g.alpha = 0;\n  }\n}\nfunction fxGroundSigilOn(owner, x, y, z, size) {\n  owner = owner | 0;\n  if (owner <= 0) return;\n  let g = null;\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const s = _fxGroundSigils[i];\n    if (s.owner === owner) { g = s; break; }\n    if (!g && s.owner === 0) g = s;\n  }\n  if (!g) return;\n  if (g.owner !== owner) { g.owner = owner; g.alpha = 0; g.time = 0; g.rot = 0; }\n  g.on = 1; g.x = x; g.y = y; g.z = z; g.size = size;\n}\nfunction fxGroundSigilOff(owner) {\n  owner = owner | 0;\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const s = _fxGroundSigils[i];\n    if (s.owner === owner) s.on = 0;\n  }\n}\nfunction fxGroundSigilTick(dt) {\n  if (!(dt > 0)) return;\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const g = _fxGroundSigils[i];\n    if (g.owner <= 0) continue;\n    if (g.on > 0) {\n      g.alpha += dt * 6.5;\n      if (g.alpha > 1) g.alpha = 1;\n      g.time += dt;\n      g.rot -= dt * 0.9;\n    } else {\n      g.alpha -= dt * 5.0;\n      if (g.alpha <= 0) { g.alpha = 0; g.owner = 0; }\n    }\n  }\n}\n// Layered descriptor emitter (zero-GC: numeric opts only, preallocated scratch).\n// Role/tier particle count scaling shared by burst mode and heavy activations in continuous mode.\nfunction _fxScaleCount(count, role, L, tier, q, isAuraSpec) {\n  if (role === FX_ROLE.SECONDARY) {\n    if (tier === FX_TIER.HIGH) {\n      count = Math.round(count * (q.secondaryScale ?? 0.6));\n      if (isAuraSpec) {\n        if (count > 3) count = 3;\n      } else {\n        if (count < 4 && count > 0 && L.count !== undefined && L.count >= 4) count = 4;\n      }\n      if (count < 1) count = 1;\n    } else if (tier === FX_TIER.FAST) {\n      count = Math.round(count * (q.secondaryScale ?? 0.35));\n      if (isAuraSpec) {\n        if (count > 3) count = 3;\n        if (count < 1) count = 1;\n      } else {\n        if (count < 2 && count > 0) count = 2;\n        if (count < 6 && L.count !== undefined && L.count >= 6) count = 6;\n        if (count < 1) count = 1;\n      }\n    }\n  } else if (role === FX_ROLE.AMBIENT) {\n    count = Math.round(count * q.ambientScale);\n    if (count < 1) count = 1;\n  }\n  return count <= 0 ? 0 : count;\n}\nfunction fxEmitLayered(spec, wx, wy, wz, opts) {\n  if (!spec || !spec.layers) return 0;\n  const q = getQualityPreset();\n  const tier = q.fxTier | 0;\n  const heavy = opts && Number.isFinite(opts.heavy) ? opts.heavy : 0;\n  const dt = opts && Number.isFinite(opts.dt) && opts.dt > 0 ? opts.dt : 0;\n  const continuous = dt > 0;\n  const accSlot = opts && Number.isFinite(opts.accSlot) ? Math.max(0, Math.min(71, opts.accSlot | 0)) : 0;\n  const scale = opts && Number.isFinite(opts.scale) ? opts.scale : 1;\n  const scaleY = opts && Number.isFinite(opts.scaleY) ? opts.scaleY : 1;\n  const tierScale = opts && Number.isFinite(opts.tierScale) ? opts.tierScale : 1;\n  const rateScale = opts && Number.isFinite(opts.rateScale) ? opts.rateScale : 1;\n  const noSmoke = opts && Number.isFinite(opts.noSmoke) ? opts.noSmoke : 0;\n  const fixedRot = opts && Number.isFinite(opts.rot) ? opts.rot : NaN;\n  const ownerTag = opts && Number.isFinite(opts.owner) ? (opts.owner | 0) : 0;\n  let ownerRoom = opts && Number.isFinite(opts.ownerRoom) ? (opts.ownerRoom | 0) : 0;\n  let dirX = opts && Number.isFinite(opts.dirX) ? opts.dirX : 0;\n  let dirY = opts && Number.isFinite(opts.dirY) ? opts.dirY : 0;\n  let dirZ = opts && Number.isFinite(opts.dirZ) ? opts.dirZ : 0;\n  const dl = Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);\n  const hasDir = dl > 1e-6;\n  if (hasDir) { dirX /= dl; dirY /= dl; dirZ /= dl; }\n  const layers = spec.layers;\n  const isAuraSpec = spec.slot === 'fxAura';\n  const phases = spec.phases;\n  const aEnd = phases && Number.isFinite(phases.a) ? phases.a : 0.09;\n  const iEnd = phases && Number.isFinite(phases.i) ? phases.i : 0.31;\n  const overshoot = phases && Number.isFinite(phases.overshoot) ? phases.overshoot : 1.22;\n  let emitted = 0;\n  for (let li = 0; li < layers.length; li++) {\n    const L = layers[li];\n    if (!L) continue;\n    const minTier = L.minTier !== undefined ? (L.minTier | 0) : 0;\n    if (tier < minTier) continue;\n    const kind = L.kind !== undefined ? (L.kind | 0) : 0;\n    if (noSmoke > 0 && kind === 10) continue;\n    const role = L.role | 0;\n    const rate = L.rate !== undefined ? L.rate : 0;\n    const hasAct = L.activationCount !== undefined && L.activationCount > 0;\n    let count = 0;\n    let scaled = false;\n    if (continuous) {\n      // Continuous mode: only rate-driven layers accumulate; burst-only layers\n      // fire on activation (heavy) calls instead of every frame.\n      if (!(rate > 0)) continue;\n      if (heavy > 0 && hasAct) {\n        count = L.activationCount | 0;\n        scaled = true;\n      } else {\n        let rateMul = 1;\n        if (role === FX_ROLE.SECONDARY) rateMul = q.secondaryScale ?? 0.6;\n        else if (role === FX_ROLE.AMBIENT) rateMul = q.ambientScale ?? 0.35;\n        if (isAuraSpec && tier === FX_TIER.HIGH && role === FX_ROLE.SECONDARY) rateMul *= 0.42;\n        const ai = accSlot * 32 + (li & 31);\n        let acc = _fxRateAcc[ai] + rate * rateMul * rateScale * dt;\n        count = Math.floor(acc);\n        if (count > 24) count = 24;\n        _fxRateAcc[ai] = acc - count;\n      }\n      if (count <= 0) continue;\n    } else {\n      // Burst mode: rate-only layers are skipped unless they define an\n      // activationCount and this is an activation (heavy) event.\n      if (rate > 0) {\n        if (!(heavy > 0 && hasAct)) continue;\n        count = L.activationCount | 0;\n      } else {\n        count = L.count !== undefined ? (L.count | 0) : 0;\n        if (count <= 0) continue;\n      }\n      scaled = true;\n    }\n    if (scaled) {\n      count = _fxScaleCount(count, role, L, tier, q, isAuraSpec);\n      count = Math.round(count * tierScale);\n      if (count <= 0) continue;\n    }\n    const life = L.life, size = L.size, sizeY = L.sizeY || L.size, speed = L.speed;\n    const lifeMin = life ? life[0] : 0.3, lifeMax = life ? life[1] : lifeMin;\n    const sizeMin = size ? size[0] : 0.3, sizeMax = size ? size[1] : sizeMin;\n    const sizeYMin = sizeY ? sizeY[0] : sizeMin, sizeYMax = sizeY ? sizeY[1] : sizeYMin;\n    const speedMin = speed ? speed[0] : 0, speedMax = speed ? speed[1] : speedMin;\n    const ramp = L.ramp;\n    let r0, g0, b0, r1, g1, b1, r2, g2, b2;\n    if (ramp && ramp.length >= 3) {\n      r0 = ramp[0][0]; g0 = ramp[0][1]; b0 = ramp[0][2];\n      r1 = ramp[1][0]; g1 = ramp[1][1]; b1 = ramp[1][2];\n      r2 = ramp[2][0]; g2 = ramp[2][1]; b2 = ramp[2][2];\n    } else {\n      r0 = 1; g0 = 1; b0 = 1; r1 = r0; g1 = g0; b1 = b0; r2 = r0; g2 = g0; b2 = b0;\n    }\n    const alpha = L.alpha !== undefined ? L.alpha : 1;\n    const erosion = L.erosion || 0, disturb = L.disturb || 0, fresnel = L.fresnel || 0, distort = L.distort || 0;\n    const mode = L.mode !== undefined ? (L.mode | 0) : 0;\n    const flow = L.flow || 0;\n    const gravity = L.gravity || 0, drag = L.drag || 0, growX = L.growX || 0, growY = L.growY || 0;\n    const endScale = L.endScale !== undefined ? L.endScale : 1;\n    const prio = L.priority !== undefined ? (L.priority | 0) : role;\n    const spread = L.spread !== undefined ? L.spread : 0.35;\n    for (let i = 0; i < count; i++) {\n      if (ownerTag > 0 && ownerRoom <= 0) break;\n      const tLife = lifeMin + Math.random() * (lifeMax - lifeMin);\n      const tSize = (sizeMin + Math.random() * (sizeMax - sizeMin)) * scale;\n      const tSizeY = (sizeYMin + Math.random() * (sizeYMax - sizeYMin)) * scale * scaleY;\n      const sp = speedMin + Math.random() * (speedMax - speedMin);\n      const rx = Math.random() * 2 - 1, ry = Math.random() * 2 - 1, rz = Math.random() * 2 - 1;\n      let vx, vy, vz;\n      if (hasDir) {\n        vx = dirX * sp + rx * sp * spread;\n        vy = dirY * sp + ry * sp * spread;\n        vz = dirZ * sp + rz * sp * spread;\n      } else {\n        const ang = Math.random() * TAU, el = (Math.random() - 0.35) * 1.3;\n        const ce = Math.cos(el);\n        vx = Math.cos(ang) * ce * sp;\n        vy = Math.sin(el) * sp;\n        vz = Math.sin(ang) * ce * sp;\n      }\n      const seed = Math.random() * 8.0;\n      const rot = Number.isFinite(fixedRot) ? fixedRot + (Math.random() - 0.5) * 0.2 : Math.random() * TAU;\n      const idx = _pSpawnFxRaw(wx, wy, wz, vx, vy, vz, tLife, tSize, tSizeY,\n        r0, g0, b0, alpha, kind, gravity, drag, growX, growY, rot, 0, endScale,\n        prio, mode, erosion, disturb, seed, fresnel, distort, flow,\n        aEnd, iEnd, overshoot, r0, g0, b0, r1, g1, b1, r2, g2, b2, ownerTag);\n      if (idx >= 0) { emitted++; if (ownerTag > 0) ownerRoom--; }\n    }\n  }\n  return emitted;\n}\n\n// Dynamic blob-shadow batch (grounding shadows under bikes & cars)"
         },
         "sources": [
           {
-            "endLine": 2145,
+            "endLine": 2227,
             "file": "src/engine/render.js",
-            "sha256": "68412cf086d21d6d5d914a38edeb3345aebb9b3d376322945710a10da1b58f7f",
-            "startLine": 1973
+            "sha256": "ca8edf022fb070a6ce7078fd09002e60d7af16351d6b3f75726a40429b4888ba",
+            "startLine": 2004
           }
         ]
       },
@@ -18985,10 +18995,10 @@
         },
         "sources": [
           {
-            "endLine": 1921,
+            "endLine": 1952,
             "file": "src/engine/render.js",
             "sha256": "5056fd107971b7dad584528aee8977d54427e825cf2129dd8f24befcc65691c7",
-            "startLine": 1906
+            "startLine": 1937
           }
         ]
       },
@@ -19089,10 +19099,10 @@
         },
         "sources": [
           {
-            "endLine": 3427,
+            "endLine": 3438,
             "file": "src/engine/game.js",
             "sha256": "96144b0001f1120ab9559c6e0503f6aab10754d96d068679a9b681c4e235646a",
-            "startLine": 3418
+            "startLine": 3429
           }
         ]
       },
@@ -19177,10 +19187,10 @@
         },
         "sources": [
           {
-            "endLine": 2643,
+            "endLine": 2644,
             "file": "src/engine/game.js",
             "sha256": "cb0885af41cd1072101352545215ee06e9ff65e65a44a9214cce94bdcba22091",
-            "startLine": 2606
+            "startLine": 2607
           }
         ]
       },
@@ -19265,10 +19275,10 @@
         },
         "sources": [
           {
-            "endLine": 2667,
+            "endLine": 2668,
             "file": "src/engine/game.js",
             "sha256": "ed5705e62926430ef5f072ddf8e16889f4cb7052d3b53102e1988680ddfed2eb",
-            "startLine": 2649
+            "startLine": 2650
           }
         ]
       },
@@ -19350,14 +19360,14 @@
       "en": "NITRO FLAME PLUME",
       "extracted": {
         "params": {
-          "$text": "  // nitro / overdrive flames & embers from exhausts (layered descriptors)\n  // Boost envelope: 80ms preheat (scale 0.6->0.9, rate 0.6->0.9), 120ms burst\n  // (rate x1.6, length x1.2), steady, then 180ms easeOutCubic release to zero.\n  let boostEnvMode = 0, boostEnvRate = 1, boostEnvScale = 1, boostEnvLen = 1;\n  if (boosting) {\n    p._plumeOnT = Math.min(1, (p._plumeOnT || 0) + dt);\n    p._plumeOffT = 0;\n    const envT = p._plumeOnT;\n    if (envT < 0.08) {\n      const u = envT / 0.08;\n      boostEnvRate = 0.6 + 0.3 * u;\n      boostEnvScale = 0.6 + 0.3 * u;\n    } else if (envT < 0.20) {\n      boostEnvRate = 1.6;\n      boostEnvScale = 0.9 + 0.1 * ((envT - 0.08) / 0.12);\n      boostEnvLen = 1.2;\n    }\n    boostEnvMode = 1;\n  } else if ((p._plumeOnT || 0) > 0) {\n    p._plumeOnT = 0;\n    if (!((p._plumeOffT || 0) > 0)) p._plumeOffT = 0.18;\n  }\n  if (!boosting && (p._plumeOffT || 0) > 0) {\n    const rem = Math.max(0, p._plumeOffT - dt);\n    p._plumeOffT = rem;\n    if (rem > 0) {\n      const u = rem / 0.18;\n      boostEnvRate = fxEaseOutCubic(u);\n      boostEnvScale = 0.9;\n      boostEnvMode = 2;\n    }\n  }\n  if (boosting || over || boostEnvMode === 2) {\n    const cos = _riderCos(p);\n    const boostId = cos && cos.fxBoost;\n    const boostFxP = (typeof getCosmeticFx === 'function') ? getCosmeticFx('fxBoost', boostId) : null;\n    const auraIdP = cos && cos.fxAura;\n    const auraFxP = (typeof getCosmeticFx === 'function') ? getCosmeticFx('fxAura', auraIdP) : null;\n    if (boostEnvMode > 0) {\n      const bSpec = (boostFxP && boostFxP.layers) ? boostFxP : FX_NITRO_PLUME_SPEC;\n      p._plumeT = -(p._plumeT || 1);\n      const side = p._plumeT > 0 ? 1 : -1;\n      _fxBoostOpts.heavy = 0; _fxBoostOpts.dt = dt; _fxBoostOpts.accSlot = seatBase + 1;\n      _fxBoostOpts.scale = boostEnvScale; _fxBoostOpts.scaleY = boostEnvLen; _fxBoostOpts.tierScale = 1;\n      _fxBoostOpts.rateScale = boostEnvRate; _fxBoostOpts.noSmoke = 0; _fxBoostOpts.rot = 0;\n      _fxBoostOpts.dirX = backX; _fxBoostOpts.dirY = 0.16; _fxBoostOpts.dirZ = backZ;\n      _fxBoostOpts.personal = 0; _fxBoostOpts.emit = 1;\n      _fxBoostOpts.owner = fxOwnerTag; _fxBoostOpts.ownerRoom = fxOwnerRoom;\n      fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, fx0 + side * 0.31, fy0 + 0.86, p.z - 1.08, _fxBoostOpts));\n      if (boostEnvMode === 1 && bSpec.feedback && bSpec.feedback.light && bSpec.feedback.light[0] > 0) fxLight(fx0, fy0 + 0.8, p.z - 0.6, bSpec.feedback.light, bSpec.feedback.lightColor);\n    }"
+          "$text": "  // nitro / overdrive flames & embers from exhausts (layered descriptors)\n  // Boost envelope: 80ms preheat (scale 0.6->0.9, rate 0.6->0.9), 120ms burst\n  // (rate x1.6, length x1.2), steady, then 180ms easeOutCubic release to zero.\n  let boostEnvMode = 0, boostEnvRate = 1, boostEnvScale = 1, boostEnvLen = 1;\n  if (boosting) {\n    p._plumeOnT = Math.min(1, (p._plumeOnT || 0) + dt);\n    p._plumeOffT = 0;\n    const envT = p._plumeOnT;\n    if (envT < 0.08) {\n      const u = envT / 0.08;\n      boostEnvRate = 0.6 + 0.3 * u;\n      boostEnvScale = 0.6 + 0.3 * u;\n    } else if (envT < 0.20) {\n      boostEnvRate = 1.6;\n      boostEnvScale = 0.9 + 0.1 * ((envT - 0.08) / 0.12);\n      boostEnvLen = 1.2;\n    }\n    boostEnvMode = 1;\n  } else if ((p._plumeOnT || 0) > 0) {\n    p._plumeOnT = 0;\n    if (!((p._plumeOffT || 0) > 0)) p._plumeOffT = 0.18;\n  }\n  if (!boosting && (p._plumeOffT || 0) > 0) {\n    const rem = Math.max(0, p._plumeOffT - dt);\n    p._plumeOffT = rem;\n    if (rem > 0) {\n      const u = rem / 0.18;\n      boostEnvRate = fxEaseOutCubic(u);\n      boostEnvScale = 0.9;\n      boostEnvMode = 2;\n    }\n  }\n  if (boosting || over || boostEnvMode === 2) {\n    const cos = _riderCos(p);\n    const boostId = cos && cos.fxBoost;\n    const boostFxP = (typeof getCosmeticFx === 'function') ? getCosmeticFx('fxBoost', boostId) : null;\n    const auraIdP = cos && cos.fxAura;\n    const auraFxP = (typeof getCosmeticFx === 'function') ? getCosmeticFx('fxAura', auraIdP) : null;\n    if (boostEnvMode > 0) {\n      const bSpec = (boostFxP && boostFxP.layers) ? boostFxP : FX_NITRO_PLUME_SPEC;\n      p._plumeT = -(p._plumeT || 1);\n      const side = p._plumeT > 0 ? 1 : -1;\n      _fxBoostOpts.heavy = 0; _fxBoostOpts.dt = dt; _fxBoostOpts.accSlot = seatBase + 1;\n      _fxBoostOpts.scale = boostEnvScale; _fxBoostOpts.scaleY = boostEnvLen; _fxBoostOpts.tierScale = 1;\n      _fxBoostOpts.rateScale = boostEnvRate; _fxBoostOpts.noSmoke = 0; _fxBoostOpts.rot = 0;\n      _fxBoostOpts.dirX = backX; _fxBoostOpts.dirY = 0.16; _fxBoostOpts.dirZ = backZ;\n      _fxBoostOpts.personal = 0; _fxBoostOpts.emit = 1;\n      _fxBoostOpts.owner = fxOwnerTag; _fxBoostOpts.ownerRoom = fxOwnerRoom;\n      fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, fx0 + side * 0.31, fy0 + 0.86, p.z - 1.08, _fxBoostOpts));\n      if (bSpec.groundSigil) {\n        if (boostEnvMode === 1) {\n          const gsZ = p.z + backZ * 1.02;\n          const gsX = centerX(gsZ) - p.lat;\n          const gsY = roadY(gsZ, p.lat) + 0.05;\n          if (typeof fxGroundSigilOn === 'function') fxGroundSigilOn(fxOwnerTag, gsX, gsY, gsZ, 1.42);\n        } else if (typeof fxGroundSigilOff === 'function') {\n          fxGroundSigilOff(fxOwnerTag);\n        }\n      }\n      if (boostEnvMode === 1 && bSpec.feedback && bSpec.feedback.light && bSpec.feedback.light[0] > 0) fxLight(fx0, fy0 + 0.8, p.z - 0.6, bSpec.feedback.light, bSpec.feedback.lightColor);\n    }"
         },
         "sources": [
           {
-            "endLine": 3011,
+            "endLine": 3022,
             "file": "src/engine/game.js",
-            "sha256": "90b81c25a4fc3eb08996fc488b9608ee04df6dae89bd7d3a9711e826b0ec2c80",
-            "startLine": 2960
+            "sha256": "519e2588c0a383a8e8582745ee678da4a0809f1abb8e4d395b5dbf3ad2094217",
+            "startLine": 2961
           }
         ]
       },
@@ -19441,10 +19451,10 @@
         },
         "sources": [
           {
-            "endLine": 1209,
+            "endLine": 1210,
             "file": "src/engine/game.js",
             "sha256": "04657f33e6fac0d2309e12d95ac0a96d931bbb9ef0d39cdb75db951df4208550",
-            "startLine": 1186
+            "startLine": 1187
           }
         ]
       },
@@ -19534,10 +19544,10 @@
         },
         "sources": [
           {
-            "endLine": 1409,
+            "endLine": 1410,
             "file": "src/engine/game.js",
             "sha256": "ae0c30fce45ac2159c2d1859c4325e85365065344b13849b544ee7b6ea9adf48",
-            "startLine": 1398
+            "startLine": 1399
           }
         ]
       },
@@ -19639,10 +19649,10 @@
         },
         "sources": [
           {
-            "endLine": 3022,
+            "endLine": 3033,
             "file": "src/engine/game.js",
             "sha256": "aeef0e33bd85c77a58118eee91ff3c5654309c96cbc7e5719e5d2820767b7e92",
-            "startLine": 3011
+            "startLine": 3022
           }
         ]
       },
@@ -19742,10 +19752,10 @@
         },
         "sources": [
           {
-            "endLine": 1405,
+            "endLine": 1406,
             "file": "src/engine/game.js",
             "sha256": "eeeca60a188da15210e5e64cf0747027986afd3474e1b8cd764a703b48e984ce",
-            "startLine": 1404
+            "startLine": 1405
           }
         ]
       },
@@ -19847,10 +19857,10 @@
         },
         "sources": [
           {
-            "endLine": 1408,
+            "endLine": 1409,
             "file": "src/engine/game.js",
             "sha256": "96ee407ee8db726d5db637be317697024da135c45ead44f22e1bb2500d67522b",
-            "startLine": 1405
+            "startLine": 1406
           }
         ]
       },
@@ -19952,10 +19962,10 @@
         },
         "sources": [
           {
-            "endLine": 1404,
+            "endLine": 1405,
             "file": "src/engine/game.js",
             "sha256": "8edbd5fbd3a9bdac97206718ff3a3908662fd1808076c2a6766841d794e2522a",
-            "startLine": 1398
+            "startLine": 1399
           }
         ]
       },
@@ -20054,14 +20064,25 @@
       "en": "FORKED ARC",
       "extracted": {
         "params": {
-          "$text": "} else if (vKind > 12.5 && vKind < 13.5) {\n      // forked arc: angular zigzag primary bolt with a branching fork, seeded per particle\n      float y = vUV.y;\n      float sd = vFx.w;\n      float segF = y * 4.5 + sd * 3.1;\n      float seg = floor(segF);\n      float sf = fract(segF);\n      float h1 = fract(sin(seg * 12.9898 + sd * 78.233) * 43758.5453) - 0.5;\n      float h2 = fract(sin((seg + 1.0) * 12.9898 + sd * 78.233) * 43758.5453) - 0.5;\n      float c1 = mix(h1, h2, sf) * 0.34 + sin(y * 21.0 + sd * 2.0) * 0.035;\n      float w = 0.17 * (1.0 - 0.40 * abs(y));\n      float core = 1.0 - smoothstep(w * 0.35, w, abs(vUV.x - c1));\n      float glow = exp(-pow((vUV.x - c1) / (w * 1.9), 2.0)) * 0.55;\n      float branchMask = smoothstep(0.0, 0.18, y) * (1.0 - smoothstep(0.62, 0.96, y));\n      float c2 = c1 + (y - 0.08) * 0.85 + sin(y * 26.0 + sd * 2.3) * 0.055;\n      float w2 = 0.09 * (1.0 - 0.35 * y);\n      float fork = (1.0 - smoothstep(w2 * 0.3, w2, abs(vUV.x - c2))) * branchMask;\n      float caps = smoothstep(1.0, 0.82, abs(y));\n      a = clamp((core * 1.15 + glow * 0.65 + fork * 0.85) * caps, 0.0, 1.5);\n    }"
+          "range": {
+            "$text": "} else if (vKind > 12.5 && vKind < 13.5) {\n      // forked arc: angular zigzag primary bolt with a branching fork, seeded per particle\n      float y = vUV.y;\n      float sd = vFx.w;\n      float segF = y * 5.0 + sd * 3.1;\n      float seg = floor(segF);\n      float sf = fract(segF);\n      float h1 = fract(sin(seg * 12.9898 + sd * 78.233) * 43758.5453) - 0.5;\n      float h2 = fract(sin((seg + 1.0) * 12.9898 + sd * 78.233) * 43758.5453) - 0.5;\n      float c1 = mix(h1, h2, sf) * 0.62 + sin(y * 17.0 + sd * 2.0) * 0.06;\n      float taper = 1.0 - 0.35 * abs(y);\n      float w = 0.105 * taper;\n      float core = 1.0 - smoothstep(w * 0.35, w, abs(vUV.x - c1));\n      float glow = exp(-pow((vUV.x - c1) / (w * 2.4), 2.0)) * 0.55;\n      float branchMask = smoothstep(0.05, 0.22, y) * (1.0 - smoothstep(0.55, 0.90, y));\n      float c2 = c1 + (y - 0.1) * 0.75 + sin(y * 23.0 + sd * 2.3) * 0.08;\n      float w2 = 0.06 * taper;\n      float fork = (1.0 - smoothstep(w2 * 0.3, w2, abs(vUV.x - c2))) * branchMask;\n      float caps = smoothstep(1.0, 0.86, abs(y));\n      a = clamp((core * 1.2 + glow * 0.55 + fork * 0.85) * caps, 0.0, 1.5);\n    }"
+          },
+          "range#2": {
+            "$text": "if ((kind > 0.5 && kind < 1.5) || (kind > 12.5 && kind < 13.5)) {\n    // velocity-aligned spark / arc: corner.y along velocity, corner.x across\n    float rx = dot(aVel, uCamRight), ry = dot(aVel, uCamUp);\n    float l = length(vec2(rx, ry));\n    vec2 d = l > 1e-4 ? vec2(rx, ry)/l : vec2(1.0, 0.0);\n    vec2 s = vec2(-d.y, d.x);\n    wp += uCamRight * (d.x * corner.y * aMisc.y + s.x * corner.x * aMisc.x);\n    wp += uCamUp * (d.y * corner.y * aMisc.y + s.y * corner.x * aMisc.x);"
+          }
         },
         "sources": [
           {
-            "endLine": 969,
+            "endLine": 980,
             "file": "src/engine/render.js",
-            "sha256": "e6ed653140e8f5761f2f6602c37d721c0f33d5932671e412c3940f1ef91b4645",
-            "startLine": 950
+            "sha256": "703fafabb1dc9e86e4a69925a99012761c30abb744f080ba80d9784e0f4c828b",
+            "startLine": 960
+          },
+          {
+            "endLine": 864,
+            "file": "src/engine/render.js",
+            "sha256": "22084cfeb5cfd78f82d92a8844e3ad12bf1a8a7bb55513d798e9af35a5abeafc",
+            "startLine": 857
           }
         ]
       },
@@ -20131,9 +20152,9 @@
         "url": ""
       },
       "qualityNotes": {
-        "fast": "粒子上限 700、无 HDR/Streak、Bloom 单级；电弧仍可辨认但辉光弱、寿命末端淘汰更快。",
-        "high": "粒子上限 1600 + HDR + 3 级 Bloom（默认推荐）；电弧折角与支路完整。",
-        "ultra": "粒子上限 2600 + HDR + 4 级 Bloom + Streak；核心蓝白折线与分叉支路清晰，外圈辉光自然溢散。"
+        "fast": "粒子上限 700、无 HDR/Streak、Bloom 单级；Core 电弧仍可辨认但辉光弱、寿命末端淘汰更快。",
+        "high": "粒子上限 1600 + HDR + 3 级 Bloom（默认推荐）；电弧折角与后喷流向完整。",
+        "ultra": "粒子上限 2600 + HDR + 4 级 Bloom + Streak；向后喷射的蓝白电弧束与分叉支路清晰，外圈辉光自然溢散。"
       },
       "related": [
         "cos.boost.boost_storm_sigil",
@@ -20143,7 +20164,7 @@
       ],
       "sourceId": "",
       "status": "active",
-      "summary": "kind=13 的持续电弧：分段折线主闪电 + 高斯辉光 + 上半段分叉支路，逐粒子种子决定折角相位与走向；替代落雷成为氮气驱动电弧。",
+      "summary": "kind=13 的持续电弧：5 段折线主闪电 + 高斯辉光 + 分叉支路，逐粒子种子决定折角相位；粒子沿速度方向拉长，从双排气管向后喷射成锯齿蓝白电弧束，不再向上劈落。",
       "tags": [
         "arc",
         "archetype",
@@ -20151,7 +20172,7 @@
         "lightning",
         "particle"
       ],
-      "trigger": "苍雷符印 boost 预设 Core（rate=16）与 Secondary（rate=22）电弧层逐帧发射；长度 1.3~2.3，寿命 0.16~0.34s。",
+      "trigger": "苍雷符印 boost 预设 Core（rate=34）与 Secondary（rate=24）电弧层逐帧从排气口发射；方向沿车尾向后（flow 0.45/0.75），寿命 Core 0.09~0.16s / Secondary 0.11~0.20s，喷射张角由层 spread 控制（0.11/0.14）。",
       "validation": {
         "ok": true,
         "warnings": []
@@ -20165,10 +20186,10 @@
         },
         "sources": [
           {
-            "endLine": 972,
+            "endLine": 983,
             "file": "src/engine/render.js",
             "sha256": "b40c2d21aa4a6bb7cff930c2c3b9e4c4445599f96df35c56bf4c274322e62338",
-            "startLine": 969
+            "startLine": 980
           }
         ]
       },
@@ -20270,10 +20291,10 @@
         },
         "sources": [
           {
-            "endLine": 904,
+            "endLine": 914,
             "file": "src/engine/render.js",
             "sha256": "bdfa1b44577cc13c4fc9374a374bf00d2dc0f71e558e3669f9e7eb4e03f19549",
-            "startLine": 900
+            "startLine": 910
           }
         ]
       },
@@ -20375,10 +20396,10 @@
         },
         "sources": [
           {
-            "endLine": 897,
+            "endLine": 907,
             "file": "src/engine/render.js",
             "sha256": "07fd62341aae1ad72e43c8c55d30f5026318adf053a6e733606534b9357d85da",
-            "startLine": 894
+            "startLine": 904
           }
         ]
       },
@@ -20460,14 +20481,25 @@
       "en": "STORM SIGIL RING",
       "extracted": {
         "params": {
-          "$text": "} else if (vKind > 11.5 && vKind < 12.5) {\n      // arcane sigil: pixel-quantized rune ring — thin dashed bands, ticks, sparse glyph cells, bright boss\n      vec2 q = floor(vUV * 16.0 + 0.5) / 16.0;\n      float dq = length(q);\n      float ang = atan(q.y, q.x);\n      float sector = floor((ang + 3.14159265) / 6.2831853 * 20.0);\n      float outerBand = 1.0 - smoothstep(0.035, 0.075, abs(dq - 0.82));\n      float outerDash = step(0.30, fract(sector * 0.41 + sector * sector * 0.023));\n      float innerBand = 1.0 - smoothstep(0.03, 0.065, abs(dq - 0.55));\n      float innerDash = step(0.45, fract(sector * 0.618 + 0.2));\n      float tick = step(0.96, abs(cos(ang * 2.0))) * step(0.52, dq) * step(dq, 0.90);\n      float glyph = step(0.68, fract(sector * 0.27 + floor(dq * 5.0) * 0.41)) * step(0.60, dq) * step(dq, 0.74);\n      float boss = 1.0 - smoothstep(0.0, 0.07, dq);\n      a = max(max(outerBand * outerDash, innerBand * innerDash), max(tick * 0.9, glyph * 0.8)) + boss * 0.8;\n      a *= smoothstep(1.0, 0.92, max(abs(vUV.x), abs(vUV.y)));\n    }"
+          "range": {
+            "$text": "} else if ((vKind > 11.5 && vKind < 12.5) || (vKind > 13.5 && vKind < 14.5)) {\n      // arcane sigil: pixel-quantized rune ring — thin dashed bands, ticks, sparse glyph cells, bright boss\n      vec2 q = floor(vUV * 24.0 + 0.5) / 24.0;\n      float dq = length(q);\n      float ang = atan(q.y, q.x);\n      float sector = floor((ang + 3.14159265) / 6.2831853 * 24.0);\n      float outerBand = 1.0 - smoothstep(0.022, 0.058, abs(dq - 0.84));\n      float outerDash = step(0.32, fract(sector * 0.41 + sector * sector * 0.023));\n      float innerBand = 1.0 - smoothstep(0.022, 0.052, abs(dq - 0.58));\n      float innerDash = step(0.42, fract(sector * 0.618 + 0.2));\n      float tick = step(0.93, abs(cos(ang * 3.0))) * step(0.60, dq) * step(dq, 0.90);\n      float glyph = step(0.66, fract(sector * 0.27 + floor(dq * 6.0) * 0.41)) * step(0.64, dq) * step(dq, 0.78);\n      float boss = 1.0 - smoothstep(0.0, 0.06, dq);\n      a = max(max(outerBand * outerDash, innerBand * innerDash), max(tick * 0.9, glyph * 0.75)) + boss * 0.8;\n      a *= smoothstep(1.0, 0.92, max(abs(vUV.x), abs(vUV.y)));\n    }"
+          },
+          "range#2": {
+            "$text": "} else if (kind > 13.5 && kind < 14.5) {\n    // ground-plane sigil: flat on the road, spinning around world up\n    vec2 gr = vec2(uCamRight.x, uCamRight.z);\n    float gl = length(gr);\n    gr = gl > 1e-4 ? gr / gl : vec2(1.0, 0.0);\n    vec3 flatR = vec3(gr.x, 0.0, gr.y);\n    vec3 flatF = vec3(-gr.y, 0.0, gr.x);\n    float cr = cos(rot), sr = sin(rot);\n    vec2 s = vec2(corner.x * aMisc.x, corner.y * aMisc.y);\n    wp += flatR * (s.x*cr - s.y*sr) + flatF * (s.x*sr + s.y*cr);"
+          }
         },
         "sources": [
           {
-            "endLine": 950,
+            "endLine": 960,
             "file": "src/engine/render.js",
-            "sha256": "da37bfb304633e976623583df10980ff71df4bad4631d6361148585fee19861a",
-            "startLine": 935
+            "sha256": "6f97c14def8be3fee73d032dbc243ae8ad9c44946df10fc5208b3dd026cf16ea",
+            "startLine": 945
+          },
+          {
+            "endLine": 879,
+            "file": "src/engine/render.js",
+            "sha256": "5342fe3e5e36161eb1a4a29ffdac8fa2c26c36de50ba8d42eee6c7ff0063b9e5",
+            "startLine": 870
           }
         ]
       },
@@ -20475,7 +20507,7 @@
       "id": "fx.particle.sigil-ring",
       "layer": "fx",
       "name": "粒子原型 · 苍雷符印 Storm Sigil Ring",
-      "notes": "仅 kind=12 使用；着色器以 floor(vUV*16+0.5)/16 量化方块像素符文，虚线随 sector 与半径哈希断裂，中心 boss 半径 0.07。",
+      "notes": "kind=12（billboard）与 kind=14（ground plane）共用；着色器以 floor(vUV*24+0.5)/24 量化方块像素符文，外环 0.84/内环 0.58/boss 0.06。kind=14 由 render.js fxGroundSigilOn/Off 维护常驻状态，在 prepareParticles 中并入同一粒子 VBO，与其余特效共用一次 drawArraysInstanced。",
       "preview": {
         "mode": "live",
         "plate": {
@@ -20537,7 +20569,7 @@
         "url": ""
       },
       "qualityNotes": {
-        "fast": "粒子上限 700、无 HDR/Streak、Bloom 单级；符阵仍在但亮度与轮廓边缘较平。",
+        "fast": "粒子上限 700、无 HDR/Streak、Bloom 单级；贴地符印仍随单次粒子实例化绘制并保持常亮，但亮度与轮廓边缘较平。",
         "high": "粒子上限 1600 + HDR + 3 级 Bloom（默认推荐）；形状与断环节奏完整。",
         "ultra": "粒子上限 2600 + HDR + 4 级 Bloom + Streak；像素符文断环与中心亮点被泛光勾亮。"
       },
@@ -20548,7 +20580,7 @@
       ],
       "sourceId": "",
       "status": "active",
-      "summary": "kind=12 的像素符阵：16×16 量化环形符文——断续外环、内环、四向指针、稀疏符文格与中心亮点，整体半径约 0.82，复刻参考素材的像素法阵轮廓语言。",
+      "summary": "kind=12 像素符阵与 kind=14 贴地符印共用 24×24 量化环形符文——断续外环、内环、四向指针、稀疏符文格与中心亮点；kind=14 按道路平面投影旋转铺在车尾地面，氮气期间常亮、收气淡出。",
       "tags": [
         "archetype",
         "fx",
@@ -20556,7 +20588,7 @@
         "sigil",
         "storm"
       ],
-      "trigger": "苍雷符印 boost 预设 Core 层以 rate=10 在排气口生成；life 0.16~0.28s，尺寸 0.34~0.48，HDR 峰值 1.85。",
+      "trigger": "苍雷符印 boost 预设 groundSigil 分支在车尾地面激活常驻 kind=14 符印（尺寸 1.42、alpha 0.92×脉冲、rot -0.9 rad/s，仅氮气/试喷期间存在）；kind=12 悬浮符阵原型仍可被粒子层直接调用。",
       "validation": {
         "ok": true,
         "warnings": []
@@ -20570,10 +20602,10 @@
         },
         "sources": [
           {
-            "endLine": 891,
+            "endLine": 901,
             "file": "src/engine/render.js",
             "sha256": "a15cc6041c2dc6ef79482a8d5326afec3f262e54576cc9a8a52f09231ae0c65a",
-            "startLine": 888
+            "startLine": 898
           }
         ]
       },
@@ -20659,10 +20691,10 @@
         },
         "sources": [
           {
-            "endLine": 894,
+            "endLine": 904,
             "file": "src/engine/render.js",
             "sha256": "c22ea0c53dc50c968eddc2b24e4eff2e82c4803304c1d8b0f07cf7f9f51751ef",
-            "startLine": 891
+            "startLine": 901
           }
         ]
       },
@@ -20752,10 +20784,10 @@
         },
         "sources": [
           {
-            "endLine": 900,
+            "endLine": 910,
             "file": "src/engine/render.js",
             "sha256": "9eacc33fc776119c6058eb8e8fe7e170ca728adcea05e1b6f55c31a3fc508c21",
-            "startLine": 897
+            "startLine": 907
           }
         ]
       },
@@ -20833,10 +20865,10 @@
         },
         "sources": [
           {
-            "endLine": 907,
+            "endLine": 917,
             "file": "src/engine/render.js",
             "sha256": "b167e3b2a8920cc3375b81932608b6868eb0395804d3edc8c90540d4a782c37e",
-            "startLine": 904
+            "startLine": 914
           }
         ]
       },
@@ -20880,10 +20912,10 @@
         },
         "sources": [
           {
-            "endLine": 3042,
+            "endLine": 3053,
             "file": "src/engine/game.js",
             "sha256": "afc50fd6a01f61a818a643f60bdb5928b19bff9f75543b497484349f46883df8",
-            "startLine": 3032
+            "startLine": 3043
           }
         ]
       },
@@ -21053,10 +21085,10 @@
         },
         "sources": [
           {
-            "endLine": 1647,
+            "endLine": 1648,
             "file": "src/engine/game.js",
             "sha256": "f3e60f9ad10ed700519831a3676048b3406395875916993de1d9c15a154f4f9b",
-            "startLine": 1620
+            "startLine": 1621
           }
         ]
       },
@@ -21100,10 +21132,10 @@
         },
         "sources": [
           {
-            "endLine": 3032,
+            "endLine": 3043,
             "file": "src/engine/game.js",
             "sha256": "3d340048775718233e117ff466ff96fda7626252e59184aee87a8bbb6a8d7a6d",
-            "startLine": 3022
+            "startLine": 3033
           }
         ]
       },
@@ -21192,10 +21224,10 @@
         },
         "sources": [
           {
-            "endLine": 1241,
+            "endLine": 1242,
             "file": "src/engine/game.js",
             "sha256": "4eade1133ec59e942e6814bb82c0f48557544c71fcce195b5a8c5236898162f1",
-            "startLine": 1218
+            "startLine": 1219
           }
         ]
       },
@@ -21240,10 +21272,10 @@
         },
         "sources": [
           {
-            "endLine": 2960,
+            "endLine": 2961,
             "file": "src/engine/game.js",
             "sha256": "21b90198ad31b873d99f75b032bdbb912e04550ff7b2935fd7f0ac0d0d9f2ac1",
-            "startLine": 2946
+            "startLine": 2947
           }
         ]
       },
@@ -21321,10 +21353,10 @@
         },
         "sources": [
           {
-            "endLine": 1923,
+            "endLine": 1924,
             "file": "src/engine/game.js",
             "sha256": "8e00d1aa9cf40d9f84748c704e155ccf5fd84f0a7c998387ba3e6a11a111a1a7",
-            "startLine": 1911
+            "startLine": 1912
           }
         ]
       },
@@ -21427,10 +21459,10 @@
         },
         "sources": [
           {
-            "endLine": 3054,
+            "endLine": 3065,
             "file": "src/engine/game.js",
             "sha256": "29117cb25eb3d72c506e41dc272bcde942a42e56e78d1727c47793030ad8c92f",
-            "startLine": 3042
+            "startLine": 3053
           }
         ]
       },
@@ -21519,10 +21551,10 @@
         },
         "sources": [
           {
-            "endLine": 1974,
+            "endLine": 1975,
             "file": "src/engine/game.js",
             "sha256": "9a69699e591a6f95f2f73cf868104558140f13f75fd9cebaacaa140bab2d03c0",
-            "startLine": 1954
+            "startLine": 1955
           }
         ]
       },
@@ -21625,10 +21657,10 @@
         },
         "sources": [
           {
-            "endLine": 1241,
+            "endLine": 1252,
             "file": "src/engine/render.js",
             "sha256": "3f4b2404ac4f43eea88393cd51ee85576f18949b314614a7b324ff1f5b36f1a7",
-            "startLine": 1232
+            "startLine": 1243
           }
         ]
       },
@@ -21705,10 +21737,10 @@
         },
         "sources": [
           {
-            "endLine": 1212,
+            "endLine": 1223,
             "file": "src/engine/render.js",
             "sha256": "e633bd36aa5b05b7dd9a3ad19636e4c99112b72650961efc89d19e29b9a9f5e4",
-            "startLine": 1202
+            "startLine": 1213
           }
         ]
       },
@@ -21877,10 +21909,10 @@
         },
         "sources": [
           {
-            "endLine": 1178,
+            "endLine": 1189,
             "file": "src/engine/render.js",
             "sha256": "c1555d5a304251ef38f37ab3cf1287d215a8c9ffdddd9116ff0b4793cc2beceb",
-            "startLine": 1176
+            "startLine": 1187
           }
         ]
       },
@@ -21969,10 +22001,10 @@
         },
         "sources": [
           {
-            "endLine": 1248,
+            "endLine": 1259,
             "file": "src/engine/render.js",
             "sha256": "b626b3d4695a9bc086e11ace57ccc68558fbebd319c9e3bb26e14e52e448585c",
-            "startLine": 1246
+            "startLine": 1257
           }
         ]
       },
@@ -22162,10 +22194,10 @@
         },
         "sources": [
           {
-            "endLine": 1172,
+            "endLine": 1183,
             "file": "src/engine/render.js",
             "sha256": "4575430d494472797f53b75727cf10a2c9eac25cf7331b8b5f9e3080ffb4cccd",
-            "startLine": 1166
+            "startLine": 1177
           }
         ]
       },
@@ -22254,10 +22286,10 @@
         },
         "sources": [
           {
-            "endLine": 1264,
+            "endLine": 1275,
             "file": "src/engine/render.js",
             "sha256": "6d3e2bdd9afcdeb4e4506a81a4bda5e8f885c8b5a5ecc298a24b7f627f2ec9f0",
-            "startLine": 1258
+            "startLine": 1269
           }
         ]
       },
@@ -22334,10 +22366,10 @@
         },
         "sources": [
           {
-            "endLine": 1257,
+            "endLine": 1268,
             "file": "src/engine/render.js",
             "sha256": "f7cb9dd460602f3788bbd92159a4433652f077ee18325fc8154f5645be9b178f",
-            "startLine": 1255
+            "startLine": 1266
           }
         ]
       },
@@ -22436,10 +22468,10 @@
         },
         "sources": [
           {
-            "endLine": 1269,
+            "endLine": 1280,
             "file": "src/engine/render.js",
             "sha256": "5c3a494db7d022f8788326e38e8fd6717c6b940dac1592c1664131e47a2ff2bd",
-            "startLine": 1265
+            "startLine": 1276
           }
         ]
       },
@@ -22523,10 +22555,10 @@
         },
         "sources": [
           {
-            "endLine": 1200,
+            "endLine": 1211,
             "file": "src/engine/render.js",
             "sha256": "5e242494e7cbe7397748affbbbf4cbf2ef6a90bb6e1c4be6d713083719e3f2f2",
-            "startLine": 1179
+            "startLine": 1190
           }
         ]
       },
@@ -22603,10 +22635,10 @@
         },
         "sources": [
           {
-            "endLine": 1254,
+            "endLine": 1265,
             "file": "src/engine/render.js",
             "sha256": "3900afb360637823855afc0da6979b984d68786d5093fd67f055971b81bc5300",
-            "startLine": 1249
+            "startLine": 1260
           }
         ]
       },
@@ -22695,10 +22727,10 @@
         },
         "sources": [
           {
-            "endLine": 1229,
+            "endLine": 1240,
             "file": "src/engine/render.js",
             "sha256": "d71d426bc090ea891f663d2f48ae5fd0143bb441f42c92e29c06960c353b0256",
-            "startLine": 1217
+            "startLine": 1228
           }
         ]
       },
@@ -22775,10 +22807,10 @@
         },
         "sources": [
           {
-            "endLine": 1130,
+            "endLine": 1141,
             "file": "src/engine/render.js",
             "sha256": "adac8757b9c220ba3f121877272d81a729a09275a0d1e0f24a70e8e80389c4a3",
-            "startLine": 1113
+            "startLine": 1124
           }
         ]
       },
@@ -22855,10 +22887,10 @@
         },
         "sources": [
           {
-            "endLine": 1245,
+            "endLine": 1256,
             "file": "src/engine/render.js",
             "sha256": "d3e4976a41aa04e65866e0475fb1beed0479e2768f8d760ae21072f7526918ce",
-            "startLine": 1242
+            "startLine": 1253
           }
         ]
       },
@@ -26455,6 +26487,6 @@
       }
     }
   },
-  "fingerprint": "sha256:042eb72b23342ec7bcce4e0bba3a1a93cce9ad51c2932c3fb99044bda4c21f72",
+  "fingerprint": "sha256:70bce25377979e97a5483a2b29e50cec9cd06c8e707b5a6bccf3469d8a388ba1",
   "schemaVersion": 1
 }

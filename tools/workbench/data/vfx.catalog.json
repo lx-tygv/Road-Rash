@@ -1666,8 +1666,8 @@
       "group": "particle",
       "name": "粒子原型 · 苍雷符印 Storm Sigil Ring",
       "en": "STORM SIGIL RING",
-      "summary": "kind=12 的像素符阵：16×16 量化环形符文——断续外环、内环、四向指针、稀疏符文格与中心亮点，整体半径约 0.82，复刻参考素材的像素法阵轮廓语言。",
-      "trigger": "苍雷符印 boost 预设 Core 层以 rate=10 在排气口生成；life 0.16~0.28s，尺寸 0.34~0.48，HDR 峰值 1.85。",
+      "summary": "kind=12 像素符阵与 kind=14 贴地符印共用 24×24 量化环形符文——断续外环、内环、四向指针、稀疏符文格与中心亮点；kind=14 按道路平面投影旋转铺在车尾地面，氮气期间常亮、收气淡出。",
+      "trigger": "苍雷符印 boost 预设 groundSigil 分支在车尾地面激活常驻 kind=14 符印（尺寸 1.42、alpha 0.92×脉冲、rot -0.9 rad/s，仅氮气/试喷期间存在）；kind=12 悬浮符阵原型仍可被粒子层直接调用。",
       "tags": [
         "fx",
         "particle",
@@ -1680,14 +1680,21 @@
         {
           "file": "src/engine/render.js",
           "extractor": "range",
-          "start": "\\} else if \\(vKind > 11\\.5 && vKind < 12\\.5\\) \\{",
+          "start": "\\} else if \\(\\(vKind > 11\\.5 && vKind < 12\\.5\\) \\|\\| \\(vKind > 13\\.5 && vKind < 14\\.5\\)\\) \\{",
           "end": "a \\*= smoothstep\\(1.0, 0.92, max\\(abs\\(vUV.x\\), abs\\(vUV.y\\)\\)\\);\\r?\\n    \\}(?= else if \\(vKind > 12\\.5 &&)"
+        }
+        ,
+        {
+          "file": "src/engine/render.js",
+          "extractor": "range",
+          "start": "\\} else if \\(kind > 13\\.5 && kind < 14\\.5\\) \\{",
+          "end": "wp \\+= flatR \\* \\(s\\.x\\*cr - s\\.y\\*sr\\) \\+ flatF \\* \\(s\\.x\\*sr \\+ s\\.y\\*cr\\);"
         }
       ],
       "qualityNotes": {
         "ultra": "粒子上限 2600 + HDR + 4 级 Bloom + Streak；像素符文断环与中心亮点被泛光勾亮。",
         "high": "粒子上限 1600 + HDR + 3 级 Bloom（默认推荐）；形状与断环节奏完整。",
-        "fast": "粒子上限 700、无 HDR/Streak、Bloom 单级；符阵仍在但亮度与轮廓边缘较平。"
+        "fast": "粒子上限 700、无 HDR/Streak、Bloom 单级；贴地符印仍随单次粒子实例化绘制并保持常亮，但亮度与轮廓边缘较平。"
       },
       "preview": {
         "mode": "live",
@@ -1749,7 +1756,7 @@
           ]
         }
       },
-      "notes": "仅 kind=12 使用；着色器以 floor(vUV*16+0.5)/16 量化方块像素符文，虚线随 sector 与半径哈希断裂，中心 boss 半径 0.07。",
+      "notes": "kind=12（billboard）与 kind=14（ground plane）共用；着色器以 floor(vUV*24+0.5)/24 量化方块像素符文，外环 0.84/内环 0.58/boss 0.06。kind=14 由 render.js fxGroundSigilOn/Off 维护常驻状态，在 prepareParticles 中并入同一粒子 VBO，与其余特效共用一次 drawArraysInstanced。",
       "related": [
         "cos.boost.boost_storm_sigil",
         "fx.particle.arc-fork",
@@ -1762,8 +1769,8 @@
       "group": "particle",
       "name": "粒子原型 · 分叉电弧 Arc Fork",
       "en": "FORKED ARC",
-      "summary": "kind=13 的持续电弧：分段折线主闪电 + 高斯辉光 + 上半段分叉支路，逐粒子种子决定折角相位与走向；替代落雷成为氮气驱动电弧。",
-      "trigger": "苍雷符印 boost 预设 Core（rate=16）与 Secondary（rate=22）电弧层逐帧发射；长度 1.3~2.3，寿命 0.16~0.34s。",
+      "summary": "kind=13 的持续电弧：5 段折线主闪电 + 高斯辉光 + 分叉支路，逐粒子种子决定折角相位；粒子沿速度方向拉长，从双排气管向后喷射成锯齿蓝白电弧束，不再向上劈落。",
+      "trigger": "苍雷符印 boost 预设 Core（rate=34）与 Secondary（rate=24）电弧层逐帧从排气口发射；方向沿车尾向后（flow 0.45/0.75），寿命 Core 0.09~0.16s / Secondary 0.11~0.20s，喷射张角由层 spread 控制（0.11/0.14）。",
       "tags": [
         "fx",
         "particle",
@@ -1777,13 +1784,19 @@
           "file": "src/engine/render.js",
           "extractor": "range",
           "start": "\\} else if \\(vKind > 12\\.5 && vKind < 13\\.5\\) \\{",
-          "end": "a = clamp\\(\\(core \\* 1\\.15 \\+ glow \\* 0\\.65 \\+ fork \\* 0\\.85\\) \\* caps, 0\\.0, 1\\.5\\);\\r?\\n    \\}(?= else \\{)"
+          "end": "a = clamp\\(\\(core \\* 1\\.2 \\+ glow \\* 0\\.55 \\+ fork \\* 0\\.85\\) \\* caps, 0\\.0, 1\\.5\\);\\r?\\n    \\}(?= else \\{)"
+        },
+        {
+          "file": "src/engine/render.js",
+          "extractor": "range",
+          "start": "if \\(\\(kind > 0\\.5 && kind < 1\\.5\\) \\|\\| \\(kind > 12\\.5 && kind < 13\\.5\\)\\) \\{",
+          "end": "wp \\+= uCamUp \\* \\(d\\.y \\* corner\\.y \\* aMisc\\.y \\+ s\\.y \\* corner\\.x \\* aMisc\\.x\\);"
         }
       ],
       "qualityNotes": {
-        "ultra": "粒子上限 2600 + HDR + 4 级 Bloom + Streak；核心蓝白折线与分叉支路清晰，外圈辉光自然溢散。",
-        "high": "粒子上限 1600 + HDR + 3 级 Bloom（默认推荐）；电弧折角与支路完整。",
-        "fast": "粒子上限 700、无 HDR/Streak、Bloom 单级；电弧仍可辨认但辉光弱、寿命末端淘汰更快。"
+        "ultra": "粒子上限 2600 + HDR + 4 级 Bloom + Streak；向后喷射的蓝白电弧束与分叉支路清晰，外圈辉光自然溢散。",
+        "high": "粒子上限 1600 + HDR + 3 级 Bloom（默认推荐）；电弧折角与后喷流向完整。",
+        "fast": "粒子上限 700、无 HDR/Streak、Bloom 单级；Core 电弧仍可辨认但辉光弱、寿命末端淘汰更快。"
       },
       "preview": {
         "mode": "live",
@@ -4692,7 +4705,7 @@
       "group": "fxBoost",
       "name": "苍雷符印",
       "en": "STORM SIGIL",
-      "summary": "第 7 套氮气预设、首个 achId=null 的免费 boost：排气口持续点亮像素符阵（kind=12），蓝白分叉电弧（kind=13）缠绕，辅以星火、余烬与稀薄蓝烟；无落雷、无点火瞬间。",
+      "summary": "第 7 套氮气预设、首个 achId=null 的免费 boost：蓝白电弧（kind=13）自双排气管向后持续喷射，车尾地面常亮贴地像素符印（kind=14，groundSigil=1），辅以冷焰、星火、余烬与稀薄蓝烟；无落雷、无点火瞬间。",
       "trigger": "初始可用（achId=null，免费解锁）；装备 slot=fxBoost 后在氮气/暴走/试喷时逐帧发射。",
       "tags": [
         "cosmetic",
@@ -4711,9 +4724,9 @@
         }
       ],
       "qualityNotes": {
-        "ultra": "9 层全部发射（2 层电弧、2 层星火、符印环、冷/琥珀余烬、蓝烟与 Ambient 余烬）；HDR + 4 级 Bloom 下符阵与电弧最亮。",
-        "high": "同 ultra 减层规则（Secondary×0.6 / Ambient×0.35），符阵、电弧与余烬核心观感完整（默认推荐）。",
-        "fast": "仅 Core 层（ARC×16 + 星火×26 + SIGIL×10）保留，无 HDR/Bloom 溢光；符阵变暗但形状、三段节奏与冷色电弧仍在。"
+        "ultra": "9 层全部发射（Core ARC×34/FLAME×20/圆光×26、Secondary ARC×24/FLAME×14/STREAK×10、Ambient 余烬/琥珀/蓝烟）；HDR + 4 级 Bloom 下贴地符印与后喷电弧束最亮。",
+        "high": "同 ultra 减层规则（Secondary×0.6 / Ambient×0.35），贴地符印、电弧束与冷焰核心观感完整（默认推荐）。",
+        "fast": "仅 Core 层保留且贴地符印保持常亮，无 HDR/Bloom 溢光；电弧束变暗但喷射方向、贴地符印轮廓与冷色仍在。"
       },
       "preview": {
         "mode": "live",
@@ -4776,7 +4789,7 @@
         }
       },
       "sourceId": "boost_storm_sigil",
-      "notes": "style=stormSigil；colors a=#3d6df2 b=#c9ecff ember=#ffb454；rate=90。layers 共 9 层：Core ARC×16、FLAME×26、SIGIL×10；Secondary ARC×22、FLAME×40、STREAK 冷×12/琥珀×5；Ambient FLAME×6、SMOKE×2.4（minTier=1）。feedback 全 0。",
+      "notes": "style=stormSigil；colors a=#3d6df2 b=#c9ecff ember=#ffb454；rate=90；groundSigil=1。layers 共 9 层：Core ARC(kind13, rate34, spread0.11, flow0.45)、FLAME×20、ROUND×26；Secondary ARC(rate24, spread0.14, flow0.75)、FLAME×14、STREAK×10；Ambient 冷焰/琥珀余烬/SMOKE（minTier=1）。feedback 全 0。",
       "related": [
         "fx.particle.sigil-ring",
         "fx.particle.arc-fork",

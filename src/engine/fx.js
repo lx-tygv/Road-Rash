@@ -9,13 +9,13 @@ const FX_ROLE = { CORE: 0, SECONDARY: 1, AMBIENT: 2 };
 const FX_SHAPE = {
   ROUND: 0, STREAK: 1, RING: 2, STAR: 3, SHARD: 4, FLAME: 5,
   RIBBON: 6, BLADE: 7, PETAL: 8, BOLT: 9, SMOKE: 10, BUBBLE: 11,
-  SIGIL: 12, ARC: 13,
+  SIGIL: 12, ARC: 13, GROUND_SIGIL: 14,
 };
 const FX_TIER = { FAST: 0, HIGH: 1, ULTRA: 2 };
 const FX_SHAPE_FAMILY = [
   'round', 'sharp', 'round', 'sharp', 'broken', 'fluid',
   'fluid', 'sharp', 'fluid', 'sharp', 'broken', 'round',
-  'round', 'sharp',
+  'round', 'sharp', 'broken',
 ];
 
 // HDR ceilings per layer role (Core <= 2.2; ordinary strikes target <= 1.9, high-energy/heavy may reach 2.2).

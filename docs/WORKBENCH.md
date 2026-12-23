@@ -525,3 +525,11 @@ tools/workbench/
 - **覆盖与锚点**：新增 `fx.particle.sigil-ring`（`FS_PARTICLE` kind=12 像素符阵分支）、`fx.particle.arc-fork`（kind=13 分叉电弧分支）与 `cos.boost.boost_storm_sigil`（`cosmeticFx` 锚点）三条 live 条目，全部 plate 默认 `neon.bazaar`（换装条目为 `neon.axis`）。当前共 189 条：`post` 15、`fx` 42、`cosmetic` 25、`env` 61、`ui` 46；其中 live 167、image-only 22；舞台 167/167、底图 167/167、换装映射 25/25（`fxBoost` 7/7），`npm run workbench:check` 零 error。
 - **条目说明**：`fx.particle.sigil-ring` 描述 kind=12 的 16×16 量化符文环（断续外环/内环、四向指针、稀疏符文格与中心亮点）；`fx.particle.arc-fork` 描述 kind=13 的 9 段折线主闪电 + 高斯辉光 + 上半段分叉支路；`cos.boost.boost_storm_sigil` 记录第 7 套 boost 预设的 9 层结构与 `achId=null` 免费解锁语义。预览 recipe 统一 `equip fxBoost boost_storm_sigil → previewRiderFx boost → wait 750`，循环重触发同一操作。
 - **验证**：`node build.mjs` 重建 `Road Rash.html` 并同步 `vfx.snapshot.json`；`npm run workbench:check` 通过；`tests/features/fx-system.mjs` 新增风暴符印描述符（9 层、HDR 上限、smoke 约束）与 high/fast 下 kind 12/13 实际发射断言；`tests/features/achievements.mjs` 增加免费条目计数（38 套 = 6 默认 + 31 成就 + 1 免费）；`tests/features/workbench.mjs` 计数更新为 189/167/25/7。
+
+## 16. 苍雷符印二次迭代：贴地符印 + 排气管后喷电弧（2026-12-23）
+
+- **用户反馈**：竖线电弧难看，改为从双排气管持续向后喷射；符印始终位于车尾中心、水平平铺地面，氮气结束才消失；适配游戏场景而非照搬素材竖屏构图。
+- **实现**：`FX_SHAPE` 新增 `GROUND_SIGIL:14`（24 种 mask 不变，总 15 种）；`VS_PARTICLE` 增加贴地分支：由 `uCamRight` 在道路平面的水平投影构造正交基，再乘以每粒子 `rot` 沿地平面旋转，将 billboard 符阵平铺在路面；`FS_PARTICLE` 中 kind 14 与 kind 12 共用 24×24 量化符文环（外环 0.84 / 内环 0.58 / boss 0.06）。kind 13 `ARC` 改为沿速度方向拉伸（与 `STREAK` 同分支），`FS_PARTICLE` 改为 5 段锯齿折线主闪电 + 分叉支路 + 高斯辉光。`fxEmitLayered` 支持每层可选 `spread`（默认 0.35）控制喷射张角。
+- **常驻符印状态**：`render.js` 预分配 `_fxGroundSigils`（最多 4 个槽），`fxGroundSigilOn/Off/Reset/Tick` 与 `updateParticles` 同步推进：激活时 alpha 以 6.5/s 渐入、脉动 0.84+0.16·sin(t·6)、旋转 -0.9 rad/s；关闭后以 5.0/s 淡出，槽位归零即停用。`prepareParticles` 将活跃符印作为额外 kind 14 实例追加到同一粒子 VBO，仍共用一次实例化 draw call，不新增任何每帧分配；`game.js emitRiderFX` 在 `bSpec.groundSigil` 时开启/关闭（车尾中心 `gsZ = p.z + backZ*1.02`，高度 `roadY + 0.05`，尺寸 1.42），`resetFX` 与 `previewResetEffect` 同步复位。
+- **预设调整**：`boost_storm_sigil` 设 `groundSigil: 1`；9 层改为 Core ARC(rate34/spread0.11/life0.09~0.16s)、FLAME×20、圆光×26；Secondary ARC(rate24/spread0.14/life0.11~0.20s)、FLAME×14、STREAK×10；Ambient 余烬/琥珀/蓝烟。移除 billboard 符阵层与落雷。
+- **验证**：`node build.mjs` 重建；`artifacts/nitro-storm-sigil/` v4r 实景截图确认贴地符印在氮气期间持续居中常亮、松开 Space 后淡出消失，双排气管向后喷出分叉蓝白电弧束，`errors: []`；`npm run workbench:check` 零 error。

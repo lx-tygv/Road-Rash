@@ -938,6 +938,7 @@ function resetFX() {
   f.shakeDx = 0; f.shakeDy = 0; f.shakeVx = 0; f.shakeVy = 0;
   if (f.lights) for (let i = 0; i < f.lights.length; i++) { const L = f.lights[i]; L.x = 0; L.y = 0; L.z = 0; L.r = 0; L.g = 0; L.b = 0; L.radius = 0; L.life = 0; L.maxLife = 0; }
   if (typeof fxResetRateAcc === 'function') fxResetRateAcc();
+  if (typeof fxGroundSigilReset === 'function') fxGroundSigilReset();
 }
 
 function setupTitleScene() {
@@ -3006,6 +3007,16 @@ function emitRiderFX(p, dt, isPlayer) {
       _fxBoostOpts.personal = 0; _fxBoostOpts.emit = 1;
       _fxBoostOpts.owner = fxOwnerTag; _fxBoostOpts.ownerRoom = fxOwnerRoom;
       fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, fx0 + side * 0.31, fy0 + 0.86, p.z - 1.08, _fxBoostOpts));
+      if (bSpec.groundSigil) {
+        if (boostEnvMode === 1) {
+          const gsZ = p.z + backZ * 1.02;
+          const gsX = centerX(gsZ) - p.lat;
+          const gsY = roadY(gsZ, p.lat) + 0.05;
+          if (typeof fxGroundSigilOn === 'function') fxGroundSigilOn(fxOwnerTag, gsX, gsY, gsZ, 1.42);
+        } else if (typeof fxGroundSigilOff === 'function') {
+          fxGroundSigilOff(fxOwnerTag);
+        }
+      }
       if (boostEnvMode === 1 && bSpec.feedback && bSpec.feedback.light && bSpec.feedback.light[0] > 0) fxLight(fx0, fy0 + 0.8, p.z - 0.6, bSpec.feedback.light, bSpec.feedback.lightColor);
     }
     if (over) {

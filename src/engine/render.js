@@ -854,8 +854,8 @@ void main(){
   float rot = aMisc.w;
   vec2 uv = corner;
   vec3 wp = aPos;
-  if (kind > 0.5 && kind < 1.5) {
-    // velocity-aligned spark: corner.y along velocity, corner.x across
+  if ((kind > 0.5 && kind < 1.5) || (kind > 12.5 && kind < 13.5)) {
+    // velocity-aligned spark / arc: corner.y along velocity, corner.x across
     float rx = dot(aVel, uCamRight), ry = dot(aVel, uCamUp);
     float l = length(vec2(rx, ry));
     vec2 d = l > 1e-4 ? vec2(rx, ry)/l : vec2(1.0, 0.0);
@@ -867,6 +867,16 @@ void main(){
     float cr = cos(rot), sr = sin(rot);
     vec2 s = vec2(corner.x * aMisc.x, corner.y * aMisc.y);
     wp += uCamRight * (s.x*cr - s.y*sr) + uCamUp * (s.x*sr + s.y*cr);
+  } else if (kind > 13.5 && kind < 14.5) {
+    // ground-plane sigil: flat on the road, spinning around world up
+    vec2 gr = vec2(uCamRight.x, uCamRight.z);
+    float gl = length(gr);
+    gr = gl > 1e-4 ? gr / gl : vec2(1.0, 0.0);
+    vec3 flatR = vec3(gr.x, 0.0, gr.y);
+    vec3 flatF = vec3(-gr.y, 0.0, gr.x);
+    float cr = cos(rot), sr = sin(rot);
+    vec2 s = vec2(corner.x * aMisc.x, corner.y * aMisc.y);
+    wp += flatR * (s.x*cr - s.y*sr) + flatF * (s.x*sr + s.y*cr);
   } else {
     float cr = cos(rot), sr = sin(rot);
     vec2 r = vec2(corner.x*cr - corner.y*sr, corner.x*sr + corner.y*cr);
@@ -932,40 +942,41 @@ void main(){
       // bubble shell
       float shell = smoothstep(1.0, 0.78, d) * (0.30 + 0.70 * smoothstep(0.45, 0.95, d));
       a = clamp(shell + exp(-d*d*3.2) * 0.22, 0.0, 1.2);
-    } else if (vKind > 11.5 && vKind < 12.5) {
+    } else if ((vKind > 11.5 && vKind < 12.5) || (vKind > 13.5 && vKind < 14.5)) {
       // arcane sigil: pixel-quantized rune ring — thin dashed bands, ticks, sparse glyph cells, bright boss
-      vec2 q = floor(vUV * 16.0 + 0.5) / 16.0;
+      vec2 q = floor(vUV * 24.0 + 0.5) / 24.0;
       float dq = length(q);
       float ang = atan(q.y, q.x);
-      float sector = floor((ang + 3.14159265) / 6.2831853 * 20.0);
-      float outerBand = 1.0 - smoothstep(0.035, 0.075, abs(dq - 0.82));
-      float outerDash = step(0.30, fract(sector * 0.41 + sector * sector * 0.023));
-      float innerBand = 1.0 - smoothstep(0.03, 0.065, abs(dq - 0.55));
-      float innerDash = step(0.45, fract(sector * 0.618 + 0.2));
-      float tick = step(0.96, abs(cos(ang * 2.0))) * step(0.52, dq) * step(dq, 0.90);
-      float glyph = step(0.68, fract(sector * 0.27 + floor(dq * 5.0) * 0.41)) * step(0.60, dq) * step(dq, 0.74);
-      float boss = 1.0 - smoothstep(0.0, 0.07, dq);
-      a = max(max(outerBand * outerDash, innerBand * innerDash), max(tick * 0.9, glyph * 0.8)) + boss * 0.8;
+      float sector = floor((ang + 3.14159265) / 6.2831853 * 24.0);
+      float outerBand = 1.0 - smoothstep(0.022, 0.058, abs(dq - 0.84));
+      float outerDash = step(0.32, fract(sector * 0.41 + sector * sector * 0.023));
+      float innerBand = 1.0 - smoothstep(0.022, 0.052, abs(dq - 0.58));
+      float innerDash = step(0.42, fract(sector * 0.618 + 0.2));
+      float tick = step(0.93, abs(cos(ang * 3.0))) * step(0.60, dq) * step(dq, 0.90);
+      float glyph = step(0.66, fract(sector * 0.27 + floor(dq * 6.0) * 0.41)) * step(0.64, dq) * step(dq, 0.78);
+      float boss = 1.0 - smoothstep(0.0, 0.06, dq);
+      a = max(max(outerBand * outerDash, innerBand * innerDash), max(tick * 0.9, glyph * 0.75)) + boss * 0.8;
       a *= smoothstep(1.0, 0.92, max(abs(vUV.x), abs(vUV.y)));
     } else if (vKind > 12.5 && vKind < 13.5) {
       // forked arc: angular zigzag primary bolt with a branching fork, seeded per particle
       float y = vUV.y;
       float sd = vFx.w;
-      float segF = y * 4.5 + sd * 3.1;
+      float segF = y * 5.0 + sd * 3.1;
       float seg = floor(segF);
       float sf = fract(segF);
       float h1 = fract(sin(seg * 12.9898 + sd * 78.233) * 43758.5453) - 0.5;
       float h2 = fract(sin((seg + 1.0) * 12.9898 + sd * 78.233) * 43758.5453) - 0.5;
-      float c1 = mix(h1, h2, sf) * 0.34 + sin(y * 21.0 + sd * 2.0) * 0.035;
-      float w = 0.17 * (1.0 - 0.40 * abs(y));
+      float c1 = mix(h1, h2, sf) * 0.62 + sin(y * 17.0 + sd * 2.0) * 0.06;
+      float taper = 1.0 - 0.35 * abs(y);
+      float w = 0.105 * taper;
       float core = 1.0 - smoothstep(w * 0.35, w, abs(vUV.x - c1));
-      float glow = exp(-pow((vUV.x - c1) / (w * 1.9), 2.0)) * 0.55;
-      float branchMask = smoothstep(0.0, 0.18, y) * (1.0 - smoothstep(0.62, 0.96, y));
-      float c2 = c1 + (y - 0.08) * 0.85 + sin(y * 26.0 + sd * 2.3) * 0.055;
-      float w2 = 0.09 * (1.0 - 0.35 * y);
+      float glow = exp(-pow((vUV.x - c1) / (w * 2.4), 2.0)) * 0.55;
+      float branchMask = smoothstep(0.05, 0.22, y) * (1.0 - smoothstep(0.55, 0.90, y));
+      float c2 = c1 + (y - 0.1) * 0.75 + sin(y * 23.0 + sd * 2.3) * 0.08;
+      float w2 = 0.06 * taper;
       float fork = (1.0 - smoothstep(w2 * 0.3, w2, abs(vUV.x - c2))) * branchMask;
-      float caps = smoothstep(1.0, 0.82, abs(y));
-      a = clamp((core * 1.15 + glow * 0.65 + fork * 0.85) * caps, 0.0, 1.5);
+      float caps = smoothstep(1.0, 0.86, abs(y));
+      a = clamp((core * 1.2 + glow * 0.55 + fork * 0.85) * caps, 0.0, 1.5);
     } else {
       // flame blob (hotter core)
       a = pow(max(0.0, 1.0 - d), 1.5) + exp(-d*d*7.0) * 0.6;
@@ -1815,6 +1826,7 @@ function pSpawn(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind = 0, opts = 
     opts ? (opts.endScale ?? 1.0) : 1.0);
 }
 function updateParticles(dt) {
+  fxGroundSigilTick(dt);
   for (let i = 0; i < PARTS.count; i++) {
     const life = PARTS.life[i] - dt;
     if (life <= 0) {
@@ -1833,7 +1845,12 @@ function updateParticles(dt) {
 }
 function prepareParticles(gl) {
   const data = PARTS.data;
-  const n = Math.min(PARTS.count, MAX_PARTS);
+  let gsCount = 0;
+  for (let gi = 0; gi < FX_GSIGIL_MAX; gi++) {
+    const gs = _fxGroundSigils[gi];
+    if (gs.owner > 0 && gs.alpha > 0.001) gsCount++;
+  }
+  const n = Math.min(PARTS.count, Math.max(0, MAX_PARTS - gsCount));
   const q = getQualityPreset();
   const fxTier = q.fxTier | 0;
   const distortCap = Math.min(DIST_MAX, Math.max(0, q.fxDistortCap | 0));
@@ -1895,10 +1912,24 @@ function prepareParticles(gl) {
       FX_FRAME.distortionCount++;
     }
   }
-  PARTS.drawCount = n;
-  if (n > 0) {
+  let drawN = n;
+  for (let gi = 0; gi < FX_GSIGIL_MAX && drawN < MAX_PARTS; gi++) {
+    const g = _fxGroundSigils[gi];
+    if (!(g.owner > 0) || g.alpha <= 0.001) continue;
+    const o = drawN * 22;
+    const pulse = 0.86 + 0.14 * Math.sin(g.time * 5.0);
+    data[o] = g.x; data[o + 1] = g.y; data[o + 2] = g.z;
+    data[o + 3] = 0; data[o + 4] = 0; data[o + 5] = 0;
+    data[o + 6] = 0.26; data[o + 7] = 0.64; data[o + 8] = 1.58; data[o + 9] = g.alpha * pulse * 0.92;
+    data[o + 10] = g.size; data[o + 11] = g.size; data[o + 12] = FX_SHAPE.GROUND_SIGIL; data[o + 13] = g.rot;
+    data[o + 14] = 0.5 + 0.5 * Math.sin(g.time * 5.0); data[o + 15] = 0; data[o + 16] = 0; data[o + 17] = 0;
+    data[o + 18] = 0; data[o + 19] = 0; data[o + 20] = 0; data[o + 21] = 0.35;
+    drawN++;
+  }
+  PARTS.drawCount = drawN;
+  if (drawN > 0) {
     gl.bindBuffer(gl.ARRAY_BUFFER, PARTS.vbo);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n * 22);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, drawN * 22);
   }
 }
 
@@ -1983,6 +2014,56 @@ function fxSmoke(x, y, z, count, color, size = 0.8, speed = 3) {
 // zero allocations on the per-frame emission path.
 const _fxRateAcc = new Float32Array(72 * 32);
 function fxResetRateAcc() { _fxRateAcc.fill(0); }
+// Persistent ground-plane sigils (boost presets with `groundSigil: 1`).
+// State lives here so prepareParticles can append each sigil as one extra
+// instance in the single particle draw call; no extra VBO/draw call is added.
+const FX_GSIGIL_MAX = 4;
+const _fxGroundSigils = [];
+for (let _gi = 0; _gi < FX_GSIGIL_MAX; _gi++) {
+  _fxGroundSigils.push({ owner: 0, on: 0, x: 0, y: 0, z: 0, size: 2.4, rot: 0, time: 0, alpha: 0 });
+}
+function fxGroundSigilReset() {
+  for (let i = 0; i < FX_GSIGIL_MAX; i++) {
+    const g = _fxGroundSigils[i];
+    g.owner = 0; g.on = 0; g.alpha = 0;
+  }
+}
+function fxGroundSigilOn(owner, x, y, z, size) {
+  owner = owner | 0;
+  if (owner <= 0) return;
+  let g = null;
+  for (let i = 0; i < FX_GSIGIL_MAX; i++) {
+    const s = _fxGroundSigils[i];
+    if (s.owner === owner) { g = s; break; }
+    if (!g && s.owner === 0) g = s;
+  }
+  if (!g) return;
+  if (g.owner !== owner) { g.owner = owner; g.alpha = 0; g.time = 0; g.rot = 0; }
+  g.on = 1; g.x = x; g.y = y; g.z = z; g.size = size;
+}
+function fxGroundSigilOff(owner) {
+  owner = owner | 0;
+  for (let i = 0; i < FX_GSIGIL_MAX; i++) {
+    const s = _fxGroundSigils[i];
+    if (s.owner === owner) s.on = 0;
+  }
+}
+function fxGroundSigilTick(dt) {
+  if (!(dt > 0)) return;
+  for (let i = 0; i < FX_GSIGIL_MAX; i++) {
+    const g = _fxGroundSigils[i];
+    if (g.owner <= 0) continue;
+    if (g.on > 0) {
+      g.alpha += dt * 6.5;
+      if (g.alpha > 1) g.alpha = 1;
+      g.time += dt;
+      g.rot -= dt * 0.9;
+    } else {
+      g.alpha -= dt * 5.0;
+      if (g.alpha <= 0) { g.alpha = 0; g.owner = 0; }
+    }
+  }
+}
 // Layered descriptor emitter (zero-GC: numeric opts only, preallocated scratch).
 // Role/tier particle count scaling shared by burst mode and heavy activations in continuous mode.
 function _fxScaleCount(count, role, L, tier, q, isAuraSpec) {
@@ -2110,6 +2191,7 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
     const gravity = L.gravity || 0, drag = L.drag || 0, growX = L.growX || 0, growY = L.growY || 0;
     const endScale = L.endScale !== undefined ? L.endScale : 1;
     const prio = L.priority !== undefined ? (L.priority | 0) : role;
+    const spread = L.spread !== undefined ? L.spread : 0.35;
     for (let i = 0; i < count; i++) {
       if (ownerTag > 0 && ownerRoom <= 0) break;
       const tLife = lifeMin + Math.random() * (lifeMax - lifeMin);
@@ -2119,9 +2201,9 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
       const rx = Math.random() * 2 - 1, ry = Math.random() * 2 - 1, rz = Math.random() * 2 - 1;
       let vx, vy, vz;
       if (hasDir) {
-        vx = dirX * sp + rx * sp * 0.35;
-        vy = dirY * sp + ry * sp * 0.35;
-        vz = dirZ * sp + rz * sp * 0.35;
+        vx = dirX * sp + rx * sp * spread;
+        vy = dirY * sp + ry * sp * spread;
+        vz = dirZ * sp + rz * sp * spread;
       } else {
         const ang = Math.random() * TAU, el = (Math.random() - 0.35) * 1.3;
         const ce = Math.cos(el);

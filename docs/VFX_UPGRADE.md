@@ -59,7 +59,7 @@
 
 ### 2.4 统一形状语言
 
-在 `FX_SHAPE` 中固定 14 种 mask，禁止用同一种圆斑包办所有属性：
+在 `FX_SHAPE` 中固定 15 种 mask，禁止用同一种圆斑包办所有属性：
 
 | 属性 | 形状语言 | 粒子 kind |
 |---|---|---|
@@ -104,7 +104,7 @@
 
 ```js
 const FX_ROLE = { CORE: 0, SECONDARY: 1, AMBIENT: 2 };
-const FX_SHAPE = { ROUND:0, STREAK:1, RING:2, STAR:3, SHARD:4, FLAME:5, RIBBON:6, BLADE:7, PETAL:8, BOLT:9, SMOKE:10, BUBBLE:11, SIGIL:12, ARC:13 };
+const FX_SHAPE = { ROUND:0, STREAK:1, RING:2, STAR:3, SHARD:4, FLAME:5, RIBBON:6, BLADE:7, PETAL:8, BOLT:9, SMOKE:10, BUBBLE:11, SIGIL:12, ARC:13, GROUND_SIGIL:14 };
 const FX_TIER = { FAST: 0, HIGH: 1, ULTRA: 2 };
 
 function fxPhaseScale(t, aEnd, iEnd, overshoot) { /* 前摇收缩→爆发过冲→回落 */ }
@@ -336,6 +336,7 @@ npm run test:perf
 - **独立评审第 3 轮**（基线 `697bb22`）：全新只读评审结论 `PASS`，无阻塞项；确认第 2 轮 loadout 缓存、fast/high 超频收敛、后代堆采样与 `previewBoardMode` 修复，以及实例化绘制、档位/HDR 预算、185 锚点与快照 fresh、UI 节点池/CSS token、文档与脚本集成。保留两条非阻塞提示：事件驱动 `fxGlow` 计时路径的临时 opts 字面量、历史 media 指纹目录不影响工作台检查。
 - **视觉验收证据与评审存档**（`908b570`）：新增 `artifacts/capture-visual-evidence.mjs`（零依赖 Chrome headless + CDP），以基线 `2839d85` 与当前构建 `1880e4e` 生成并归档 `artifacts/visual-evidence/`：`index.html` 画廊 + `manifest.json` + `README.md`、12 组独立舞台前后对照（24 PNG）、17 组四地图实景真实流程前后对照（34 PNG，含四地图环境与结算页 DOM）、4 组试点三段节奏帧序列（8 套 contact/player/meta，560 保存帧/622 原始 screencast 帧）、3 份原始独立评审存档（`round1-needs-fix.md` / `round2-needs-fix.md` / `round3-pass.md`，未改写并记录 sha256）。当前构建全部对照 after 采样 `glErrors=[]`/`errors=null`；按 §8 复核 Core 轮廓、Ambient 不抢焦、过曝收敛与三段节奏可见，并记录基线统计口径、`fx.combat.hit` 预览语义、环境闪电同级设置等限制。证据目录位于已忽略的 `artifacts/`，不随提交入库。
 - **苍雷符印氮气预设**（2026-12-23）：参考 `dev/lightning-strike` 像素闪电语言，新增两种程序化 mask——kind=12 `SIGIL`（16×16 像素量化断环符文 + 中心亮点）与 kind=13 `ARC`（分段折线主闪电 + 高斯辉光 + 上半段分叉支路）；`FX_SHAPE` 由 12 种扩到 14 种，仍共用单 VAO/VBO 与一次实例化 draw call。`src/engine/cosmetics.js` 新增第 7 套 boost 预设 `boost_storm_sigil`（苍雷符印，`achId=null` 免费解锁，`style='stormSigil'`，9 层：Core ARC×16/FLAME×26/SIGIL×10、Secondary ARC×22/FLAME×40/STREAK×12+5、Ambient FLAME×6/SMOKE×2.4 minTier=1，HDR 上限内）。按用户要求点火为持续电弧，不含上方落雷或闪白反馈；`src/engine/ui.js` 对非 default 免费条目显示「免费解锁 · 初始可用」。新增工作台条目 `fx.particle.sigil-ring`、`fx.particle.arc-fork`、`cos.boost.boost_storm_sigil`，`tests/features/fx-system.mjs` 增加风暴符印描述符/HDR 上限/high+fast 发射断言，`tests/features/achievements.mjs` 与 `tests/features/workbench.mjs` 计数更新。
+- **苍雷符印二次迭代**（2026-12-23）：按用户现场反馈改为「贴地符印 + 排气管后喷电弧」——`FX_SHAPE` 增加 `GROUND_SIGIL:14`（总 15 种），`VS_PARTICLE` 将 kind 14 沿道路平面投影并按 `rot` 旋转平铺车尾地面，`FS_PARTICLE` 与 kind 12 共用 24×24 量化符文环；kind 13 `ARC` 改为沿速度方向拉伸的 5 段锯齿主闪电 + 分叉支路；`fxEmitLayered` 增加每层可选 `spread`。`render.js` 新增预分配 `_fxGroundSigils` 常驻槽与 `fxGroundSigilOn/Off/Reset/Tick`，氮气期间持续渐入/脉动/旋转、关闭后淡出，作为额外 kind 14 实例并入同一粒子 VBO 与一次实例化 draw call，零每帧分配。`boost_storm_sigil` 设 `groundSigil:1`，重构 9 层为后喷电弧束（Core ARC rate34 spread0.11 / Secondary ARC rate24 spread0.14）+ 冷焰/圆光/星火/余烬/蓝烟；实景截图验证符印常亮与收气消失、电弧自双排气管向后喷射。
 - **持续视觉证据面板与跟踪工具**（`tools/visual-evidence/`）：将上述一次性证据包无损迁移为 schema v2 追加式版本清单（`r0001` 基线 `2839d85 → 1880e4e`，保留原布局与 12/17/4 组及评审原文），新增零依赖生成器 `capture.mjs` 与 `lib/{browser,scenarios,detect,manifest,capture,index-render}.mjs`：`npm run visual:update` 自动检测 `vfx.catalog.json` / `vfx.snapshot.json` / 锚点源文件变化并追加 release（before 继承历史最新 after），`visual:update:all` 全量巡检并对未预置的 live catalog 条目自动执行工作台通用舞台（`preview.html` + `retriggerTarget`），`visual:verify` 校验清单资产/序列帧/面板链接；面板支持版本切换、导航仅滚动当前版本、评审原文常驻展示。合并 master（`77e4e3d`）新增 `env.ashen.atmosphere` 已由自动检测生成 `r0002`：通用舞台 1 组 + 环境实景 6 组，`visual:verify` 106 文件/100 链接/0 error；新增零浏览器快速测试 `tests/features/visual-evidence-tool.mjs` 并纳入 `npm run test:features`；同步 `README.md`、`docs/WORKBENCH.md`、`package.json` 与 `tools/visual-evidence/README.md`。面板与截图仍位于被忽略的 `artifacts/visual-evidence/`，不随提交入库。
 
 ## 10. 已确认执行基线
