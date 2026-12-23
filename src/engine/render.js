@@ -932,6 +932,40 @@ void main(){
       // bubble shell
       float shell = smoothstep(1.0, 0.78, d) * (0.30 + 0.70 * smoothstep(0.45, 0.95, d));
       a = clamp(shell + exp(-d*d*3.2) * 0.22, 0.0, 1.2);
+    } else if (vKind > 11.5 && vKind < 12.5) {
+      // arcane sigil: pixel-quantized rune ring — thin dashed bands, ticks, sparse glyph cells, bright boss
+      vec2 q = floor(vUV * 16.0 + 0.5) / 16.0;
+      float dq = length(q);
+      float ang = atan(q.y, q.x);
+      float sector = floor((ang + 3.14159265) / 6.2831853 * 20.0);
+      float outerBand = 1.0 - smoothstep(0.035, 0.075, abs(dq - 0.82));
+      float outerDash = step(0.30, fract(sector * 0.41 + sector * sector * 0.023));
+      float innerBand = 1.0 - smoothstep(0.03, 0.065, abs(dq - 0.55));
+      float innerDash = step(0.45, fract(sector * 0.618 + 0.2));
+      float tick = step(0.96, abs(cos(ang * 2.0))) * step(0.52, dq) * step(dq, 0.90);
+      float glyph = step(0.68, fract(sector * 0.27 + floor(dq * 5.0) * 0.41)) * step(0.60, dq) * step(dq, 0.74);
+      float boss = 1.0 - smoothstep(0.0, 0.07, dq);
+      a = max(max(outerBand * outerDash, innerBand * innerDash), max(tick * 0.9, glyph * 0.8)) + boss * 0.8;
+      a *= smoothstep(1.0, 0.92, max(abs(vUV.x), abs(vUV.y)));
+    } else if (vKind > 12.5 && vKind < 13.5) {
+      // forked arc: angular zigzag primary bolt with a branching fork, seeded per particle
+      float y = vUV.y;
+      float sd = vFx.w;
+      float segF = y * 4.5 + sd * 3.1;
+      float seg = floor(segF);
+      float sf = fract(segF);
+      float h1 = fract(sin(seg * 12.9898 + sd * 78.233) * 43758.5453) - 0.5;
+      float h2 = fract(sin((seg + 1.0) * 12.9898 + sd * 78.233) * 43758.5453) - 0.5;
+      float c1 = mix(h1, h2, sf) * 0.34 + sin(y * 21.0 + sd * 2.0) * 0.035;
+      float w = 0.17 * (1.0 - 0.40 * abs(y));
+      float core = 1.0 - smoothstep(w * 0.35, w, abs(vUV.x - c1));
+      float glow = exp(-pow((vUV.x - c1) / (w * 1.9), 2.0)) * 0.55;
+      float branchMask = smoothstep(0.0, 0.18, y) * (1.0 - smoothstep(0.62, 0.96, y));
+      float c2 = c1 + (y - 0.08) * 0.85 + sin(y * 26.0 + sd * 2.3) * 0.055;
+      float w2 = 0.09 * (1.0 - 0.35 * y);
+      float fork = (1.0 - smoothstep(w2 * 0.3, w2, abs(vUV.x - c2))) * branchMask;
+      float caps = smoothstep(1.0, 0.82, abs(y));
+      a = clamp((core * 1.15 + glow * 0.65 + fork * 0.85) * caps, 0.0, 1.5);
     } else {
       // flame blob (hotter core)
       a = pow(max(0.0, 1.0 - d), 1.5) + exp(-d*d*7.0) * 0.6;

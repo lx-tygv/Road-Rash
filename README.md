@@ -42,7 +42,7 @@ node build.mjs --only chixiu --out test.html
 
 ```bash
 npm run workbench                 # 启动本地服务 http://127.0.0.1:4173（可用 WB_PORT 或 --port 覆盖）
-npm run workbench:check           # 严格校验语义侧车、锚点、164/164 舞台与底图、24/24 换装与 5/5 地图 atmosphere
+npm run workbench:check           # 严格校验语义侧车、锚点、167/167 舞台与底图、25/25 换装与 5/5 地图 atmosphere
 npm run workbench:plates          # 采集/重建 24 张静态底图（960×540 WebP，post/env/hud）
 npm run workbench:shots -- --id cos.boost.boost_hellfire,post.bloom   # 按需生成 WebP 缩略图入库（默认独立特效舞台）
 npm run workbench:shots -- --scene --id post.bloom   # 捕获静态底图场景（要求底图已加载、无回退）
@@ -51,7 +51,7 @@ npm run workbench:shots -- --changed                 # 对比 HEAD 快照，仅�
 
 详情页实时预览默认进入模拟冻结的独立特效舞台（深灰底，背景关、循环开、静音）；背景开时按层合成静态底图（post 完整高光底图、fx/cosmetic/env 环境底图、ui HUD 底图），并彻底停止 AI/物理/计分/随机事件等玩法模拟，只保留目标特效动画。支持底图预设、底图风格（raw/dim/clean；post 恒 raw）、post 的 pulse/compare 模式，以及循环/暂停/声音/点击重播；舞台配置无效或底图/舞台失败时自动回退完整场景并提示。偏好保存在 `localStorage.workbench.preview`（`background/loop/sound/style/postMode`），底图预设按条目重置，不记录播放进度。
 
-全量特效升级的设计、分层粒子契约与验收标准见 [`docs/VFX_UPGRADE.md`](docs/VFX_UPGRADE.md)：`src/engine/fx.js` 提供纯数据描述符与质量档位参数，运行时通过 `fxEmitLayered` / `fxImpactEvent` 接入 40 条 `fx.*`、24 套换装、61 条 `env.*`（含合并自 master 的 `env.ashen.atmosphere`）、46 条 `ui.*` 与 15 条 `post.*` 条目；五张地图中 neon/yunque/chixiu/youchao 通过 `fxProfile` 声明环境氛围预算与节奏，ashen 使用默认 `ENV_DEFAULT_FX_PROFILE` 回退。
+全量特效升级的设计、分层粒子契约与验收标准见 [`docs/VFX_UPGRADE.md`](docs/VFX_UPGRADE.md)：`src/engine/fx.js` 提供纯数据描述符与质量档位参数，运行时通过 `fxEmitLayered` / `fxImpactEvent` 接入 42 条 `fx.*`、25 套换装、61 条 `env.*`（含合并自 master 的 `env.ashen.atmosphere`）、46 条 `ui.*` 与 15 条 `post.*` 条目；五张地图中 neon/yunque/chixiu/youchao 通过 `fxProfile` 声明环境氛围预算与节奏，ashen 使用默认 `ENV_DEFAULT_FX_PROFILE` 回退。
 
 视觉验收证据与持续维护面板见 `tools/visual-evidence/`（零依赖 Chrome headless + CDP，说明见 [`tools/visual-evidence/README.md`](tools/visual-evidence/README.md)）：产物写入忽略目录 `artifacts/visual-evidence/`，入口 `index.html` 以追加式版本清单（schema v2：`r0001` 为基线 `2839d85 → 1880e4e`；后续每次特效更新追加 `r0002`…，before 自动继承上一版对应条目的 after）展示工作台独立舞台、对应地图实机对照、试点三段节奏帧序列与原始独立评审存档。
 

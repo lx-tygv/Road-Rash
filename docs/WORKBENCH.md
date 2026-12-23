@@ -29,7 +29,7 @@
 | 运行载体 | 零依赖 Node 内置 HTTP 服务，默认只监听 `127.0.0.1` |
 | 视觉方向 | 中性开发者工具风格：灰阶、克制、高信息密度，不用霓虹发光装饰 |
 | 第一期边界 | 项目驾驶舱骨架 + 特效档案完整模块；不做任务看板/登录/协作 |
-| 特效覆盖 | 五层完整覆盖：后处理与镜头、粒子与战斗反馈、24 套换装特效、地图环境与材质、UI/屏幕反馈 |
+| 特效覆盖 | 五层完整覆盖：后处理与镜头、粒子与战斗反馈、25 套换装特效、地图环境与材质、UI/屏幕反馈 |
 | 条目粒度 | 两级：系统分组 → 原子子项（可独立调参、验证的最小单元） |
 | 数据分工 | 人工语义侧车 + 自动技术抽取；语义字段手写，参数/位置/哈希自动生成 |
 | 交互深度 | 列表检索 + 详情 + iframe 实时预览 + 版本对比；不做网页内编辑和命令执行 |
@@ -107,8 +107,8 @@ tools/workbench/
 | 层 | ID 前缀 | 覆盖内容示例 |
 |---|---|---|
 | 后处理与镜头语言 | `post.*` | Bloom、Streak、径向模糊、色散、故障切片、速度线、ACES/调色、暗角、受损边缘、慢动作调色、颗粒/扫描线、黑边、受击闪白、镜头抖动/FOV 冲击 |
-| 粒子与战斗反馈 | `fx.*` | 7 类粒子原型、发射器、氮气尾焰与余烬、超频光环/法阵/光柱/轨道粒子、护盾、冲撞、武器附能、命中/格挡/招架、撞车烟雾、雷电、烟花、胎雾、气流线、动态光带 |
-| 换装特效 | `cos.*` | 24 套预设：`cos.boost.*`（6）、`cos.combat.*`（6）、`cos.aura.*`（5）、`cos.weapon.*`（7） |
+| 粒子与战斗反馈 | `fx.*` | 9 条粒子原型（14 种 mask，含像素符阵与分叉电弧）、发射器、氮气尾焰与余烬、超频光环/法阵/光柱/轨道粒子、护盾、冲撞、武器附能、命中/格挡/招架、撞车烟雾、雷电、烟花、胎雾、气流线、动态光带 |
+| 换装特效 | `cos.*` | 25 套预设：`cos.boost.*`（7）、`cos.combat.*`（6）、`cos.aura.*`（5）、`cos.weapon.*`（7） |
 | 地图环境与材质 | `env.*` | 4 张地图的氛围配置、天空/云/月/闪电、湿路面与水洼倒影、GPU 雨、招牌/广告牌故障与全息、建筑窗灯、地图专属主题环境 |
 | UI/屏幕反馈 | `ui.*` | 世界伤害数字、连击/近失增益反馈、结果页 Grade 粒子与彩带、标题/横幅故障字、成就 toast、HUD 脉冲与速度表/氮气/暴走动效 |
 
@@ -224,7 +224,7 @@ tools/workbench/
   },
   "coverage": {
     "layers": { "post": 12, "fx": 28, "cosmetic": 24, "env": 16, "ui": 12 },
-    "cosmeticPresets": { "expected": 24, "mapped": 24 }
+    "cosmeticPresets": { "expected": 25, "mapped": 25 }
   }
 }
 ```
@@ -362,7 +362,7 @@ tools/workbench/
 - `npm run workbench:check`：
   - 侧车 JSON 结构、ID 唯一性、必填字段、状态枚举、preview op 白名单。
   - 全部 anchor 可定位且无多义匹配。
-  - 覆盖率：24 套换装预设全部有对应条目（6 尾焰 / 6 战斗 / 5 光环 / 7 武器斩击）；4 张地图 atmosphere 条目存在。
+  - 覆盖率：25 套换装预设全部有对应条目（7 尾焰 / 6 战斗 / 5 光环 / 7 武器斩击）；4 张地图 atmosphere 条目存在。
   - 快照中所有条目 `validation.ok === true`。
 - 新增 `tests/features/workbench.mjs`（无头浏览器 + CDP，零依赖，遵循现有测试风格）：
   - 默认构建生成快照且重复构建不写盘；`--only/--out` 构建不触碰快照。
@@ -373,7 +373,7 @@ tools/workbench/
 ## 9. 验收标准
 
 1. `npm run workbench` 启动零依赖本地服务，浏览器打开即可看到概览与快照状态。
-2. 特效档案覆盖五层且 24 套换装预设映射完整；可搜索、按层/组/标签筛选。
+2. 特效档案覆盖五层且 25 套换装预设映射完整；可搜索、按层/组/标签筛选。
 3. 详情页展示语义、抽取参数、源码定位、画质档说明与本地源码节选。
 4. live 条目可一键在 iframe 进入对应状态并交互；不可触发条目有明确标记与静态图占位，不改游戏源码。
 5. 历史页能任选两版并排查看条目级/字段级 diff 与前后缩略图；工作树变更可与 HEAD 对比；changelog 页面可读且能跳转条目。
@@ -519,3 +519,9 @@ tools/workbench/
 - **持续视觉证据面板（`tools/visual-evidence/`）**：工作台本身不改动；新增零依赖生成器复用 `preview.html` 的 `previewStage` / `__previewSession.retriggerTarget()`，对预置舞台/实景/试点帧序列及 live catalog 未预置条目（自动通用舞台 `auto__<id>`，要求 `stageActive && !fallback`）捕获 after，并把 before 继承到 schema v2 追加式版本清单（`artifacts/visual-evidence/manifest.json` 的 `r0001`、`r0002`…）。命令：`npm run visual:update`（自动检测 catalog/snapshot/锚点源文件变更）、`npm run visual:update:all`、`npm run visual:index`、`npm run visual:verify`；说明见 `tools/visual-evidence/README.md`，面板入口 `artifacts/visual-evidence/index.html`（忽略目录，不提交）。`r0001` 迁移原 12 舞台/17 实景/4 序列与三轮评审存档；`r0002` 已记录合并 master 新增的 `env.ashen.atmosphere` 通用舞台与 6 组环境实景。
 - **工具测试**：新增零浏览器快速测试 `tests/features/visual-evidence-tool.mjs`（v1→v2 迁移、`nextReleaseId`、追加版本/顶层镜像、面板版本切换与继承标注、`verifyEvidence` 缺文件报错、`planCapture` 映射），纳入 `npm run test:features`。
 
+
+## 15. 苍雷符印氮气特效接入（2026-12-23）
+
+- **覆盖与锚点**：新增 `fx.particle.sigil-ring`（`FS_PARTICLE` kind=12 像素符阵分支）、`fx.particle.arc-fork`（kind=13 分叉电弧分支）与 `cos.boost.boost_storm_sigil`（`cosmeticFx` 锚点）三条 live 条目，全部 plate 默认 `neon.bazaar`（换装条目为 `neon.axis`）。当前共 189 条：`post` 15、`fx` 42、`cosmetic` 25、`env` 61、`ui` 46；其中 live 167、image-only 22；舞台 167/167、底图 167/167、换装映射 25/25（`fxBoost` 7/7），`npm run workbench:check` 零 error。
+- **条目说明**：`fx.particle.sigil-ring` 描述 kind=12 的 16×16 量化符文环（断续外环/内环、四向指针、稀疏符文格与中心亮点）；`fx.particle.arc-fork` 描述 kind=13 的 9 段折线主闪电 + 高斯辉光 + 上半段分叉支路；`cos.boost.boost_storm_sigil` 记录第 7 套 boost 预设的 9 层结构与 `achId=null` 免费解锁语义。预览 recipe 统一 `equip fxBoost boost_storm_sigil → previewRiderFx boost → wait 750`，循环重触发同一操作。
+- **验证**：`node build.mjs` 重建 `Road Rash.html` 并同步 `vfx.snapshot.json`；`npm run workbench:check` 通过；`tests/features/fx-system.mjs` 新增风暴符印描述符（9 层、HDR 上限、smoke 约束）与 high/fast 下 kind 12/13 实际发射断言；`tests/features/achievements.mjs` 增加免费条目计数（38 套 = 6 默认 + 31 成就 + 1 免费）；`tests/features/workbench.mjs` 计数更新为 189/167/25/7。

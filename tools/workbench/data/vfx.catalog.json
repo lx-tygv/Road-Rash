@@ -1661,6 +1661,199 @@
       ]
     },
     {
+      "id": "fx.particle.sigil-ring",
+      "layer": "fx",
+      "group": "particle",
+      "name": "粒子原型 · 苍雷符印 Storm Sigil Ring",
+      "en": "STORM SIGIL RING",
+      "summary": "kind=12 的像素符阵：16×16 量化环形符文——断续外环、内环、四向指针、稀疏符文格与中心亮点，整体半径约 0.82，复刻参考素材的像素法阵轮廓语言。",
+      "trigger": "苍雷符印 boost 预设 Core 层以 rate=10 在排气口生成；life 0.16~0.28s，尺寸 0.34~0.48，HDR 峰值 1.85。",
+      "tags": [
+        "fx",
+        "particle",
+        "sigil",
+        "storm",
+        "archetype"
+      ],
+      "status": "active",
+      "anchors": [
+        {
+          "file": "src/engine/render.js",
+          "extractor": "range",
+          "start": "\\} else if \\(vKind > 11\\.5 && vKind < 12\\.5\\) \\{",
+          "end": "a \\*= smoothstep\\(1.0, 0.92, max\\(abs\\(vUV.x\\), abs\\(vUV.y\\)\\)\\);\\r?\\n    \\}(?= else if \\(vKind > 12\\.5 &&)"
+        }
+      ],
+      "qualityNotes": {
+        "ultra": "粒子上限 2600 + HDR + 4 级 Bloom + Streak；像素符文断环与中心亮点被泛光勾亮。",
+        "high": "粒子上限 1600 + HDR + 3 级 Bloom（默认推荐）；形状与断环节奏完整。",
+        "fast": "粒子上限 700、无 HDR/Streak、Bloom 单级；符阵仍在但亮度与轮廓边缘较平。"
+      },
+      "preview": {
+        "mode": "live",
+        "url": "",
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "op": "setQuality",
+            "id": "ultra"
+          },
+          {
+            "op": "waitState",
+            "state": "title"
+          },
+          {
+            "op": "resetAch"
+          },
+          {
+            "op": "unlockAll"
+          },
+          {
+            "op": "clearAchToasts"
+          },
+          {
+            "op": "equip",
+            "slot": "fxBoost",
+            "id": "boost_storm_sigil"
+          },
+          {
+            "op": "previewRiderFx",
+            "kind": "boost"
+          },
+          {
+            "op": "wait",
+            "ms": 750
+          }
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.particle.sigil-ring",
+          "loopMs": 2000,
+          "carrier": "none",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "boost"
+            }
+          ]
+        },
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        }
+      },
+      "notes": "仅 kind=12 使用；着色器以 floor(vUV*16+0.5)/16 量化方块像素符文，虚线随 sector 与半径哈希断裂，中心 boss 半径 0.07。",
+      "related": [
+        "cos.boost.boost_storm_sigil",
+        "fx.particle.arc-fork",
+        "fx.nitro.flame-plume"
+      ]
+    },
+    {
+      "id": "fx.particle.arc-fork",
+      "layer": "fx",
+      "group": "particle",
+      "name": "粒子原型 · 分叉电弧 Arc Fork",
+      "en": "FORKED ARC",
+      "summary": "kind=13 的持续电弧：分段折线主闪电 + 高斯辉光 + 上半段分叉支路，逐粒子种子决定折角相位与走向；替代落雷成为氮气驱动电弧。",
+      "trigger": "苍雷符印 boost 预设 Core（rate=16）与 Secondary（rate=22）电弧层逐帧发射；长度 1.3~2.3，寿命 0.16~0.34s。",
+      "tags": [
+        "fx",
+        "particle",
+        "arc",
+        "lightning",
+        "archetype"
+      ],
+      "status": "active",
+      "anchors": [
+        {
+          "file": "src/engine/render.js",
+          "extractor": "range",
+          "start": "\\} else if \\(vKind > 12\\.5 && vKind < 13\\.5\\) \\{",
+          "end": "a = clamp\\(\\(core \\* 1\\.15 \\+ glow \\* 0\\.65 \\+ fork \\* 0\\.85\\) \\* caps, 0\\.0, 1\\.5\\);\\r?\\n    \\}(?= else \\{)"
+        }
+      ],
+      "qualityNotes": {
+        "ultra": "粒子上限 2600 + HDR + 4 级 Bloom + Streak；核心蓝白折线与分叉支路清晰，外圈辉光自然溢散。",
+        "high": "粒子上限 1600 + HDR + 3 级 Bloom（默认推荐）；电弧折角与支路完整。",
+        "fast": "粒子上限 700、无 HDR/Streak、Bloom 单级；电弧仍可辨认但辉光弱、寿命末端淘汰更快。"
+      },
+      "preview": {
+        "mode": "live",
+        "url": "",
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "op": "setQuality",
+            "id": "ultra"
+          },
+          {
+            "op": "waitState",
+            "state": "title"
+          },
+          {
+            "op": "resetAch"
+          },
+          {
+            "op": "unlockAll"
+          },
+          {
+            "op": "clearAchToasts"
+          },
+          {
+            "op": "equip",
+            "slot": "fxBoost",
+            "id": "boost_storm_sigil"
+          },
+          {
+            "op": "previewRiderFx",
+            "kind": "boost"
+          },
+          {
+            "op": "wait",
+            "ms": 750
+          }
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.particle.arc-fork",
+          "loopMs": 2000,
+          "carrier": "none",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "boost"
+            }
+          ]
+        },
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        }
+      },
+      "notes": "主闪电由 9 段折线（相邻哈希 mix）构成，比平滑正弦更接近闪电折角；支路位于 y>0 半侧，caps 平滑截断两端。",
+      "related": [
+        "cos.boost.boost_storm_sigil",
+        "fx.particle.sigil-ring",
+        "fx.nitro.flame-plume",
+        "post.bloom"
+      ]
+    },
+    {
       "id": "fx.particle.streamline-ribbon",
       "layer": "fx",
       "group": "particle",
@@ -4494,6 +4687,105 @@
       ]
     },
     {
+      "id": "cos.boost.boost_storm_sigil",
+      "layer": "cosmetic",
+      "group": "fxBoost",
+      "name": "苍雷符印",
+      "en": "STORM SIGIL",
+      "summary": "第 7 套氮气预设、首个 achId=null 的免费 boost：排气口持续点亮像素符阵（kind=12），蓝白分叉电弧（kind=13）缠绕，辅以星火、余烬与稀薄蓝烟；无落雷、无点火瞬间。",
+      "trigger": "初始可用（achId=null，免费解锁）；装备 slot=fxBoost 后在氮气/暴走/试喷时逐帧发射。",
+      "tags": [
+        "cosmetic",
+        "boost",
+        "common",
+        "lightning",
+        "sigil",
+        "free"
+      ],
+      "status": "active",
+      "anchors": [
+        {
+          "file": "src/engine/cosmetics.js",
+          "extractor": "cosmeticFx",
+          "symbol": "boost_storm_sigil"
+        }
+      ],
+      "qualityNotes": {
+        "ultra": "9 层全部发射（2 层电弧、2 层星火、符印环、冷/琥珀余烬、蓝烟与 Ambient 余烬）；HDR + 4 级 Bloom 下符阵与电弧最亮。",
+        "high": "同 ultra 减层规则（Secondary×0.6 / Ambient×0.35），符阵、电弧与余烬核心观感完整（默认推荐）。",
+        "fast": "仅 Core 层（ARC×16 + 星火×26 + SIGIL×10）保留，无 HDR/Bloom 溢光；符阵变暗但形状、三段节奏与冷色电弧仍在。"
+      },
+      "preview": {
+        "mode": "live",
+        "url": "",
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "op": "setQuality",
+            "id": "ultra"
+          },
+          {
+            "op": "waitState",
+            "state": "title"
+          },
+          {
+            "op": "resetAch"
+          },
+          {
+            "op": "unlockAll"
+          },
+          {
+            "op": "clearAchToasts"
+          },
+          {
+            "op": "equip",
+            "slot": "fxBoost",
+            "id": "boost_storm_sigil"
+          },
+          {
+            "op": "previewRiderFx",
+            "kind": "boost"
+          },
+          {
+            "op": "wait",
+            "ms": 750
+          }
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "cos.boost.boost_storm_sigil",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "boost"
+            }
+          ]
+        },
+        "plate": {
+          "default": "neon.axis",
+          "presets": [
+            "neon.axis",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.tunnel"
+          ]
+        }
+      },
+      "sourceId": "boost_storm_sigil",
+      "notes": "style=stormSigil；colors a=#3d6df2 b=#c9ecff ember=#ffb454；rate=90。layers 共 9 层：Core ARC×16、FLAME×26、SIGIL×10；Secondary ARC×22、FLAME×40、STREAK 冷×12/琥珀×5；Ambient FLAME×6、SMOKE×2.4（minTier=1）。feedback 全 0。",
+      "related": [
+        "fx.particle.sigil-ring",
+        "fx.particle.arc-fork",
+        "fx.particle.flame-blob",
+        "fx.nitro.flame-plume",
+        "post.bloom"
+      ]
+    },
+    {
       "id": "cos.boost.boost_jade_mist",
       "layer": "cosmetic",
       "group": "fxBoost",
@@ -6982,144 +7274,144 @@
       ]
     },
     {
-          "id": "env.ashen.atmosphere",
-          "layer": "env",
-          "group": "atmosphere",
-          "name": "烬殿 · 氛围配置",
-          "en": "ASHEN SANCTUM ATMOSPHERE",
-          "summary": "ASH_ATMOSPHERE 设定冷月薄雾 0.0024、银雨 1.1、冷银雨丝与 7 段 skyMix（金蚀 0.92 至风暴 0.22），营造沉没圣殿金蚀月夜。",
-          "trigger": "mapruntime 激活 ashen 地图后由 renderFrame/fxU 读取；rain>0.05 时 _decayFX 周期触发天空闪电。",
-          "tags": [
-            "env",
-            "atmosphere",
-            "map",
-            "ashen"
-          ],
-          "status": "active",
-          "anchors": [
-            {
-              "file": "src/maps/40-ashen.js",
-              "extractor": "atmosphere",
-              "symbol": "ashen"
-            }
-          ],
-          "qualityNotes": {
-            "ultra": "同标准：氛围参数（skyMix/雾/雨量）与画质档无关；雨丝与泛光按 ultra 全量绘制。",
-            "high": "同标准：氛围参数一致；雨丝 rainScale=0.72、3 级 Bloom。",
-            "fast": "同标准：氛围参数一致；雨丝 rainScale=0.35、无 HDR/Streak。"
+      "id": "env.ashen.atmosphere",
+      "layer": "env",
+      "group": "atmosphere",
+      "name": "烬殿 · 氛围配置",
+      "en": "ASHEN SANCTUM ATMOSPHERE",
+      "summary": "ASH_ATMOSPHERE 设定冷月薄雾 0.0024、银雨 1.1、冷银雨丝与 7 段 skyMix（金蚀 0.92 至风暴 0.22），营造沉没圣殿金蚀月夜。",
+      "trigger": "mapruntime 激活 ashen 地图后由 renderFrame/fxU 读取；rain>0.05 时 _decayFX 周期触发天空闪电。",
+      "tags": [
+        "env",
+        "atmosphere",
+        "map",
+        "ashen"
+      ],
+      "status": "active",
+      "anchors": [
+        {
+          "file": "src/maps/40-ashen.js",
+          "extractor": "atmosphere",
+          "symbol": "ashen"
+        }
+      ],
+      "qualityNotes": {
+        "ultra": "同标准：氛围参数（skyMix/雾/雨量）与画质档无关；雨丝与泛光按 ultra 全量绘制。",
+        "high": "同标准：氛围参数一致；雨丝 rainScale=0.72、3 级 Bloom。",
+        "fast": "同标准：氛围参数一致；雨丝 rainScale=0.35、无 HDR/Streak。"
+      },
+      "preview": {
+        "mode": "live",
+        "url": "",
+        "steps": [
+          {
+            "op": "waitReady"
           },
-          "preview": {
-            "mode": "live",
-            "url": "",
-            "steps": [
-              {
-                "op": "waitReady"
-              },
-              {
-                "op": "setQuality",
-                "id": "high"
-              },
-              {
-                "op": "keys",
-                "keys": [
-                  "KeyE"
-                ]
-              },
-              {
-                "op": "wait",
-                "ms": 350
-              },
-              {
-                "op": "keys",
-                "keys": [
-                  "KeyE"
-                ]
-              },
-              {
-                "op": "wait",
-                "ms": 350
-              },
-              {
-                "op": "keys",
-                "keys": [
-                  "KeyE"
-                ]
-              },
-              {
-                "op": "wait",
-                "ms": 350
-              },
-              {
-                "op": "keys",
-                "keys": [
-                  "KeyE"
-                ]
-              },
-              {
-                "op": "wait",
-                "ms": 350
-              },
-              {
-                "op": "start"
-              },
-              {
-                "op": "waitState",
-                "state": "countdown"
-              },
-              {
-                "op": "skipCountdown"
-              },
-              {
-                "op": "waitState",
-                "state": "race"
-              },
-              {
-                "op": "warp",
-                "z": 760,
-                "lat": 0
-              },
-              {
-                "op": "keys",
-                "keys": [
-                  "KeyW"
-                ],
-                "holdMs": 700
-              },
-              {
-                "op": "wait",
-                "ms": 300
-              }
+          {
+            "op": "setQuality",
+            "id": "high"
+          },
+          {
+            "op": "keys",
+            "keys": [
+              "KeyE"
+            ]
+          },
+          {
+            "op": "wait",
+            "ms": 350
+          },
+          {
+            "op": "keys",
+            "keys": [
+              "KeyE"
+            ]
+          },
+          {
+            "op": "wait",
+            "ms": 350
+          },
+          {
+            "op": "keys",
+            "keys": [
+              "KeyE"
+            ]
+          },
+          {
+            "op": "wait",
+            "ms": 350
+          },
+          {
+            "op": "keys",
+            "keys": [
+              "KeyE"
+            ]
+          },
+          {
+            "op": "wait",
+            "ms": 350
+          },
+          {
+            "op": "start"
+          },
+          {
+            "op": "waitState",
+            "state": "countdown"
+          },
+          {
+            "op": "skipCountdown"
+          },
+          {
+            "op": "waitState",
+            "state": "race"
+          },
+          {
+            "op": "warp",
+            "z": 760,
+            "lat": 0
+          },
+          {
+            "op": "keys",
+            "keys": [
+              "KeyW"
             ],
-            "stage": {
-              "kind": "continuous",
-              "target": "env.ashen.atmosphere",
-              "loopMs": 2000,
-              "components": [
-                "sky",
-                "clouds",
-                "moon",
-                "stars",
-                "rain",
-                "lightning"
-              ]
-            },
-            "plate": {
-              "default": "youchao.dock",
-              "presets": [
-                "youchao.dock",
-                "youchao.wreckbank",
-                "youchao.lighthouse"
-              ]
-            }
+            "holdMs": 700
           },
-          "sourceId": "ashen",
-          "notes": "雨量 1.1 保持雨幕存在但不遮死赛道；skyMix 第 5 段 0.92 为金蚀高潮，第 6 段 0.22 为风暴近黑。",
-          "related": [
-            "env.youchao.atmosphere",
-            "env.weather.gpu-rain",
-            "env.weather.storm-lightning"
+          {
+            "op": "wait",
+            "ms": 300
+          }
+        ],
+        "stage": {
+          "kind": "continuous",
+          "target": "env.ashen.atmosphere",
+          "loopMs": 2000,
+          "components": [
+            "sky",
+            "clouds",
+            "moon",
+            "stars",
+            "rain",
+            "lightning"
           ]
         },
+        "plate": {
+          "default": "youchao.dock",
+          "presets": [
+            "youchao.dock",
+            "youchao.wreckbank",
+            "youchao.lighthouse"
+          ]
+        }
+      },
+      "sourceId": "ashen",
+      "notes": "雨量 1.1 保持雨幕存在但不遮死赛道；skyMix 第 5 段 0.92 为金蚀高潮，第 6 段 0.22 为风暴近黑。",
+      "related": [
+        "env.youchao.atmosphere",
+        "env.weather.gpu-rain",
+        "env.weather.storm-lightning"
+      ]
+    },
     {
       "id": "env.neon.sky",
       "layer": "env",

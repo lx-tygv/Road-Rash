@@ -225,6 +225,47 @@ try {
     }
   }
 
+  // ---- 2a. Storm Sigil: free 7th boost preset with procedural SIGIL(12) + ARC(13) masks ----
+  const storm = await page.eval(`(async () => {
+    const dbg = window.__game;
+    const preset = dbg.COSMETICS && dbg.COSMETICS.boost_storm_sigil;
+    if (!preset) return null;
+    const desc = preset.fx.layers.map(l => ({ role: l.role, kind: l.kind, rate: l.rate || 0, alpha: l.alpha, mode: l.mode, minTier: l.minTier || 0, ramp: l.ramp }));
+    const free = !preset.achId && preset.rarity !== 'default';
+    const equipped = dbg.equipCosmetic('fxBoost', 'boost_storm_sigil');
+    const run = async (q, waitMs) => {
+      dbg.setQuality(q);
+      dbg.previewStage({ layer: 'fx', target: 'fx.nitro.flame-plume', carrier: 'rider', background: false, muted: true });
+      dbg.previewFreezeSim(true);
+      dbg.previewResetEffect({ layer: 'fx', target: 'fx.nitro.flame-plume' });
+      dbg.previewRiderFx('boost');
+      await new Promise(r => setTimeout(r, waitMs));
+      const kindCounts = {};
+      for (let i = 0; i < dbg.PARTS.count; i++) { const k = dbg.PARTS.kind[i] | 0; kindCounts[k] = (kindCounts[k] || 0) + 1; }
+      const s = dbg.__fxStats();
+      return { kindCounts, stats: s, glErrors: (() => { const gl = dbg.R.gl, e = []; let x; while ((x = gl.getError()) !== gl.NO_ERROR) e.push(x); return e; })() };
+    };
+    const high = await run('high', 420);
+    const fast = await run('fast', 420);
+    return { free, equipped, style: preset.fx.style, desc, high, fast };
+  })()`);
+  evidence.stormSigil = storm;
+  assert(storm && storm.style === 'stormSigil', 'storm sigil preset missing', storm);
+  assert(storm.free && storm.equipped, 'storm sigil must be free (achId=null) and equippable initially', { free: storm.free, equipped: storm.equipped });
+  assert(storm.desc.length === 9, 'storm sigil should declare 9 layers', storm.desc.length);
+  assert(storm.desc.some(l => l.kind === 12 && l.role === 0 && l.rate === 10), 'storm sigil Core SIGIL layer missing');
+  assert(storm.desc.filter(l => l.kind === 13 && l.role === 0).reduce((n, l) => n + l.rate, 0) === 16, 'storm sigil Core ARC rate');
+  assert(storm.desc.filter(l => l.kind === 13 && l.role === 1).reduce((n, l) => n + l.rate, 0) === 22, 'storm sigil Secondary ARC rate');
+  for (const l of storm.desc) {
+    for (const c of l.ramp) assert(Math.max(c[0], c[1], c[2]) <= limits[l.role], 'storm sigil ramp exceeds HDR ceiling', { role: l.role, c });
+    if (l.kind === 10) assert(l.alpha <= 0.28 + 1e-9 && l.mode === 1 && l.role === 2 && l.minTier === 1, 'storm sigil smoke layer constraints', l);
+  }
+  assert(storm.high.kindCounts[12] > 0 && storm.high.kindCounts[13] > 0, 'high storm sigil must emit SIGIL + ARC particles', storm.high.kindCounts);
+  assert(storm.high.stats.particleDrawCalls === 1 && storm.high.glErrors.length === 0, 'high storm sigil draw/gl check', storm.high.stats);
+  assert(storm.fast.kindCounts[12] > 0 && storm.fast.kindCounts[13] > 0, 'fast storm sigil still renders Core SIGIL+ARC masks', storm.fast.kindCounts);
+  assert(storm.fast.stats.fxTier === 0 && storm.fast.stats.particleDrawCalls === 1 && storm.fast.glErrors.length === 0, 'fast storm sigil tier/draw/gl check', storm.fast.stats);
+  assert(!storm.fast.kindCounts[10], 'fast storm sigil must skip smoke (Ambient minTier=1)', storm.fast.kindCounts);
+
   // ---- 2b. High overdrive steady-state Secondary budget: orbit/flame stay in the 2-3 band on average ----
   const highAuraSamples = await page.eval(`(async () => {
     const dbg = window.__game;

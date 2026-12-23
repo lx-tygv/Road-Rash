@@ -1,13 +1,13 @@
 {
   "coverage": {
     "cosmeticPresets": {
-      "expected": 24,
-      "mapped": 24
+      "expected": 25,
+      "mapped": 25
     },
     "layers": {
-      "cosmetic": 24,
+      "cosmetic": 25,
       "env": 61,
-      "fx": 40,
+      "fx": 42,
       "post": 15,
       "ui": 46
     }
@@ -412,10 +412,10 @@
         },
         "sources": [
           {
-            "endLine": 733,
+            "endLine": 757,
             "file": "src/engine/cosmetics.js",
             "sha256": "d4fe72a55e90dfe25543b06d6953796a0213c39e68458bb4c7f55e6923a1de2a",
-            "startLine": 715
+            "startLine": 739
           }
         ]
       },
@@ -1411,10 +1411,10 @@
         },
         "sources": [
           {
-            "endLine": 806,
+            "endLine": 830,
             "file": "src/engine/cosmetics.js",
             "sha256": "967ec8a2bf0bb07d42708c7018ee2f65819d37d0868cd67ccaf2b66b8716e309",
-            "startLine": 787
+            "startLine": 811
           }
         ]
       },
@@ -1909,10 +1909,10 @@
         },
         "sources": [
           {
-            "endLine": 781,
+            "endLine": 805,
             "file": "src/engine/cosmetics.js",
             "sha256": "6f3317f885fd7a9019ebebe2e53fb55bee5ba23f892fa8027d8fc2cfba2f7234",
-            "startLine": 763
+            "startLine": 787
           }
         ]
       },
@@ -2407,10 +2407,10 @@
         },
         "sources": [
           {
-            "endLine": 757,
+            "endLine": 781,
             "file": "src/engine/cosmetics.js",
             "sha256": "ad39a3defec2e476d191d894b2410b3cda5c0ef4e8cdeb0297f48dcae2096cec",
-            "startLine": 739
+            "startLine": 763
           }
         ]
       },
@@ -3578,10 +3578,10 @@
         },
         "sources": [
           {
-            "endLine": 592,
+            "endLine": 616,
             "file": "src/engine/cosmetics.js",
             "sha256": "2f12fae69e4f77d1b62ea55daafadb8915de1a8573b144b91eb6c3c62d5518c5",
-            "startLine": 578
+            "startLine": 602
           }
         ]
       },
@@ -3968,10 +3968,10 @@
         },
         "sources": [
           {
-            "endLine": 552,
+            "endLine": 576,
             "file": "src/engine/cosmetics.js",
             "sha256": "61501d8111b41616ceae9437da7bd13fa00dac750dce905d1b0f960e8163660b",
-            "startLine": 538
+            "startLine": 562
           }
         ]
       },
@@ -4358,10 +4358,10 @@
         },
         "sources": [
           {
-            "endLine": 572,
+            "endLine": 596,
             "file": "src/engine/cosmetics.js",
             "sha256": "8f7c4e914c1c8d4e90c168b059c17552623426e28a40f401b5792ab1384bca05",
-            "startLine": 558
+            "startLine": 582
           }
         ]
       },
@@ -4451,6 +4451,659 @@
         "rainbow"
       ],
       "trigger": "解锁成就 grade_s_plus 后装备 slot=fxBoost；氮气/暴走/试喷时发射。",
+      "validation": {
+        "ok": true,
+        "warnings": []
+      }
+    },
+    "cos.boost.boost_storm_sigil": {
+      "en": "STORM SIGIL",
+      "extracted": {
+        "params": {
+          "alpha": 0.85,
+          "arc": true,
+          "colors": {
+            "a": "#3d6df2",
+            "b": "#c9ecff",
+            "ember": "#ffb454"
+          },
+          "drag": 2.6,
+          "emberGravity": 3,
+          "emberLife": [
+            0.35,
+            0.65
+          ],
+          "emberRate": 0.4,
+          "emberSize": [
+            0.05,
+            0.08
+          ],
+          "emberSpeed": 12,
+          "emis": 0.9,
+          "endScale": 1.7,
+          "feedback": {
+            "camKick": 0,
+            "chroma": 0,
+            "flash": 0,
+            "hitstop": 0,
+            "light": [
+              0,
+              0,
+              0
+            ],
+            "lightColor": [
+              0,
+              0,
+              0
+            ],
+            "shake": 0,
+            "slowMo": 0
+          },
+          "flicker": 0.2,
+          "flickerSpeed": 16,
+          "grow": [
+            0.8,
+            1.2
+          ],
+          "hueOffset": 0,
+          "hueSpan": 0.16,
+          "hueSpeed": 0,
+          "id": "boost_storm_sigil",
+          "layers": [
+            {
+              "alpha": 0.95,
+              "count": 1,
+              "distort": 0,
+              "disturb": 0.2,
+              "drag": 1.4,
+              "endScale": 1.05,
+              "erosion": 0.15,
+              "flow": 0.5,
+              "fresnel": 0,
+              "gravity": 0,
+              "growX": 0,
+              "growY": 0,
+              "kind": 13,
+              "life": [
+                0.16,
+                0.28
+              ],
+              "minTier": 0,
+              "mode": 0,
+              "ramp": [
+                [
+                  1,
+                  1.35,
+                  1.9
+                ],
+                [
+                  0.32,
+                  0.58,
+                  1.1
+                ],
+                [
+                  0.08,
+                  0.12,
+                  0.3
+                ]
+              ],
+              "rate": 16,
+              "role": 0,
+              "size": [
+                0.075,
+                0.12
+              ],
+              "sizeY": [
+                1.3,
+                2.1
+              ],
+              "speed": [
+                8.5,
+                11.5
+              ]
+            },
+            {
+              "alpha": 0.55,
+              "count": 1,
+              "distort": 0,
+              "disturb": 0.25,
+              "drag": 1.6,
+              "endScale": 1.35,
+              "erosion": 0.25,
+              "flow": 0.8,
+              "fresnel": 0,
+              "gravity": 0,
+              "growX": 0,
+              "growY": 0,
+              "kind": 13,
+              "life": [
+                0.18,
+                0.34
+              ],
+              "minTier": 0,
+              "mode": 0,
+              "ramp": [
+                [
+                  0.45,
+                  0.72,
+                  1.2
+                ],
+                [
+                  0.22,
+                  0.38,
+                  0.85
+                ],
+                [
+                  0.05,
+                  0.09,
+                  0.26
+                ]
+              ],
+              "rate": 22,
+              "role": 1,
+              "size": [
+                0.15,
+                0.24
+              ],
+              "sizeY": [
+                1.4,
+                2.3
+              ],
+              "speed": [
+                7.5,
+                10.5
+              ]
+            },
+            {
+              "alpha": 0.85,
+              "count": 1,
+              "distort": 0,
+              "disturb": 0.2,
+              "drag": 2.3,
+              "endScale": 1.35,
+              "erosion": 0.2,
+              "flow": 1,
+              "fresnel": 0,
+              "gravity": 0,
+              "growX": 0,
+              "growY": 0,
+              "kind": 5,
+              "life": [
+                0.1,
+                0.18
+              ],
+              "minTier": 0,
+              "mode": 0,
+              "ramp": [
+                [
+                  1.8,
+                  2,
+                  2.2
+                ],
+                [
+                  0.32,
+                  0.58,
+                  1.15
+                ],
+                [
+                  0.06,
+                  0.1,
+                  0.28
+                ]
+              ],
+              "rate": 26,
+              "role": 0,
+              "size": [
+                0.1,
+                0.16
+              ],
+              "sizeY": [
+                0.26,
+                0.4
+              ],
+              "speed": [
+                8.5,
+                10
+              ]
+            },
+            {
+              "alpha": 0.8,
+              "count": 1,
+              "distort": 0,
+              "disturb": 0.3,
+              "drag": 2.4,
+              "endScale": 1.55,
+              "erosion": 0.35,
+              "flow": 1.3,
+              "fresnel": 0,
+              "gravity": 0,
+              "growX": 0,
+              "growY": 0,
+              "kind": 5,
+              "life": [
+                0.16,
+                0.3
+              ],
+              "minTier": 0,
+              "mode": 0,
+              "ramp": [
+                [
+                  0.62,
+                  1,
+                  1.35
+                ],
+                [
+                  0.28,
+                  0.52,
+                  1.05
+                ],
+                [
+                  0.05,
+                  0.1,
+                  0.26
+                ]
+              ],
+              "rate": 40,
+              "role": 1,
+              "size": [
+                0.15,
+                0.23
+              ],
+              "sizeY": [
+                0.28,
+                0.42
+              ],
+              "speed": [
+                9,
+                11
+              ]
+            },
+            {
+              "alpha": 0.85,
+              "count": 1,
+              "distort": 0,
+              "disturb": 0.15,
+              "drag": 2.8,
+              "endScale": 1.35,
+              "erosion": 0.05,
+              "flow": 0.2,
+              "fresnel": 0,
+              "gravity": 0,
+              "growX": 0,
+              "growY": 0,
+              "kind": 12,
+              "life": [
+                0.16,
+                0.28
+              ],
+              "minTier": 0,
+              "mode": 0,
+              "ramp": [
+                [
+                  1.15,
+                  1.45,
+                  1.85
+                ],
+                [
+                  0.28,
+                  0.55,
+                  1.05
+                ],
+                [
+                  0.06,
+                  0.1,
+                  0.26
+                ]
+              ],
+              "rate": 10,
+              "role": 0,
+              "size": [
+                0.34,
+                0.48
+              ],
+              "sizeY": [
+                0.34,
+                0.48
+              ],
+              "speed": [
+                0.4,
+                1.2
+              ]
+            },
+            {
+              "alpha": 0.9,
+              "count": 1,
+              "distort": 0,
+              "disturb": 0.1,
+              "drag": 1.5,
+              "endScale": 1.1,
+              "erosion": 0.2,
+              "flow": 0.3,
+              "fresnel": 0,
+              "gravity": 3,
+              "growX": 0,
+              "growY": 0,
+              "kind": 1,
+              "life": [
+                0.25,
+                0.5
+              ],
+              "minTier": 0,
+              "mode": 0,
+              "ramp": [
+                [
+                  1.1,
+                  1.25,
+                  1.35
+                ],
+                [
+                  0.5,
+                  0.72,
+                  1
+                ],
+                [
+                  0.1,
+                  0.14,
+                  0.24
+                ]
+              ],
+              "rate": 12,
+              "role": 1,
+              "size": [
+                0.035,
+                0.06
+              ],
+              "sizeY": [
+                0.35,
+                0.65
+              ],
+              "speed": [
+                8,
+                13
+              ]
+            },
+            {
+              "alpha": 0.9,
+              "count": 1,
+              "distort": 0,
+              "disturb": 0.1,
+              "drag": 1.3,
+              "endScale": 1,
+              "erosion": 0.25,
+              "flow": 0.3,
+              "fresnel": 0,
+              "gravity": 6,
+              "growX": 0,
+              "growY": 0,
+              "kind": 1,
+              "life": [
+                0.3,
+                0.55
+              ],
+              "minTier": 0,
+              "mode": 0,
+              "ramp": [
+                [
+                  1.3,
+                  0.95,
+                  0.42
+                ],
+                [
+                  0.95,
+                  0.55,
+                  0.18
+                ],
+                [
+                  0.3,
+                  0.1,
+                  0.04
+                ]
+              ],
+              "rate": 5,
+              "role": 1,
+              "size": [
+                0.04,
+                0.065
+              ],
+              "sizeY": [
+                0.3,
+                0.55
+              ],
+              "speed": [
+                7,
+                12
+              ]
+            },
+            {
+              "alpha": 0.65,
+              "count": 1,
+              "distort": 0,
+              "disturb": 0.15,
+              "drag": 1.4,
+              "endScale": 0.85,
+              "erosion": 0.3,
+              "flow": 0.3,
+              "fresnel": 0,
+              "gravity": -1.2,
+              "growX": 0,
+              "growY": 0,
+              "kind": 5,
+              "life": [
+                0.35,
+                0.65
+              ],
+              "minTier": 0,
+              "mode": 0,
+              "ramp": [
+                [
+                  0.42,
+                  0.52,
+                  0.6
+                ],
+                [
+                  0.22,
+                  0.3,
+                  0.42
+                ],
+                [
+                  0.05,
+                  0.07,
+                  0.12
+                ]
+              ],
+              "rate": 6,
+              "role": 2,
+              "size": [
+                0.04,
+                0.075
+              ],
+              "sizeY": [
+                0.08,
+                0.14
+              ],
+              "speed": [
+                1.2,
+                3.2
+              ]
+            },
+            {
+              "alpha": 0.16,
+              "count": 1,
+              "distort": 0,
+              "disturb": 0.25,
+              "drag": 1.7,
+              "endScale": 1.5,
+              "erosion": 0.5,
+              "flow": 0.2,
+              "fresnel": 0,
+              "gravity": -0.3,
+              "growX": 0,
+              "growY": 0,
+              "kind": 10,
+              "life": [
+                0.35,
+                0.6
+              ],
+              "minTier": 1,
+              "mode": 1,
+              "ramp": [
+                [
+                  0.24,
+                  0.28,
+                  0.42
+                ],
+                [
+                  0.12,
+                  0.14,
+                  0.24
+                ],
+                [
+                  0.04,
+                  0.05,
+                  0.09
+                ]
+              ],
+              "rate": 2.4,
+              "role": 2,
+              "size": [
+                0.2,
+                0.5
+              ],
+              "sizeY": [
+                0.2,
+                0.5
+              ],
+              "speed": [
+                0.7,
+                1.8
+              ]
+            }
+          ],
+          "length": [
+            0.3,
+            0.5
+          ],
+          "life": [
+            0.16,
+            0.32
+          ],
+          "particleShape": 5,
+          "phases": {
+            "a": 0.08,
+            "i": 0.2,
+            "overshoot": 1.3
+          },
+          "rainbow": false,
+          "rate": 90,
+          "shape": "fluid",
+          "size": [
+            0.16,
+            0.28
+          ],
+          "slot": "fxBoost",
+          "speed": 9.5,
+          "spread": 2.4,
+          "style": "stormSigil",
+          "trailGlow": 0
+        },
+        "sources": [
+          {
+            "endLine": 556,
+            "file": "src/engine/cosmetics.js",
+            "sha256": "36c3720535729d3e9caa00a97f331d3bcf1cf99c2ba1b98acc30598cd636a489",
+            "startLine": 538
+          }
+        ]
+      },
+      "group": "fxBoost",
+      "id": "cos.boost.boost_storm_sigil",
+      "layer": "cosmetic",
+      "name": "苍雷符印",
+      "notes": "style=stormSigil；colors a=#3d6df2 b=#c9ecff ember=#ffb454；rate=90。layers 共 9 层：Core ARC×16、FLAME×26、SIGIL×10；Secondary ARC×22、FLAME×40、STREAK 冷×12/琥珀×5；Ambient FLAME×6、SMOKE×2.4（minTier=1）。feedback 全 0。",
+      "preview": {
+        "mode": "live",
+        "plate": {
+          "default": "neon.axis",
+          "presets": [
+            "neon.axis",
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.tunnel"
+          ]
+        },
+        "stage": {
+          "carrier": "rider",
+          "kind": "discrete",
+          "loopMs": 2000,
+          "retrigger": [
+            {
+              "kind": "boost",
+              "op": "previewRiderFx"
+            }
+          ],
+          "target": "cos.boost.boost_storm_sigil"
+        },
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "id": "ultra",
+            "op": "setQuality"
+          },
+          {
+            "op": "waitState",
+            "state": "title"
+          },
+          {
+            "op": "resetAch"
+          },
+          {
+            "op": "unlockAll"
+          },
+          {
+            "op": "clearAchToasts"
+          },
+          {
+            "id": "boost_storm_sigil",
+            "op": "equip",
+            "slot": "fxBoost"
+          },
+          {
+            "kind": "boost",
+            "op": "previewRiderFx"
+          },
+          {
+            "ms": 750,
+            "op": "wait"
+          }
+        ],
+        "url": ""
+      },
+      "qualityNotes": {
+        "fast": "仅 Core 层（ARC×16 + 星火×26 + SIGIL×10）保留，无 HDR/Bloom 溢光；符阵变暗但形状、三段节奏与冷色电弧仍在。",
+        "high": "同 ultra 减层规则（Secondary×0.6 / Ambient×0.35），符阵、电弧与余烬核心观感完整（默认推荐）。",
+        "ultra": "9 层全部发射（2 层电弧、2 层星火、符印环、冷/琥珀余烬、蓝烟与 Ambient 余烬）；HDR + 4 级 Bloom 下符阵与电弧最亮。"
+      },
+      "related": [
+        "fx.nitro.flame-plume",
+        "fx.particle.arc-fork",
+        "fx.particle.flame-blob",
+        "fx.particle.sigil-ring",
+        "post.bloom"
+      ],
+      "sourceId": "boost_storm_sigil",
+      "status": "active",
+      "summary": "第 7 套氮气预设、首个 achId=null 的免费 boost：排气口持续点亮像素符阵（kind=12），蓝白分叉电弧（kind=13）缠绕，辅以星火、余烬与稀薄蓝烟；无落雷、无点火瞬间。",
+      "tags": [
+        "boost",
+        "common",
+        "cosmetic",
+        "free",
+        "lightning",
+        "sigil"
+      ],
+      "trigger": "初始可用（achId=null，免费解锁）；装备 slot=fxBoost 后在氮气/暴走/试喷时逐帧发射。",
       "validation": {
         "ok": true,
         "warnings": []
@@ -5228,10 +5881,10 @@
         },
         "sources": [
           {
-            "endLine": 681,
+            "endLine": 705,
             "file": "src/engine/cosmetics.js",
             "sha256": "71793d48f892366b9dacacc59bd1263ec0bd2b998ce3b732d3c53eb8211cad09",
-            "startLine": 664
+            "startLine": 688
           }
         ]
       },
@@ -5657,10 +6310,10 @@
         },
         "sources": [
           {
-            "endLine": 637,
+            "endLine": 661,
             "file": "src/engine/cosmetics.js",
             "sha256": "1e6d2be6972a8594af392fd68c9d079f0abaf2d407a5727450cf3c10734a221f",
-            "startLine": 621
+            "startLine": 645
           }
         ]
       },
@@ -6513,10 +7166,10 @@
         },
         "sources": [
           {
-            "endLine": 658,
+            "endLine": 682,
             "file": "src/engine/cosmetics.js",
             "sha256": "bdbdfa95b032cd5c26664bba88a2136d2d034fdee20757e7b85ab29c969d9441",
-            "startLine": 643
+            "startLine": 667
           }
         ]
       },
@@ -6993,10 +7646,10 @@
         },
         "sources": [
           {
-            "endLine": 707,
+            "endLine": 731,
             "file": "src/engine/cosmetics.js",
             "sha256": "43293f77adbf5b4afc65a07a895eb0955fc95abe7c9af9efa953a7068cbd31e9",
-            "startLine": 687
+            "startLine": 711
           }
         ]
       },
@@ -7422,10 +8075,10 @@
         },
         "sources": [
           {
-            "endLine": 615,
+            "endLine": 639,
             "file": "src/engine/cosmetics.js",
             "sha256": "249a5286bbbf4ead421a3f8ae13b4e9e124813532f3ac56f183b3956d8f582f3",
-            "startLine": 600
+            "startLine": 624
           }
         ]
       },
@@ -14677,10 +15330,10 @@
         },
         "sources": [
           {
-            "endLine": 1030,
+            "endLine": 1064,
             "file": "src/engine/render.js",
             "sha256": "6ad3317a7149926ca3391eb22e0146feb18d2e1b7cc7cc4bafd757eda069c53b",
-            "startLine": 1019
+            "startLine": 1053
           }
         ]
       },
@@ -14762,10 +15415,10 @@
         },
         "sources": [
           {
-            "endLine": 1017,
+            "endLine": 1051,
             "file": "src/engine/render.js",
             "sha256": "9d869225dc2fae5eedba733788ebfdcdde99df71815ebf359d7dc2d6fb8f2f9d",
-            "startLine": 983
+            "startLine": 1017
           }
         ]
       },
@@ -17901,10 +18554,10 @@
         },
         "sources": [
           {
-            "endLine": 1939,
+            "endLine": 1973,
             "file": "src/engine/render.js",
             "sha256": "e81257bb4e792d7dbbb550571eccba57e86c60f06d9b773eddd61f6aa9926977",
-            "startLine": 1924
+            "startLine": 1958
           }
         ]
       },
@@ -18005,10 +18658,10 @@
         },
         "sources": [
           {
-            "endLine": 1924,
+            "endLine": 1958,
             "file": "src/engine/render.js",
             "sha256": "5474418988c933363b0c6052beb4d79b1afc36c74dda91545333a3df65383d75",
-            "startLine": 1913
+            "startLine": 1947
           }
         ]
       },
@@ -18052,10 +18705,10 @@
         },
         "sources": [
           {
-            "endLine": 1901,
+            "endLine": 1935,
             "file": "src/engine/render.js",
             "sha256": "48e3f8460f4011f2fd066583c6e0884baf179b2686ab7e8d77b8c2eb257698f7",
-            "startLine": 1887
+            "startLine": 1921
           }
         ]
       },
@@ -18140,10 +18793,10 @@
         },
         "sources": [
           {
-            "endLine": 1913,
+            "endLine": 1947,
             "file": "src/engine/render.js",
             "sha256": "bce17ae3567297a65fb3bbc412f22b996be3fc4a4c2b289cea348120f215ca2c",
-            "startLine": 1901
+            "startLine": 1935
           }
         ]
       },
@@ -18228,10 +18881,10 @@
         },
         "sources": [
           {
-            "endLine": 2111,
+            "endLine": 2145,
             "file": "src/engine/render.js",
             "sha256": "68412cf086d21d6d5d914a38edeb3345aebb9b3d376322945710a10da1b58f7f",
-            "startLine": 1939
+            "startLine": 1973
           }
         ]
       },
@@ -18332,10 +18985,10 @@
         },
         "sources": [
           {
-            "endLine": 1887,
+            "endLine": 1921,
             "file": "src/engine/render.js",
             "sha256": "5056fd107971b7dad584528aee8977d54427e825cf2129dd8f24befcc65691c7",
-            "startLine": 1872
+            "startLine": 1906
           }
         ]
       },
@@ -19397,6 +20050,113 @@
         "warnings": []
       }
     },
+    "fx.particle.arc-fork": {
+      "en": "FORKED ARC",
+      "extracted": {
+        "params": {
+          "$text": "} else if (vKind > 12.5 && vKind < 13.5) {\n      // forked arc: angular zigzag primary bolt with a branching fork, seeded per particle\n      float y = vUV.y;\n      float sd = vFx.w;\n      float segF = y * 4.5 + sd * 3.1;\n      float seg = floor(segF);\n      float sf = fract(segF);\n      float h1 = fract(sin(seg * 12.9898 + sd * 78.233) * 43758.5453) - 0.5;\n      float h2 = fract(sin((seg + 1.0) * 12.9898 + sd * 78.233) * 43758.5453) - 0.5;\n      float c1 = mix(h1, h2, sf) * 0.34 + sin(y * 21.0 + sd * 2.0) * 0.035;\n      float w = 0.17 * (1.0 - 0.40 * abs(y));\n      float core = 1.0 - smoothstep(w * 0.35, w, abs(vUV.x - c1));\n      float glow = exp(-pow((vUV.x - c1) / (w * 1.9), 2.0)) * 0.55;\n      float branchMask = smoothstep(0.0, 0.18, y) * (1.0 - smoothstep(0.62, 0.96, y));\n      float c2 = c1 + (y - 0.08) * 0.85 + sin(y * 26.0 + sd * 2.3) * 0.055;\n      float w2 = 0.09 * (1.0 - 0.35 * y);\n      float fork = (1.0 - smoothstep(w2 * 0.3, w2, abs(vUV.x - c2))) * branchMask;\n      float caps = smoothstep(1.0, 0.82, abs(y));\n      a = clamp((core * 1.15 + glow * 0.65 + fork * 0.85) * caps, 0.0, 1.5);\n    }"
+        },
+        "sources": [
+          {
+            "endLine": 969,
+            "file": "src/engine/render.js",
+            "sha256": "e6ed653140e8f5761f2f6602c37d721c0f33d5932671e412c3940f1ef91b4645",
+            "startLine": 950
+          }
+        ]
+      },
+      "group": "particle",
+      "id": "fx.particle.arc-fork",
+      "layer": "fx",
+      "name": "粒子原型 · 分叉电弧 Arc Fork",
+      "notes": "主闪电由 9 段折线（相邻哈希 mix）构成，比平滑正弦更接近闪电折角；支路位于 y>0 半侧，caps 平滑截断两端。",
+      "preview": {
+        "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
+        "stage": {
+          "carrier": "none",
+          "kind": "discrete",
+          "loopMs": 2000,
+          "retrigger": [
+            {
+              "kind": "boost",
+              "op": "previewRiderFx"
+            }
+          ],
+          "target": "fx.particle.arc-fork"
+        },
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "id": "ultra",
+            "op": "setQuality"
+          },
+          {
+            "op": "waitState",
+            "state": "title"
+          },
+          {
+            "op": "resetAch"
+          },
+          {
+            "op": "unlockAll"
+          },
+          {
+            "op": "clearAchToasts"
+          },
+          {
+            "id": "boost_storm_sigil",
+            "op": "equip",
+            "slot": "fxBoost"
+          },
+          {
+            "kind": "boost",
+            "op": "previewRiderFx"
+          },
+          {
+            "ms": 750,
+            "op": "wait"
+          }
+        ],
+        "url": ""
+      },
+      "qualityNotes": {
+        "fast": "粒子上限 700、无 HDR/Streak、Bloom 单级；电弧仍可辨认但辉光弱、寿命末端淘汰更快。",
+        "high": "粒子上限 1600 + HDR + 3 级 Bloom（默认推荐）；电弧折角与支路完整。",
+        "ultra": "粒子上限 2600 + HDR + 4 级 Bloom + Streak；核心蓝白折线与分叉支路清晰，外圈辉光自然溢散。"
+      },
+      "related": [
+        "cos.boost.boost_storm_sigil",
+        "fx.nitro.flame-plume",
+        "fx.particle.sigil-ring",
+        "post.bloom"
+      ],
+      "sourceId": "",
+      "status": "active",
+      "summary": "kind=13 的持续电弧：分段折线主闪电 + 高斯辉光 + 上半段分叉支路，逐粒子种子决定折角相位与走向；替代落雷成为氮气驱动电弧。",
+      "tags": [
+        "arc",
+        "archetype",
+        "fx",
+        "lightning",
+        "particle"
+      ],
+      "trigger": "苍雷符印 boost 预设 Core（rate=16）与 Secondary（rate=22）电弧层逐帧发射；长度 1.3~2.3，寿命 0.16~0.34s。",
+      "validation": {
+        "ok": true,
+        "warnings": []
+      }
+    },
     "fx.particle.flame-blob": {
       "en": "FLAME BLOB",
       "extracted": {
@@ -19405,10 +20165,10 @@
         },
         "sources": [
           {
-            "endLine": 938,
+            "endLine": 972,
             "file": "src/engine/render.js",
             "sha256": "b40c2d21aa4a6bb7cff930c2c3b9e4c4445599f96df35c56bf4c274322e62338",
-            "startLine": 935
+            "startLine": 969
           }
         ]
       },
@@ -19691,6 +20451,112 @@
         "ring"
       ],
       "trigger": "fxRing 默认 kind=2；光环脉冲、破盾、紫雷落地、爆炸与冲线庆祝均使用。",
+      "validation": {
+        "ok": true,
+        "warnings": []
+      }
+    },
+    "fx.particle.sigil-ring": {
+      "en": "STORM SIGIL RING",
+      "extracted": {
+        "params": {
+          "$text": "} else if (vKind > 11.5 && vKind < 12.5) {\n      // arcane sigil: pixel-quantized rune ring — thin dashed bands, ticks, sparse glyph cells, bright boss\n      vec2 q = floor(vUV * 16.0 + 0.5) / 16.0;\n      float dq = length(q);\n      float ang = atan(q.y, q.x);\n      float sector = floor((ang + 3.14159265) / 6.2831853 * 20.0);\n      float outerBand = 1.0 - smoothstep(0.035, 0.075, abs(dq - 0.82));\n      float outerDash = step(0.30, fract(sector * 0.41 + sector * sector * 0.023));\n      float innerBand = 1.0 - smoothstep(0.03, 0.065, abs(dq - 0.55));\n      float innerDash = step(0.45, fract(sector * 0.618 + 0.2));\n      float tick = step(0.96, abs(cos(ang * 2.0))) * step(0.52, dq) * step(dq, 0.90);\n      float glyph = step(0.68, fract(sector * 0.27 + floor(dq * 5.0) * 0.41)) * step(0.60, dq) * step(dq, 0.74);\n      float boss = 1.0 - smoothstep(0.0, 0.07, dq);\n      a = max(max(outerBand * outerDash, innerBand * innerDash), max(tick * 0.9, glyph * 0.8)) + boss * 0.8;\n      a *= smoothstep(1.0, 0.92, max(abs(vUV.x), abs(vUV.y)));\n    }"
+        },
+        "sources": [
+          {
+            "endLine": 950,
+            "file": "src/engine/render.js",
+            "sha256": "da37bfb304633e976623583df10980ff71df4bad4631d6361148585fee19861a",
+            "startLine": 935
+          }
+        ]
+      },
+      "group": "particle",
+      "id": "fx.particle.sigil-ring",
+      "layer": "fx",
+      "name": "粒子原型 · 苍雷符印 Storm Sigil Ring",
+      "notes": "仅 kind=12 使用；着色器以 floor(vUV*16+0.5)/16 量化方块像素符文，虚线随 sector 与半径哈希断裂，中心 boss 半径 0.07。",
+      "preview": {
+        "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
+        "stage": {
+          "carrier": "none",
+          "kind": "discrete",
+          "loopMs": 2000,
+          "retrigger": [
+            {
+              "kind": "boost",
+              "op": "previewRiderFx"
+            }
+          ],
+          "target": "fx.particle.sigil-ring"
+        },
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "id": "ultra",
+            "op": "setQuality"
+          },
+          {
+            "op": "waitState",
+            "state": "title"
+          },
+          {
+            "op": "resetAch"
+          },
+          {
+            "op": "unlockAll"
+          },
+          {
+            "op": "clearAchToasts"
+          },
+          {
+            "id": "boost_storm_sigil",
+            "op": "equip",
+            "slot": "fxBoost"
+          },
+          {
+            "kind": "boost",
+            "op": "previewRiderFx"
+          },
+          {
+            "ms": 750,
+            "op": "wait"
+          }
+        ],
+        "url": ""
+      },
+      "qualityNotes": {
+        "fast": "粒子上限 700、无 HDR/Streak、Bloom 单级；符阵仍在但亮度与轮廓边缘较平。",
+        "high": "粒子上限 1600 + HDR + 3 级 Bloom（默认推荐）；形状与断环节奏完整。",
+        "ultra": "粒子上限 2600 + HDR + 4 级 Bloom + Streak；像素符文断环与中心亮点被泛光勾亮。"
+      },
+      "related": [
+        "cos.boost.boost_storm_sigil",
+        "fx.nitro.flame-plume",
+        "fx.particle.arc-fork"
+      ],
+      "sourceId": "",
+      "status": "active",
+      "summary": "kind=12 的像素符阵：16×16 量化环形符文——断续外环、内环、四向指针、稀疏符文格与中心亮点，整体半径约 0.82，复刻参考素材的像素法阵轮廓语言。",
+      "tags": [
+        "archetype",
+        "fx",
+        "particle",
+        "sigil",
+        "storm"
+      ],
+      "trigger": "苍雷符印 boost 预设 Core 层以 rate=10 在排气口生成；life 0.16~0.28s，尺寸 0.34~0.48，HDR 峰值 1.85。",
       "validation": {
         "ok": true,
         "warnings": []
@@ -20759,10 +21625,10 @@
         },
         "sources": [
           {
-            "endLine": 1207,
+            "endLine": 1241,
             "file": "src/engine/render.js",
             "sha256": "3f4b2404ac4f43eea88393cd51ee85576f18949b314614a7b324ff1f5b36f1a7",
-            "startLine": 1198
+            "startLine": 1232
           }
         ]
       },
@@ -20839,10 +21705,10 @@
         },
         "sources": [
           {
-            "endLine": 1178,
+            "endLine": 1212,
             "file": "src/engine/render.js",
             "sha256": "e633bd36aa5b05b7dd9a3ad19636e4c99112b72650961efc89d19e29b9a9f5e4",
-            "startLine": 1168
+            "startLine": 1202
           }
         ]
       },
@@ -21011,10 +21877,10 @@
         },
         "sources": [
           {
-            "endLine": 1144,
+            "endLine": 1178,
             "file": "src/engine/render.js",
             "sha256": "c1555d5a304251ef38f37ab3cf1287d215a8c9ffdddd9116ff0b4793cc2beceb",
-            "startLine": 1142
+            "startLine": 1176
           }
         ]
       },
@@ -21103,10 +21969,10 @@
         },
         "sources": [
           {
-            "endLine": 1214,
+            "endLine": 1248,
             "file": "src/engine/render.js",
             "sha256": "b626b3d4695a9bc086e11ace57ccc68558fbebd319c9e3bb26e14e52e448585c",
-            "startLine": 1212
+            "startLine": 1246
           }
         ]
       },
@@ -21296,10 +22162,10 @@
         },
         "sources": [
           {
-            "endLine": 1138,
+            "endLine": 1172,
             "file": "src/engine/render.js",
             "sha256": "4575430d494472797f53b75727cf10a2c9eac25cf7331b8b5f9e3080ffb4cccd",
-            "startLine": 1132
+            "startLine": 1166
           }
         ]
       },
@@ -21388,10 +22254,10 @@
         },
         "sources": [
           {
-            "endLine": 1230,
+            "endLine": 1264,
             "file": "src/engine/render.js",
             "sha256": "6d3e2bdd9afcdeb4e4506a81a4bda5e8f885c8b5a5ecc298a24b7f627f2ec9f0",
-            "startLine": 1224
+            "startLine": 1258
           }
         ]
       },
@@ -21468,10 +22334,10 @@
         },
         "sources": [
           {
-            "endLine": 1223,
+            "endLine": 1257,
             "file": "src/engine/render.js",
             "sha256": "f7cb9dd460602f3788bbd92159a4433652f077ee18325fc8154f5645be9b178f",
-            "startLine": 1221
+            "startLine": 1255
           }
         ]
       },
@@ -21570,10 +22436,10 @@
         },
         "sources": [
           {
-            "endLine": 1235,
+            "endLine": 1269,
             "file": "src/engine/render.js",
             "sha256": "5c3a494db7d022f8788326e38e8fd6717c6b940dac1592c1664131e47a2ff2bd",
-            "startLine": 1231
+            "startLine": 1265
           }
         ]
       },
@@ -21657,10 +22523,10 @@
         },
         "sources": [
           {
-            "endLine": 1166,
+            "endLine": 1200,
             "file": "src/engine/render.js",
             "sha256": "5e242494e7cbe7397748affbbbf4cbf2ef6a90bb6e1c4be6d713083719e3f2f2",
-            "startLine": 1145
+            "startLine": 1179
           }
         ]
       },
@@ -21737,10 +22603,10 @@
         },
         "sources": [
           {
-            "endLine": 1220,
+            "endLine": 1254,
             "file": "src/engine/render.js",
             "sha256": "3900afb360637823855afc0da6979b984d68786d5093fd67f055971b81bc5300",
-            "startLine": 1215
+            "startLine": 1249
           }
         ]
       },
@@ -21829,10 +22695,10 @@
         },
         "sources": [
           {
-            "endLine": 1195,
+            "endLine": 1229,
             "file": "src/engine/render.js",
             "sha256": "d71d426bc090ea891f663d2f48ae5fd0143bb441f42c92e29c06960c353b0256",
-            "startLine": 1183
+            "startLine": 1217
           }
         ]
       },
@@ -21909,10 +22775,10 @@
         },
         "sources": [
           {
-            "endLine": 1096,
+            "endLine": 1130,
             "file": "src/engine/render.js",
             "sha256": "adac8757b9c220ba3f121877272d81a729a09275a0d1e0f24a70e8e80389c4a3",
-            "startLine": 1079
+            "startLine": 1113
           }
         ]
       },
@@ -21989,10 +22855,10 @@
         },
         "sources": [
           {
-            "endLine": 1211,
+            "endLine": 1245,
             "file": "src/engine/render.js",
             "sha256": "d3e4976a41aa04e65866e0475fb1beed0479e2768f8d760ae21072f7526918ce",
-            "startLine": 1208
+            "startLine": 1242
           }
         ]
       },
@@ -25589,6 +26455,6 @@
       }
     }
   },
-  "fingerprint": "sha256:a4ff7f56cf1e9ea8724a3fcd3ec45818212d88f561acec24c167e7ff8594811b",
+  "fingerprint": "sha256:042eb72b23342ec7bcce4e0bba3a1a93cce9ad51c2932c3fb99044bda4c21f72",
   "schemaVersion": 1
 }
