@@ -176,6 +176,7 @@ function raceSetupScript(sc) {
   return `
     dbg.freeze(false);
     dbg.previewStage && dbg.previewStage(null);
+    dbg.previewSetMuted && dbg.previewSetMuted(true);
     if (G.state !== 'title') { try { dbg.returnToTitle(); } catch (e) {} await sleep(160); }
     const mapId = ${JSON.stringify(sc.map)};
     const card = document.querySelector('#map-select .map-card[data-map-id="' + mapId + '"]');

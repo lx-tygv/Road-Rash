@@ -157,6 +157,7 @@ export async function captureRacePairs({ page, outRoot, releaseDirRel, currentHt
           postPasses: st.postPasses, overflowEvictions: st.overflowEvictions, vboRebuilds: st.vboRebuilds,
         } : null,
         calls: (R.stats && R.stats.calls) || 0,
+        audioMuted: !!(dbg.AUDIO && (typeof dbg.AUDIO.isMuted === 'function' ? dbg.AUDIO.isMuted() : dbg.AUDIO.muted)),
         glErrors: errs,
         dom,
         triggerInfo: ${JSON.stringify(sc.kind)} === 'env' ? null : (typeof triggerInfo !== 'undefined' ? triggerInfo : null),

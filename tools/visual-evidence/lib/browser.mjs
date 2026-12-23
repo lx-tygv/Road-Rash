@@ -133,6 +133,7 @@ function launchChrome(chrome, port, userDir) {
     '--no-default-browser-check',
     '--disable-background-timer-throttling',
     '--disable-renderer-backgrounding',
+    '--mute-audio',
     '--autoplay-policy=no-user-gesture-required',
     '--allow-file-access-from-files',
     '--window-size=960,540',
