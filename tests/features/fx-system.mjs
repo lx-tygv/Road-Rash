@@ -148,8 +148,10 @@ try {
   }
   assert(specs['fx.combat.hit'].layers.filter(l => l.role === 0).reduce((n, l) => n + l.count, 0) === 2, 'light hit Core layer counts');
   assert(specs['fx.combat.heavy'].layers.filter(l => l.role === 0).reduce((n, l) => n + l.count, 0) === 4, 'heavy hit Core layer counts');
-  const nitroRates = Object.fromEntries(specs['fx.nitro.flame-plume'].layers.map(l => [l.role, l.rate]));
-  assert(nitroRates[0] === 28 && nitroRates[1] === 46, 'nitro Core/Secondary rates', nitroRates);
+  const nitroRates = {};
+  for (const l of specs['fx.nitro.flame-plume'].layers) nitroRates[l.role] = (nitroRates[l.role] || 0) + (l.rate || 0);
+  assert(nitroRates[0] === 42 && nitroRates[1] === 16.5, 'nitro Core/Secondary rates', nitroRates);
+  assert(specs['fx.nitro.flame-plume'].layers.some(l => l.kind === 15), 'nitro plume must declare STREAM(15) layers');
   assert(specs['fx.overdrive.rings'].layers.find(l => l.role === 0).activationCount === 3, 'overdrive activation 3 rings');
 
   async function stagePilot(q, target, triggerKind, waitMs) {
@@ -261,9 +263,10 @@ try {
   assert(!storm.desc.some(l => l.kind === 12), 'storm sigil must not spawn orbiting billboard SIGIL layers', storm.desc);
   const coreArc = storm.desc.filter(l => l.kind === 13 && l.role === 0);
   const secArc = storm.desc.filter(l => l.kind === 13 && l.role === 1);
-  assert(coreArc.length === 1 && coreArc[0].rate === 34, 'storm sigil Core ARC rate', coreArc);
-  assert(secArc.length === 1 && secArc[0].rate === 24, 'storm sigil Secondary ARC rate', secArc);
-  assert(coreArc[0].spread === 0.11 && secArc[0].spread === 0.14, 'storm sigil ARC jet spread values', { core: coreArc[0].spread, sec: secArc[0].spread });
+  assert(coreArc.length === 1 && coreArc[0].rate === 5, 'storm sigil Core ARC rate', coreArc);
+  assert(secArc.length === 1 && secArc[0].rate === 4, 'storm sigil Secondary ARC rate', secArc);
+  assert(coreArc[0].spread === 0.05 && secArc[0].spread === 0.08, 'storm sigil ARC jet spread values', { core: coreArc[0].spread, sec: secArc[0].spread });
+  assert(storm.desc.filter(l => l.kind === 15).length >= 3, 'storm sigil must emit STREAM exhaust layers', storm.desc.filter(l => l.kind === 15).length);
   assert(coreArc[0].flow > 0.3 && secArc[0].flow > 0.5, 'storm sigil ARC layers must flow backward as jets', { core: coreArc[0].flow, sec: secArc[0].flow });
   assert(!storm.desc.some(l => l.kind === 9), 'storm sigil must not include upward sky BOLT strikes', storm.desc);
   for (const l of storm.desc) {
@@ -271,7 +274,7 @@ try {
     if (l.kind === 10) assert(l.alpha <= 0.28 + 1e-9 && l.mode === 1 && l.role === 2 && l.minTier === 1, 'storm sigil smoke layer constraints', l);
   }
   assert(storm.high.kindCounts[13] > 0, 'high storm sigil must emit ARC jet particles', storm.high.kindCounts);
-  assert(storm.high.groundSigils.length === 1 && storm.high.groundSigils[0].size === 1.42, 'high storm sigil must hold one persistent ground sigil centered on the tail', storm.high.groundSigils);
+  assert(storm.high.groundSigils.length === 1 && storm.high.groundSigils[0].size === 1.34, 'high storm sigil must hold one persistent ground sigil centered on the tail', storm.high.groundSigils);
   assert(storm.high.stats.particleDrawCalls === 1 && storm.high.glErrors.length === 0, 'high storm sigil draw/gl check', storm.high.stats);
   assert(storm.fast.kindCounts[13] > 0, 'fast storm sigil still renders Core ARC jets', storm.fast.kindCounts);
   assert(storm.fast.groundSigils.length === 1, 'fast storm sigil keeps the ground sigil lit while boosting', storm.fast.groundSigils);
@@ -530,14 +533,15 @@ try {
       p.alive = true; p.speed = 0; p.boosting = true;
       p._plumeOnT = 0; p._plumeOffT = 0; p._previewBoostT = 0; p._previewAuraT = 0;
       P.count = 0;
-      dbg.mpGuestFrame(0.2);
+      for (let k = 0; k < 2; k++) dbg.mpGuestFrame(0.1);
       const tag = 1 + ((p.seat | 0) & 3);
       let owned = 0, boostKind = 0;
       const total = P.count;
       for (let i = 0; i < P.count; i++) {
-        if ((P.owner[i] | 0) === tag) { owned++; if ((P.kind[i] | 0) === 5) boostKind++; }
+        if ((P.owner[i] | 0) === tag) { owned++; if ((P.kind[i] | 0) === 15 || (P.kind[i] | 0) === 5) boostKind++; }
       }
-      return { frozenDelta, slowDelta, normalDelta, owned, boostKind, total, tag };
+      const kinds = {}; for (let i = 0; i < P.count; i++) { const k = P.kind[i] | 0; kinds[k] = (kinds[k] || 0) + 1; }
+      return { frozenDelta, slowDelta, normalDelta, owned, boostKind, kinds, total, tag };
     } finally {
       P.count = 0;
       G.fx.hitStop = savedFx.hitStop; G.fx.slowMo = savedFx.slowMo;

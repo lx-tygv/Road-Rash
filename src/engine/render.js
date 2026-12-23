@@ -854,11 +854,15 @@ void main(){
   float rot = aMisc.w;
   vec2 uv = corner;
   vec3 wp = aPos;
-  if ((kind > 0.5 && kind < 1.5) || (kind > 12.5 && kind < 13.5)) {
-    // velocity-aligned spark / arc: corner.y along velocity, corner.x across
+  if ((kind > 0.5 && kind < 1.5) || (kind > 12.5 && kind < 13.5) || (kind > 14.5 && kind < 15.5)) {
+    // spark / arc: aligned to velocity; stream veil: aligned to world exhaust axis
+    // (screen projection of -Z) so twin jets stay parallel instead of fanning into X rays
     float rx = dot(aVel, uCamRight), ry = dot(aVel, uCamUp);
+    if (kind > 14.5 && kind < 15.5) {
+      rx = -uCamRight.z; ry = -uCamUp.z;
+    }
     float l = length(vec2(rx, ry));
-    vec2 d = l > 1e-4 ? vec2(rx, ry)/l : vec2(1.0, 0.0);
+    vec2 d = l > 1e-4 ? vec2(rx, ry)/l : vec2(0.0, -1.0);
     vec2 s = vec2(-d.y, d.x);
     wp += uCamRight * (d.x * corner.y * aMisc.y + s.x * corner.x * aMisc.x);
     wp += uCamUp * (d.y * corner.y * aMisc.y + s.y * corner.x * aMisc.x);
@@ -957,6 +961,23 @@ void main(){
       float boss = 1.0 - smoothstep(0.0, 0.06, dq);
       a = max(max(outerBand * outerDash, innerBand * innerDash), max(tick * 0.9, glyph * 0.75)) + boss * 0.8;
       a *= smoothstep(1.0, 0.92, max(abs(vUV.x), abs(vUV.y)));
+    } else if (vKind > 14.5 && vKind < 15.5) {
+      // continuous stream veil: soft flame body + hot central filament, teardrop taper, liquid ripple
+      float y = vUV.y;
+      float sd = vFx.w;
+      float flowT = uFxTime * (1.2 + max(0.0, vFx2.w) * 1.6);
+      float taper = pow(max(0.0, 1.0 - abs(y) * 0.96), 1.1);
+      float w = 0.10 + 0.86 * taper;
+      float sway = sin(y * 5.5 + sd * 2.7 - flowT * 1.9) * 0.22 * (0.25 + 0.75 * taper);
+      float dx = vUV.x - sway;
+      float bx = dx / max(w, 0.06);
+      float body = exp(-bx * bx * 1.55);
+      float cx = dx / (0.20 + 0.24 * taper);
+      float core = exp(-cx * cx * 1.9);
+      float ripple = 0.80 + 0.20 * sin(y * 9.0 + sd * 3.1 - flowT * 4.2);
+      float streak = exp(-pow(dx / (w * 0.55), 2.0)) * (0.5 + 0.5 * sin(y * 13.0 + sd * 4.0 - flowT * 5.0));
+      float caps = smoothstep(1.0, 0.35, abs(y));
+      a = clamp((body * 0.48 * ripple + core * 0.62 + streak * 0.24) * caps, 0.0, 1.2);
     } else if (vKind > 12.5 && vKind < 13.5) {
       // forked arc: angular zigzag primary bolt with a branching fork, seeded per particle
       float y = vUV.y;
@@ -968,12 +989,12 @@ void main(){
       float h2 = fract(sin((seg + 1.0) * 12.9898 + sd * 78.233) * 43758.5453) - 0.5;
       float c1 = mix(h1, h2, sf) * 0.62 + sin(y * 17.0 + sd * 2.0) * 0.06;
       float taper = 1.0 - 0.35 * abs(y);
-      float w = 0.105 * taper;
+      float w = 0.24 * taper;
       float core = 1.0 - smoothstep(w * 0.35, w, abs(vUV.x - c1));
-      float glow = exp(-pow((vUV.x - c1) / (w * 2.4), 2.0)) * 0.55;
+      float glow = exp(-pow((vUV.x - c1) / (w * 2.0), 2.0)) * 0.50;
       float branchMask = smoothstep(0.05, 0.22, y) * (1.0 - smoothstep(0.55, 0.90, y));
       float c2 = c1 + (y - 0.1) * 0.75 + sin(y * 23.0 + sd * 2.3) * 0.08;
-      float w2 = 0.06 * taper;
+      float w2 = 0.14 * taper;
       float fork = (1.0 - smoothstep(w2 * 0.3, w2, abs(vUV.x - c2))) * branchMask;
       float caps = smoothstep(1.0, 0.86, abs(y));
       a = clamp((core * 1.2 + glow * 0.55 + fork * 0.85) * caps, 0.0, 1.5);
@@ -1923,10 +1944,10 @@ function prepareParticles(gl) {
     const g = _fxGroundSigils[gi];
     if (!(g.owner > 0) || g.alpha <= 0.001) continue;
     const o = drawN * 22;
-    const pulse = 0.86 + 0.14 * Math.sin(g.time * 5.0);
+    const pulse = 0.9 + 0.1 * Math.sin(g.time * 5.0);
     data[o] = g.x; data[o + 1] = g.y; data[o + 2] = g.z;
     data[o + 3] = 0; data[o + 4] = 0; data[o + 5] = 0;
-    data[o + 6] = 0.26; data[o + 7] = 0.64; data[o + 8] = 1.58; data[o + 9] = g.alpha * pulse * 0.92;
+    data[o + 6] = 0.14; data[o + 7] = 0.38; data[o + 8] = 0.95; data[o + 9] = g.alpha * pulse * 0.68;
     data[o + 10] = g.size; data[o + 11] = g.size; data[o + 12] = FX_SHAPE.GROUND_SIGIL; data[o + 13] = g.rot;
     data[o + 14] = 0.5 + 0.5 * Math.sin(g.time * 5.0); data[o + 15] = 0; data[o + 16] = 0; data[o + 17] = 0;
     data[o + 18] = 0; data[o + 19] = 0; data[o + 20] = 0; data[o + 21] = 0.35;
@@ -2047,9 +2068,9 @@ function fxSmoke(x, y, z, count, color, size = 0.8, speed = 3) {
   }
 }
 // Preallocated per-rider/per-kind layer rate accumulators for continuous emitters.
-// Layout: 72 slots x 32 layers (4 riders x 6 + 24 AI tire + 24 AI flame);
+// Layout: 96 slots x 32 layers (4 riders x 6 + 24 AI tire + 24 AI flame x 2 exhausts);
 // zero allocations on the per-frame emission path.
-const _fxRateAcc = new Float32Array(72 * 32);
+const _fxRateAcc = new Float32Array(96 * 32);
 function fxResetRateAcc() { _fxRateAcc.fill(0); }
 // Persistent ground-plane sigils (boost presets with `groundSigil: 1`).
 // State lives here so prepareParticles can append each sigil as one extra
@@ -2187,7 +2208,7 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
   const heavy = opts && Number.isFinite(opts.heavy) ? opts.heavy : 0;
   const dt = opts && Number.isFinite(opts.dt) && opts.dt > 0 ? opts.dt : 0;
   const continuous = dt > 0;
-  const accSlot = opts && Number.isFinite(opts.accSlot) ? Math.max(0, Math.min(71, opts.accSlot | 0)) : 0;
+  const accSlot = opts && Number.isFinite(opts.accSlot) ? Math.max(0, Math.min(95, opts.accSlot | 0)) : 0;
   const scale = opts && Number.isFinite(opts.scale) ? opts.scale : 1;
   const scaleY = opts && Number.isFinite(opts.scaleY) ? opts.scaleY : 1;
   const tierScale = opts && Number.isFinite(opts.tierScale) ? opts.tierScale : 1;
@@ -2199,6 +2220,11 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
   let dirX = opts && Number.isFinite(opts.dirX) ? opts.dirX : 0;
   let dirY = opts && Number.isFinite(opts.dirY) ? opts.dirY : 0;
   let dirZ = opts && Number.isFinite(opts.dirZ) ? opts.dirZ : 0;
+  // Carrier velocity added to every emitted particle so exhaust plumes travel with
+  // the moving rider instead of being smeared into sparse world-space dashes.
+  const baseVx = opts && Number.isFinite(opts.velX) ? opts.velX : 0;
+  const baseVy = opts && Number.isFinite(opts.velY) ? opts.velY : 0;
+  const baseVz = opts && Number.isFinite(opts.velZ) ? opts.velZ : 0;
   const dl = Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);
   const hasDir = dl > 1e-6;
   if (hasDir) { dirX /= dl; dirY /= dl; dirZ /= dl; }
@@ -2288,15 +2314,15 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
       const rx = Math.random() * 2 - 1, ry = Math.random() * 2 - 1, rz = Math.random() * 2 - 1;
       let vx, vy, vz;
       if (hasDir) {
-        vx = dirX * sp + rx * sp * spread;
-        vy = dirY * sp + ry * sp * spread;
-        vz = dirZ * sp + rz * sp * spread;
+        vx = baseVx + dirX * sp + rx * sp * spread;
+        vy = baseVy + dirY * sp + ry * sp * spread;
+        vz = baseVz + dirZ * sp + rz * sp * spread;
       } else {
         const ang = Math.random() * TAU, el = (Math.random() - 0.35) * 1.3;
         const ce = Math.cos(el);
-        vx = Math.cos(ang) * ce * sp;
-        vy = Math.sin(el) * sp;
-        vz = Math.sin(ang) * ce * sp;
+        vx = baseVx + Math.cos(ang) * ce * sp;
+        vy = baseVy + Math.sin(el) * sp;
+        vz = baseVz + Math.sin(ang) * ce * sp;
       }
       const seed = Math.random() * 8.0;
       const rot = Number.isFinite(fixedRot) ? fixedRot + (Math.random() - 0.5) * 0.2 : Math.random() * TAU;

@@ -1681,9 +1681,8 @@
           "file": "src/engine/render.js",
           "extractor": "range",
           "start": "\\} else if \\(\\(vKind > 11\\.5 && vKind < 12\\.5\\) \\|\\| \\(vKind > 13\\.5 && vKind < 14\\.5\\)\\) \\{",
-          "end": "a \\*= smoothstep\\(1.0, 0.92, max\\(abs\\(vUV.x\\), abs\\(vUV.y\\)\\)\\);\\r?\\n    \\}(?= else if \\(vKind > 12\\.5 &&)"
-        }
-        ,
+          "end": "a \\*= smoothstep\\(1.0, 0.92, max\\(abs\\(vUV.x\\), abs\\(vUV.y\\)\\)\\);\\r?\\n    \\}(?= else if \\(vKind > 14\\.5 &&)"
+        },
         {
           "file": "src/engine/render.js",
           "extractor": "range",
@@ -1756,7 +1755,7 @@
           ]
         }
       },
-      "notes": "kind=12（billboard）与 kind=14（ground plane）共用；着色器以 floor(vUV*24+0.5)/24 量化方块像素符文，外环 0.84/内环 0.58/boss 0.06。kind=14 由 render.js fxGroundSigilOn/Off 维护常驻状态，在 prepareParticles 中并入同一粒子 VBO，与其余特效共用一次 drawArraysInstanced。",
+      "notes": "kind=12（billboard）与 kind=14（ground plane）共用；着色器以 floor(vUV*24+0.5)/24 量化方块像素符文，外环 0.84/内环 0.58/boss 0.06。kind=14 由 render.js fxGroundSigilOn/Off 维护常驻状态，在 prepareParticles 中并入同一粒子 VBO，与其余特效共用一次 drawArraysInstanced。 三次迭代后 kind 14 由 _fxGroundSigils 常驻槽逐帧追加到粒子 VBO，位置 p.z+backZ*1.45、尺寸 1.34，颜色 (0.14,0.38,0.95)、alpha g.alpha*(0.9+0.1*sin(t*5))*0.68，氮气结束才淡出。",
       "related": [
         "cos.boost.boost_storm_sigil",
         "fx.particle.arc-fork",
@@ -1769,8 +1768,8 @@
       "group": "particle",
       "name": "粒子原型 · 分叉电弧 Arc Fork",
       "en": "FORKED ARC",
-      "summary": "kind=13 的持续电弧：5 段折线主闪电 + 高斯辉光 + 分叉支路，逐粒子种子决定折角相位；粒子沿速度方向拉长，从双排气管向后喷射成锯齿蓝白电弧束，不再向上劈落。",
-      "trigger": "苍雷符印 boost 预设 Core（rate=34）与 Secondary（rate=24）电弧层逐帧从排气口发射；方向沿车尾向后（flow 0.45/0.75），寿命 Core 0.09~0.16s / Secondary 0.11~0.20s，喷射张角由层 spread 控制（0.11/0.14）。",
+      "summary": "沿发射方向拉伸的分段锯齿电弧；主闪电 + 高斯辉光 + 上半段分叉支路，全部由速度方向与每粒子种子决定，可作排气管持续电弧喷射。",
+      "trigger": "苍雷符印 boost 预设 Core（rate=5，spread=0.05，flow=0.7，life 0.10~0.16s）与 Secondary（rate=4，spread=0.08，flow=0.8，life 0.12~0.20s）电弧层逐帧从双排气管向后喷射并融入 STREAM 流幕；方向沿车尾向后。",
       "tags": [
         "fx",
         "particle",
@@ -1789,7 +1788,7 @@
         {
           "file": "src/engine/render.js",
           "extractor": "range",
-          "start": "if \\(\\(kind > 0\\.5 && kind < 1\\.5\\) \\|\\| \\(kind > 12\\.5 && kind < 13\\.5\\)\\) \\{",
+          "start": "if \\(\\(kind > 0\\.5 && kind < 1\\.5\\) \\|\\| \\(kind > 12\\.5 && kind < 13\\.5\\) \\|\\| \\(kind > 14\\.5 && kind < 15\\.5\\)\\) \\{",
           "end": "wp \\+= uCamUp \\* \\(d\\.y \\* corner\\.y \\* aMisc\\.y \\+ s\\.y \\* corner\\.x \\* aMisc\\.x\\);"
         }
       ],
@@ -2390,8 +2389,8 @@
       "group": "nitro",
       "name": "氮气尾焰与余烬",
       "en": "NITRO FLAME PLUME",
-      "summary": "从左右排气管喷发成对火焰与升腾余烬；颜色、频率、尺寸、拖尾与闪烁全部由当前 fxBoost 预设驱动。",
-      "trigger": "p.boosting（按住 Space 且有氮气）或标题/工坊试喷（_previewBoostT）时逐帧发射；默认 rate≈86。",
+      "summary": "从左右排气管每帧同时喷发成对连续流幕（STREAM 轮廓 + 高亮细丝 + 火花/余烬/烟雾）；颜色、频率、尺寸、流纹与拖尾全部由当前 fxBoost 预设驱动。",
+      "trigger": "p.boosting（按住 Space 且有氮气）或标题/工坊试喷（_previewBoostT）时逐帧发射；双排气管各自独立速率累加（左右 ±0.31），默认预设 core 总速率 42/s、secondary 16.5/s、ambient 余烬 6/s。",
       "tags": [
         "fx",
         "nitro",
@@ -4705,7 +4704,7 @@
       "group": "fxBoost",
       "name": "苍雷符印",
       "en": "STORM SIGIL",
-      "summary": "第 7 套氮气预设、首个 achId=null 的免费 boost：蓝白电弧（kind=13）自双排气管向后持续喷射，车尾地面常亮贴地像素符印（kind=14，groundSigil=1），辅以冷焰、星火、余烬与稀薄蓝烟；无落雷、无点火瞬间。",
+      "summary": "第 7 套氮气预设、首个 achId=null 的免费 boost：电光冰蓝连续流幕（kind=15 STREAM）与持续电弧（kind=13 ARC）自双排气管向后喷流，车尾地面常亮贴地像素符印（kind=14，groundSigil=1），辅以冷焰辉光、星火、冰蓝余烬与稀薄蓝烟；无落雷、无点火瞬间。",
       "trigger": "初始可用（achId=null，免费解锁）；装备 slot=fxBoost 后在氮气/暴走/试喷时逐帧发射。",
       "tags": [
         "cosmetic",
@@ -4789,7 +4788,7 @@
         }
       },
       "sourceId": "boost_storm_sigil",
-      "notes": "style=stormSigil；colors a=#3d6df2 b=#c9ecff ember=#ffb454；rate=90；groundSigil=1。layers 共 9 层：Core ARC(kind13, rate34, spread0.11, flow0.45)、FLAME×20、ROUND×26；Secondary ARC(rate24, spread0.14, flow0.75)、FLAME×14、STREAK×10；Ambient 冷焰/琥珀余烬/SMOKE（minTier=1）。feedback 全 0。",
+      "notes": "style=stormSigil；colors a=#3d6df2 b=#c9ecff ember=#ffb454；groundSigil=1，符印位于车尾中心 gsZ=p.z+backZ*1.45、尺寸 1.34、低亮度深蓝。layers 共 9 层：Core STREAM(kind15 rate20/16 + 融合电弧 kind13 rate5 + 高光 ROUND rate16)；Secondary STREAM(kind15 rate15 + 电弧 kind13 rate4 + STREAK 4.5)；Ambient STREAK(kind1 rate6) + SMOKE(kind10 rate0.5 minTier=1)。全部 ramp 满足 HDR 天花板（Core≤2.2 / Secondary≤1.35 / Ambient≤0.6），双排气管每帧独立累加发射，feedback 全 0。",
       "related": [
         "fx.particle.sigil-ring",
         "fx.particle.arc-fork",

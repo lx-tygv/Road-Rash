@@ -533,3 +533,13 @@ tools/workbench/
 - **常驻符印状态**：`render.js` 预分配 `_fxGroundSigils`（最多 4 个槽），`fxGroundSigilOn/Off/Reset/Tick` 与 `updateParticles` 同步推进：激活时 alpha 以 6.5/s 渐入、脉动 0.84+0.16·sin(t·6)、旋转 -0.9 rad/s；关闭后以 5.0/s 淡出，槽位归零即停用。`prepareParticles` 将活跃符印作为额外 kind 14 实例追加到同一粒子 VBO，仍共用一次实例化 draw call，不新增任何每帧分配；`game.js emitRiderFX` 在 `bSpec.groundSigil` 时开启/关闭（车尾中心 `gsZ = p.z + backZ*1.02`，高度 `roadY + 0.05`，尺寸 1.42），`resetFX` 与 `previewResetEffect` 同步复位。
 - **预设调整**：`boost_storm_sigil` 设 `groundSigil: 1`；9 层改为 Core ARC(rate34/spread0.11/life0.09~0.16s)、FLAME×20、圆光×26；Secondary ARC(rate24/spread0.14/life0.11~0.20s)、FLAME×14、STREAK×10；Ambient 余烬/琥珀/蓝烟。移除 billboard 符阵层与落雷。
 - **验证**：`node build.mjs` 重建；`artifacts/nitro-storm-sigil/` v4r 实景截图确认贴地符印在氮气期间持续居中常亮、松开 Space 后淡出消失，双排气管向后喷出分叉蓝白电弧束，`errors: []`；`npm run workbench:check` 零 error。
+
+
+## 17. 苍雷符印三次迭代：STREAM 流水尾流 + 双排气管持续喷射（2026-12-24）
+
+- **用户反馈**：氮气尾流看起来断裂、稀疏，需要像流水一样持续释放；符印光环此前偏亮晃眼。
+- **实现**：`FX_SHAPE` 新增 `STREAM:15`（fluid，总 16 种）。`VS_PARTICLE` 中 kind 15 与 STREAK 共用沿屏幕 -Z 投影拉伸分支；`FS_PARTICLE` 在 kind 12（符阵）之后新增 kind 15 连续流幕：`taper = pow(max(0,1-abs(y)*0.96),1.1)` 水滴收束，`body` 柔和焰体 + `core` 高亮中心细丝 + 流动 `ripple/streak` + `caps` 两端收束。`render.js` 的 `fxEmitLayered` 增加 `opts.velX/velZ` 继承载体速度，粒子在世界空间随车流保持连贯。
+- **双排气管发射**：`game.js emitRiderFX` 与 `emitAIBikeGlow` 去掉左右交替翻面，改为每帧同时从左右排气管（`±0.31`，外扩 0.17）发射，使用独立 rate 累加槽（玩家 `seatBase+1/+5`，AI `aiFlameSlot` 与 `72 + id%24`，上限 95 不冲突）；冻结预演（`PREVIEW.simFrozen`）时 `carrySpeed = 0`，避免预演舞台粒子被高速甩离车辆。符印位置 `gsZ = p.z + backZ*1.45`、尺寸 1.34，颜色调暗为 `(0.14,0.38,0.95)`、alpha `g.alpha * pulse * 0.68`（pulse 0.9+0.1·sin(t·5)），氮气结束才关闭淡出。
+- **预设与预算**：`fx.js` 的 `FX_NITRO_PLUME_SPEC`、`FX_AI_EXHAUST_CYAN_SPEC`、`FX_AI_EXHAUST_FIERY_SPEC` 与 `cosmetics.js` 全部 boost 预设基础层改用 STREAM 流幕（3 个 STREAM + 高光圆点 + 火花 + 余烬 + 烟雾，基础 7 层；`boost_storm_sigil` 9 层含 5 条 ARC 与 3 个 STREAM），逐层满足 HDR 天花板（Core ≤2.2 / Secondary ≤1.35 / Ambient ≤0.6）。`boost_storm_sigil` 改为电光冰蓝 ramp，核心流幕 alpha 0.88 / rate 16，外层 0.52 / rate 20，次级 0.34 / rate 15，ARC 降至 rate 5/4 并加宽为中心融合的持续电弧，烟雾仅 minTier=1。
+- **锚点与快照**：`fx.particle.arc-fork` 的 VS 分支锚点与 `fx.particle.sigil-ring` 的 FS 结束锚点随 STREAM 分支插入更新；`vfx.snapshot.json` 同步刷新（189 条不变、`npm run workbench:check` 零 error）。
+- **验证**：`tests/features/fx-system.mjs` 更新氮气分层总速率断言（Core 42 / Secondary 16.5）、STREAM 层存在断言、风暴符印 ARC rate 5/4 与 spread 0.05/0.08、groundSigil 尺寸 1.34、好友帧 boost 发射检测（连续两帧 0.1s）；`tests/features/achievements.mjs` 与 `tests/features/workbench.mjs` 计数保持 38 套 / 189 条 / 167 live。实景与预演截图（`artifacts/nitro-flow/`）确认双排气管持续流幕、符印贴地常亮而不刺眼。
