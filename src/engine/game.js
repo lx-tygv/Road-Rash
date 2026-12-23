@@ -682,10 +682,10 @@ function fxChroma(v) { G.fx.chroma = Math.max(G.fx.chroma, v); }
 const _fxOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, tierScale: 1, dirX: 0, dirY: 0, dirZ: 0, personal: 1, emit: 1 };
 const _FX_DEFAULT_LIGHT_COLOR = [1, 0.8, 0.5];
 // Dedicated scratch option objects for vehicle emitters (avoid cross-talk and per-frame GC).
-const _fxBoostOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, velX: 0, velY: 0, velZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
+const _fxBoostOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, velX: 0, velY: 0, velZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0, rearView: 0 };
 const _fxTireOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxStreamOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
-const _fxAiOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, velX: 0, velY: 0, velZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
+const _fxAiOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, velX: 0, velY: 0, velZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0, rearView: 0 };
 const _fxAuraOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxShieldBreakOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxProjA = [0, 0, 0, 0], _fxProjB = [0, 0, 0, 0];
@@ -2952,7 +2952,7 @@ function emitRiderFX(p, dt, isPlayer) {
   const fx0 = centerX(p.z) - p.lat, fy0 = roadY(p.z, p.lat);
   const dx = centerXd(p.z), yaw = Math.atan(dx);
   const backX = -Math.sin(yaw), backZ = -Math.cos(yaw); // approx backward
-  if (!previewNoSpray && dt > 0) {
+  if (!previewNoSpray && dt > 0 && !boosting) {
     _fxTireOpts.heavy = 0; _fxTireOpts.dt = dt; _fxTireOpts.accSlot = seatBase;
     _fxTireOpts.scale = 1; _fxTireOpts.scaleY = 1; _fxTireOpts.tierScale = 1;
     _fxTireOpts.rateScale = 0.55 + p.speed * 0.014; _fxTireOpts.noSmoke = 0; _fxTireOpts.rot = 0;
@@ -3012,6 +3012,8 @@ function emitRiderFX(p, dt, isPlayer) {
       _fxBoostOpts.dirX = backX; _fxBoostOpts.dirY = 0.16; _fxBoostOpts.dirZ = backZ;
       _fxBoostOpts.velX = -backX * carrySpeed; _fxBoostOpts.velY = 0; _fxBoostOpts.velZ = -backZ * carrySpeed;
       _fxBoostOpts.personal = 0; _fxBoostOpts.emit = 1;
+      _fxBoostOpts.rearView = (typeof CAM !== 'undefined' && CAM.right && CAM.up)
+        ? ((1 - Math.sqrt(CAM.right[2] * CAM.right[2] + CAM.up[2] * CAM.up[2])) > 0.72 ? 1 : 0) : 0;
       _fxBoostOpts.owner = fxOwnerTag;
       _fxBoostOpts.accSlot = seatBase + 1; _fxBoostOpts.ownerRoom = fxOwnerRoom;
       const exR = -backZ, exRz = backX;
@@ -3107,6 +3109,8 @@ function emitAIBikeGlow(ai, dt) {
     _fxAiOpts.dirX = backX; _fxAiOpts.dirY = 0.16; _fxAiOpts.dirZ = backZ;
     _fxAiOpts.velX = -backX * aiCarry; _fxAiOpts.velY = 0; _fxAiOpts.velZ = -backZ * aiCarry;
     _fxAiOpts.personal = 0; _fxAiOpts.emit = 1;
+    _fxAiOpts.rearView = (typeof CAM !== 'undefined' && CAM.right && CAM.up)
+      ? ((1 - Math.sqrt(CAM.right[2] * CAM.right[2] + CAM.up[2] * CAM.up[2])) > 0.72 ? 1 : 0) : 0;
     _fxAiOpts.owner = aiOwnerTag;
     const exR = -backZ, exRz = backX;
     const exZ = ai.z + backZ * 1.08, exY = fy0 + 0.86;

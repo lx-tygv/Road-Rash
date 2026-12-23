@@ -150,7 +150,7 @@ try {
   assert(specs['fx.combat.heavy'].layers.filter(l => l.role === 0).reduce((n, l) => n + l.count, 0) === 4, 'heavy hit Core layer counts');
   const nitroRates = {};
   for (const l of specs['fx.nitro.flame-plume'].layers) nitroRates[l.role] = (nitroRates[l.role] || 0) + (l.rate || 0);
-  assert(nitroRates[0] === 42 && nitroRates[1] === 16.5, 'nitro Core/Secondary rates', nitroRates);
+  assert(nitroRates[0] === 142 && nitroRates[1] === 34.5, 'nitro Core/Secondary rates', nitroRates);
   assert(specs['fx.nitro.flame-plume'].layers.some(l => l.kind === 15), 'nitro plume must declare STREAM(15) layers');
   assert(specs['fx.overdrive.rings'].layers.find(l => l.role === 0).activationCount === 3, 'overdrive activation 3 rings');
 

@@ -844,7 +844,7 @@ layout(location=3) in vec4 aMisc; // sizeX, sizeY, kind, rot
 layout(location=4) in vec4 aFx;   // normAge, erosion, disturb, seed
 layout(location=5) in vec4 aFx2;  // fresnel, distortion, mode, flow
 uniform mat4 uVP; uniform vec3 uCamRight, uCamUp;
-out vec2 vUV; out vec4 vColor; out float vKind; out vec4 vFx; out vec4 vFx2;
+out vec2 vUV; out vec4 vColor; out float vKind; out vec4 vFx; out vec4 vFx2; out float vAxis;
 void main(){
   int ci = gl_VertexID % 6;
   float cx = (ci==1 || ci==4) ? 1.0 : (ci==2 ? 1.0 : -1.0);
@@ -854,18 +854,24 @@ void main(){
   float rot = aMisc.w;
   vec2 uv = corner;
   vec3 wp = aPos;
+  float axisView = clamp(1.0 - length(vec2(uCamRight.z, uCamUp.z)), 0.0, 1.0);
+  float rearAxis = smoothstep(0.60, 0.92, axisView);
   if ((kind > 0.5 && kind < 1.5) || (kind > 12.5 && kind < 13.5) || (kind > 14.5 && kind < 15.5)) {
-    // spark / arc: aligned to velocity; stream veil: aligned to world exhaust axis
-    // (screen projection of -Z) so twin jets stay parallel instead of fanning into X rays
+    // spark / arc: aligned to velocity, or to the backward exhaust axis when rot is a negative flag;
+    // stream veil: aligned to world exhaust axis (screen projection of -Z) so twin jets stay coherent
     float rx = dot(aVel, uCamRight), ry = dot(aVel, uCamUp);
     if (kind > 14.5 && kind < 15.5) {
+      rx = -uCamRight.z; ry = -uCamUp.z;
+    } else if (rot < 0.0) {
       rx = -uCamRight.z; ry = -uCamUp.z;
     }
     float l = length(vec2(rx, ry));
     vec2 d = l > 1e-4 ? vec2(rx, ry)/l : vec2(0.0, -1.0);
     vec2 s = vec2(-d.y, d.x);
-    wp += uCamRight * (d.x * corner.y * aMisc.y + s.x * corner.x * aMisc.x);
-    wp += uCamUp * (d.y * corner.y * aMisc.y + s.y * corner.x * aMisc.x);
+    float sxMul = (kind > 14.5 && kind < 15.5) ? mix(1.0, 0.76, rearAxis) : 1.0;
+    float longMul = (kind > 14.5 && kind < 15.5) ? 1.0 : mix(1.0, 0.28, rearAxis);
+    wp += uCamRight * (d.x * corner.y * aMisc.y * longMul + s.x * corner.x * aMisc.x * sxMul);
+    wp += uCamUp * (d.y * corner.y * aMisc.y * longMul + s.y * corner.x * aMisc.x * sxMul);
   } else if (kind > 5.5 && kind < 6.5) {
     // rotated ribbon: scale first, then rotate so the long axis follows rot
     float cr = cos(rot), sr = sin(rot);
@@ -886,13 +892,13 @@ void main(){
     vec2 r = vec2(corner.x*cr - corner.y*sr, corner.x*sr + corner.y*cr);
     wp += uCamRight * (r.x * aMisc.x) + uCamUp * (r.y * aMisc.y);
   }
-  vUV = uv; vColor = aColor; vKind = kind; vFx = aFx; vFx2 = aFx2;
+  vUV = uv; vColor = aColor; vKind = kind; vFx = aFx; vFx2 = aFx2; vAxis = axisView;
   gl_Position = uVP * vec4(wp, 1.0);
 }`;
 
 const FS_PARTICLE = `#version 300 es
 precision highp float;
-in vec2 vUV; in vec4 vColor; in float vKind; in vec4 vFx; in vec4 vFx2;
+in vec2 vUV; in vec4 vColor; in float vKind; in vec4 vFx; in vec4 vFx2; in float vAxis;
 out vec4 outColor;
 uniform sampler2D uFxNoise;
 uniform float uFxTier, uFxTime;
@@ -962,22 +968,27 @@ void main(){
       a = max(max(outerBand * outerDash, innerBand * innerDash), max(tick * 0.9, glyph * 0.75)) + boss * 0.8;
       a *= smoothstep(1.0, 0.92, max(abs(vUV.x), abs(vUV.y)));
     } else if (vKind > 14.5 && vKind < 15.5) {
-      // continuous stream veil: soft flame body + hot central filament, teardrop taper, liquid ripple
+      // continuous stream veil: soft flame body + hot central filament, teardrop taper, liquid ripple.
+      // Rear/chase view (vAxis→1) reshapes it into a slimmer, more turbulent plasma stream so
+      // the two jets read as flowing flame instead of solid light bars.
       float y = vUV.y;
       float sd = vFx.w;
+      float rear = smoothstep(0.60, 0.92, vAxis);
       float flowT = uFxTime * (1.2 + max(0.0, vFx2.w) * 1.6);
-      float taper = pow(max(0.0, 1.0 - abs(y) * 0.96), 1.1);
+      float taper = pow(max(0.0, 1.0 - abs(y) * mix(0.96, 0.90, rear)), mix(1.1, 1.4, rear));
       float w = 0.10 + 0.86 * taper;
-      float sway = sin(y * 5.5 + sd * 2.7 - flowT * 1.9) * 0.22 * (0.25 + 0.75 * taper);
+      float sway = sin(y * 5.5 + sd * 2.7 - flowT * 1.9) * mix(0.22, 0.36, rear) * (0.25 + 0.75 * taper);
       float dx = vUV.x - sway;
       float bx = dx / max(w, 0.06);
-      float body = exp(-bx * bx * 1.55);
-      float cx = dx / (0.20 + 0.24 * taper);
+      float body = exp(-bx * bx * mix(1.55, 1.35, rear));
+      float cx = dx / mix(0.20 + 0.24 * taper, 0.15 + 0.17 * taper, rear);
       float core = exp(-cx * cx * 1.9);
-      float ripple = 0.80 + 0.20 * sin(y * 9.0 + sd * 3.1 - flowT * 4.2);
+      float ripple = mix(0.80 + 0.20 * sin(y * 9.0 + sd * 3.1 - flowT * 4.2),
+                         0.66 + 0.34 * sin(y * 8.0 + sd * 3.1 - flowT * 4.8) + 0.10 * sin(y * 17.0 + sd * 1.7 - flowT * 7.5), rear);
       float streak = exp(-pow(dx / (w * 0.55), 2.0)) * (0.5 + 0.5 * sin(y * 13.0 + sd * 4.0 - flowT * 5.0));
-      float caps = smoothstep(1.0, 0.35, abs(y));
-      a = clamp((body * 0.48 * ripple + core * 0.62 + streak * 0.24) * caps, 0.0, 1.2);
+      float flicker = 1.0 - rear * 0.25 * (0.5 + 0.5 * sin(flowT * 6.3 + sd * 9.1));
+      float caps = smoothstep(1.0, mix(0.35, 0.22, rear), abs(y));
+      a = clamp((body * mix(0.48, 0.56, rear) * ripple + core * mix(0.62, 0.30, rear) * flicker + streak * mix(0.24, 0.36, rear)) * caps * mix(1.0, 0.84, rear) * mix(1.0, 0.04, rear), 0.0, 1.2);
     } else if (vKind > 12.5 && vKind < 13.5) {
       // forked arc: angular zigzag primary bolt with a branching fork, seeded per particle
       float y = vUV.y;
@@ -1004,6 +1015,9 @@ void main(){
     }
   }
   a = clamp(a, 0.0, 1.5);
+  float rearFade = smoothstep(0.60, 0.92, vAxis);
+  if (vKind > 0.5 && vKind < 1.5) a *= mix(1.0, 0.34, rearFade);
+  else if (vKind > 12.5 && vKind < 13.5) a *= mix(1.0, 0.6, rearFade);
   float cov = a * vColor.a;
   vec3 rgb = vColor.rgb;
   if (uFxTier > 0.5) {
@@ -1586,7 +1600,6 @@ function initRenderer(canvas) {
 }
 
 function resizeRenderer(canvas) {
-  const gl = R.gl;
   canvas = canvas || R.canvas;
   const cw = Math.max(320, window.innerWidth), chh = Math.max(240, window.innerHeight);
   const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -2215,6 +2228,7 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
   const rateScale = opts && Number.isFinite(opts.rateScale) ? opts.rateScale : 1;
   const noSmoke = opts && Number.isFinite(opts.noSmoke) ? opts.noSmoke : 0;
   const fixedRot = opts && Number.isFinite(opts.rot) ? opts.rot : NaN;
+  const rearView = opts && Number.isFinite(opts.rearView) && opts.rearView > 0.5;
   const ownerTag = opts && Number.isFinite(opts.owner) ? (opts.owner | 0) : 0;
   let ownerRoom = opts && Number.isFinite(opts.ownerRoom) ? (opts.ownerRoom | 0) : 0;
   let dirX = opts && Number.isFinite(opts.dirX) ? opts.dirX : 0;
@@ -2241,6 +2255,7 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
     const minTier = L.minTier !== undefined ? (L.minTier | 0) : 0;
     if (tier < minTier) continue;
     const kind = L.kind !== undefined ? (L.kind | 0) : 0;
+    if (rearView && (kind === 15 || kind === 1 || kind === 13)) continue;
     if (noSmoke > 0 && kind === 10) continue;
     const role = L.role | 0;
     const rate = L.rate !== undefined ? L.rate : 0;
@@ -2305,6 +2320,7 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
     const endScale = L.endScale !== undefined ? L.endScale : 1;
     const prio = L.priority !== undefined ? (L.priority | 0) : role;
     const spread = L.spread !== undefined ? L.spread : 0.35;
+    const backAxis = !!(L.back || spec.slot === 'fxBoost' || spec.backAxis);
     for (let i = 0; i < count; i++) {
       if (ownerTag > 0 && ownerRoom <= 0) break;
       const tLife = lifeMin + Math.random() * (lifeMax - lifeMin);
@@ -2325,7 +2341,8 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
         vz = baseVz + Math.sin(ang) * ce * sp;
       }
       const seed = Math.random() * 8.0;
-      const rot = Number.isFinite(fixedRot) ? fixedRot + (Math.random() - 0.5) * 0.2 : Math.random() * TAU;
+      const rot = Number.isFinite(fixedRot) ? fixedRot + (Math.random() - 0.5) * 0.2
+        : (backAxis && (kind === 1 || kind === 13) ? -1.0 : Math.random() * TAU);
       const idx = _pSpawnFxRaw(wx, wy, wz, vx, vy, vz, tLife, tSize, tSizeY,
         r0, g0, b0, alpha, kind, gravity, drag, growX, growY, rot, 0, endScale,
         prio, mode, erosion, disturb, seed, fresnel, distort, flow,
