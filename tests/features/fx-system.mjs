@@ -278,6 +278,54 @@ try {
   assert(storm.fast.stats.fxTier === 0 && storm.fast.stats.particleDrawCalls === 1 && storm.fast.glErrors.length === 0, 'fast storm sigil tier/draw/gl check', storm.fast.stats);
   assert(!storm.fast.kindCounts[10], 'fast storm sigil must skip smoke (Ambient minTier=1)', storm.fast.kindCounts);
   assert(storm.afterReset === 0, 'previewResetEffect must clear persistent ground sigils', storm.afterReset);
+  // ---- 2a2. Shield Aura: carrier-locked bubble + 3 orbiting glints, no world-space rings/glow trail ----
+  const shield = await page.eval(`(async () => {
+    const dbg = window.__game;
+    const prep = async (q) => {
+      dbg.setQuality(q);
+      dbg.previewStage({ layer: 'fx', target: 'fx.shield.energy', carrier: 'rider', background: false, muted: true });
+      dbg.previewFreezeSim(true);
+      dbg.previewResetEffect({ layer: 'fx', target: 'fx.shield.energy' });
+      dbg.G.player.shieldT = 8;
+      await new Promise(r => setTimeout(r, 320));
+    };
+    const snap = () => {
+      const P = dbg.PARTS;
+      const kinds = {};
+      for (let i = 0; i < P.count; i++) { const k = P.kind[i] | 0; kinds[k] = (kinds[k] || 0) + 1; }
+      const auras = dbg.__fxShieldAuras().filter(s => s.owner > 0 && s.alpha > 0.001).map(s => ({ owner: s.owner, on: s.on, x: +s.x.toFixed(2), y: +s.y.toFixed(2), z: +s.z.toFixed(2), alpha: +s.alpha.toFixed(3), time: +s.time.toFixed(3) }));
+      return { auras, kinds, parts: P.count, drawn: P.drawCount, z: +dbg.G.player.z.toFixed(2), stats: dbg.__fxStats(), glErrors: (() => { const gl = dbg.R.gl, e = []; let x; while ((x = gl.getError()) !== gl.NO_ERROR) e.push(x); return e; })() };
+    };
+    await prep('high');
+    const s0 = snap();
+    const p = dbg.G.player;
+    const zBefore = p.z;
+    p.z = zBefore + 12;
+    await new Promise(r => setTimeout(r, 100));
+    const moved = snap();
+    moved.zBefore = +zBefore.toFixed(2);
+    p.shieldT = 0;
+    await new Promise(r => setTimeout(r, 400));
+    const off = snap();
+    dbg.previewResetEffect({ layer: 'fx', target: 'fx.shield.energy' });
+    const afterReset = dbg.__fxShieldAuras().filter(s => s.owner > 0 || s.alpha > 0.001).length;
+    await prep('fast');
+    const fast = snap();
+    dbg.previewResetEffect({ layer: 'fx', target: 'fx.shield.energy' });
+    return { s0, moved, off, afterReset, fast };
+  })()`);
+  evidence.shieldAura = shield;
+  assert(shield.s0.auras.length === 1 && shield.s0.auras[0].on === 1 && shield.s0.auras[0].alpha > 0.8, 'shield aura must attach one active aura on the rider', shield.s0);
+  assert(shield.s0.parts === 0 && !shield.s0.kinds[2] && !shield.s0.kinds[11], 'shield must not emit world-space ring/bubble particles', shield.s0);
+  assert(shield.s0.drawn === 4, 'shield aura must append 1 bubble + 3 glints into the particle draw', shield.s0);
+  assert(shield.s0.stats.particleDrawCalls === 1 && shield.s0.glErrors.length === 0, 'shield aura draw/gl check', shield.s0.stats);
+  assert(Math.abs(shield.moved.auras[0].z - shield.moved.z) < 0.05 && shield.moved.z !== shield.moved.zBefore, 'shield aura must follow the rider, not trail behind', shield.moved);
+  assert(shield.moved.auras[0].time > shield.s0.auras[0].time, 'shield aura time must keep advancing while active', { s0: shield.s0.auras[0], moved: shield.moved.auras[0] });
+  assert(shield.off.auras.length === 0 && shield.off.drawn === 0, 'shield aura must fade out and clear when shieldT expires', shield.off);
+  assert(shield.afterReset === 0, 'previewResetEffect must clear shield auras', shield.afterReset);
+  assert(shield.fast.auras.length === 1 && shield.fast.auras[0].alpha > 0.8 && shield.fast.drawn === 4, 'fast tier keeps the carrier-locked shield aura (no HDR shell)', shield.fast);
+  assert(shield.fast.stats.fxTier === 0 && shield.fast.stats.particleDrawCalls === 1 && shield.fast.glErrors.length === 0, 'fast shield aura tier/draw/gl check', shield.fast.stats);
+
   // Restore the default boost so later guest/legacy checks keep their expected flame plume.
   await page.eval("window.__game.equipCosmetic('fxBoost', 'boost_default')");
 

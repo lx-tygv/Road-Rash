@@ -1380,6 +1380,7 @@ function previewResetEffect(opts) {
   if (typeof fxResetFrameStats === 'function') fxResetFrameStats();
   if (typeof fxResetRateAcc === 'function') fxResetRateAcc();
   if (typeof fxGroundSigilReset === 'function') fxGroundSigilReset();
+  if (typeof fxShieldAuraReset === 'function') fxShieldAuraReset();
   const f = G.fx;
   if (f) {
     f.shake = 0; f.hitFlash = 0; f.flash = 0; f.glitch = 0; f.chroma = 0; f.camKick = 0;
@@ -1743,6 +1744,7 @@ function exposeDebug() {
     previewResetEffect,
     __fxStats: () => (typeof fxGetStats === 'function' ? fxGetStats() : null),
     __fxGroundSigils: () => (typeof _fxGroundSigils !== 'undefined' ? _fxGroundSigils : []),
+    __fxShieldAuras: () => (typeof _fxShieldAuras !== 'undefined' ? _fxShieldAuras : []),
     __fxSpecs: (typeof FX_SPECS !== 'undefined' ? FX_SPECS : null),
     previewRetriggerStage,
     perfStats: () => ({ fps: G._fps || 0, ft: G._ft || 0, jsMs: G._jsMs || 0, calls: R.stats.calls || 0, parts: PARTS.count ?? PARTS.list.length, chunksBuilt: WORLD.builtCount ?? WORLD.chunks.length, chunksTotal: WORLD.chunks.length, quality: typeof getQualityId === 'function' ? getQualityId() : 'high', renderScale: R.renderScale, msaa: R.msaaSamples, useMSAA: R.useMSAA }),

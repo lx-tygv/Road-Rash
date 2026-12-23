@@ -2482,7 +2482,7 @@
           "file": "src/engine/game.js",
           "extractor": "range",
           "start": "^    if \\(over\\) \\{",
-          "end": "^  // energy shield: soft cyan aura ring/glow around the bike",
+          "end": "^  // energy shield: carrier-locked persistent aura overlay around the bike",
           "includeEnd": false
         }
       ],
@@ -3031,8 +3031,8 @@
       "group": "shield",
       "name": "能量护盾光环",
       "en": "ENERGY SHIELD AURA",
-      "summary": "护盾期间在车体周围持续生成青色软光 + 冲击环 + 上升小火花，提示可抵挡一次攻击。",
-      "trigger": "p.shieldT>0；每 0.085s 发射一次（fxGlow kind=2 + fxRing + 55% 概率火花）。",
+      "summary": "护盾期间以车体为锚点的低亮度青色气泡外壳 + 3 枚环绕星芒，随身移动、不产生向后拖尾的冲击环；提示可抵挡一次攻击。",
+      "trigger": "p.shieldT>0；emitRiderFX 每帧刷新附着光环锚点（fxShieldAuraOn），关闭时淡出；由 prepareParticles 追加进单次粒子 draw call（每车手 1 气泡 + 3 星芒）。",
       "tags": [
         "fx",
         "shield",
@@ -3043,7 +3043,7 @@
         {
           "file": "src/engine/game.js",
           "extractor": "range",
-          "start": "^  // energy shield: soft cyan aura ring/glow around the bike",
+          "start": "^  // energy shield: carrier-locked persistent aura overlay around the bike",
           "end": "^  // juggernaut ram: dense fiery",
           "includeEnd": false
         }
@@ -3101,7 +3101,7 @@
           ]
         }
       },
-      "notes": "颜色固定 _FX_SHIELD = [0.25,0.9,1.0]；HUD 同步显示护盾 buff 胶囊。",
+      "notes": "粒子层仅作 FX_SPECS 描述保留，不再发射世界空间粒子；气泡色 [0.15,0.56,0.74]、星芒色 [0.52,0.92,1.0] 均低于 Bloom 阈值；HUD 同步显示护盾 buff 胶囊。",
       "related": [
         "fx.shield.break",
         "fx.particle.soft-glow",

@@ -687,7 +687,6 @@ const _fxTireOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScal
 const _fxStreamOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxAiOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxAuraOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
-const _fxShieldOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxShieldBreakOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxProjA = [0, 0, 0, 0], _fxProjB = [0, 0, 0, 0];
 // Per-rider persistent FX budget: max alive owned particles per tier (ultra 64 / high 48 / fast 24).
@@ -939,6 +938,7 @@ function resetFX() {
   if (f.lights) for (let i = 0; i < f.lights.length; i++) { const L = f.lights[i]; L.x = 0; L.y = 0; L.z = 0; L.r = 0; L.g = 0; L.b = 0; L.radius = 0; L.life = 0; L.maxLife = 0; }
   if (typeof fxResetRateAcc === 'function') fxResetRateAcc();
   if (typeof fxGroundSigilReset === 'function') fxGroundSigilReset();
+  if (typeof fxShieldAuraReset === 'function') fxShieldAuraReset();
 }
 
 function setupTitleScene() {
@@ -2937,8 +2937,11 @@ const _FX_DEF_EMBER_SIZE = [0.05, 0.08];
 const _FX_DEF_EMBER_LIFE = [0.35, 0.65];
 
 function emitRiderFX(p, dt, isPlayer) {
-  if (!p.alive) return;
   const fxOwnerTag = 1 + ((p.seat | 0) & 3);
+  if (!p.alive) {
+    if (typeof fxShieldAuraOff === 'function') fxShieldAuraOff(fxOwnerTag);
+    return;
+  }
   let fxOwnerRoom = dt > 0 ? fxRiderOwnerRoom(fxOwnerTag) : 0;
   const seatBase = ((p.seat | 0) & 3) * 6;
   const boosting = p.boosting || (p._previewBoostT > 0);
@@ -3030,15 +3033,11 @@ function emitRiderFX(p, dt, isPlayer) {
       fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(aSpec, fx0, fy0 + 0.45, p.z - 0.3, _fxAuraOpts));
     }
   }
-  // energy shield: soft cyan aura ring/glow around the bike
+  // energy shield: carrier-locked persistent aura overlay around the bike
   if (p.shieldT > 0 && dt > 0) {
-    _fxShieldOpts.heavy = 0; _fxShieldOpts.dt = dt; _fxShieldOpts.accSlot = seatBase + 5;
-    _fxShieldOpts.scale = 1; _fxShieldOpts.scaleY = 1; _fxShieldOpts.tierScale = 1;
-    _fxShieldOpts.rateScale = 1; _fxShieldOpts.noSmoke = 0; _fxShieldOpts.rot = 0;
-    _fxShieldOpts.dirX = 0; _fxShieldOpts.dirY = 0.1; _fxShieldOpts.dirZ = backZ;
-    _fxShieldOpts.personal = 0; _fxShieldOpts.emit = 1;
-    _fxShieldOpts.owner = fxOwnerTag; _fxShieldOpts.ownerRoom = fxOwnerRoom;
-    fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(FX_SHIELD_ENERGY_SPEC, fx0, fy0 + 0.9, p.z, _fxShieldOpts));
+    if (typeof fxShieldAuraOn === 'function') fxShieldAuraOn(fxOwnerTag, fx0, fy0 + 0.9, p.z);
+  } else if (typeof fxShieldAuraOff === 'function') {
+    fxShieldAuraOff(fxOwnerTag);
   }
   // juggernaut ram: dense fiery orange-gold sparks & glow front-to-back
   if (p.ramT > 0) {

@@ -467,17 +467,15 @@ const FX_SHIELD_SEC_RAMP = [[0.85, 1.28, 1.35], [0.28, 0.72, 0.95], [0.07, 0.17,
 const FX_SHIELD_AMB_RAMP = [[0.44, 0.52, 0.6], [0.22, 0.27, 0.34], [0.06, 0.08, 0.1]];
 const FX_SHIELD_SMOKE_RAMP = [[0.24, 0.32, 0.36], [0.12, 0.16, 0.2], [0.04, 0.05, 0.06]];
 
+// Carrier-locked energy shield: rendered by the persistent shield aura overlay in
+// render.js (one low-HDR bubble shell + 3 orbiting glints appended into the single
+// particle draw call, zero world-space trailing rings). Descriptor kept for FX_SPECS.
 const FX_SHIELD_ENERGY_SPEC = {
   shape: 'bubble',
-  phases: { a: 0.12, i: 0.34, overshoot: 1.18 },
-  layers: [
-    { role: 0, kind: 11, count: 1, rate: 4, life: [0.34, 0.52], size: [0.40, 0.58], sizeY: [0.40, 0.58], speed: [0.25, 0.8], ramp: FX_SHIELD_CORE_RAMP, alpha: 0.62, erosion: 0.3, disturb: 0.2, fresnel: 0.9, distort: 0, mode: 0, flow: 0.2, gravity: 0, drag: 0.8, endScale: 1.12 },
-    { role: 0, kind: 2, count: 1, rate: 1.5, life: [0.28, 0.4], size: [0.52, 0.72], speed: [0, 0], growX: 18, growY: 18, ramp: FX_SHIELD_CORE_RAMP, alpha: 0.82, erosion: 0.2, disturb: 0.1, fresnel: 0, distort: 0.15, mode: 0, flow: 0.3, gravity: 0, drag: 0, endScale: 1.0 },
-    { role: 1, kind: 3, count: 1, rate: 6, life: [0.24, 0.4], size: [0.1, 0.16], sizeY: [0.1, 0.16], speed: [1.2, 2.4], ramp: FX_SHIELD_SEC_RAMP, alpha: 0.82, erosion: 0.2, disturb: 0.18, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 0, drag: 1.0, endScale: 1.0 },
-    { role: 2, kind: 1, count: 1, rate: 4, life: [0.28, 0.46], size: [0.035, 0.055], sizeY: [0.35, 0.6], speed: [1.5, 3.0], ramp: FX_SHIELD_AMB_RAMP, alpha: 0.64, erosion: 0.25, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.25, gravity: 2, drag: 1.3, endScale: 1.0 },
-    { role: 2, kind: 10, count: 1, rate: 1, life: [0.32, 0.5], size: [0.28, 0.55], sizeY: [0.28, 0.55], speed: [0.4, 1.1], ramp: FX_SHIELD_SMOKE_RAMP, alpha: 0.16, erosion: 0.42, disturb: 0.22, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.1, drag: 1.5, endScale: 1.25, minTier: 1 },
-  ],
-  feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [2.0, 0.9, 0.06], lightColor: [0.3, 0.9, 1.0] },
+  phases: { a: 0.18, i: 0.42, overshoot: 1.06 },
+  carrier: 'shieldAura',
+  layers: [],
+  feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0] },
 };
 
 const FX_SHIELD_BREAK_SPEC = {

@@ -2561,17 +2561,15 @@ const FX_SHIELD_SEC_RAMP = [[0.85, 1.28, 1.35], [0.28, 0.72, 0.95], [0.07, 0.17,
 const FX_SHIELD_AMB_RAMP = [[0.44, 0.52, 0.6], [0.22, 0.27, 0.34], [0.06, 0.08, 0.1]];
 const FX_SHIELD_SMOKE_RAMP = [[0.24, 0.32, 0.36], [0.12, 0.16, 0.2], [0.04, 0.05, 0.06]];
 
+// Carrier-locked energy shield: rendered by the persistent shield aura overlay in
+// render.js (one low-HDR bubble shell + 3 orbiting glints appended into the single
+// particle draw call, zero world-space trailing rings). Descriptor kept for FX_SPECS.
 const FX_SHIELD_ENERGY_SPEC = {
   shape: 'bubble',
-  phases: { a: 0.12, i: 0.34, overshoot: 1.18 },
-  layers: [
-    { role: 0, kind: 11, count: 1, rate: 4, life: [0.34, 0.52], size: [0.40, 0.58], sizeY: [0.40, 0.58], speed: [0.25, 0.8], ramp: FX_SHIELD_CORE_RAMP, alpha: 0.62, erosion: 0.3, disturb: 0.2, fresnel: 0.9, distort: 0, mode: 0, flow: 0.2, gravity: 0, drag: 0.8, endScale: 1.12 },
-    { role: 0, kind: 2, count: 1, rate: 1.5, life: [0.28, 0.4], size: [0.52, 0.72], speed: [0, 0], growX: 18, growY: 18, ramp: FX_SHIELD_CORE_RAMP, alpha: 0.82, erosion: 0.2, disturb: 0.1, fresnel: 0, distort: 0.15, mode: 0, flow: 0.3, gravity: 0, drag: 0, endScale: 1.0 },
-    { role: 1, kind: 3, count: 1, rate: 6, life: [0.24, 0.4], size: [0.1, 0.16], sizeY: [0.1, 0.16], speed: [1.2, 2.4], ramp: FX_SHIELD_SEC_RAMP, alpha: 0.82, erosion: 0.2, disturb: 0.18, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 0, drag: 1.0, endScale: 1.0 },
-    { role: 2, kind: 1, count: 1, rate: 4, life: [0.28, 0.46], size: [0.035, 0.055], sizeY: [0.35, 0.6], speed: [1.5, 3.0], ramp: FX_SHIELD_AMB_RAMP, alpha: 0.64, erosion: 0.25, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.25, gravity: 2, drag: 1.3, endScale: 1.0 },
-    { role: 2, kind: 10, count: 1, rate: 1, life: [0.32, 0.5], size: [0.28, 0.55], sizeY: [0.28, 0.55], speed: [0.4, 1.1], ramp: FX_SHIELD_SMOKE_RAMP, alpha: 0.16, erosion: 0.42, disturb: 0.22, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.1, drag: 1.5, endScale: 1.25, minTier: 1 },
-  ],
-  feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [2.0, 0.9, 0.06], lightColor: [0.3, 0.9, 1.0] },
+  phases: { a: 0.18, i: 0.42, overshoot: 1.06 },
+  carrier: 'shieldAura',
+  layers: [],
+  feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0] },
 };
 
 const FX_SHIELD_BREAK_SPEC = {
@@ -9861,6 +9859,7 @@ function pSpawn(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind = 0, opts = 
 }
 function updateParticles(dt) {
   fxGroundSigilTick(dt);
+  fxShieldAuraTick(dt);
   for (let i = 0; i < PARTS.count; i++) {
     const life = PARTS.life[i] - dt;
     if (life <= 0) {
@@ -9884,7 +9883,12 @@ function prepareParticles(gl) {
     const gs = _fxGroundSigils[gi];
     if (gs.owner > 0 && gs.alpha > 0.001) gsCount++;
   }
-  const n = Math.min(PARTS.count, Math.max(0, MAX_PARTS - gsCount));
+  let saCount = 0;
+  for (let si = 0; si < FX_SHIELD_AURA_MAX; si++) {
+    const sa = _fxShieldAuras[si];
+    if (sa.owner > 0 && sa.alpha > 0.001) saCount++;
+  }
+  const n = Math.min(PARTS.count, Math.max(0, MAX_PARTS - gsCount - saCount * FX_SHIELD_AURA_INST));
   const q = getQualityPreset();
   const fxTier = q.fxTier | 0;
   const distortCap = Math.min(DIST_MAX, Math.max(0, q.fxDistortCap | 0));
@@ -9959,6 +9963,37 @@ function prepareParticles(gl) {
     data[o + 14] = 0.5 + 0.5 * Math.sin(g.time * 5.0); data[o + 15] = 0; data[o + 16] = 0; data[o + 17] = 0;
     data[o + 18] = 0; data[o + 19] = 0; data[o + 20] = 0; data[o + 21] = 0.35;
     drawN++;
+  }
+  // Carrier-locked shield auras: one low-HDR bubble shell + 3 orbiting glints per
+  // shielded rider, all appended into the same single particle draw call.
+  for (let si = 0; si < FX_SHIELD_AURA_MAX && drawN < MAX_PARTS; si++) {
+    const sa = _fxShieldAuras[si];
+    if (!(sa.owner > 0) || sa.alpha <= 0.001) continue;
+    const fade = sa.alpha;
+    const t = sa.time;
+    const breathe = 1.0 + 0.022 * Math.sin(t * 2.7);
+    const shellA = 0.34 * fade * (0.92 + 0.08 * Math.sin(t * 3.4));
+    let o = drawN * 22;
+    data[o] = sa.x; data[o + 1] = sa.y; data[o + 2] = sa.z;
+    data[o + 3] = 0; data[o + 4] = 0; data[o + 5] = 0;
+    data[o + 6] = 0.15; data[o + 7] = 0.56; data[o + 8] = 0.74; data[o + 9] = shellA;
+    data[o + 10] = 1.18 * breathe; data[o + 11] = 1.46 * breathe; data[o + 12] = FX_SHAPE.BUBBLE; data[o + 13] = 0;
+    data[o + 14] = 0.5; data[o + 15] = 0; data[o + 16] = 0; data[o + 17] = 0;
+    data[o + 18] = 0.8; data[o + 19] = 0; data[o + 20] = 0; data[o + 21] = 0.12;
+    drawN++;
+    for (let k = 0; k < 3 && drawN < MAX_PARTS; k++) {
+      const ang = t * (0.92 + k * 0.18) + k * 2.094 + si * 0.7;
+      const hgt = 0.06 + k * 0.24 + 0.12 * Math.sin(t * 1.7 + k * 2.1);
+      const flick = 0.42 + 0.58 * Math.pow(0.5 + 0.5 * Math.sin(t * 4.0 + k * 2.4), 2.0);
+      o = drawN * 22;
+      data[o] = sa.x + Math.cos(ang) * 0.82; data[o + 1] = sa.y - 0.24 + hgt; data[o + 2] = sa.z + Math.sin(ang) * 0.82;
+      data[o + 3] = 0; data[o + 4] = 0; data[o + 5] = 0;
+      data[o + 6] = 0.52; data[o + 7] = 0.92; data[o + 8] = 1.0; data[o + 9] = 0.46 * fade * flick;
+      data[o + 10] = 0.12 + 0.025 * Math.sin(t * 3.1 + k); data[o + 11] = 0.12 + 0.025 * Math.sin(t * 3.1 + k); data[o + 12] = FX_SHAPE.STAR; data[o + 13] = t * 0.45 + k;
+      data[o + 14] = 0.5; data[o + 15] = 0; data[o + 16] = 0; data[o + 17] = k;
+      data[o + 18] = 0; data[o + 19] = 0; data[o + 20] = 0; data[o + 21] = 0;
+      drawN++;
+    }
   }
   PARTS.drawCount = drawN;
   if (drawN > 0) {
@@ -10095,6 +10130,56 @@ function fxGroundSigilTick(dt) {
     } else {
       g.alpha -= dt * 5.0;
       if (g.alpha <= 0) { g.alpha = 0; g.owner = 0; }
+    }
+  }
+}
+// Persistent carrier-locked shield auras (energy shield). Appended by prepareParticles
+// as 4 extra instances per shielded rider (1 bubble shell + 3 orbiting glints) inside
+// the single particle draw call, so the shield never spawns world-space trailing rings.
+const FX_SHIELD_AURA_MAX = 4;
+const FX_SHIELD_AURA_INST = 4;
+const _fxShieldAuras = [];
+for (let _si = 0; _si < FX_SHIELD_AURA_MAX; _si++) {
+  _fxShieldAuras.push({ owner: 0, on: 0, x: 0, y: 0, z: 0, time: 0, alpha: 0 });
+}
+function fxShieldAuraReset() {
+  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {
+    const s = _fxShieldAuras[i];
+    s.owner = 0; s.on = 0; s.alpha = 0; s.time = 0;
+  }
+}
+function fxShieldAuraOn(owner, x, y, z) {
+  owner = owner | 0;
+  if (owner <= 0) return;
+  let s = null;
+  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {
+    const c = _fxShieldAuras[i];
+    if (c.owner === owner) { s = c; break; }
+    if (!s && c.owner === 0) s = c;
+  }
+  if (!s) return;
+  if (s.owner !== owner) { s.owner = owner; s.alpha = 0; s.time = (owner & 3) * 0.37; }
+  s.on = 1; s.x = x; s.y = y; s.z = z;
+}
+function fxShieldAuraOff(owner) {
+  owner = owner | 0;
+  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {
+    const s = _fxShieldAuras[i];
+    if (s.owner === owner) s.on = 0;
+  }
+}
+function fxShieldAuraTick(dt) {
+  if (!(dt > 0)) return;
+  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {
+    const s = _fxShieldAuras[i];
+    if (s.owner <= 0) continue;
+    if (s.on > 0) {
+      s.alpha += dt * 5.5;
+      if (s.alpha > 1) s.alpha = 1;
+      s.time += dt;
+    } else {
+      s.alpha -= dt * 6.5;
+      if (s.alpha <= 0) { s.alpha = 0; s.owner = 0; }
     }
   }
 }
@@ -12646,7 +12731,6 @@ const _fxTireOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScal
 const _fxStreamOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxAiOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxAuraOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
-const _fxShieldOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxShieldBreakOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxProjA = [0, 0, 0, 0], _fxProjB = [0, 0, 0, 0];
 // Per-rider persistent FX budget: max alive owned particles per tier (ultra 64 / high 48 / fast 24).
@@ -12898,6 +12982,7 @@ function resetFX() {
   if (f.lights) for (let i = 0; i < f.lights.length; i++) { const L = f.lights[i]; L.x = 0; L.y = 0; L.z = 0; L.r = 0; L.g = 0; L.b = 0; L.radius = 0; L.life = 0; L.maxLife = 0; }
   if (typeof fxResetRateAcc === 'function') fxResetRateAcc();
   if (typeof fxGroundSigilReset === 'function') fxGroundSigilReset();
+  if (typeof fxShieldAuraReset === 'function') fxShieldAuraReset();
 }
 
 function setupTitleScene() {
@@ -14896,8 +14981,11 @@ const _FX_DEF_EMBER_SIZE = [0.05, 0.08];
 const _FX_DEF_EMBER_LIFE = [0.35, 0.65];
 
 function emitRiderFX(p, dt, isPlayer) {
-  if (!p.alive) return;
   const fxOwnerTag = 1 + ((p.seat | 0) & 3);
+  if (!p.alive) {
+    if (typeof fxShieldAuraOff === 'function') fxShieldAuraOff(fxOwnerTag);
+    return;
+  }
   let fxOwnerRoom = dt > 0 ? fxRiderOwnerRoom(fxOwnerTag) : 0;
   const seatBase = ((p.seat | 0) & 3) * 6;
   const boosting = p.boosting || (p._previewBoostT > 0);
@@ -14989,15 +15077,11 @@ function emitRiderFX(p, dt, isPlayer) {
       fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(aSpec, fx0, fy0 + 0.45, p.z - 0.3, _fxAuraOpts));
     }
   }
-  // energy shield: soft cyan aura ring/glow around the bike
+  // energy shield: carrier-locked persistent aura overlay around the bike
   if (p.shieldT > 0 && dt > 0) {
-    _fxShieldOpts.heavy = 0; _fxShieldOpts.dt = dt; _fxShieldOpts.accSlot = seatBase + 5;
-    _fxShieldOpts.scale = 1; _fxShieldOpts.scaleY = 1; _fxShieldOpts.tierScale = 1;
-    _fxShieldOpts.rateScale = 1; _fxShieldOpts.noSmoke = 0; _fxShieldOpts.rot = 0;
-    _fxShieldOpts.dirX = 0; _fxShieldOpts.dirY = 0.1; _fxShieldOpts.dirZ = backZ;
-    _fxShieldOpts.personal = 0; _fxShieldOpts.emit = 1;
-    _fxShieldOpts.owner = fxOwnerTag; _fxShieldOpts.ownerRoom = fxOwnerRoom;
-    fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(FX_SHIELD_ENERGY_SPEC, fx0, fy0 + 0.9, p.z, _fxShieldOpts));
+    if (typeof fxShieldAuraOn === 'function') fxShieldAuraOn(fxOwnerTag, fx0, fy0 + 0.9, p.z);
+  } else if (typeof fxShieldAuraOff === 'function') {
+    fxShieldAuraOff(fxOwnerTag);
   }
   // juggernaut ram: dense fiery orange-gold sparks & glow front-to-back
   if (p.ramT > 0) {
@@ -20296,6 +20380,7 @@ function previewResetEffect(opts) {
   if (typeof fxResetFrameStats === 'function') fxResetFrameStats();
   if (typeof fxResetRateAcc === 'function') fxResetRateAcc();
   if (typeof fxGroundSigilReset === 'function') fxGroundSigilReset();
+  if (typeof fxShieldAuraReset === 'function') fxShieldAuraReset();
   const f = G.fx;
   if (f) {
     f.shake = 0; f.hitFlash = 0; f.flash = 0; f.glitch = 0; f.chroma = 0; f.camKick = 0;
@@ -20659,6 +20744,7 @@ function exposeDebug() {
     previewResetEffect,
     __fxStats: () => (typeof fxGetStats === 'function' ? fxGetStats() : null),
     __fxGroundSigils: () => (typeof _fxGroundSigils !== 'undefined' ? _fxGroundSigils : []),
+    __fxShieldAuras: () => (typeof _fxShieldAuras !== 'undefined' ? _fxShieldAuras : []),
     __fxSpecs: (typeof FX_SPECS !== 'undefined' ? FX_SPECS : null),
     previewRetriggerStage,
     perfStats: () => ({ fps: G._fps || 0, ft: G._ft || 0, jsMs: G._jsMs || 0, calls: R.stats.calls || 0, parts: PARTS.count ?? PARTS.list.length, chunksBuilt: WORLD.builtCount ?? WORLD.chunks.length, chunksTotal: WORLD.chunks.length, quality: typeof getQualityId === 'function' ? getQualityId() : 'high', renderScale: R.renderScale, msaa: R.msaaSamples, useMSAA: R.useMSAA }),
