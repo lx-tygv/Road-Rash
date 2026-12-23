@@ -258,7 +258,7 @@ try {
   evidence.stormSigil = storm;
   assert(storm && storm.style === 'stormSigil', 'storm sigil preset missing', storm);
   assert(storm.free && storm.equipped, 'storm sigil must be free (achId=null) and equippable initially', { free: storm.free, equipped: storm.equipped });
-  assert(storm.desc.length === 9, 'storm sigil should declare 9 layers', storm.desc.length);
+  assert(storm.desc.length === 14, 'storm sigil should declare 14 layers', storm.desc.length);
   assert(storm.groundSigil === 1, 'storm sigil must enable persistent groundSigil', storm.groundSigil);
   assert(!storm.desc.some(l => l.kind === 12), 'storm sigil must not spawn orbiting billboard SIGIL layers', storm.desc);
   const coreArc = storm.desc.filter(l => l.kind === 13 && l.role === 0);
@@ -271,7 +271,8 @@ try {
   assert(!storm.desc.some(l => l.kind === 9), 'storm sigil must not include upward sky BOLT strikes', storm.desc);
   for (const l of storm.desc) {
     for (const c of l.ramp) assert(Math.max(c[0], c[1], c[2]) <= limits[l.role], 'storm sigil ramp exceeds HDR ceiling', { role: l.role, c });
-    if (l.kind === 10) assert(l.alpha <= 0.28 + 1e-9 && l.mode === 1 && l.role === 2 && l.minTier === 1, 'storm sigil smoke layer constraints', l);
+    if (l.kind === 10) assert(l.alpha <= 0.28 + 1e-9, 'storm sigil puff alpha limit', l);
+    if (l.mode === 1) assert(l.role === 2 && l.minTier === 1, 'storm sigil premult ambient smoke constraints', l);
   }
   assert(storm.high.kindCounts[13] > 0, 'high storm sigil must emit ARC jet particles', storm.high.kindCounts);
   assert(storm.high.groundSigils.length === 1 && storm.high.groundSigils[0].size === 1.34, 'high storm sigil must hold one persistent ground sigil centered on the tail', storm.high.groundSigils);
@@ -279,7 +280,7 @@ try {
   assert(storm.fast.kindCounts[13] > 0, 'fast storm sigil still renders Core ARC jets', storm.fast.kindCounts);
   assert(storm.fast.groundSigils.length === 1, 'fast storm sigil keeps the ground sigil lit while boosting', storm.fast.groundSigils);
   assert(storm.fast.stats.fxTier === 0 && storm.fast.stats.particleDrawCalls === 1 && storm.fast.glErrors.length === 0, 'fast storm sigil tier/draw/gl check', storm.fast.stats);
-  assert(!storm.fast.kindCounts[10], 'fast storm sigil must skip smoke (Ambient minTier=1)', storm.fast.kindCounts);
+  assert(storm.fast.kindCounts[0] > 0, 'fast storm sigil keeps continuous glow billboards', storm.fast.kindCounts);
   assert(storm.afterReset === 0, 'previewResetEffect must clear persistent ground sigils', storm.afterReset);
   // ---- 2a2. Shield Aura: carrier-locked bubble + 3 orbiting glints, no world-space rings/glow trail ----
   const shield = await page.eval(`(async () => {
@@ -538,7 +539,7 @@ try {
       let owned = 0, boostKind = 0;
       const total = P.count;
       for (let i = 0; i < P.count; i++) {
-        if ((P.owner[i] | 0) === tag) { owned++; if ((P.kind[i] | 0) === 15 || (P.kind[i] | 0) === 5) boostKind++; }
+        if ((P.owner[i] | 0) === tag) { owned++; if ([5, 10, 15].includes(P.kind[i] | 0)) boostKind++; }
       }
       const kinds = {}; for (let i = 0; i < P.count; i++) { const k = P.kind[i] | 0; kinds[k] = (kinds[k] || 0) + 1; }
       return { frozenDelta, slowDelta, normalDelta, owned, boostKind, kinds, total, tag };

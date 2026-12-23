@@ -1789,7 +1789,7 @@
           "file": "src/engine/render.js",
           "extractor": "range",
           "start": "if \\(\\(kind > 0\\.5 && kind < 1\\.5\\) \\|\\| \\(kind > 12\\.5 && kind < 13\\.5\\) \\|\\| \\(kind > 14\\.5 && kind < 15\\.5\\)\\) \\{",
-          "end": "wp \\+= uCamUp \\* \\(d\\.y \\* corner\\.y \\* aMisc\\.y \\+ s\\.y \\* corner\\.x \\* aMisc\\.x\\);"
+          "end": "wp \\+= uCamUp \\* \\(d\\.y \\* corner\\.y \\* aMisc\\.y \\* longMul \\+ s\\.y \\* corner\\.x \\* aMisc\\.x \\* sxMul\\);"
         }
       ],
       "qualityNotes": {

@@ -2231,6 +2231,7 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
   const rearView = opts && Number.isFinite(opts.rearView) && opts.rearView > 0.5;
   const ownerTag = opts && Number.isFinite(opts.owner) ? (opts.owner | 0) : 0;
   let ownerRoom = opts && Number.isFinite(opts.ownerRoom) ? (opts.ownerRoom | 0) : 0;
+  const ownerReserve = opts && Number.isFinite(opts.ownerReserve) ? (opts.ownerReserve | 0) : 0;
   let dirX = opts && Number.isFinite(opts.dirX) ? opts.dirX : 0;
   let dirY = opts && Number.isFinite(opts.dirY) ? opts.dirY : 0;
   let dirZ = opts && Number.isFinite(opts.dirZ) ? opts.dirZ : 0;
@@ -2322,7 +2323,7 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
     const spread = L.spread !== undefined ? L.spread : 0.35;
     const backAxis = !!(L.back || spec.slot === 'fxBoost' || spec.backAxis);
     for (let i = 0; i < count; i++) {
-      if (ownerTag > 0 && ownerRoom <= 0) break;
+      if (ownerTag > 0 && ownerRoom <= (role === FX_ROLE.CORE ? ownerReserve : 0)) break;
       const tLife = lifeMin + Math.random() * (lifeMax - lifeMin);
       const tSize = (sizeMin + Math.random() * (sizeMax - sizeMin)) * scale;
       const tSizeY = (sizeYMin + Math.random() * (sizeYMax - sizeYMin)) * scale * scaleY;

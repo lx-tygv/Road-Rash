@@ -543,3 +543,11 @@ tools/workbench/
 - **预设与预算**：`fx.js` 的 `FX_NITRO_PLUME_SPEC`、`FX_AI_EXHAUST_CYAN_SPEC`、`FX_AI_EXHAUST_FIERY_SPEC` 与 `cosmetics.js` 全部 boost 预设基础层改用 STREAM 流幕（3 个 STREAM + 高光圆点 + 火花 + 余烬 + 烟雾，基础 7 层；`boost_storm_sigil` 9 层含 5 条 ARC 与 3 个 STREAM），逐层满足 HDR 天花板（Core ≤2.2 / Secondary ≤1.35 / Ambient ≤0.6）。`boost_storm_sigil` 改为电光冰蓝 ramp，核心流幕 alpha 0.88 / rate 16，外层 0.52 / rate 20，次级 0.34 / rate 15，ARC 降至 rate 5/4 并加宽为中心融合的持续电弧，烟雾仅 minTier=1。
 - **锚点与快照**：`fx.particle.arc-fork` 的 VS 分支锚点与 `fx.particle.sigil-ring` 的 FS 结束锚点随 STREAM 分支插入更新；`vfx.snapshot.json` 同步刷新（189 条不变、`npm run workbench:check` 零 error）。
 - **验证**：`tests/features/fx-system.mjs` 更新氮气分层总速率断言（Core 42 / Secondary 16.5）、STREAM 层存在断言、风暴符印 ARC rate 5/4 与 spread 0.05/0.08、groundSigil 尺寸 1.34、好友帧 boost 发射检测（连续两帧 0.1s）；`tests/features/achievements.mjs` 与 `tests/features/workbench.mjs` 计数保持 38 套 / 189 条 / 167 live。实景与预演截图（`artifacts/nitro-flow/`）确认双排气管持续流幕、符印贴地常亮而不刺眼。
+
+## 18. 氮气尾流稳态配额迭代：层重排与核心预留（2026-12-24）
+
+- **问题**：车手粒子硬上限为 ultra 64 / high 48 / fast 24；次级层排在 Core 层之前发射时，稳态下 Core 会挤占全部 owner 配额，导致 Secondary 被饿死、尾流只剩亮核或出现断裂感。
+- **实现**：`cosmetics.js` 与 `fx.js` 将双排气管烟雾/柔光次级层移到 Core 层之前；`render.js fxEmitLayered` 新增 `opts.ownerReserve`，仅对 `FX_ROLE.CORE` 预留 owner 配额（secondary/ambient 不预留，先发射并占用剩余房间）；`game.js emitRiderFX` 按画质档设置 `ownerReserve` = ultra 14 / high 10 / fast 8，并仅在非预演模式启用 `rearView` 过滤，使工作台预演稳定呈现标准后喷尾流。
+- **预设**：所有 boost 预设与氮气基础描述符最终保持 14 层（7 个基础层 + 7 个延展层），风暴符印为电光冰蓝 5 条 ARC + 3 条 STREAM + 高光圆点/星火/余烬/蓝烟；`tests/features/fx-system.mjs` 更新风暴符印层数断言为 14、放宽 smoke 层约束为 alpha ≤ 0.28 与 mode=1 仅限 Ambient minTier=1、fast 档要求保留连续柔光 billboard、好友帧 boost 判定纳入 kind 10。
+- **锚点与快照**：`fx.particle.arc-fork` 的 VS 结束锚点同步 `longMul/sxMul` 写法，重建 `vfx.snapshot.json`（189 条不变，63 条条目因 `_makeBoostFx` 基础层重排与源码行号变化刷新）。
+- **验证**：`tests/features/fx-system.mjs`、`tests/features/workbench.mjs` 通过；`npm run workbench:check` 零 error；实景截图 `artifacts/nitro-flow/c15*.png` 确认后喷流幕连续、贴地符印常亮。
