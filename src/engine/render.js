@@ -844,7 +844,7 @@ layout(location=3) in vec4 aMisc; // sizeX, sizeY, kind, rot
 layout(location=4) in vec4 aFx;   // normAge, erosion, disturb, seed
 layout(location=5) in vec4 aFx2;  // fresnel, distortion, mode, flow
 uniform mat4 uVP; uniform vec3 uCamRight, uCamUp;
-out vec2 vUV; out vec4 vColor; out float vKind; out vec4 vFx; out vec4 vFx2;
+out vec2 vUV; out vec4 vColor; out float vKind; out vec4 vFx; out vec4 vFx2; out float vAxis;
 void main(){
   int ci = gl_VertexID % 6;
   float cx = (ci==1 || ci==4) ? 1.0 : (ci==2 ? 1.0 : -1.0);
@@ -854,31 +854,51 @@ void main(){
   float rot = aMisc.w;
   vec2 uv = corner;
   vec3 wp = aPos;
-  if (kind > 0.5 && kind < 1.5) {
-    // velocity-aligned spark: corner.y along velocity, corner.x across
+  float axisView = clamp(1.0 - length(vec2(uCamRight.z, uCamUp.z)), 0.0, 1.0);
+  float rearAxis = smoothstep(0.60, 0.92, axisView);
+  if ((kind > 0.5 && kind < 1.5) || (kind > 12.5 && kind < 13.5) || (kind > 14.5 && kind < 15.5)) {
+    // spark / arc: aligned to velocity, or to the backward exhaust axis when rot is a negative flag;
+    // stream veil: aligned to world exhaust axis (screen projection of -Z) so twin jets stay coherent
     float rx = dot(aVel, uCamRight), ry = dot(aVel, uCamUp);
+    if (kind > 14.5 && kind < 15.5) {
+      rx = -uCamRight.z; ry = -uCamUp.z;
+    } else if (rot < 0.0) {
+      rx = -uCamRight.z; ry = -uCamUp.z;
+    }
     float l = length(vec2(rx, ry));
-    vec2 d = l > 1e-4 ? vec2(rx, ry)/l : vec2(1.0, 0.0);
+    vec2 d = l > 1e-4 ? vec2(rx, ry)/l : vec2(0.0, -1.0);
     vec2 s = vec2(-d.y, d.x);
-    wp += uCamRight * (d.x * corner.y * aMisc.y + s.x * corner.x * aMisc.x);
-    wp += uCamUp * (d.y * corner.y * aMisc.y + s.y * corner.x * aMisc.x);
+    float sxMul = (kind > 14.5 && kind < 15.5) ? mix(1.0, 0.76, rearAxis) : 1.0;
+    float longMul = (kind > 14.5 && kind < 15.5) ? 1.0 : mix(1.0, 0.28, rearAxis);
+    wp += uCamRight * (d.x * corner.y * aMisc.y * longMul + s.x * corner.x * aMisc.x * sxMul);
+    wp += uCamUp * (d.y * corner.y * aMisc.y * longMul + s.y * corner.x * aMisc.x * sxMul);
   } else if (kind > 5.5 && kind < 6.5) {
     // rotated ribbon: scale first, then rotate so the long axis follows rot
     float cr = cos(rot), sr = sin(rot);
     vec2 s = vec2(corner.x * aMisc.x, corner.y * aMisc.y);
     wp += uCamRight * (s.x*cr - s.y*sr) + uCamUp * (s.x*sr + s.y*cr);
+  } else if (kind > 13.5 && kind < 14.5) {
+    // ground-plane sigil: flat on the road, spinning around world up
+    vec2 gr = vec2(uCamRight.x, uCamRight.z);
+    float gl = length(gr);
+    gr = gl > 1e-4 ? gr / gl : vec2(1.0, 0.0);
+    vec3 flatR = vec3(gr.x, 0.0, gr.y);
+    vec3 flatF = vec3(-gr.y, 0.0, gr.x);
+    float cr = cos(rot), sr = sin(rot);
+    vec2 s = vec2(corner.x * aMisc.x, corner.y * aMisc.y);
+    wp += flatR * (s.x*cr - s.y*sr) + flatF * (s.x*sr + s.y*cr);
   } else {
     float cr = cos(rot), sr = sin(rot);
     vec2 r = vec2(corner.x*cr - corner.y*sr, corner.x*sr + corner.y*cr);
     wp += uCamRight * (r.x * aMisc.x) + uCamUp * (r.y * aMisc.y);
   }
-  vUV = uv; vColor = aColor; vKind = kind; vFx = aFx; vFx2 = aFx2;
+  vUV = uv; vColor = aColor; vKind = kind; vFx = aFx; vFx2 = aFx2; vAxis = axisView;
   gl_Position = uVP * vec4(wp, 1.0);
 }`;
 
 const FS_PARTICLE = `#version 300 es
 precision highp float;
-in vec2 vUV; in vec4 vColor; in float vKind; in vec4 vFx; in vec4 vFx2;
+in vec2 vUV; in vec4 vColor; in float vKind; in vec4 vFx; in vec4 vFx2; in float vAxis;
 out vec4 outColor;
 uniform sampler2D uFxNoise;
 uniform float uFxTier, uFxTime;
@@ -932,12 +952,72 @@ void main(){
       // bubble shell
       float shell = smoothstep(1.0, 0.78, d) * (0.30 + 0.70 * smoothstep(0.45, 0.95, d));
       a = clamp(shell + exp(-d*d*3.2) * 0.22, 0.0, 1.2);
+    } else if ((vKind > 11.5 && vKind < 12.5) || (vKind > 13.5 && vKind < 14.5)) {
+      // arcane sigil: pixel-quantized rune ring — thin dashed bands, ticks, sparse glyph cells, bright boss
+      vec2 q = floor(vUV * 24.0 + 0.5) / 24.0;
+      float dq = length(q);
+      float ang = atan(q.y, q.x);
+      float sector = floor((ang + 3.14159265) / 6.2831853 * 24.0);
+      float outerBand = 1.0 - smoothstep(0.022, 0.058, abs(dq - 0.84));
+      float outerDash = step(0.32, fract(sector * 0.41 + sector * sector * 0.023));
+      float innerBand = 1.0 - smoothstep(0.022, 0.052, abs(dq - 0.58));
+      float innerDash = step(0.42, fract(sector * 0.618 + 0.2));
+      float tick = step(0.93, abs(cos(ang * 3.0))) * step(0.60, dq) * step(dq, 0.90);
+      float glyph = step(0.66, fract(sector * 0.27 + floor(dq * 6.0) * 0.41)) * step(0.64, dq) * step(dq, 0.78);
+      float boss = 1.0 - smoothstep(0.0, 0.06, dq);
+      a = max(max(outerBand * outerDash, innerBand * innerDash), max(tick * 0.9, glyph * 0.75)) + boss * 0.8;
+      a *= smoothstep(1.0, 0.92, max(abs(vUV.x), abs(vUV.y)));
+    } else if (vKind > 14.5 && vKind < 15.5) {
+      // continuous stream veil: soft flame body + hot central filament, teardrop taper, liquid ripple.
+      // Rear/chase view (vAxis→1) reshapes it into a slimmer, more turbulent plasma stream so
+      // the two jets read as flowing flame instead of solid light bars.
+      float y = vUV.y;
+      float sd = vFx.w;
+      float rear = smoothstep(0.60, 0.92, vAxis);
+      float flowT = uFxTime * (1.2 + max(0.0, vFx2.w) * 1.6);
+      float taper = pow(max(0.0, 1.0 - abs(y) * mix(0.96, 0.90, rear)), mix(1.1, 1.4, rear));
+      float w = 0.10 + 0.86 * taper;
+      float sway = sin(y * 5.5 + sd * 2.7 - flowT * 1.9) * mix(0.22, 0.36, rear) * (0.25 + 0.75 * taper);
+      float dx = vUV.x - sway;
+      float bx = dx / max(w, 0.06);
+      float body = exp(-bx * bx * mix(1.55, 1.35, rear));
+      float cx = dx / mix(0.20 + 0.24 * taper, 0.15 + 0.17 * taper, rear);
+      float core = exp(-cx * cx * 1.9);
+      float ripple = mix(0.80 + 0.20 * sin(y * 9.0 + sd * 3.1 - flowT * 4.2),
+                         0.66 + 0.34 * sin(y * 8.0 + sd * 3.1 - flowT * 4.8) + 0.10 * sin(y * 17.0 + sd * 1.7 - flowT * 7.5), rear);
+      float streak = exp(-pow(dx / (w * 0.55), 2.0)) * (0.5 + 0.5 * sin(y * 13.0 + sd * 4.0 - flowT * 5.0));
+      float flicker = 1.0 - rear * 0.25 * (0.5 + 0.5 * sin(flowT * 6.3 + sd * 9.1));
+      float caps = smoothstep(1.0, mix(0.35, 0.22, rear), abs(y));
+      a = clamp((body * mix(0.48, 0.56, rear) * ripple + core * mix(0.62, 0.30, rear) * flicker + streak * mix(0.24, 0.36, rear)) * caps * mix(1.0, 0.84, rear) * mix(1.0, 0.04, rear), 0.0, 1.2);
+    } else if (vKind > 12.5 && vKind < 13.5) {
+      // forked arc: angular zigzag primary bolt with a branching fork, seeded per particle
+      float y = vUV.y;
+      float sd = vFx.w;
+      float segF = y * 5.0 + sd * 3.1;
+      float seg = floor(segF);
+      float sf = fract(segF);
+      float h1 = fract(sin(seg * 12.9898 + sd * 78.233) * 43758.5453) - 0.5;
+      float h2 = fract(sin((seg + 1.0) * 12.9898 + sd * 78.233) * 43758.5453) - 0.5;
+      float c1 = mix(h1, h2, sf) * 0.62 + sin(y * 17.0 + sd * 2.0) * 0.06;
+      float taper = 1.0 - 0.35 * abs(y);
+      float w = 0.24 * taper;
+      float core = 1.0 - smoothstep(w * 0.35, w, abs(vUV.x - c1));
+      float glow = exp(-pow((vUV.x - c1) / (w * 2.0), 2.0)) * 0.50;
+      float branchMask = smoothstep(0.05, 0.22, y) * (1.0 - smoothstep(0.55, 0.90, y));
+      float c2 = c1 + (y - 0.1) * 0.75 + sin(y * 23.0 + sd * 2.3) * 0.08;
+      float w2 = 0.14 * taper;
+      float fork = (1.0 - smoothstep(w2 * 0.3, w2, abs(vUV.x - c2))) * branchMask;
+      float caps = smoothstep(1.0, 0.86, abs(y));
+      a = clamp((core * 1.2 + glow * 0.55 + fork * 0.85) * caps, 0.0, 1.5);
     } else {
       // flame blob (hotter core)
       a = pow(max(0.0, 1.0 - d), 1.5) + exp(-d*d*7.0) * 0.6;
     }
   }
   a = clamp(a, 0.0, 1.5);
+  float rearFade = smoothstep(0.60, 0.92, vAxis);
+  if (vKind > 0.5 && vKind < 1.5) a *= mix(1.0, 0.34, rearFade);
+  else if (vKind > 12.5 && vKind < 13.5) a *= mix(1.0, 0.6, rearFade);
   float cov = a * vColor.a;
   vec3 rgb = vColor.rgb;
   if (uFxTier > 0.5) {
@@ -1520,7 +1600,6 @@ function initRenderer(canvas) {
 }
 
 function resizeRenderer(canvas) {
-  const gl = R.gl;
   canvas = canvas || R.canvas;
   const cw = Math.max(320, window.innerWidth), chh = Math.max(240, window.innerHeight);
   const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -1781,6 +1860,8 @@ function pSpawn(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind = 0, opts = 
     opts ? (opts.endScale ?? 1.0) : 1.0);
 }
 function updateParticles(dt) {
+  fxGroundSigilTick(dt);
+  fxShieldAuraTick(dt);
   for (let i = 0; i < PARTS.count; i++) {
     const life = PARTS.life[i] - dt;
     if (life <= 0) {
@@ -1799,7 +1880,17 @@ function updateParticles(dt) {
 }
 function prepareParticles(gl) {
   const data = PARTS.data;
-  const n = Math.min(PARTS.count, MAX_PARTS);
+  let gsCount = 0;
+  for (let gi = 0; gi < FX_GSIGIL_MAX; gi++) {
+    const gs = _fxGroundSigils[gi];
+    if (gs.owner > 0 && gs.alpha > 0.001) gsCount++;
+  }
+  let saCount = 0;
+  for (let si = 0; si < FX_SHIELD_AURA_MAX; si++) {
+    const sa = _fxShieldAuras[si];
+    if (sa.owner > 0 && sa.alpha > 0.001) saCount++;
+  }
+  const n = Math.min(PARTS.count, Math.max(0, MAX_PARTS - gsCount - saCount * FX_SHIELD_AURA_INST));
   const q = getQualityPreset();
   const fxTier = q.fxTier | 0;
   const distortCap = Math.min(DIST_MAX, Math.max(0, q.fxDistortCap | 0));
@@ -1861,10 +1952,55 @@ function prepareParticles(gl) {
       FX_FRAME.distortionCount++;
     }
   }
-  PARTS.drawCount = n;
-  if (n > 0) {
+  let drawN = n;
+  for (let gi = 0; gi < FX_GSIGIL_MAX && drawN < MAX_PARTS; gi++) {
+    const g = _fxGroundSigils[gi];
+    if (!(g.owner > 0) || g.alpha <= 0.001) continue;
+    const o = drawN * 22;
+    const pulse = 0.9 + 0.1 * Math.sin(g.time * 5.0);
+    data[o] = g.x; data[o + 1] = g.y; data[o + 2] = g.z;
+    data[o + 3] = 0; data[o + 4] = 0; data[o + 5] = 0;
+    data[o + 6] = 0.14; data[o + 7] = 0.38; data[o + 8] = 0.95; data[o + 9] = g.alpha * pulse * 0.68;
+    data[o + 10] = g.size; data[o + 11] = g.size; data[o + 12] = FX_SHAPE.GROUND_SIGIL; data[o + 13] = g.rot;
+    data[o + 14] = 0.5 + 0.5 * Math.sin(g.time * 5.0); data[o + 15] = 0; data[o + 16] = 0; data[o + 17] = 0;
+    data[o + 18] = 0; data[o + 19] = 0; data[o + 20] = 0; data[o + 21] = 0.35;
+    drawN++;
+  }
+  // Carrier-locked shield auras: one low-HDR bubble shell + 3 orbiting glints per
+  // shielded rider, all appended into the same single particle draw call.
+  for (let si = 0; si < FX_SHIELD_AURA_MAX && drawN < MAX_PARTS; si++) {
+    const sa = _fxShieldAuras[si];
+    if (!(sa.owner > 0) || sa.alpha <= 0.001) continue;
+    const fade = sa.alpha;
+    const t = sa.time;
+    const breathe = 1.0 + 0.022 * Math.sin(t * 2.7);
+    const shellA = 0.34 * fade * (0.92 + 0.08 * Math.sin(t * 3.4));
+    let o = drawN * 22;
+    data[o] = sa.x; data[o + 1] = sa.y; data[o + 2] = sa.z;
+    data[o + 3] = 0; data[o + 4] = 0; data[o + 5] = 0;
+    data[o + 6] = 0.15; data[o + 7] = 0.56; data[o + 8] = 0.74; data[o + 9] = shellA;
+    data[o + 10] = 1.18 * breathe; data[o + 11] = 1.46 * breathe; data[o + 12] = FX_SHAPE.BUBBLE; data[o + 13] = 0;
+    data[o + 14] = 0.5; data[o + 15] = 0; data[o + 16] = 0; data[o + 17] = 0;
+    data[o + 18] = 0.8; data[o + 19] = 0; data[o + 20] = 0; data[o + 21] = 0.12;
+    drawN++;
+    for (let k = 0; k < 3 && drawN < MAX_PARTS; k++) {
+      const ang = t * (0.92 + k * 0.18) + k * 2.094 + si * 0.7;
+      const hgt = 0.06 + k * 0.24 + 0.12 * Math.sin(t * 1.7 + k * 2.1);
+      const flick = 0.42 + 0.58 * Math.pow(0.5 + 0.5 * Math.sin(t * 4.0 + k * 2.4), 2.0);
+      o = drawN * 22;
+      data[o] = sa.x + Math.cos(ang) * 0.82; data[o + 1] = sa.y - 0.24 + hgt; data[o + 2] = sa.z + Math.sin(ang) * 0.82;
+      data[o + 3] = 0; data[o + 4] = 0; data[o + 5] = 0;
+      data[o + 6] = 0.52; data[o + 7] = 0.92; data[o + 8] = 1.0; data[o + 9] = 0.46 * fade * flick;
+      data[o + 10] = 0.12 + 0.025 * Math.sin(t * 3.1 + k); data[o + 11] = 0.12 + 0.025 * Math.sin(t * 3.1 + k); data[o + 12] = FX_SHAPE.STAR; data[o + 13] = t * 0.45 + k;
+      data[o + 14] = 0.5; data[o + 15] = 0; data[o + 16] = 0; data[o + 17] = k;
+      data[o + 18] = 0; data[o + 19] = 0; data[o + 20] = 0; data[o + 21] = 0;
+      drawN++;
+    }
+  }
+  PARTS.drawCount = drawN;
+  if (drawN > 0) {
     gl.bindBuffer(gl.ARRAY_BUFFER, PARTS.vbo);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n * 22);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, drawN * 22);
   }
 }
 
@@ -1945,10 +2081,110 @@ function fxSmoke(x, y, z, count, color, size = 0.8, speed = 3) {
   }
 }
 // Preallocated per-rider/per-kind layer rate accumulators for continuous emitters.
-// Layout: 72 slots x 32 layers (4 riders x 6 + 24 AI tire + 24 AI flame);
+// Layout: 96 slots x 32 layers (4 riders x 6 + 24 AI tire + 24 AI flame x 2 exhausts);
 // zero allocations on the per-frame emission path.
-const _fxRateAcc = new Float32Array(72 * 32);
+const _fxRateAcc = new Float32Array(96 * 32);
 function fxResetRateAcc() { _fxRateAcc.fill(0); }
+// Persistent ground-plane sigils (boost presets with `groundSigil: 1`).
+// State lives here so prepareParticles can append each sigil as one extra
+// instance in the single particle draw call; no extra VBO/draw call is added.
+const FX_GSIGIL_MAX = 4;
+const _fxGroundSigils = [];
+for (let _gi = 0; _gi < FX_GSIGIL_MAX; _gi++) {
+  _fxGroundSigils.push({ owner: 0, on: 0, x: 0, y: 0, z: 0, size: 2.4, rot: 0, time: 0, alpha: 0 });
+}
+function fxGroundSigilReset() {
+  for (let i = 0; i < FX_GSIGIL_MAX; i++) {
+    const g = _fxGroundSigils[i];
+    g.owner = 0; g.on = 0; g.alpha = 0;
+  }
+}
+function fxGroundSigilOn(owner, x, y, z, size) {
+  owner = owner | 0;
+  if (owner <= 0) return;
+  let g = null;
+  for (let i = 0; i < FX_GSIGIL_MAX; i++) {
+    const s = _fxGroundSigils[i];
+    if (s.owner === owner) { g = s; break; }
+    if (!g && s.owner === 0) g = s;
+  }
+  if (!g) return;
+  if (g.owner !== owner) { g.owner = owner; g.alpha = 0; g.time = 0; g.rot = 0; }
+  g.on = 1; g.x = x; g.y = y; g.z = z; g.size = size;
+}
+function fxGroundSigilOff(owner) {
+  owner = owner | 0;
+  for (let i = 0; i < FX_GSIGIL_MAX; i++) {
+    const s = _fxGroundSigils[i];
+    if (s.owner === owner) s.on = 0;
+  }
+}
+function fxGroundSigilTick(dt) {
+  if (!(dt > 0)) return;
+  for (let i = 0; i < FX_GSIGIL_MAX; i++) {
+    const g = _fxGroundSigils[i];
+    if (g.owner <= 0) continue;
+    if (g.on > 0) {
+      g.alpha += dt * 6.5;
+      if (g.alpha > 1) g.alpha = 1;
+      g.time += dt;
+      g.rot -= dt * 0.9;
+    } else {
+      g.alpha -= dt * 5.0;
+      if (g.alpha <= 0) { g.alpha = 0; g.owner = 0; }
+    }
+  }
+}
+// Persistent carrier-locked shield auras (energy shield). Appended by prepareParticles
+// as 4 extra instances per shielded rider (1 bubble shell + 3 orbiting glints) inside
+// the single particle draw call, so the shield never spawns world-space trailing rings.
+const FX_SHIELD_AURA_MAX = 4;
+const FX_SHIELD_AURA_INST = 4;
+const _fxShieldAuras = [];
+for (let _si = 0; _si < FX_SHIELD_AURA_MAX; _si++) {
+  _fxShieldAuras.push({ owner: 0, on: 0, x: 0, y: 0, z: 0, time: 0, alpha: 0 });
+}
+function fxShieldAuraReset() {
+  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {
+    const s = _fxShieldAuras[i];
+    s.owner = 0; s.on = 0; s.alpha = 0; s.time = 0;
+  }
+}
+function fxShieldAuraOn(owner, x, y, z) {
+  owner = owner | 0;
+  if (owner <= 0) return;
+  let s = null;
+  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {
+    const c = _fxShieldAuras[i];
+    if (c.owner === owner) { s = c; break; }
+    if (!s && c.owner === 0) s = c;
+  }
+  if (!s) return;
+  if (s.owner !== owner) { s.owner = owner; s.alpha = 0; s.time = (owner & 3) * 0.37; }
+  s.on = 1; s.x = x; s.y = y; s.z = z;
+}
+function fxShieldAuraOff(owner) {
+  owner = owner | 0;
+  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {
+    const s = _fxShieldAuras[i];
+    if (s.owner === owner) s.on = 0;
+  }
+}
+function fxShieldAuraTick(dt) {
+  if (!(dt > 0)) return;
+  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {
+    const s = _fxShieldAuras[i];
+    if (s.owner <= 0) continue;
+    if (s.on > 0) {
+      s.alpha += dt * 5.5;
+      if (s.alpha > 1) s.alpha = 1;
+      s.time += dt;
+    } else {
+      s.alpha -= dt * 6.5;
+      if (s.alpha <= 0) { s.alpha = 0; s.owner = 0; }
+    }
+  }
+}
 // Layered descriptor emitter (zero-GC: numeric opts only, preallocated scratch).
 // Role/tier particle count scaling shared by burst mode and heavy activations in continuous mode.
 function _fxScaleCount(count, role, L, tier, q, isAuraSpec) {
@@ -1985,18 +2221,25 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
   const heavy = opts && Number.isFinite(opts.heavy) ? opts.heavy : 0;
   const dt = opts && Number.isFinite(opts.dt) && opts.dt > 0 ? opts.dt : 0;
   const continuous = dt > 0;
-  const accSlot = opts && Number.isFinite(opts.accSlot) ? Math.max(0, Math.min(71, opts.accSlot | 0)) : 0;
+  const accSlot = opts && Number.isFinite(opts.accSlot) ? Math.max(0, Math.min(95, opts.accSlot | 0)) : 0;
   const scale = opts && Number.isFinite(opts.scale) ? opts.scale : 1;
   const scaleY = opts && Number.isFinite(opts.scaleY) ? opts.scaleY : 1;
   const tierScale = opts && Number.isFinite(opts.tierScale) ? opts.tierScale : 1;
   const rateScale = opts && Number.isFinite(opts.rateScale) ? opts.rateScale : 1;
   const noSmoke = opts && Number.isFinite(opts.noSmoke) ? opts.noSmoke : 0;
   const fixedRot = opts && Number.isFinite(opts.rot) ? opts.rot : NaN;
+  const rearView = opts && Number.isFinite(opts.rearView) && opts.rearView > 0.5;
   const ownerTag = opts && Number.isFinite(opts.owner) ? (opts.owner | 0) : 0;
   let ownerRoom = opts && Number.isFinite(opts.ownerRoom) ? (opts.ownerRoom | 0) : 0;
+  const ownerReserve = opts && Number.isFinite(opts.ownerReserve) ? (opts.ownerReserve | 0) : 0;
   let dirX = opts && Number.isFinite(opts.dirX) ? opts.dirX : 0;
   let dirY = opts && Number.isFinite(opts.dirY) ? opts.dirY : 0;
   let dirZ = opts && Number.isFinite(opts.dirZ) ? opts.dirZ : 0;
+  // Carrier velocity added to every emitted particle so exhaust plumes travel with
+  // the moving rider instead of being smeared into sparse world-space dashes.
+  const baseVx = opts && Number.isFinite(opts.velX) ? opts.velX : 0;
+  const baseVy = opts && Number.isFinite(opts.velY) ? opts.velY : 0;
+  const baseVz = opts && Number.isFinite(opts.velZ) ? opts.velZ : 0;
   const dl = Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);
   const hasDir = dl > 1e-6;
   if (hasDir) { dirX /= dl; dirY /= dl; dirZ /= dl; }
@@ -2013,6 +2256,7 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
     const minTier = L.minTier !== undefined ? (L.minTier | 0) : 0;
     if (tier < minTier) continue;
     const kind = L.kind !== undefined ? (L.kind | 0) : 0;
+    if (rearView && (kind === 15 || kind === 1 || kind === 13)) continue;
     if (noSmoke > 0 && kind === 10) continue;
     const role = L.role | 0;
     const rate = L.rate !== undefined ? L.rate : 0;
@@ -2076,8 +2320,10 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
     const gravity = L.gravity || 0, drag = L.drag || 0, growX = L.growX || 0, growY = L.growY || 0;
     const endScale = L.endScale !== undefined ? L.endScale : 1;
     const prio = L.priority !== undefined ? (L.priority | 0) : role;
+    const spread = L.spread !== undefined ? L.spread : 0.35;
+    const backAxis = !!(L.back || spec.slot === 'fxBoost' || spec.backAxis);
     for (let i = 0; i < count; i++) {
-      if (ownerTag > 0 && ownerRoom <= 0) break;
+      if (ownerTag > 0 && ownerRoom <= (role === FX_ROLE.CORE ? ownerReserve : 0)) break;
       const tLife = lifeMin + Math.random() * (lifeMax - lifeMin);
       const tSize = (sizeMin + Math.random() * (sizeMax - sizeMin)) * scale;
       const tSizeY = (sizeYMin + Math.random() * (sizeYMax - sizeYMin)) * scale * scaleY;
@@ -2085,18 +2331,19 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
       const rx = Math.random() * 2 - 1, ry = Math.random() * 2 - 1, rz = Math.random() * 2 - 1;
       let vx, vy, vz;
       if (hasDir) {
-        vx = dirX * sp + rx * sp * 0.35;
-        vy = dirY * sp + ry * sp * 0.35;
-        vz = dirZ * sp + rz * sp * 0.35;
+        vx = baseVx + dirX * sp + rx * sp * spread;
+        vy = baseVy + dirY * sp + ry * sp * spread;
+        vz = baseVz + dirZ * sp + rz * sp * spread;
       } else {
         const ang = Math.random() * TAU, el = (Math.random() - 0.35) * 1.3;
         const ce = Math.cos(el);
-        vx = Math.cos(ang) * ce * sp;
-        vy = Math.sin(el) * sp;
-        vz = Math.sin(ang) * ce * sp;
+        vx = baseVx + Math.cos(ang) * ce * sp;
+        vy = baseVy + Math.sin(el) * sp;
+        vz = baseVz + Math.sin(ang) * ce * sp;
       }
       const seed = Math.random() * 8.0;
-      const rot = Number.isFinite(fixedRot) ? fixedRot + (Math.random() - 0.5) * 0.2 : Math.random() * TAU;
+      const rot = Number.isFinite(fixedRot) ? fixedRot + (Math.random() - 0.5) * 0.2
+        : (backAxis && (kind === 1 || kind === 13) ? -1.0 : Math.random() * TAU);
       const idx = _pSpawnFxRaw(wx, wy, wz, vx, vy, vz, tLife, tSize, tSizeY,
         r0, g0, b0, alpha, kind, gravity, drag, growX, growY, rot, 0, endScale,
         prio, mode, erosion, disturb, seed, fresnel, distort, flow,

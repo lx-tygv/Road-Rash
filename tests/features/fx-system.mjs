@@ -148,8 +148,10 @@ try {
   }
   assert(specs['fx.combat.hit'].layers.filter(l => l.role === 0).reduce((n, l) => n + l.count, 0) === 2, 'light hit Core layer counts');
   assert(specs['fx.combat.heavy'].layers.filter(l => l.role === 0).reduce((n, l) => n + l.count, 0) === 4, 'heavy hit Core layer counts');
-  const nitroRates = Object.fromEntries(specs['fx.nitro.flame-plume'].layers.map(l => [l.role, l.rate]));
-  assert(nitroRates[0] === 28 && nitroRates[1] === 46, 'nitro Core/Secondary rates', nitroRates);
+  const nitroRates = {};
+  for (const l of specs['fx.nitro.flame-plume'].layers) nitroRates[l.role] = (nitroRates[l.role] || 0) + (l.rate || 0);
+  assert(nitroRates[0] === 142 && nitroRates[1] === 34.5, 'nitro Core/Secondary rates', nitroRates);
+  assert(specs['fx.nitro.flame-plume'].layers.some(l => l.kind === 15), 'nitro plume must declare STREAM(15) layers');
   assert(specs['fx.overdrive.rings'].layers.find(l => l.role === 0).activationCount === 3, 'overdrive activation 3 rings');
 
   async function stagePilot(q, target, triggerKind, waitMs) {
@@ -224,6 +226,112 @@ try {
       if (target === 'fx.overdrive.rings') assert(s.ambientCount > 0, `${q}/overdrive Ambient embers missing`, s);
     }
   }
+
+  // ---- 2a. Storm Sigil: free 7th boost preset — persistent ground sigil(14) + backward ARC(13) jets ----
+  const storm = await page.eval(`(async () => {
+    const dbg = window.__game;
+    const preset = dbg.COSMETICS && dbg.COSMETICS.boost_storm_sigil;
+    if (!preset) return null;
+    const desc = preset.fx.layers.map(l => ({ role: l.role, kind: l.kind, rate: l.rate || 0, alpha: l.alpha, mode: l.mode, minTier: l.minTier || 0, ramp: l.ramp, spread: l.spread || 0, flow: l.flow || 0 }));
+    const groundSigil = preset.fx.groundSigil || 0;
+    const free = !preset.achId && preset.rarity !== 'default';
+    const equipped = dbg.equipCosmetic('fxBoost', 'boost_storm_sigil');
+    const run = async (q, waitMs) => {
+      dbg.setQuality(q);
+      dbg.previewStage({ layer: 'fx', target: 'fx.nitro.flame-plume', carrier: 'rider', background: false, muted: true });
+      dbg.previewFreezeSim(true);
+      dbg.previewResetEffect({ layer: 'fx', target: 'fx.nitro.flame-plume' });
+      dbg.previewRiderFx('boost');
+      await new Promise(r => setTimeout(r, waitMs));
+      const kindCounts = {};
+      for (let i = 0; i < dbg.PARTS.count; i++) { const k = dbg.PARTS.kind[i] | 0; kindCounts[k] = (kindCounts[k] || 0) + 1; }
+      const s = dbg.__fxStats();
+      const gs = dbg.__fxGroundSigils().filter(g => g.on && g.alpha > 0.5).map(g => ({ owner: g.owner, size: g.size, alpha: +g.alpha.toFixed(2), y: +g.y.toFixed(2), rot: +g.rot.toFixed(3) }));
+      return { kindCounts, stats: s, groundSigils: gs, glErrors: (() => { const gl = dbg.R.gl, e = []; let x; while ((x = gl.getError()) !== gl.NO_ERROR) e.push(x); return e; })() };
+    };
+    const high = await run('high', 620);
+    const fast = await run('fast', 620);
+    dbg.previewResetEffect({ layer: 'fx', target: 'fx.nitro.flame-plume' });
+    const afterReset = dbg.__fxGroundSigils().filter(g => g.on || g.alpha > 0.001).length;
+    return { free, equipped, style: preset.fx.style, groundSigil, desc, high, fast, afterReset };
+  })()`);
+  evidence.stormSigil = storm;
+  assert(storm && storm.style === 'stormSigil', 'storm sigil preset missing', storm);
+  assert(storm.free && storm.equipped, 'storm sigil must be free (achId=null) and equippable initially', { free: storm.free, equipped: storm.equipped });
+  assert(storm.desc.length === 14, 'storm sigil should declare 14 layers', storm.desc.length);
+  assert(storm.groundSigil === 1, 'storm sigil must enable persistent groundSigil', storm.groundSigil);
+  assert(!storm.desc.some(l => l.kind === 12), 'storm sigil must not spawn orbiting billboard SIGIL layers', storm.desc);
+  const coreArc = storm.desc.filter(l => l.kind === 13 && l.role === 0);
+  const secArc = storm.desc.filter(l => l.kind === 13 && l.role === 1);
+  assert(coreArc.length === 1 && coreArc[0].rate === 5, 'storm sigil Core ARC rate', coreArc);
+  assert(secArc.length === 1 && secArc[0].rate === 4, 'storm sigil Secondary ARC rate', secArc);
+  assert(coreArc[0].spread === 0.05 && secArc[0].spread === 0.08, 'storm sigil ARC jet spread values', { core: coreArc[0].spread, sec: secArc[0].spread });
+  assert(storm.desc.filter(l => l.kind === 15).length >= 3, 'storm sigil must emit STREAM exhaust layers', storm.desc.filter(l => l.kind === 15).length);
+  assert(coreArc[0].flow > 0.3 && secArc[0].flow > 0.5, 'storm sigil ARC layers must flow backward as jets', { core: coreArc[0].flow, sec: secArc[0].flow });
+  assert(!storm.desc.some(l => l.kind === 9), 'storm sigil must not include upward sky BOLT strikes', storm.desc);
+  for (const l of storm.desc) {
+    for (const c of l.ramp) assert(Math.max(c[0], c[1], c[2]) <= limits[l.role], 'storm sigil ramp exceeds HDR ceiling', { role: l.role, c });
+    if (l.kind === 10) assert(l.alpha <= 0.28 + 1e-9, 'storm sigil puff alpha limit', l);
+    if (l.mode === 1) assert(l.role === 2 && l.minTier === 1, 'storm sigil premult ambient smoke constraints', l);
+  }
+  assert(storm.high.kindCounts[13] > 0, 'high storm sigil must emit ARC jet particles', storm.high.kindCounts);
+  assert(storm.high.groundSigils.length === 1 && storm.high.groundSigils[0].size === 1.34, 'high storm sigil must hold one persistent ground sigil centered on the tail', storm.high.groundSigils);
+  assert(storm.high.stats.particleDrawCalls === 1 && storm.high.glErrors.length === 0, 'high storm sigil draw/gl check', storm.high.stats);
+  assert(storm.fast.kindCounts[13] > 0, 'fast storm sigil still renders Core ARC jets', storm.fast.kindCounts);
+  assert(storm.fast.groundSigils.length === 1, 'fast storm sigil keeps the ground sigil lit while boosting', storm.fast.groundSigils);
+  assert(storm.fast.stats.fxTier === 0 && storm.fast.stats.particleDrawCalls === 1 && storm.fast.glErrors.length === 0, 'fast storm sigil tier/draw/gl check', storm.fast.stats);
+  assert(storm.fast.kindCounts[0] > 0, 'fast storm sigil keeps continuous glow billboards', storm.fast.kindCounts);
+  assert(storm.afterReset === 0, 'previewResetEffect must clear persistent ground sigils', storm.afterReset);
+  // ---- 2a2. Shield Aura: carrier-locked bubble + 3 orbiting glints, no world-space rings/glow trail ----
+  const shield = await page.eval(`(async () => {
+    const dbg = window.__game;
+    const prep = async (q) => {
+      dbg.setQuality(q);
+      dbg.previewStage({ layer: 'fx', target: 'fx.shield.energy', carrier: 'rider', background: false, muted: true });
+      dbg.previewFreezeSim(true);
+      dbg.previewResetEffect({ layer: 'fx', target: 'fx.shield.energy' });
+      dbg.G.player.shieldT = 8;
+      await new Promise(r => setTimeout(r, 320));
+    };
+    const snap = () => {
+      const P = dbg.PARTS;
+      const kinds = {};
+      for (let i = 0; i < P.count; i++) { const k = P.kind[i] | 0; kinds[k] = (kinds[k] || 0) + 1; }
+      const auras = dbg.__fxShieldAuras().filter(s => s.owner > 0 && s.alpha > 0.001).map(s => ({ owner: s.owner, on: s.on, x: +s.x.toFixed(2), y: +s.y.toFixed(2), z: +s.z.toFixed(2), alpha: +s.alpha.toFixed(3), time: +s.time.toFixed(3) }));
+      return { auras, kinds, parts: P.count, drawn: P.drawCount, z: +dbg.G.player.z.toFixed(2), stats: dbg.__fxStats(), glErrors: (() => { const gl = dbg.R.gl, e = []; let x; while ((x = gl.getError()) !== gl.NO_ERROR) e.push(x); return e; })() };
+    };
+    await prep('high');
+    const s0 = snap();
+    const p = dbg.G.player;
+    const zBefore = p.z;
+    p.z = zBefore + 12;
+    await new Promise(r => setTimeout(r, 100));
+    const moved = snap();
+    moved.zBefore = +zBefore.toFixed(2);
+    p.shieldT = 0;
+    await new Promise(r => setTimeout(r, 400));
+    const off = snap();
+    dbg.previewResetEffect({ layer: 'fx', target: 'fx.shield.energy' });
+    const afterReset = dbg.__fxShieldAuras().filter(s => s.owner > 0 || s.alpha > 0.001).length;
+    await prep('fast');
+    const fast = snap();
+    dbg.previewResetEffect({ layer: 'fx', target: 'fx.shield.energy' });
+    return { s0, moved, off, afterReset, fast };
+  })()`);
+  evidence.shieldAura = shield;
+  assert(shield.s0.auras.length === 1 && shield.s0.auras[0].on === 1 && shield.s0.auras[0].alpha > 0.8, 'shield aura must attach one active aura on the rider', shield.s0);
+  assert(shield.s0.parts === 0 && !shield.s0.kinds[2] && !shield.s0.kinds[11], 'shield must not emit world-space ring/bubble particles', shield.s0);
+  assert(shield.s0.drawn === 4, 'shield aura must append 1 bubble + 3 glints into the particle draw', shield.s0);
+  assert(shield.s0.stats.particleDrawCalls === 1 && shield.s0.glErrors.length === 0, 'shield aura draw/gl check', shield.s0.stats);
+  assert(Math.abs(shield.moved.auras[0].z - shield.moved.z) < 0.05 && shield.moved.z !== shield.moved.zBefore, 'shield aura must follow the rider, not trail behind', shield.moved);
+  assert(shield.moved.auras[0].time > shield.s0.auras[0].time, 'shield aura time must keep advancing while active', { s0: shield.s0.auras[0], moved: shield.moved.auras[0] });
+  assert(shield.off.auras.length === 0 && shield.off.drawn === 0, 'shield aura must fade out and clear when shieldT expires', shield.off);
+  assert(shield.afterReset === 0, 'previewResetEffect must clear shield auras', shield.afterReset);
+  assert(shield.fast.auras.length === 1 && shield.fast.auras[0].alpha > 0.8 && shield.fast.drawn === 4, 'fast tier keeps the carrier-locked shield aura (no HDR shell)', shield.fast);
+  assert(shield.fast.stats.fxTier === 0 && shield.fast.stats.particleDrawCalls === 1 && shield.fast.glErrors.length === 0, 'fast shield aura tier/draw/gl check', shield.fast.stats);
+
+  // Restore the default boost so later guest/legacy checks keep their expected flame plume.
+  await page.eval("window.__game.equipCosmetic('fxBoost', 'boost_default')");
 
   // ---- 2b. High overdrive steady-state Secondary budget: orbit/flame stay in the 2-3 band on average ----
   const highAuraSamples = await page.eval(`(async () => {
@@ -426,14 +534,15 @@ try {
       p.alive = true; p.speed = 0; p.boosting = true;
       p._plumeOnT = 0; p._plumeOffT = 0; p._previewBoostT = 0; p._previewAuraT = 0;
       P.count = 0;
-      dbg.mpGuestFrame(0.2);
+      for (let k = 0; k < 2; k++) dbg.mpGuestFrame(0.1);
       const tag = 1 + ((p.seat | 0) & 3);
       let owned = 0, boostKind = 0;
       const total = P.count;
       for (let i = 0; i < P.count; i++) {
-        if ((P.owner[i] | 0) === tag) { owned++; if ((P.kind[i] | 0) === 5) boostKind++; }
+        if ((P.owner[i] | 0) === tag) { owned++; if ([5, 10, 15].includes(P.kind[i] | 0)) boostKind++; }
       }
-      return { frozenDelta, slowDelta, normalDelta, owned, boostKind, total, tag };
+      const kinds = {}; for (let i = 0; i < P.count; i++) { const k = P.kind[i] | 0; kinds[k] = (kinds[k] || 0) + 1; }
+      return { frozenDelta, slowDelta, normalDelta, owned, boostKind, kinds, total, tag };
     } finally {
       P.count = 0;
       G.fx.hitStop = savedFx.hitStop; G.fx.slowMo = savedFx.slowMo;

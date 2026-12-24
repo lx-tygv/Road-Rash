@@ -1841,7 +1841,7 @@ function _wdDetailHtml(item, slot, equipped, previewObj) {
   if (cheat) {
     unlockHtml = '<span class="wd-unlock-tag cheat">★ 秘籍已全解锁</span>';
   } else if (!achId) {
-    unlockHtml = '<span class="wd-unlock-tag">默认自带 · 初始可用</span>';
+    unlockHtml = `<span class="wd-unlock-tag">${item.rarity === 'default' ? '默认自带 · 初始可用' : '免费解锁 · 初始可用'}</span>`;
   } else {
     const defs = (typeof ACH_DEFS !== 'undefined' && Array.isArray(ACH_DEFS)) ? ACH_DEFS : [];
     const def = defs.find(d => d.id === achId) || null;

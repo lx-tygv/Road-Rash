@@ -59,7 +59,7 @@
 
 ### 2.4 统一形状语言
 
-在 `FX_SHAPE` 中固定 12 种 mask，禁止用同一种圆斑包办所有属性：
+在 `FX_SHAPE` 中固定 15 种 mask，禁止用同一种圆斑包办所有属性：
 
 | 属性 | 形状语言 | 粒子 kind |
 |---|---|---|
@@ -91,7 +91,7 @@
 ### 2.6 零 GC 与极致批处理（Zero-GC & Instancing）
 
 - **热路径零分配（硬约束）**：逐帧/逐粒子路径禁止创建对象、数组、闭包、临时字符串、展开语法与 `map/filter` 等分配型遍历；统一使用预分配 `Float32Array` SoA、固定长度 FX 事件环、4 槽灯光池、96/48 槽 distortion 小池与复用 scratch 输出参数。发射器继续走 `_pSpawnRaw` 纯数值入口；颜色/阶段采样写入复用 out 参数；描述符在初始化时预绑定，运行期不做 `Object.assign` 或预设合并。
-- **单次实例化绘制（硬约束）**：所有粒子（三层、12 种形状、加法/预乘混合）共用同一 VAO/VBO 与一次 `drawArraysInstanced(TRIANGLES, 0, 6, count)`；不按效果、层、角色或材质拆 draw call；distortion 仅在存在扭曲粒子时追加一次小池实例化绘制；`fast` 为 0 次。GPU 上传复用同一持久 VBO 的 `bufferSubData`，不重建 buffer/VAO。
+- **单次实例化绘制（硬约束）**：所有粒子（三层、14 种形状、加法/预乘混合）共用同一 VAO/VBO 与一次 `drawArraysInstanced(TRIANGLES, 0, 6, count)`；不按效果、层、角色或材质拆 draw call；distortion 仅在存在扭曲粒子时追加一次小池实例化绘制；`fast` 为 0 次。GPU 上传复用同一持久 VBO 的 `bufferSubData`，不重建 buffer/VAO。
 - **批处理而非逐粒子状态（硬约束）**：不使用逐粒子 uniform、逐粒子纹理切换、逐效果 shader 或逐粒子 draw call；共享单张 `uFxNoise`、共享 `uFxTier/uFxTime`，所有色带/阶段参数在 `prepareParticles` 打包进 22 float 实例属性；局部点光仅做每帧一次的定长 uniform 数组上传，灯光数组与颜色矩阵全部复用。
 - **复用与合并**：复用现有围巾/尾流/雨/招牌的批量提交路径，不新增逐段或逐粒 DOM/网格 draw call；UI 星火/彩带改为固定上限的批量 DOM（或单容器 CSS 动画）并复用节点；`G.fx` 事件与灯光不产生长生命周期闭包；UI 星火节点池预建并按 `display/transform` 复用，不每帧 `createElement/appendChild`。
 - **量化验收（硬指标）**：主粒子每帧实例化 draw call = 1，distortion draw call ∈ {0,1}（仅 ultra/high），`fast` distortion draw call = 0；FX 热路径每帧新分配对象/数组 = 0，300 帧持续发射后 JS 堆无持续增长且 `PARTS.count ≤ particleCap`；性能基准保持 `avgCalls` 不上升、`fast.postPasses < ultra.postPasses`。新增 `tests/features/fx-system.mjs` 通过 `__game.__fxStats()` 校验 draw call/池容量/灯光/扭曲开关，并用 CDP HeapProfiler 采样确认 `fx.js`、`emitRiderFX`、`prepareParticles`、`runPost` 热路径无逐帧分配。
@@ -104,7 +104,7 @@
 
 ```js
 const FX_ROLE = { CORE: 0, SECONDARY: 1, AMBIENT: 2 };
-const FX_SHAPE = { ROUND:0, STREAK:1, RING:2, STAR:3, SHARD:4, FLAME:5, RIBBON:6, BLADE:7, PETAL:8, BOLT:9, SMOKE:10, BUBBLE:11 };
+const FX_SHAPE = { ROUND:0, STREAK:1, RING:2, STAR:3, SHARD:4, FLAME:5, RIBBON:6, BLADE:7, PETAL:8, BOLT:9, SMOKE:10, BUBBLE:11, SIGIL:12, ARC:13, GROUND_SIGIL:14 };
 const FX_TIER = { FAST: 0, HIGH: 1, ULTRA: 2 };
 
 function fxPhaseScale(t, aEnd, iEnd, overshoot) { /* 前摇收缩→爆发过冲→回落 */ }
@@ -162,7 +162,7 @@ vec4 o = vFx2.z < 0.5
 outColor = o; // 混合状态：ONE, ONE_MINUS_SRC_ALPHA
 ```
 
-- `shapeMask` 增加 kind 7 刀弧、8 花瓣、9 折线电光、10 烟云、11 气泡；现有 0–6 轮廓保持兼容。
+- `shapeMask` 增加 kind 7 刀弧、8 花瓣、9 折线电光、10 烟云、11 气泡、12 像素符阵（16×16 量化断环符文 + 中心亮点）、13 分叉电弧（分段折线主闪电 + 高斯辉光 + 上半段支路）；现有 0–11 轮廓保持兼容。
 - `uNoise` 为一次性生成纹理，`uFxTier` 由当前档位传入；`fast` 直接跳过噪声采样。
 - 失真粒子在 `prepareParticles` 中额外打包到 96/48/0 上限的小 buffer，不额外扫描主池。
 
@@ -268,7 +268,7 @@ function fxImpactEvent(spec, wx, wy, wz, opts) {
 
 - **批次 1**：所有命中/招架/格挡/受击/撞毁分支统一走 `fxImpactEvent`；武器斩击弧改用 blade/petal/bolt mask；紫雷用折线电光 + 地面前摇环 + 双段回击闪光；撞毁烟尘用预乘混合且不盖住 Core。
 - **批次 2**：6 套 boost 共用三层描述符，仅换形状/色带/erosion/disturb；围巾与尾流保持单次批量提交，不引入逐段 draw call；轮胎水雾与烟尘 alpha 预算纳入 Ambient 上限。
-- **批次 3**：超频 6 项（余烬/环/轨道/柱/起爆/激活）共用光环节拍；护盾用 `BUBBLE` + 菲涅尔，破碎用碎晶 + 短促局部灯；所有常驻效果同屏粒子总数按车手设上限（建议 64，high 48，fast 24）。
+- **批次 3**：超频 6 项（余烬/环/轨道/柱/起爆/激活）共用光环节拍；护盾改为载体附着常驻 overlay（低亮度 `BUBBLE` + 菲涅尔 + 3 枚环绕星芒，随车移动、无世界空间冲击环拖尾），破碎用碎晶 + 短促局部灯；所有常驻效果同屏粒子总数按车手设上限（建议 64，high 48，fast 24）。
 - **批次 4**：A 类统一复用 `GLSL_COMMON_NOISE` 与确定性种子；闪电/霓虹闪烁改为三段脉冲而非随机闪白；湿路面保留菲涅尔/倒影，fast 降采样/减少哈希次数；B 类地标只改配色、灯光节拍、自发光亮度与 `uPerfMode` 降级，不重做网格。
 - **批次 5**：CSS 统一 easing token（前摇 `cubic-bezier(.5,0,.9,.4)`、爆发 `cubic-bezier(.16,1,.3,1)`、消散 `cubic-bezier(.22,.61,.36,1)`）；结果页/工坊星火与彩带限制 DOM 节点数和层级；post 的 15 项全部保留但降低全屏白闪/色散叠加，统一由 `fx` 曲线驱动。
 
@@ -310,7 +310,7 @@ npm run test:features
 npm run test:perf
 ```
 
-- **结构验收**：所有 live 效果有显式三层/三段参数（或通过共享发射器继承）；`FX_SHAPE` 与形状属性匹配；cosmetic 24 套全部映射；`workbench:check` 零 error。
+- **结构验收**：所有 live 效果有显式三层/三段参数（或通过共享发射器继承）；`FX_SHAPE` 与形状属性匹配；cosmetic 25 套全部映射；`workbench:check` 零 error。
 - **视觉验收**：每批在工作台独立舞台 + 对应地图实景截图对照（升级前/后，`artifacts/` 不提交）；Core 轮廓可读、Ambient 不抢焦、无持续全屏过曝；三段节奏在录制帧序列中可见（前摇收缩/爆发过冲/侵蚀消散）。实证归档在 `artifacts/visual-evidence/`（入口 `index.html`，追加式版本清单 `manifest.json` schema v2，说明 `README.md`；持续维护命令 `npm run visual:update` / `visual:update:all` / `visual:index` / `visual:verify`，生成器在 `tools/visual-evidence/`）：`r0001` 含 12 组工作台舞台对、17 组四地图实景真实流程对、`pilot-a-combat`/`pilot-a-heavy`/`pilot-b-nitro`/`pilot-c-overdrive` 四组 before/after 帧序列（原始 JPEG 帧 + 3×3 接触表 + 可逐帧播放的 `player.html`）与 `reviews/` 三轮评审原文；`r0002` 追加合并 master 新增的 `env.ashen.atmosphere` 自动舞台与 6 组环境实景对照（before 自动继承历史 after，旧版本资产不覆盖）。
 - **反馈验收**：轻/重命中 hitstop、shake、局部灯、闪白/色散参数符合表值；顿帧内仍能看到 Core 峰值；命中逻辑/伤害与旧版一致。
 - **性能与批处理验收**：零 WebGL/console 错误；high `avgCalls < 120`；`fast.postPasses < ultra.postPasses`、`fast.renderMs < ultra.renderMs` 保持；粒子池不超 caps、Core 不被淘汰；主粒子仅 1 次实例化 draw call（distortion 另计且 fast 为 0）；`prepareParticles` 不重建 VBO/VAO；FX 热路径无逐帧对象/数组分配；300 帧持续发射后无 JS 堆持续增长；新增测试 `tests/features/fx-system.mjs` 覆盖：
@@ -335,6 +335,10 @@ npm run test:perf
 - **独立评审第 2 轮修复**（`328b5f1`）：装备/预览 loadout 增加 revision 缓存（`achGetEquipped` / `achGetEffectiveLoadout`）、`defaultLoadout` 共享常量，`emitRiderFX` 仅 boost/over 时解析装饰；超频 Secondary 层（默认描述符 + 5 套 aura 预设）加 `minTier: 1`，fast 只保留 Core 环 + Ambient 余烬；high 激活/稳态将轨道/火柱收敛到 2–3 个，连续 heavy 激活分支复用统一 role/tier 缩放；堆采样统计热函数后代并纳入 loadout 调用链，补充超频 fast/high 断言。
 - **独立评审第 3 轮**（基线 `697bb22`）：全新只读评审结论 `PASS`，无阻塞项；确认第 2 轮 loadout 缓存、fast/high 超频收敛、后代堆采样与 `previewBoardMode` 修复，以及实例化绘制、档位/HDR 预算、185 锚点与快照 fresh、UI 节点池/CSS token、文档与脚本集成。保留两条非阻塞提示：事件驱动 `fxGlow` 计时路径的临时 opts 字面量、历史 media 指纹目录不影响工作台检查。
 - **视觉验收证据与评审存档**（`908b570`）：新增 `artifacts/capture-visual-evidence.mjs`（零依赖 Chrome headless + CDP），以基线 `2839d85` 与当前构建 `1880e4e` 生成并归档 `artifacts/visual-evidence/`：`index.html` 画廊 + `manifest.json` + `README.md`、12 组独立舞台前后对照（24 PNG）、17 组四地图实景真实流程前后对照（34 PNG，含四地图环境与结算页 DOM）、4 组试点三段节奏帧序列（8 套 contact/player/meta，560 保存帧/622 原始 screencast 帧）、3 份原始独立评审存档（`round1-needs-fix.md` / `round2-needs-fix.md` / `round3-pass.md`，未改写并记录 sha256）。当前构建全部对照 after 采样 `glErrors=[]`/`errors=null`；按 §8 复核 Core 轮廓、Ambient 不抢焦、过曝收敛与三段节奏可见，并记录基线统计口径、`fx.combat.hit` 预览语义、环境闪电同级设置等限制。证据目录位于已忽略的 `artifacts/`，不随提交入库。
+- **苍雷符印氮气预设**（2026-12-23）：参考 `dev/lightning-strike` 像素闪电语言，新增两种程序化 mask——kind=12 `SIGIL`（16×16 像素量化断环符文 + 中心亮点）与 kind=13 `ARC`（分段折线主闪电 + 高斯辉光 + 上半段分叉支路）；`FX_SHAPE` 由 12 种扩到 14 种，仍共用单 VAO/VBO 与一次实例化 draw call。`src/engine/cosmetics.js` 新增第 7 套 boost 预设 `boost_storm_sigil`（苍雷符印，`achId=null` 免费解锁，`style='stormSigil'`，9 层：Core ARC×16/FLAME×26/SIGIL×10、Secondary ARC×22/FLAME×40/STREAK×12+5、Ambient FLAME×6/SMOKE×2.4 minTier=1，HDR 上限内）。按用户要求点火为持续电弧，不含上方落雷或闪白反馈；`src/engine/ui.js` 对非 default 免费条目显示「免费解锁 · 初始可用」。新增工作台条目 `fx.particle.sigil-ring`、`fx.particle.arc-fork`、`cos.boost.boost_storm_sigil`，`tests/features/fx-system.mjs` 增加风暴符印描述符/HDR 上限/high+fast 发射断言，`tests/features/achievements.mjs` 与 `tests/features/workbench.mjs` 计数更新。
+- **苍雷符印二次迭代**（2026-12-23）：按用户现场反馈改为「贴地符印 + 排气管后喷电弧」——`FX_SHAPE` 增加 `GROUND_SIGIL:14`（总 15 种），`VS_PARTICLE` 将 kind 14 沿道路平面投影并按 `rot` 旋转平铺车尾地面，`FS_PARTICLE` 与 kind 12 共用 24×24 量化符文环；kind 13 `ARC` 改为沿速度方向拉伸的 5 段锯齿主闪电 + 分叉支路；`fxEmitLayered` 增加每层可选 `spread`。`render.js` 新增预分配 `_fxGroundSigils` 常驻槽与 `fxGroundSigilOn/Off/Reset/Tick`，氮气期间持续渐入/脉动/旋转、关闭后淡出，作为额外 kind 14 实例并入同一粒子 VBO 与一次实例化 draw call，零每帧分配。`boost_storm_sigil` 设 `groundSigil:1`，重构 9 层为后喷电弧束（Core ARC rate34 spread0.11 / Secondary ARC rate24 spread0.14）+ 冷焰/圆光/星火/余烬/蓝烟；实景截图验证符印常亮与收气消失、电弧自双排气管向后喷射。
+- **苍雷符印三次迭代：流水尾流 + 双排气管独立喷射**（2026-12-24）：`FX_SHAPE` 增加 `STREAM:15`（fluid 家族，总 16 种）；`FS_PARTICLE` 新增 kind 15 连续流幕 mask（水滴形收束 + 柔和焰体 + 高亮中心细丝 + 流动波纹/条纹，替换原先细碎虚线观感）；`VS_PARTICLE` 将 kind 15 与 STREAK 同样沿屏幕 -Z 投影拉长。`render.js fxEmitLayered` 支持 `opts.velX/velZ` 继承载体速度；`game.js emitRiderFX / emitAIBikeGlow` 改为每帧双排气管独立发射（左右锚点 `±0.31`，各自独立 rate 累加槽：玩家 `seatBase+1/+5`，AI `aiFlameSlot` 与 `72+id%24`，均 ≤95），预演冻结舞台时载体速度为 0。`fx.js` 的氮气/青色/赤焰 AI 尾流描述符与 `cosmetics.js` 全部 boost 预设的尾流层改用 STREAM（基础 7 层、风暴符印 9 层，HDR 上限：Core ≤2.2 / Secondary ≤1.35 / Ambient ≤0.6），`boost_storm_sigil` 调亮为电光冰蓝并降低符印环亮度（颜色 0.14,0.38,0.95 × alpha 0.68，脉动 0.9±0.1），仍以 kind 14 贴地常驻并入单次实例化绘制。同步更新 `docs/WORKBENCH.md`、`tests/features/fx-system.mjs` 与 `vfx.snapshot.json`。
+- **苍雷符印四次迭代：稳态配额与层重排**（2026-12-24）：氮气粒子 owner 硬上限 ultra 64 / high 48 / fast 24；将烟雾与柔光 billboard 次级层前移到 Core 层之前，并在 `fxEmitLayered` 中通过 `opts.ownerReserve` 仅对 Core 预留配额（`game.js` 按档位设 14/10/8），保证 Secondary 不被饿死、双排气管流幕在持续氮气下不断裂；预演模式禁用 `rearView` 过滤以稳定显示后喷尾流；全部 boost 预设与氮气描述符最终 14 层。同步更新 `fx.particle.arc-fork` 锚点、`vfx.snapshot.json`（63 条刷新）、`docs/WORKBENCH.md` §18 与 `tests/features/fx-system.mjs`。
 - **持续视觉证据面板与跟踪工具**（`tools/visual-evidence/`）：将上述一次性证据包无损迁移为 schema v2 追加式版本清单（`r0001` 基线 `2839d85 → 1880e4e`，保留原布局与 12/17/4 组及评审原文），新增零依赖生成器 `capture.mjs` 与 `lib/{browser,scenarios,detect,manifest,capture,index-render}.mjs`：`npm run visual:update` 自动检测 `vfx.catalog.json` / `vfx.snapshot.json` / 锚点源文件变化并追加 release（before 继承历史最新 after），`visual:update:all` 全量巡检并对未预置的 live catalog 条目自动执行工作台通用舞台（`preview.html` + `retriggerTarget`），`visual:verify` 校验清单资产/序列帧/面板链接；面板支持版本切换、导航仅滚动当前版本、评审原文常驻展示。合并 master（`77e4e3d`）新增 `env.ashen.atmosphere` 已由自动检测生成 `r0002`：通用舞台 1 组 + 环境实景 6 组，`visual:verify` 106 文件/100 链接/0 error；新增零浏览器快速测试 `tests/features/visual-evidence-tool.mjs` 并纳入 `npm run test:features`；同步 `README.md`、`docs/WORKBENCH.md`、`package.json` 与 `tools/visual-evidence/README.md`。面板与截图仍位于被忽略的 `artifacts/visual-evidence/`，不随提交入库。
 
 ## 10. 已确认执行基线
