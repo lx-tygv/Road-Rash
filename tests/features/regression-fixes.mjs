@@ -283,6 +283,90 @@ try {
       checks.boostBikes = bikeResults;
     }
 
+    // HUD nitro cells share the real boost threshold: the 2nd cell lights only
+    // when a new burst can start, so there is no "2 cells shown but Space does
+    // nothing" interval. HUD is rendered through the real uiUpdateHUD path.
+    {
+      const clearBoostKeys = () => { for (const k of Object.keys(INPUT.keys)) INPUT.keys[k] = false; };
+      const freshBoost = (bike) => {
+        clearBoostKeys();
+        dbg.start(bike); dbg.skipCountdown();
+        G.ais = []; G.traffic = []; G.pickups = []; G.hazards = [];
+        const p = G.player;
+        p.invuln = 0; p.alive = true; p.crashTimer = 0; p.finished = false;
+        p.overdrive = 0; p.overdriveT = 0; p.nearBoostT = 0; p.nearCd = [];
+        p.z = 120; p.lat = 0; p.latVel = 0; p.speed = 0;
+        p.boosting = false; p._wasBoost = false; p.nitro = 0;
+        return p;
+      };
+      const cells = () => {
+        dbg.uiUpdateHUD();
+        const all = Array.from(document.querySelectorAll('#nitro-cells i'));
+        return { total: all.length, lit: all.filter(c => c.classList.contains('on')).length };
+      };
+      const stepFrame = () => dbg.sim(1 / 60);
+      const prevFrozen = G.frozen;
+      dbg.freeze(true);
+      try {
+        const hudBikes = [];
+        for (let bike = 0; bike < 3; bike++) {
+          const p = freshBoost(bike);
+          const start = p.nitroMax * 0.20;
+          const shape = cells();
+          assert(shape.total === 14, 'bike ' + bike + ' unexpected nitro cell count ' + shape.total);
+          if (bike === 0) assert(shape.lit === 0, 'empty tank lit nitro cells: ' + shape.lit);
+
+          // Exactly 2 lit cells at the start threshold; 1 or fewer just below.
+          p.nitro = start; assert(cells().lit === 2, 'bike ' + bike + ' 2nd cell not lit at threshold: ' + cells().lit);
+          p.nitro = start - Math.max(1e-9, start * 1e-12);
+          const belowBoundary = cells();
+          assert(belowBoundary.lit <= 1, 'bike ' + bike + ' 2 cells lit below threshold: ' + belowBoundary.lit);
+          clearBoostKeys(); p.boosting = false; p._wasBoost = false; INPUT.keys.Space = true; stepFrame();
+          assert(!p.boosting, 'bike ' + bike + ' boosted below threshold from HUD boundary');
+
+          p.nitro = start; assert(cells().lit === 2, 'bike ' + bike + ' 2nd cell off at threshold');
+          clearBoostKeys(); p.boosting = false; p._wasBoost = false; INPUT.keys.Space = true; stepFrame();
+          assert(p.boosting, 'bike ' + bike + ' Space did not start boost with 2 cells lit');
+          clearBoostKeys();
+
+          // Old mismatch interval (2 cells used to light from ~11%): now only <=1
+          // cell and Space stays off until the real 20% start threshold.
+          for (const frac of [0.12, 0.15, 0.195]) {
+            p.nitro = p.nitroMax * frac;
+            const c = cells();
+            assert(c.lit <= 1, 'bike ' + bike + ' 2 cells lit at ' + frac + ': ' + c.lit);
+            clearBoostKeys(); p.boosting = false; p._wasBoost = false; INPUT.keys.Space = true; stepFrame();
+            assert(!p.boosting, 'bike ' + bike + ' boosted at ' + frac);
+          }
+          clearBoostKeys();
+
+          // Dense sweep across 0..nitroMax plus critical float boundaries:
+          // lit >= 2 iff a new burst is allowed, and no sample shows 2 lit cells
+          // while canBoost is false.
+          const probes = [0, p.nitroMax, start - Math.max(1e-9, start * 1e-12), start, start + Math.max(1e-9, start * 1e-12)];
+          for (let s = 0; s <= 200; s++) probes.push(p.nitroMax * s / 200);
+          for (let s = 0; s <= 14; s++) probes.push(p.nitroMax * (s + 0.55) / 14);
+          for (const v of probes) {
+            const nitro = Math.min(p.nitroMax, Math.max(0, v));
+            p.nitro = nitro; p.boosting = false; p._wasBoost = false;
+            p.alive = true; p.crashTimer = 0; p.overdrive = 0; p.overdriveT = 0;
+            const lit = cells().lit;
+            const shouldBoost = p.nitro >= start;
+            assert((lit >= 2) === shouldBoost, 'bike ' + bike + ' HUD/boost mismatch at nitro ' + nitro + ' (' + (nitro / p.nitroMax).toFixed(5) + '): lit=' + lit + ' shouldBoost=' + shouldBoost);
+            clearBoostKeys(); INPUT.keys.Space = true; stepFrame();
+            assert(p.boosting === shouldBoost, 'bike ' + bike + ' Space mismatch at nitro ' + nitro + ': boosting=' + p.boosting + ' expected=' + shouldBoost);
+          }
+          clearBoostKeys();
+          p.nitro = p.nitroMax; assert(cells().lit === shape.total, 'bike ' + bike + ' full tank not all cells lit');
+          hudBikes.push({ bike, nitroMax: p.nitroMax, threshold: start, cells: shape.total, thresholdCells: 2 });
+        }
+        checks.boostHud = hudBikes;
+      } finally {
+        clearBoostKeys();
+        dbg.freeze(prevFrozen);
+      }
+    }
+
     // Solo results: retry and garage stay usable.
     dbg.start(0); dbg.skipCountdown(); dbg.finishNow(); dbg.results();
     assert(G.state === 'results', 'solo results state');

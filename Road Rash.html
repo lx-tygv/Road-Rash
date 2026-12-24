@@ -17162,11 +17162,22 @@ function uiUpdateHUD() {
   _hudToggle(el.speedo, 'speedoBoost', 'boosting', p.boosting || over);
   _hudTxt(el.boostTag, 'boostTag', over ? 'OVERDRIVE' : 'NITRO');
   // nitro cells (dirty bitmask)
+  // Cell 0 shows a trickle; cell 1 lights exactly at BOOST_START_FRAC so that
+  // "2 cells lit" always means a new nitro burst can be started. The rest of
+  // the cells spread from the start threshold up to a full tank.
   const nFrac = clamp(p.nitro / p.nitroMax, 0, 1);
   let nmask = 0;
   const nCells = UI.nitroCells;
-  for (let i = 0; i < nCells.length; i++) {
-    if (nFrac * nCells.length >= i + 0.55) nmask |= (1 << i);
+  const nLen = nCells.length;
+  for (let i = 0; i < nLen; i++) {
+    let on;
+    if (i === 0) on = nFrac * nLen >= 0.55;
+    else if (i === 1) on = p.nitro >= p.nitroMax * BOOST_START_FRAC;
+    else {
+      const frac = Math.min(1, BOOST_START_FRAC + (i - 1) * (1 - BOOST_START_FRAC) / Math.max(1, nLen - 2));
+      on = nFrac >= frac;
+    }
+    if (on) nmask |= (1 << i);
   }
   if (_hudCache.nitroMask !== nmask) {
     _hudCache.nitroMask = nmask;
@@ -20985,7 +20996,7 @@ function previewPostParams() {
 // ---------------------------------------------------------------------------
 function exposeDebug() {
   const dbg = window.__game = {
-    G, MP, R, CAM, INPUT, AUDIO, SFX, WORLD, PARTS,
+    G, MP, R, CAM, INPUT, AUDIO, SFX, WORLD, PARTS, uiUpdateHUD,
     ACH, COSMETICS, COSMETIC_SLOTS, COSMETIC_SETS, ACH_DEFS,
     mapInfo() {
       const m = currentMap();

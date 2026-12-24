@@ -1621,7 +1621,7 @@ function previewPostParams() {
 // ---------------------------------------------------------------------------
 function exposeDebug() {
   const dbg = window.__game = {
-    G, MP, R, CAM, INPUT, AUDIO, SFX, WORLD, PARTS,
+    G, MP, R, CAM, INPUT, AUDIO, SFX, WORLD, PARTS, uiUpdateHUD,
     ACH, COSMETICS, COSMETIC_SLOTS, COSMETIC_SETS, ACH_DEFS,
     mapInfo() {
       const m = currentMap();
