@@ -2226,9 +2226,11 @@ const FX_HIT_LIGHT_RAMP_CORE_STAR = [[1.9, 1.9, 1.9], [1.0, 0.78, 0.5], [0.35, 0
 const FX_HIT_RAMP_SECONDARY = [[1.3, 0.75, 0.3], [1.0, 0.45, 0.18], [0.2, 0.08, 0.06]];
 const FX_HIT_RAMP_SHARD = [[0.42, 0.28, 0.55], [0.24, 0.16, 0.32], [0.06, 0.05, 0.08]];
 const FX_HIT_RAMP_SMOKE = [[0.35, 0.28, 0.32], [0.18, 0.15, 0.18], [0.06, 0.05, 0.08]];
-const FX_NITRO_RAMP_CORE = [[1.8, 2.0, 2.0], [0.15, 0.9, 1.0], [0.02, 0.25, 0.3]];
-const FX_NITRO_RAMP_SECONDARY = [[0.3, 1.25, 1.35], [0.1, 0.75, 0.95], [0.02, 0.16, 0.22]];
-const FX_NITRO_RAMP_SPARK = [[0.42, 0.6, 0.6], [0.25, 0.4, 0.45], [0.06, 0.08, 0.1]];
+// High-pressure jet gradient: white-hot nozzle -> saturated electric blue -> dark exhaust.
+const FX_NITRO_RAMP_CORE = [[2.1, 2.2, 2.2], [0.02, 0.6, 2.15], [0.01, 0.08, 0.35]];
+const FX_NITRO_RAMP_SECONDARY = [[0.35, 1.0, 1.35], [0.02, 0.42, 1.35], [0.01, 0.06, 0.28]];
+const FX_NITRO_RAMP_STREAK = [[1.4, 1.9, 2.1], [0.05, 0.55, 1.9], [0.02, 0.1, 0.4]];
+const FX_NITRO_RAMP_SPARK = [[0.52, 0.6, 0.6], [0.3, 0.48, 0.56], [0.08, 0.12, 0.16]];
 const FX_NITRO_RAMP_SMOKE = [[0.3, 0.34, 0.36], [0.15, 0.17, 0.18], [0.04, 0.05, 0.06]];
 const FX_OVER_RAMP_CORE = [[1.35, 1.3, 1.25], [1.0, 0.45, 0.1], [0.35, 0.08, 0.05]];
 const FX_OVER_RAMP_SECONDARY = [[1.15, 1.08, 0.95], [1.0, 0.42, 0.1], [0.2, 0.08, 0.05]];
@@ -2262,22 +2264,29 @@ const FX_HIT_HEAVY_SPEC = {
   feedback: { hitstop: 0.075, slowMo: 0, shake: 0.55, camKick: 0.35, flash: 0.24, chroma: 0.42, light: [7.5, 2.8, 0.14], lightColor: [1.0, 0.52, 0.22] },
 };
 
+// Dual-layer high-pressure nitro jet:
+//   Inner nozzle cone  : short-lived STREAM cones hugging each exhaust (white-hot filament ->
+//                        electric blue body), high flow + jitter, strong endScale taper.
+//   Outer streaked wake: velocity-stretched STREAK(1) sparks launched far faster backward with
+//                        compressed lateral spread, short life, hard taper + noise erosion.
+// Core rate sum = 142/s, Secondary sum = 34.5/s (per exhaust; owner cap trims steady state).
 const FX_NITRO_PLUME_SPEC = {
   shape: 'fluid', backAxis: true,
-  phases: { a: 0.08, i: 0.2, overshoot: 1.25 },
+  phases: { a: 0.06, i: 0.14, overshoot: 1.06 },
   layers: [
-    { role: 1, kind: 10, count: 1, rate: 12, spread: 0.3, life: [0.3,0.44], size: [0.2,0.3], sizeY: [0.2,0.3], speed: [13.0,18.0], ramp: FX_NITRO_RAMP_SECONDARY, alpha: 0.16, erosion: 0.36, disturb: 0.42, fresnel: 0, distort: 0, mode: 0, flow: 1.0, gravity: 0.2, drag: 0.18, growX: 0.5, growY: 0.5, endScale: 1.0, minTier: 1 },
-    { role: 1, kind: 0, count: 1, rate: 6, spread: 0.3, life: [0.3,0.42], size: [0.12,0.18], sizeY: [0.12,0.18], speed: [14.0,19.0], ramp: FX_NITRO_RAMP_SECONDARY, alpha: 0.20, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 1.2, gravity: 0, drag: 0.14, growX: 0.52, growY: 0.52, endScale: 1.0, minTier: 0 },
-    { role: 0, kind: 15, count: 1, rate: 16, spread: 0.03, life: [0.11,0.17], size: [0.075,0.105], sizeY: [0.46,0.66], speed: [6.4,7.8], ramp: FX_NITRO_RAMP_CORE, alpha: 0.42, erosion: 0, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 1.5, gravity: 0, drag: 0.1, growX: 0, growY: 0, endScale: 1.1, minTier: 0 },
-    { role: 0, kind: 15, count: 1, rate: 12, spread: 0.02, life: [0.07,0.11], size: [0.022,0.034], sizeY: [0.24,0.38], speed: [7.4,8.6], ramp: FX_NITRO_RAMP_CORE, alpha: 0.68, erosion: 0, disturb: 0.03, fresnel: 0, distort: 0, mode: 0, flow: 1.9, gravity: 0, drag: 0.08, growX: 0, growY: 0, endScale: 1.04, minTier: 0 },
-    { role: 0, kind: 0, count: 1, rate: 14, spread: 0.015, life: [0.05,0.08], size: [0.085,0.125], sizeY: [0.085,0.125], speed: [1.2,2.2], ramp: FX_NITRO_RAMP_CORE, alpha: 0.45, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 0, drag: 0.2, growX: 0, growY: 0, endScale: 0.9, minTier: 0 },
-    { role: 1, kind: 15, count: 1, rate: 12, spread: 0.05, life: [0.14,0.21], size: [0.09,0.13], sizeY: [0.5,0.72], speed: [5.8,7.0], ramp: FX_NITRO_RAMP_SECONDARY, alpha: 0.24, erosion: 0, disturb: 0.07, fresnel: 0, distort: 0, mode: 0, flow: 1.15, gravity: 0, drag: 0.14, growX: 0, growY: 0, endScale: 1.2, minTier: 0 },
-    { role: 1, kind: 1, count: 1, rate: 4.5, spread: 0.2, life: [0.18,0.28], size: [0.018,0.03], sizeY: [0.24,0.38], speed: [6.2,8.0], ramp: FX_NITRO_RAMP_SPARK, alpha: 0.5, erosion: 0.2, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 1, drag: 0.35, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-    { role: 2, kind: 1, count: 1, rate: 6, spread: 0.3, life: [0.28,0.44], size: [0.024,0.04], sizeY: [0.16,0.28], speed: [5.2,7.6], ramp: FX_NITRO_RAMP_SPARK, alpha: 0.78, erosion: 0.2, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 2.2, drag: 0.5, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-    { role: 2, kind: 10, count: 1, rate: 0.5, spread: 0.12, life: [0.32,0.5], size: [0.2,0.42], sizeY: [0.2,0.42], speed: [0.5,1.3], ramp: FX_NITRO_RAMP_SPARK, alpha: 0.08, erosion: 0.45, disturb: 0.2, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.2, drag: 1.3, growX: 0, growY: 0, endScale: 1.35, minTier: 1 },
-    { role: 0, kind: 0, count: 1, rate: 60, spread: 0.14, life: [0.22,0.32], size: [0.17,0.25], sizeY: [0.17,0.25], speed: [16.0,22.0], ramp: FX_NITRO_RAMP_CORE, alpha: 0.46, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 1.5, gravity: 0, drag: 0.1, growX: 0.55, growY: 0.55, endScale: 1.0, minTier: 0 },
-    { role: 0, kind: 10, count: 1, rate: 28, spread: 0.18, life: [0.22,0.32], size: [0.15,0.23], sizeY: [0.15,0.23], speed: [14.0,19.0], ramp: FX_NITRO_RAMP_CORE, alpha: 0.27, erosion: 0.22, disturb: 0.38, fresnel: 0, distort: 0, mode: 0, flow: 1.8, gravity: 0, drag: 0.1, growX: 0.62, growY: 0.62, endScale: 1.0, minTier: 0 },
-    { role: 0, kind: 0, count: 1, rate: 12, spread: 0.02, life: [0.04,0.07], size: [0.1,0.15], sizeY: [0.1,0.15], speed: [1.5,2.6], ramp: FX_NITRO_RAMP_CORE, alpha: 0.5, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.8, gravity: 0, drag: 0.3, growX: 0.8, growY: 0.8, endScale: 0.9, minTier: 0 },
+    // Secondary outer streaked wake (emitted first so the owner cap never starves it).
+    { role: 1, kind: 1, count: 1, rate: 16, spread: 0.06, life: [0.09,0.15], size: [0.022,0.034], sizeY: [0.55,0.9], speed: [24,34], ramp: FX_NITRO_RAMP_SECONDARY, alpha: 0.55, erosion: 0.45, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 0.8, growX: 0, growY: 0, endScale: 0.28, minTier: 0 },
+    { role: 1, kind: 15, count: 1, rate: 8, spread: 0.045, life: [0.09,0.15], size: [0.075,0.11], sizeY: [0.7,1.05], speed: [8,11], ramp: FX_NITRO_RAMP_SECONDARY, alpha: 0.34, erosion: 0.25, disturb: 0.18, fresnel: 0, distort: 0, mode: 0, flow: 1.8, gravity: 0, drag: 0.24, growX: 0, growY: 0, endScale: 0.4, minTier: 0 },
+    { role: 1, kind: 1, count: 1, rate: 10.5, spread: 0.085, life: [0.1,0.16], size: [0.026,0.04], sizeY: [0.5,0.85], speed: [20,28], ramp: FX_NITRO_RAMP_SECONDARY, alpha: 0.42, erosion: 0.5, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 0.85, growX: 0, growY: 0, endScale: 0.26, minTier: 0 },
+    // Ambient embers + fast-eroding smoke (kept before Core so the reserve stays available).
+    { role: 2, kind: 1, count: 1, rate: 18, spread: 0.14, life: [0.2,0.3], size: [0.012,0.02], sizeY: [0.28,0.5], speed: [20,28], ramp: FX_NITRO_RAMP_SPARK, alpha: 0.75, erosion: 0.3, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.2, gravity: 1.6, drag: 0.5, growX: 0, growY: 0, endScale: 0.45, minTier: 0 },
+    { role: 2, kind: 10, count: 1, rate: 0.35, spread: 0.06, life: [0.12,0.2], size: [0.08,0.14], sizeY: [0.08,0.14], speed: [10,16], ramp: FX_NITRO_RAMP_SMOKE, alpha: 0.06, erosion: 0.65, disturb: 0.25, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.2, drag: 1.8, growX: 0, growY: 0, endScale: 0.45, minTier: 1 },
+    // Core inner nozzle cone: outer sheath, body cone, white-hot filament, nozzle bloom, streak.
+    { role: 0, kind: 15, count: 1, rate: 22, spread: 0.03, life: [0.075,0.12], size: [0.1,0.14], sizeY: [0.85,1.25], speed: [8,11], ramp: FX_NITRO_RAMP_SECONDARY, alpha: 0.45, erosion: 0.15, disturb: 0.16, fresnel: 0, distort: 0, mode: 0, flow: 1.9, gravity: 0, drag: 0.22, growX: 0, growY: 0, endScale: 0.42, minTier: 0 },
+    { role: 0, kind: 15, count: 1, rate: 42, spread: 0.012, life: [0.06,0.1], size: [0.085,0.12], sizeY: [0.7,1.05], speed: [10,14], ramp: FX_NITRO_RAMP_CORE, alpha: 0.9, erosion: 0.05, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 2.8, gravity: 0, drag: 0.18, growX: 0, growY: 0, endScale: 0.42, minTier: 0 },
+    { role: 0, kind: 15, count: 1, rate: 28, spread: 0.006, life: [0.04,0.065], size: [0.035,0.05], sizeY: [0.5,0.75], speed: [12,16], ramp: FX_NITRO_RAMP_CORE, alpha: 1.0, erosion: 0, disturb: 0.04, fresnel: 0, distort: 0, mode: 0, flow: 3.6, gravity: 0, drag: 0.14, growX: 0, growY: 0, endScale: 0.4, minTier: 0 },
+    { role: 0, kind: 0, count: 1, rate: 22, spread: 0.008, life: [0.03,0.055], size: [0.1,0.15], sizeY: [0.1,0.15], speed: [1.8,3], ramp: FX_NITRO_RAMP_CORE, alpha: 0.8, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 0, drag: 0.4, growX: 0, growY: 0, endScale: 0.55, minTier: 0 },
+    { role: 0, kind: 1, count: 1, rate: 28, spread: 0.05, life: [0.075,0.12], size: [0.022,0.034], sizeY: [0.6,1.0], speed: [28,40], ramp: FX_NITRO_RAMP_STREAK, alpha: 0.8, erosion: 0.35, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: 0, drag: 0.8, growX: 0, growY: 0, endScale: 0.25, minTier: 0 },
   ],
   feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
 };
@@ -2507,12 +2516,16 @@ const FX_TIRE_AMB_RAMP = [[0.34, 0.4, 0.48], [0.18, 0.22, 0.28], [0.05, 0.06, 0.
 const FX_STREAM_CORE_RAMP = [[1.5, 1.9, 2.0], [0.45, 0.85, 1.0], [0.12, 0.28, 0.42]];
 const FX_STREAM_SEC_RAMP = [[1.0, 1.25, 1.35], [0.35, 0.75, 0.95], [0.08, 0.18, 0.28]];
 const FX_STREAM_AMB_RAMP = [[0.45, 0.5, 0.58], [0.22, 0.27, 0.34], [0.06, 0.08, 0.1]];
-const FX_AI_CYAN_CORE_RAMP = [[1.35, 1.75, 2.0], [0.3, 0.7, 1.0], [0.08, 0.2, 0.42]];
-const FX_AI_CYAN_SEC_RAMP = [[1.0, 1.25, 1.35], [0.28, 0.65, 0.9], [0.07, 0.16, 0.26]];
+const FX_AI_CYAN_CORE_RAMP = [[0.65, 1.55, 2.1], [0.05, 0.56, 1.5], [0.01, 0.1, 0.34]];
+const FX_AI_CYAN_SEC_RAMP = [[0.4, 1.1, 1.35], [0.06, 0.46, 1.25], [0.02, 0.1, 0.26]];
+const FX_AI_CYAN_STREAK_RAMP = [[1.2, 1.75, 2.0], [0.15, 0.6, 1.3], [0.03, 0.13, 0.34]];
 const FX_AI_CYAN_AMB_RAMP = [[0.45, 0.52, 0.6], [0.22, 0.27, 0.34], [0.06, 0.08, 0.1]];
-const FX_AI_FIERY_CORE_RAMP = [[2.0, 1.55, 0.95], [1.1, 0.45, 0.12], [0.32, 0.1, 0.04]];
-const FX_AI_FIERY_SEC_RAMP = [[1.35, 1.0, 0.5], [0.95, 0.4, 0.14], [0.22, 0.08, 0.04]];
+const FX_AI_CYAN_SMOKE_RAMP = [[0.24, 0.28, 0.32], [0.12, 0.14, 0.16], [0.04, 0.05, 0.06]];
+const FX_AI_FIERY_CORE_RAMP = [[2.05, 1.9, 1.25], [1.15, 0.42, 0.08], [0.3, 0.08, 0.02]];
+const FX_AI_FIERY_SEC_RAMP = [[1.35, 0.95, 0.42], [0.95, 0.38, 0.1], [0.22, 0.07, 0.03]];
+const FX_AI_FIERY_STREAK_RAMP = [[1.85, 1.45, 0.75], [1.1, 0.46, 0.12], [0.28, 0.08, 0.03]];
 const FX_AI_FIERY_AMB_RAMP = [[0.56, 0.42, 0.3], [0.28, 0.2, 0.14], [0.07, 0.05, 0.04]];
+const FX_AI_FIERY_SMOKE_RAMP = [[0.26, 0.18, 0.12], [0.13, 0.08, 0.05], [0.04, 0.03, 0.02]];
 
 const FX_TIRE_SPRAY_SPEC = {
   shape: 'fluid',
@@ -2539,32 +2552,36 @@ const FX_STREAMLINE_SPEC = {
 
 const FX_AI_EXHAUST_CYAN_SPEC = {
   shape: 'fluid', backAxis: true,
-  phases: { a: 0.08, i: 0.2, overshoot: 1.25 },
+  phases: { a: 0.06, i: 0.14, overshoot: 1.06 },
   layers: [
-    { role: 0, kind: 15, count: 1, rate: 14, spread: 0.03, life: [0.11,0.17], size: [0.075,0.105], sizeY: [0.44,0.62], speed: [6.4,7.8], ramp: FX_AI_CYAN_CORE_RAMP, alpha: 0.42, erosion: 0, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 1.5, gravity: 0, drag: 0.1, growX: 0, growY: 0, endScale: 1.08, minTier: 0 },
-    { role: 0, kind: 15, count: 1, rate: 9, spread: 0.02, life: [0.07,0.11], size: [0.022,0.034], sizeY: [0.22,0.34], speed: [7.4,8.6], ramp: FX_AI_CYAN_CORE_RAMP, alpha: 0.66, erosion: 0, disturb: 0.03, fresnel: 0, distort: 0, mode: 0, flow: 1.9, gravity: 0, drag: 0.08, growX: 0, growY: 0, endScale: 1.04, minTier: 0 },
-    { role: 1, kind: 15, count: 1, rate: 9, spread: 0.05, life: [0.14,0.21], size: [0.09,0.13], sizeY: [0.48,0.66], speed: [5.8,7.0], ramp: FX_AI_CYAN_SEC_RAMP, alpha: 0.24, erosion: 0, disturb: 0.07, fresnel: 0, distort: 0, mode: 0, flow: 1.15, gravity: 0, drag: 0.14, growX: 0, growY: 0, endScale: 1.18, minTier: 0 },
-    { role: 2, kind: 1, count: 1, rate: 3, spread: 0.3, life: [0.28,0.44], size: [0.024,0.04], sizeY: [0.18,0.34], speed: [5.5,8.2], ramp: FX_AI_CYAN_SEC_RAMP, alpha: 0.74, erosion: 0.25, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 2, drag: 0.5, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-    { role: 2, kind: 10, count: 1, rate: 0.5, spread: 0.12, life: [0.32,0.5], size: [0.18,0.42], sizeY: [0.18,0.42], speed: [0.5,1.3], ramp: FX_AI_CYAN_AMB_RAMP, alpha: 0.08, erosion: 0.45, disturb: 0.2, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 1.3, growX: 0, growY: 0, endScale: 1.35, minTier: 1 },
-    { role: 0, kind: 0, count: 1, rate: 26, spread: 0.13, life: [0.2,0.3], size: [0.11,0.17], sizeY: [0.11,0.17], speed: [6.4,9.0], ramp: FX_AI_CYAN_CORE_RAMP, alpha: 0.4, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 1.4, gravity: 0, drag: 0.9, growX: 0.28, growY: 0.28, endScale: 1.0, minTier: 0 },
-    { role: 0, kind: 10, count: 1, rate: 14, spread: 0.18, life: [0.18,0.28], size: [0.09,0.14], sizeY: [0.09,0.14], speed: [6.0,8.6], ramp: FX_AI_CYAN_CORE_RAMP, alpha: 0.2, erosion: 0.18, disturb: 0.32, fresnel: 0, distort: 0, mode: 0, flow: 1.7, gravity: 0, drag: 0.85, growX: 0.34, growY: 0.34, endScale: 1.0, minTier: 0 },
-    { role: 1, kind: 0, count: 1, rate: 8, spread: 0.24, life: [0.24,0.36], size: [0.06,0.1], sizeY: [0.06,0.1], speed: [5.6,8.2], ramp: FX_AI_CYAN_SEC_RAMP, alpha: 0.18, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 1.1, gravity: 0, drag: 1.0, growX: 0.42, growY: 0.42, endScale: 1.0, minTier: 0 },
+    { role: 1, kind: 1, count: 1, rate: 8, spread: 0.06, life: [0.075,0.125], size: [0.015,0.024], sizeY: [0.85,1.4], speed: [26,34], ramp: FX_AI_CYAN_SEC_RAMP, alpha: 0.5, erosion: 0.45, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 0.65, growX: 0, growY: 0, endScale: 0.3, minTier: 0 },
+    { role: 1, kind: 15, count: 1, rate: 4, spread: 0.05, life: [0.1,0.16], size: [0.04,0.06], sizeY: [0.45,0.7], speed: [8,11], ramp: FX_AI_CYAN_SEC_RAMP, alpha: 0.24, erosion: 0.25, disturb: 0.16, fresnel: 0, distort: 0, mode: 0, flow: 1.4, gravity: 0, drag: 0.2, growX: 0, growY: 0, endScale: 0.42, minTier: 0 },
+    { role: 1, kind: 1, count: 1, rate: 4, spread: 0.085, life: [0.09,0.15], size: [0.018,0.028], sizeY: [0.65,1.0], speed: [22,30], ramp: FX_AI_CYAN_SEC_RAMP, alpha: 0.4, erosion: 0.5, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 0.68, growX: 0, growY: 0, endScale: 0.28, minTier: 0 },
+    { role: 2, kind: 1, count: 1, rate: 4, spread: 0.14, life: [0.16,0.24], size: [0.011,0.018], sizeY: [0.24,0.42], speed: [18,26], ramp: FX_AI_CYAN_AMB_RAMP, alpha: 0.7, erosion: 0.3, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.2, gravity: 2, drag: 0.5, growX: 0, growY: 0, endScale: 0.45, minTier: 0 },
+    { role: 2, kind: 10, count: 1, rate: 0.3, spread: 0.06, life: [0.12,0.18], size: [0.07,0.12], sizeY: [0.07,0.12], speed: [10,15], ramp: FX_AI_CYAN_SMOKE_RAMP, alpha: 0.05, erosion: 0.65, disturb: 0.25, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.2, drag: 1.8, growX: 0, growY: 0, endScale: 0.45, minTier: 1 },
+    { role: 0, kind: 15, count: 1, rate: 8, spread: 0.025, life: [0.08,0.12], size: [0.055,0.08], sizeY: [0.5,0.75], speed: [9,12], ramp: FX_AI_CYAN_SEC_RAMP, alpha: 0.3, erosion: 0.15, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 1.7, gravity: 0, drag: 0.22, growX: 0, growY: 0, endScale: 0.45, minTier: 0 },
+    { role: 0, kind: 15, count: 1, rate: 10, spread: 0.012, life: [0.05,0.085], size: [0.05,0.078], sizeY: [0.38,0.6], speed: [11,14], ramp: FX_AI_CYAN_CORE_RAMP, alpha: 0.7, erosion: 0.05, disturb: 0.09, fresnel: 0, distort: 0, mode: 0, flow: 2.4, gravity: 0, drag: 0.18, growX: 0, growY: 0, endScale: 0.5, minTier: 0 },
+    { role: 0, kind: 15, count: 1, rate: 8, spread: 0.006, life: [0.03,0.055], size: [0.02,0.03], sizeY: [0.26,0.42], speed: [13,17], ramp: FX_AI_CYAN_CORE_RAMP, alpha: 0.85, erosion: 0, disturb: 0.04, fresnel: 0, distort: 0, mode: 0, flow: 3.2, gravity: 0, drag: 0.14, growX: 0, growY: 0, endScale: 0.45, minTier: 0 },
+    { role: 0, kind: 0, count: 1, rate: 12, spread: 0.008, life: [0.035,0.06], size: [0.055,0.08], sizeY: [0.055,0.08], speed: [1.4,2.4], ramp: FX_AI_CYAN_CORE_RAMP, alpha: 0.55, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 0, drag: 0.4, growX: 0, growY: 0, endScale: 0.55, minTier: 0 },
+    { role: 0, kind: 1, count: 1, rate: 14, spread: 0.045, life: [0.07,0.11], size: [0.013,0.02], sizeY: [1.0,1.7], speed: [30,40], ramp: FX_AI_CYAN_STREAK_RAMP, alpha: 0.8, erosion: 0.35, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: 0, drag: 0.6, growX: 0, growY: 0, endScale: 0.32, minTier: 0 },
   ],
   feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
 };
 
 const FX_AI_EXHAUST_FIERY_SPEC = {
   shape: 'fluid', backAxis: true,
-  phases: { a: 0.08, i: 0.2, overshoot: 1.28 },
+  phases: { a: 0.06, i: 0.14, overshoot: 1.06 },
   layers: [
-    { role: 0, kind: 15, count: 1, rate: 14, spread: 0.03, life: [0.11,0.17], size: [0.075,0.105], sizeY: [0.44,0.62], speed: [6.4,7.8], ramp: FX_AI_FIERY_CORE_RAMP, alpha: 0.42, erosion: 0, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 1.5, gravity: 0, drag: 0.1, growX: 0, growY: 0, endScale: 1.08, minTier: 0 },
-    { role: 0, kind: 15, count: 1, rate: 9, spread: 0.02, life: [0.07,0.11], size: [0.022,0.034], sizeY: [0.22,0.34], speed: [7.4,8.6], ramp: FX_AI_FIERY_CORE_RAMP, alpha: 0.66, erosion: 0, disturb: 0.03, fresnel: 0, distort: 0, mode: 0, flow: 1.9, gravity: 0, drag: 0.08, growX: 0, growY: 0, endScale: 1.04, minTier: 0 },
-    { role: 1, kind: 15, count: 1, rate: 9, spread: 0.05, life: [0.14,0.21], size: [0.09,0.13], sizeY: [0.48,0.66], speed: [5.8,7.0], ramp: FX_AI_FIERY_SEC_RAMP, alpha: 0.24, erosion: 0, disturb: 0.07, fresnel: 0, distort: 0, mode: 0, flow: 1.15, gravity: 0, drag: 0.14, growX: 0, growY: 0, endScale: 1.18, minTier: 0 },
-    { role: 2, kind: 1, count: 1, rate: 3, spread: 0.3, life: [0.28,0.44], size: [0.024,0.04], sizeY: [0.18,0.34], speed: [5.5,8.2], ramp: FX_AI_FIERY_SEC_RAMP, alpha: 0.74, erosion: 0.25, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 2, drag: 0.5, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-    { role: 2, kind: 10, count: 1, rate: 0.5, spread: 0.12, life: [0.32,0.5], size: [0.18,0.42], sizeY: [0.18,0.42], speed: [0.5,1.3], ramp: FX_AI_FIERY_AMB_RAMP, alpha: 0.08, erosion: 0.45, disturb: 0.2, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 1.3, growX: 0, growY: 0, endScale: 1.35, minTier: 1 },
-    { role: 0, kind: 0, count: 1, rate: 26, spread: 0.13, life: [0.2,0.3], size: [0.11,0.17], sizeY: [0.11,0.17], speed: [6.4,9.0], ramp: FX_AI_FIERY_CORE_RAMP, alpha: 0.4, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 1.4, gravity: 0, drag: 0.9, growX: 0.28, growY: 0.28, endScale: 1.0, minTier: 0 },
-    { role: 0, kind: 10, count: 1, rate: 14, spread: 0.18, life: [0.18,0.28], size: [0.09,0.14], sizeY: [0.09,0.14], speed: [6.0,8.6], ramp: FX_AI_FIERY_CORE_RAMP, alpha: 0.2, erosion: 0.18, disturb: 0.32, fresnel: 0, distort: 0, mode: 0, flow: 1.7, gravity: 0, drag: 0.85, growX: 0.34, growY: 0.34, endScale: 1.0, minTier: 0 },
-    { role: 1, kind: 0, count: 1, rate: 8, spread: 0.24, life: [0.24,0.36], size: [0.06,0.1], sizeY: [0.06,0.1], speed: [5.6,8.2], ramp: FX_AI_FIERY_SEC_RAMP, alpha: 0.18, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 1.1, gravity: 0, drag: 1.0, growX: 0.42, growY: 0.42, endScale: 1.0, minTier: 0 },
+    { role: 1, kind: 1, count: 1, rate: 8, spread: 0.06, life: [0.075,0.125], size: [0.015,0.024], sizeY: [0.85,1.4], speed: [26,34], ramp: FX_AI_FIERY_SEC_RAMP, alpha: 0.5, erosion: 0.45, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 0.65, growX: 0, growY: 0, endScale: 0.3, minTier: 0 },
+    { role: 1, kind: 15, count: 1, rate: 4, spread: 0.05, life: [0.1,0.16], size: [0.04,0.06], sizeY: [0.45,0.7], speed: [8,11], ramp: FX_AI_FIERY_SEC_RAMP, alpha: 0.24, erosion: 0.25, disturb: 0.16, fresnel: 0, distort: 0, mode: 0, flow: 1.4, gravity: 0, drag: 0.2, growX: 0, growY: 0, endScale: 0.42, minTier: 0 },
+    { role: 1, kind: 1, count: 1, rate: 4, spread: 0.085, life: [0.09,0.15], size: [0.018,0.028], sizeY: [0.65,1.0], speed: [22,30], ramp: FX_AI_FIERY_SEC_RAMP, alpha: 0.4, erosion: 0.5, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 0.68, growX: 0, growY: 0, endScale: 0.28, minTier: 0 },
+    { role: 2, kind: 1, count: 1, rate: 4, spread: 0.14, life: [0.16,0.24], size: [0.011,0.018], sizeY: [0.24,0.42], speed: [18,26], ramp: FX_AI_FIERY_AMB_RAMP, alpha: 0.7, erosion: 0.3, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.2, gravity: 2, drag: 0.5, growX: 0, growY: 0, endScale: 0.45, minTier: 0 },
+    { role: 2, kind: 10, count: 1, rate: 0.3, spread: 0.06, life: [0.12,0.18], size: [0.07,0.12], sizeY: [0.07,0.12], speed: [10,15], ramp: FX_AI_FIERY_SMOKE_RAMP, alpha: 0.05, erosion: 0.65, disturb: 0.25, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.2, drag: 1.8, growX: 0, growY: 0, endScale: 0.45, minTier: 1 },
+    { role: 0, kind: 15, count: 1, rate: 8, spread: 0.025, life: [0.08,0.12], size: [0.055,0.08], sizeY: [0.5,0.75], speed: [9,12], ramp: FX_AI_FIERY_SEC_RAMP, alpha: 0.3, erosion: 0.15, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 1.7, gravity: 0, drag: 0.22, growX: 0, growY: 0, endScale: 0.45, minTier: 0 },
+    { role: 0, kind: 15, count: 1, rate: 10, spread: 0.012, life: [0.05,0.085], size: [0.05,0.078], sizeY: [0.38,0.6], speed: [11,14], ramp: FX_AI_FIERY_CORE_RAMP, alpha: 0.7, erosion: 0.05, disturb: 0.09, fresnel: 0, distort: 0, mode: 0, flow: 2.4, gravity: 0, drag: 0.18, growX: 0, growY: 0, endScale: 0.5, minTier: 0 },
+    { role: 0, kind: 15, count: 1, rate: 8, spread: 0.006, life: [0.03,0.055], size: [0.02,0.03], sizeY: [0.26,0.42], speed: [13,17], ramp: FX_AI_FIERY_CORE_RAMP, alpha: 0.85, erosion: 0, disturb: 0.04, fresnel: 0, distort: 0, mode: 0, flow: 3.2, gravity: 0, drag: 0.14, growX: 0, growY: 0, endScale: 0.45, minTier: 0 },
+    { role: 0, kind: 0, count: 1, rate: 12, spread: 0.008, life: [0.035,0.06], size: [0.055,0.08], sizeY: [0.055,0.08], speed: [1.4,2.4], ramp: FX_AI_FIERY_CORE_RAMP, alpha: 0.55, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 0, drag: 0.4, growX: 0, growY: 0, endScale: 0.55, minTier: 0 },
+    { role: 0, kind: 1, count: 1, rate: 14, spread: 0.045, life: [0.07,0.11], size: [0.013,0.02], sizeY: [1.0,1.7], speed: [30,40], ramp: FX_AI_FIERY_STREAK_RAMP, alpha: 0.8, erosion: 0.35, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: 0, drag: 0.6, growX: 0, growY: 0, endScale: 0.32, minTier: 0 },
   ],
   feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
 };
@@ -2938,20 +2955,21 @@ function _makeBoostFx(id, cfg) {
     alpha: 0.85, emis: 0.9, shape: 'fluid', particleShape: 5, flicker: 0, flickerSpeed: 12,
     hueSpeed: 0, hueSpan: 0.16, hueOffset: 0,
     arc: false, trailGlow: 0,
-    phases: { a: 0.08, i: 0.2, overshoot: 1.25 },
+    phases: { a: 0.06, i: 0.14, overshoot: 1.06 },
     layers: [
-        { role: 1, kind: 10, count: 1, rate: 12, spread: 0.3, life: [0.3,0.44], size: [0.2,0.3], sizeY: [0.2,0.3], speed: [13.0,18.0], ramp: [[0.15,0.9,1.0],[0.08,0.55,0.75],[0.02,0.25,0.3]], alpha: 0.16, erosion: 0.36, disturb: 0.42, fresnel: 0, distort: 0, mode: 0, flow: 1.0, gravity: 0.2, drag: 0.18, growX: 0.5, growY: 0.5, endScale: 1.0, minTier: 1 },
-        { role: 1, kind: 0, count: 1, rate: 6, spread: 0.3, life: [0.3,0.42], size: [0.12,0.18], sizeY: [0.12,0.18], speed: [14.0,19.0], ramp: [[0.15,0.9,1.0],[0.08,0.55,0.75],[0.02,0.25,0.3]], alpha: 0.20, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 1.2, gravity: 0, drag: 0.14, growX: 0.52, growY: 0.52, endScale: 1.0, minTier: 0 },
-        { role: 0, kind: 15, count: 1, rate: 16, spread: 0.03, life: [0.11,0.17], size: [0.075,0.105], sizeY: [0.46,0.66], speed: [6.4,7.8], ramp: [[1.8,2.0,2.0],[0.15,0.9,1.0],[0.02,0.25,0.3]], alpha: 0.42, erosion: 0, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 1.5, gravity: 0, drag: 0.1, growX: 0, growY: 0, endScale: 1.1, minTier: 0 },
-        { role: 0, kind: 15, count: 1, rate: 12, spread: 0.02, life: [0.07,0.11], size: [0.022,0.034], sizeY: [0.24,0.38], speed: [7.4,8.6], ramp: [[1.8,2.0,2.0],[0.15,0.9,1.0],[0.02,0.25,0.3]], alpha: 0.68, erosion: 0, disturb: 0.03, fresnel: 0, distort: 0, mode: 0, flow: 1.9, gravity: 0, drag: 0.08, growX: 0, growY: 0, endScale: 1.04, minTier: 0 },
-        { role: 0, kind: 0, count: 1, rate: 14, spread: 0.015, life: [0.05,0.08], size: [0.085,0.125], sizeY: [0.085,0.125], speed: [1.2,2.2], ramp: [[1.8,2.0,2.0],[0.15,0.9,1.0],[0.02,0.25,0.3]], alpha: 0.45, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 0, drag: 0.2, growX: 0, growY: 0, endScale: 0.9, minTier: 0 },
-        { role: 1, kind: 15, count: 1, rate: 12, spread: 0.05, life: [0.14,0.21], size: [0.09,0.13], sizeY: [0.5,0.72], speed: [5.8,7.0], ramp: [[1.8,2.0,2.0],[0.15,0.9,1.0],[0.02,0.25,0.3]], alpha: 0.24, erosion: 0, disturb: 0.07, fresnel: 0, distort: 0, mode: 0, flow: 1.15, gravity: 0, drag: 0.14, growX: 0, growY: 0, endScale: 1.2, minTier: 0 },
-        { role: 1, kind: 1, count: 1, rate: 4.5, spread: 0.2, life: [0.18,0.28], size: [0.018,0.03], sizeY: [0.24,0.38], speed: [6.2,8.0], ramp: [[0.42,0.6,0.6],[0.25,0.4,0.45],[0.06,0.08,0.1]], alpha: 0.5, erosion: 0.2, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 1, drag: 0.35, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-        { role: 2, kind: 1, count: 1, rate: 6, spread: 0.3, life: [0.28,0.44], size: [0.024,0.04], sizeY: [0.16,0.28], speed: [5.2,7.6], ramp: [[0.42,0.6,0.6],[0.25,0.4,0.45],[0.06,0.08,0.1]], alpha: 0.78, erosion: 0.2, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 2.2, drag: 0.5, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-        { role: 2, kind: 10, count: 1, rate: 0.5, spread: 0.12, life: [0.32,0.5], size: [0.2,0.42], sizeY: [0.2,0.42], speed: [0.5,1.3], ramp: [[0.42,0.6,0.6],[0.25,0.4,0.45],[0.06,0.08,0.1]], alpha: 0.08, erosion: 0.45, disturb: 0.2, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.2, drag: 1.3, growX: 0, growY: 0, endScale: 1.35, minTier: 1 },
-        { role: 0, kind: 0, count: 1, rate: 60, spread: 0.14, life: [0.22,0.32], size: [0.17,0.25], sizeY: [0.17,0.25], speed: [16.0,22.0], ramp: [[1.8,2.0,2.0],[0.15,0.9,1.0],[0.02,0.25,0.3]], alpha: 0.46, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 1.5, gravity: 0, drag: 0.1, growX: 0.55, growY: 0.55, endScale: 1.0, minTier: 0 },
-        { role: 0, kind: 10, count: 1, rate: 28, spread: 0.18, life: [0.22,0.32], size: [0.15,0.23], sizeY: [0.15,0.23], speed: [14.0,19.0], ramp: [[1.8,2.0,2.0],[0.15,0.9,1.0],[0.02,0.25,0.3]], alpha: 0.27, erosion: 0.22, disturb: 0.38, fresnel: 0, distort: 0, mode: 0, flow: 1.8, gravity: 0, drag: 0.1, growX: 0.62, growY: 0.62, endScale: 1.0, minTier: 0 },
-        { role: 0, kind: 0, count: 1, rate: 12, spread: 0.02, life: [0.04,0.07], size: [0.1,0.15], sizeY: [0.1,0.15], speed: [1.5,2.6], ramp: [[1.8,2.0,2.0],[0.15,0.9,1.0],[0.02,0.25,0.3]], alpha: 0.5, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.8, gravity: 0, drag: 0.3, growX: 0.8, growY: 0.8, endScale: 0.9, minTier: 0 },
+        // Secondary outer streaked wake: high backward launch speed, tight lateral spread, short life.
+        { role: 1, kind: 1, count: 1, rate: 20, spread: 0.06, life: [0.14,0.2], size: [0.022,0.034], sizeY: [0.55,0.9], speed: [24,34], ramp: [[0.35,1.0,1.35],[0.02,0.42,1.35],[0.01,0.06,0.28]], alpha: 0.55, erosion: 0.45, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 0.8, growX: 0, growY: 0, endScale: 0.28, minTier: 0 },
+        { role: 1, kind: 15, count: 1, rate: 10, spread: 0.045, life: [0.12,0.18], size: [0.075,0.11], sizeY: [0.7,1.05], speed: [8,11], ramp: [[0.35,1.0,1.35],[0.02,0.42,1.35],[0.01,0.06,0.28]], alpha: 0.34, erosion: 0.25, disturb: 0.18, fresnel: 0, distort: 0, mode: 0, flow: 1.8, gravity: 0, drag: 0.24, growX: 0, growY: 0, endScale: 0.4, minTier: 0 },
+        { role: 1, kind: 1, count: 1, rate: 20, spread: 0.085, life: [0.14,0.2], size: [0.026,0.04], sizeY: [0.5,0.85], speed: [20,28], ramp: [[0.35,1.0,1.35],[0.02,0.42,1.35],[0.01,0.06,0.28]], alpha: 0.42, erosion: 0.5, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 0.85, growX: 0, growY: 0, endScale: 0.26, minTier: 0 },
+        // Ambient embers + fast-eroding smoke.
+        { role: 2, kind: 1, count: 1, rate: 14, spread: 0.14, life: [0.2,0.3], size: [0.012,0.02], sizeY: [0.28,0.5], speed: [20,28], ramp: [[0.52,0.6,0.6],[0.3,0.48,0.56],[0.08,0.12,0.16]], alpha: 0.75, erosion: 0.3, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.2, gravity: 1.6, drag: 0.5, growX: 0, growY: 0, endScale: 0.45, minTier: 0 },
+        { role: 2, kind: 10, count: 1, rate: 0.35, spread: 0.06, life: [0.12,0.2], size: [0.08,0.14], sizeY: [0.08,0.14], speed: [10,16], ramp: [[0.3,0.34,0.36],[0.15,0.17,0.18],[0.04,0.05,0.06]], alpha: 0.06, erosion: 0.65, disturb: 0.25, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.2, drag: 1.8, growX: 0, growY: 0, endScale: 0.45, minTier: 1 },
+        // Core nozzle cone: outer sheath, jet body, white-hot filament, nozzle bloom, streak.
+        { role: 0, kind: 15, count: 1, rate: 22, spread: 0.03, life: [0.075,0.12], size: [0.1,0.14], sizeY: [0.85,1.25], speed: [8,11], ramp: [[0.35,1.0,1.35],[0.02,0.42,1.35],[0.01,0.06,0.28]], alpha: 0.45, erosion: 0.15, disturb: 0.16, fresnel: 0, distort: 0, mode: 0, flow: 1.9, gravity: 0, drag: 0.22, growX: 0, growY: 0, endScale: 0.42, minTier: 0 },
+        { role: 0, kind: 15, count: 1, rate: 42, spread: 0.012, life: [0.06,0.1], size: [0.085,0.12], sizeY: [0.7,1.05], speed: [10,14], ramp: [[2.1,2.2,2.2],[0.02,0.6,2.15],[0.01,0.08,0.35]], alpha: 0.9, erosion: 0.05, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 2.8, gravity: 0, drag: 0.18, growX: 0, growY: 0, endScale: 0.42, minTier: 0 },
+        { role: 0, kind: 15, count: 1, rate: 28, spread: 0.006, life: [0.04,0.065], size: [0.035,0.05], sizeY: [0.5,0.75], speed: [12,16], ramp: [[2.1,2.2,2.2],[0.02,0.6,2.15],[0.01,0.08,0.35]], alpha: 1.0, erosion: 0, disturb: 0.04, fresnel: 0, distort: 0, mode: 0, flow: 3.6, gravity: 0, drag: 0.14, growX: 0, growY: 0, endScale: 0.4, minTier: 0 },
+        { role: 0, kind: 0, count: 1, rate: 22, spread: 0.008, life: [0.03,0.055], size: [0.1,0.15], sizeY: [0.1,0.15], speed: [1.8,3], ramp: [[2.1,2.2,2.2],[0.02,0.6,2.15],[0.01,0.08,0.35]], alpha: 0.8, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 0, drag: 0.4, growX: 0, growY: 0, endScale: 0.55, minTier: 0 },
+        { role: 0, kind: 1, count: 1, rate: 28, spread: 0.05, life: [0.075,0.12], size: [0.022,0.034], sizeY: [0.6,1.0], speed: [28,40], ramp: [[1.4,1.9,2.1],[0.05,0.55,1.9],[0.02,0.1,0.4]], alpha: 0.8, erosion: 0.35, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: 0, drag: 0.8, growX: 0, growY: 0, endScale: 0.25, minTier: 0 },
     ],
     feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
   };
@@ -2962,6 +2980,26 @@ function _makeBoostFx(id, cfg) {
     b: _cosRgbFromHex(merged.colors.b),
     ember: _cosRgbFromHex(merged.colors.ember),
   };
+  // Presets supply role ramps (plain literal) instead of duplicating the layer table,
+  // so every boost skin shares the same dual-layer high-pressure jet dynamics.
+  const rp = cfg && cfg.ramps;
+  if (rp && !cfg.layers && Array.isArray(base.layers)) {
+    merged.layers = base.layers.map((L) => {
+      let ramp = L.ramp;
+      if (L.role === 0) ramp = rp.core || ramp;
+      else if (L.role === 1) ramp = (L.kind === 1 ? (rp.secStreak || rp.sec) : rp.sec) || ramp;
+      else ramp = (L.kind === 10 ? rp.smoke : rp.ambient) || ramp;
+      return Object.assign({}, L, { ramp });
+    });
+    if (merged.arc) {
+      merged.layers.push({
+        role: 0, kind: 13, count: 1, rate: 8, spread: 0.06, life: [0.09, 0.15], size: [0.045, 0.065],
+        sizeY: [0.4, 0.64], speed: [10, 14], ramp: rp.core || base.layers[6].ramp, alpha: 0.42,
+        erosion: 0.1, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.8, gravity: 0, drag: 0.18,
+        growX: 0, growY: 0, endScale: 0.8, minTier: 0,
+      });
+    }
+  }
   return merged;
 }
 
@@ -3354,21 +3392,14 @@ const COSMETICS = {
       colors: { a: '#ff5a1f', b: '#ffd66b', ember: '#ff9a3c' },
       rate: 100, speed: 10, spread: 2.6, size: [0.17, 0.30], length: [0.30, 0.48],
       endScale: 1.75, emberRate: 0.42, emberSpeed: 13, flicker: 0.1, alpha: 0.88,
-      phases: { a: 0.08, i: 0.2, overshoot: 1.28 },
-      layers: [
-        { role: 1, kind: 10, count: 1, rate: 12, spread: 0.3, life: [0.3,0.44], size: [0.2,0.3], sizeY: [0.2,0.3], speed: [13.0,18.0], ramp: [[2.0,1.45,0.85],[1.35,0.62,0.18],[0.35,0.1,0.04]], alpha: 0.16, erosion: 0.36, disturb: 0.42, fresnel: 0, distort: 0, mode: 0, flow: 1.0, gravity: 0.2, drag: 0.18, growX: 0.5, growY: 0.5, endScale: 1.0, minTier: 1 },
-        { role: 1, kind: 0, count: 1, rate: 6, spread: 0.3, life: [0.3,0.42], size: [0.12,0.18], sizeY: [0.12,0.18], speed: [14.0,19.0], ramp: [[2.0,1.45,0.85],[1.35,0.62,0.18],[0.35,0.1,0.04]], alpha: 0.20, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 1.2, gravity: 0, drag: 0.14, growX: 0.52, growY: 0.52, endScale: 1.0, minTier: 0 },
-        { role: 0, kind: 15, count: 1, rate: 16, spread: 0.03, life: [0.11,0.17], size: [0.075,0.105], sizeY: [0.46,0.66], speed: [6.4,7.8], ramp: [[2.0,1.45,0.85],[1.35,0.62,0.18],[0.35,0.1,0.04]], alpha: 0.42, erosion: 0, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 1.5, gravity: 0, drag: 0.1, growX: 0, growY: 0, endScale: 1.1, minTier: 0 },
-        { role: 0, kind: 15, count: 1, rate: 12, spread: 0.02, life: [0.07,0.11], size: [0.022,0.034], sizeY: [0.24,0.38], speed: [7.4,8.6], ramp: [[2.0,1.45,0.85],[1.35,0.62,0.18],[0.35,0.1,0.04]], alpha: 0.68, erosion: 0, disturb: 0.03, fresnel: 0, distort: 0, mode: 0, flow: 1.9, gravity: 0, drag: 0.08, growX: 0, growY: 0, endScale: 1.04, minTier: 0 },
-        { role: 0, kind: 0, count: 1, rate: 14, spread: 0.015, life: [0.05,0.08], size: [0.085,0.125], sizeY: [0.085,0.125], speed: [1.2,2.2], ramp: [[2.0,1.45,0.85],[1.35,0.62,0.18],[0.35,0.1,0.04]], alpha: 0.45, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 0, drag: 0.2, growX: 0, growY: 0, endScale: 0.9, minTier: 0 },
-        { role: 1, kind: 15, count: 1, rate: 12, spread: 0.05, life: [0.14,0.21], size: [0.09,0.13], sizeY: [0.5,0.72], speed: [5.8,7.0], ramp: [[2.0,1.45,0.85],[1.35,0.62,0.18],[0.35,0.1,0.04]], alpha: 0.24, erosion: 0, disturb: 0.07, fresnel: 0, distort: 0, mode: 0, flow: 1.15, gravity: 0, drag: 0.14, growX: 0, growY: 0, endScale: 1.2, minTier: 0 },
-        { role: 1, kind: 1, count: 1, rate: 4.5, spread: 0.2, life: [0.18,0.28], size: [0.018,0.03], sizeY: [0.24,0.38], speed: [6.2,8.0], ramp: [[0.58,0.42,0.24],[0.42,0.28,0.14],[0.12,0.06,0.03]], alpha: 0.5, erosion: 0.2, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 1, drag: 0.35, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-        { role: 2, kind: 1, count: 1, rate: 6, spread: 0.3, life: [0.28,0.44], size: [0.024,0.04], sizeY: [0.16,0.28], speed: [5.2,7.6], ramp: [[0.58,0.42,0.24],[0.42,0.28,0.14],[0.12,0.06,0.03]], alpha: 0.78, erosion: 0.2, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 2.2, drag: 0.5, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-        { role: 2, kind: 10, count: 1, rate: 0.5, spread: 0.12, life: [0.32,0.5], size: [0.2,0.42], sizeY: [0.2,0.42], speed: [0.5,1.3], ramp: [[0.58,0.42,0.24],[0.42,0.28,0.14],[0.12,0.06,0.03]], alpha: 0.08, erosion: 0.45, disturb: 0.2, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.2, drag: 1.3, growX: 0, growY: 0, endScale: 1.35, minTier: 1 },
-        { role: 0, kind: 0, count: 1, rate: 60, spread: 0.14, life: [0.22,0.32], size: [0.17,0.25], sizeY: [0.17,0.25], speed: [16.0,22.0], ramp: [[2.0,1.45,0.85],[1.35,0.62,0.18],[0.35,0.1,0.04]], alpha: 0.46, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 1.5, gravity: 0, drag: 0.1, growX: 0.55, growY: 0.55, endScale: 1.0, minTier: 0 },
-        { role: 0, kind: 10, count: 1, rate: 28, spread: 0.18, life: [0.22,0.32], size: [0.15,0.23], sizeY: [0.15,0.23], speed: [14.0,19.0], ramp: [[2.0,1.45,0.85],[1.35,0.62,0.18],[0.35,0.1,0.04]], alpha: 0.27, erosion: 0.22, disturb: 0.38, fresnel: 0, distort: 0, mode: 0, flow: 1.8, gravity: 0, drag: 0.1, growX: 0.62, growY: 0.62, endScale: 1.0, minTier: 0 },
-        { role: 0, kind: 0, count: 1, rate: 12, spread: 0.02, life: [0.04,0.07], size: [0.1,0.15], sizeY: [0.1,0.15], speed: [1.5,2.6], ramp: [[2.0,1.45,0.85],[1.35,0.62,0.18],[0.35,0.1,0.04]], alpha: 0.5, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.8, gravity: 0, drag: 0.3, growX: 0.8, growY: 0.8, endScale: 0.9, minTier: 0 },
-      ],
+      phases: { a: 0.06, i: 0.14, overshoot: 1.06 },
+      ramps: {
+        core: [[2.0,1.45,0.85],[1.35,0.62,0.18],[0.35,0.1,0.04]],
+        sec: [[1.35,0.82,0.36],[0.95,0.38,0.1],[0.24,0.07,0.03]],
+        secStreak: [[1.35,0.95,0.45],[0.9,0.34,0.09],[0.2,0.06,0.02]],
+        ambient: [[0.58,0.42,0.24],[0.4,0.26,0.12],[0.12,0.06,0.03]],
+        smoke: [[0.24,0.16,0.1],[0.12,0.08,0.05],[0.04,0.03,0.02]],
+      },
       feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
     }),
   },
@@ -3381,22 +3412,14 @@ const COSMETICS = {
       colors: { a: '#7b3dff', b: '#c7f2ff', ember: '#b08cff' },
       rate: 92, speed: 9.5, spread: 2.4, size: [0.16, 0.28], length: [0.30, 0.50],
       endScale: 1.7, emberRate: 0.5, emberSpeed: 15, arc: true, flicker: 0.15,
-      phases: { a: 0.08, i: 0.2, overshoot: 1.3 },
-      layers: [
-        { role: 1, kind: 10, count: 1, rate: 12, spread: 0.3, life: [0.3,0.44], size: [0.2,0.3], sizeY: [0.2,0.3], speed: [13.0,18.0], ramp: [[1.25,0.95,1.35],[0.75,0.45,1.05],[0.16,0.09,0.28]], alpha: 0.16, erosion: 0.36, disturb: 0.42, fresnel: 0, distort: 0, mode: 0, flow: 1.0, gravity: 0.2, drag: 0.18, growX: 0.5, growY: 0.5, endScale: 1.0, minTier: 1 },
-        { role: 1, kind: 0, count: 1, rate: 6, spread: 0.3, life: [0.3,0.42], size: [0.12,0.18], sizeY: [0.12,0.18], speed: [14.0,19.0], ramp: [[1.25,0.95,1.35],[0.75,0.45,1.05],[0.16,0.09,0.28]], alpha: 0.20, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 1.2, gravity: 0, drag: 0.14, growX: 0.52, growY: 0.52, endScale: 1.0, minTier: 0 },
-        { role: 0, kind: 15, count: 1, rate: 16, spread: 0.03, life: [0.11,0.17], size: [0.075,0.105], sizeY: [0.46,0.66], speed: [6.4,7.8], ramp: [[1.6,1.2,2.0],[0.55,0.35,1.1],[0.12,0.08,0.3]], alpha: 0.42, erosion: 0, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 1.5, gravity: 0, drag: 0.1, growX: 0, growY: 0, endScale: 1.1, minTier: 0 },
-        { role: 0, kind: 15, count: 1, rate: 12, spread: 0.02, life: [0.07,0.11], size: [0.022,0.034], sizeY: [0.24,0.38], speed: [7.4,8.6], ramp: [[1.6,1.2,2.0],[0.55,0.35,1.1],[0.12,0.08,0.3]], alpha: 0.68, erosion: 0, disturb: 0.03, fresnel: 0, distort: 0, mode: 0, flow: 1.9, gravity: 0, drag: 0.08, growX: 0, growY: 0, endScale: 1.04, minTier: 0 },
-        { role: 0, kind: 0, count: 1, rate: 14, spread: 0.015, life: [0.05,0.08], size: [0.085,0.125], sizeY: [0.085,0.125], speed: [1.2,2.2], ramp: [[1.6,1.2,2.0],[0.55,0.35,1.1],[0.12,0.08,0.3]], alpha: 0.45, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 0, drag: 0.2, growX: 0, growY: 0, endScale: 0.9, minTier: 0 },
-        { role: 0, kind: 13, count: 1, rate: 8, spread: 0.06, life: [0.1,0.17], size: [0.05,0.075], sizeY: [0.4,0.64], speed: [6.4,8.0], ramp: [[1.25,0.95,1.35],[0.75,0.45,1.05],[0.16,0.09,0.28]], alpha: 0.46, erosion: 0.1, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.75, gravity: 0, drag: 0.15, growX: 0, growY: 0, endScale: 1.04, minTier: 0 },
-        { role: 1, kind: 15, count: 1, rate: 12, spread: 0.05, life: [0.14,0.21], size: [0.09,0.13], sizeY: [0.5,0.72], speed: [5.8,7.0], ramp: [[1.25,0.95,1.35],[0.75,0.45,1.05],[0.16,0.09,0.28]], alpha: 0.24, erosion: 0, disturb: 0.07, fresnel: 0, distort: 0, mode: 0, flow: 1.15, gravity: 0, drag: 0.14, growX: 0, growY: 0, endScale: 1.2, minTier: 0 },
-        { role: 1, kind: 1, count: 1, rate: 4.5, spread: 0.2, life: [0.18,0.28], size: [0.018,0.03], sizeY: [0.24,0.38], speed: [6.2,8.0], ramp: [[0.55,0.5,0.6],[0.4,0.34,0.46],[0.1,0.08,0.14]], alpha: 0.5, erosion: 0.2, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 1, drag: 0.35, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-        { role: 2, kind: 1, count: 1, rate: 6, spread: 0.3, life: [0.28,0.44], size: [0.024,0.04], sizeY: [0.16,0.28], speed: [5.2,7.6], ramp: [[0.55,0.5,0.6],[0.4,0.34,0.46],[0.1,0.08,0.14]], alpha: 0.78, erosion: 0.2, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 2.2, drag: 0.5, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-        { role: 2, kind: 10, count: 1, rate: 0.5, spread: 0.12, life: [0.32,0.5], size: [0.2,0.42], sizeY: [0.2,0.42], speed: [0.5,1.3], ramp: [[0.55,0.5,0.6],[0.4,0.34,0.46],[0.1,0.08,0.14]], alpha: 0.08, erosion: 0.45, disturb: 0.2, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.2, drag: 1.3, growX: 0, growY: 0, endScale: 1.35, minTier: 1 },
-        { role: 0, kind: 0, count: 1, rate: 60, spread: 0.14, life: [0.22,0.32], size: [0.17,0.25], sizeY: [0.17,0.25], speed: [16.0,22.0], ramp: [[1.6,1.2,2.0],[0.55,0.35,1.1],[0.12,0.08,0.3]], alpha: 0.46, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 1.5, gravity: 0, drag: 0.1, growX: 0.55, growY: 0.55, endScale: 1.0, minTier: 0 },
-        { role: 0, kind: 10, count: 1, rate: 28, spread: 0.18, life: [0.22,0.32], size: [0.15,0.23], sizeY: [0.15,0.23], speed: [14.0,19.0], ramp: [[1.6,1.2,2.0],[0.55,0.35,1.1],[0.12,0.08,0.3]], alpha: 0.27, erosion: 0.22, disturb: 0.38, fresnel: 0, distort: 0, mode: 0, flow: 1.8, gravity: 0, drag: 0.1, growX: 0.62, growY: 0.62, endScale: 1.0, minTier: 0 },
-        { role: 0, kind: 0, count: 1, rate: 12, spread: 0.02, life: [0.04,0.07], size: [0.1,0.15], sizeY: [0.1,0.15], speed: [1.5,2.6], ramp: [[1.6,1.2,2.0],[0.55,0.35,1.1],[0.12,0.08,0.3]], alpha: 0.5, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.8, gravity: 0, drag: 0.3, growX: 0.8, growY: 0.8, endScale: 0.9, minTier: 0 },
-      ],
+      phases: { a: 0.06, i: 0.14, overshoot: 1.06 },
+      ramps: {
+        core: [[1.6,1.2,2.0],[0.55,0.35,1.1],[0.12,0.08,0.3]],
+        sec: [[1.25,0.95,1.35],[0.75,0.45,1.05],[0.16,0.09,0.28]],
+        secStreak: [[1.25,0.95,1.35],[0.7,0.42,1.05],[0.16,0.08,0.28]],
+        ambient: [[0.55,0.5,0.6],[0.4,0.34,0.46],[0.1,0.08,0.14]],
+        smoke: [[0.24,0.2,0.32],[0.12,0.1,0.18],[0.04,0.03,0.06]],
+      },
       feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
     }),
   },
@@ -3409,22 +3432,22 @@ const COSMETICS = {
       colors: { a: '#3d6df2', b: '#c9ecff', ember: '#ffb454' },
       rate: 90, speed: 9.5, spread: 2.4, size: [0.16, 0.28], length: [0.30, 0.50],
       endScale: 1.7, emberRate: 0.4, emberSpeed: 12, arc: true, flicker: 0.2, flickerSpeed: 16,
-      phases: { a: 0.08, i: 0.2, overshoot: 1.3 },
+      phases: { a: 0.06, i: 0.14, overshoot: 1.06 },
       layers: [
-        { role: 1, kind: 10, count: 1, rate: 12, spread: 0.3, life: [0.3,0.44], size: [0.2,0.3], sizeY: [0.2,0.3], speed: [13.0,18.0], ramp: [[0.24,0.58,1.25],[0.08,0.28,0.75],[0.015,0.07,0.24]], alpha: 0.16, erosion: 0.36, disturb: 0.42, fresnel: 0, distort: 0, mode: 0, flow: 1.0, gravity: 0.2, drag: 0.18, growX: 0.5, growY: 0.5, endScale: 1.0, minTier: 1 },
-        { role: 1, kind: 0, count: 1, rate: 6, spread: 0.3, life: [0.3,0.42], size: [0.12,0.18], sizeY: [0.12,0.18], speed: [14.0,19.0], ramp: [[0.24,0.58,1.25],[0.08,0.28,0.75],[0.015,0.07,0.24]], alpha: 0.20, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 1.2, gravity: 0, drag: 0.14, growX: 0.52, growY: 0.52, endScale: 1.0, minTier: 0 },
-        { role: 0, kind: 13, count: 1, rate: 5, spread: 0.05, life: [0.32,0.46], size: [0.035,0.05], sizeY: [0.36,0.56], speed: [6.6,8.2], ramp: [[0.65,1.4,2.15],[0.15,0.65,1.4],[0.03,0.22,0.65]], alpha: 0.42, erosion: 0.08, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.7, gravity: 0, drag: 0.15, growX: 0, growY: 0, endScale: 1.04, minTier: 0 },
-        { role: 0, kind: 15, count: 1, rate: 20, spread: 0.03, life: [0.12,0.18], size: [0.085,0.12], sizeY: [0.5,0.7], speed: [6.4,7.8], ramp: [[0.5,1.3,2.15],[0.09,0.6,1.3],[0.02,0.2,0.6]], alpha: 0.52, erosion: 0, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 1.6, gravity: 0, drag: 0.1, growX: 0.085, growY: 0.2, endScale: 1.5, minTier: 0 },
-        { role: 0, kind: 15, count: 1, rate: 16, spread: 0.02, life: [0.08,0.12], size: [0.028,0.042], sizeY: [0.26,0.4], speed: [7.4,8.6], ramp: [[0.75,1.6,2.2],[0.2,0.9,1.8],[0.04,0.3,0.8]], alpha: 0.88, erosion: 0, disturb: 0.03, fresnel: 0, distort: 0, mode: 0, flow: 2.1, gravity: 0, drag: 0.08, growX: 0, growY: 0, endScale: 1.04, minTier: 0 },
-        { role: 0, kind: 0, count: 1, rate: 16, spread: 0.015, life: [0.05,0.08], size: [0.09,0.13], sizeY: [0.09,0.13], speed: [1.2,2.2], ramp: [[0.6,1.3,2.1],[0.18,0.65,1.3],[0.04,0.16,0.45]], alpha: 0.5, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 0, drag: 0.2, growX: 0, growY: 0, endScale: 0.9, minTier: 0 },
-        { role: 1, kind: 13, count: 1, rate: 4, spread: 0.08, life: [0.12,0.2], size: [0.05,0.075], sizeY: [0.44,0.68], speed: [6.2,8.0], ramp: [[0.26,0.65,1.25],[0.09,0.32,0.8],[0.02,0.08,0.26]], alpha: 0.28, erosion: 0.1, disturb: 0.14, fresnel: 0, distort: 0, mode: 0, flow: 0.8, gravity: 0, drag: 0.18, growX: 0, growY: 0, endScale: 1.04, minTier: 0 },
-        { role: 1, kind: 15, count: 1, rate: 15, spread: 0.05, life: [0.15,0.22], size: [0.1,0.14], sizeY: [0.52,0.74], speed: [5.8,7.0], ramp: [[0.24,0.58,1.25],[0.08,0.28,0.75],[0.015,0.07,0.24]], alpha: 0.34, erosion: 0, disturb: 0.07, fresnel: 0, distort: 0, mode: 0, flow: 1.2, gravity: 0, drag: 0.14, growX: 0, growY: 0, endScale: 1.2, minTier: 0 },
-        { role: 1, kind: 1, count: 1, rate: 4.5, spread: 0.2, life: [0.18,0.28], size: [0.018,0.03], sizeY: [0.24,0.38], speed: [6.2,8.0], ramp: [[0.45,0.85,1.3],[0.18,0.42,0.8],[0.05,0.11,0.26]], alpha: 0.5, erosion: 0.2, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 1, drag: 0.35, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-        { role: 2, kind: 1, count: 1, rate: 6, spread: 0.3, life: [0.28,0.44], size: [0.024,0.04], sizeY: [0.16,0.28], speed: [5.2,7.6], ramp: [[0.3,0.5,0.6],[0.14,0.26,0.42],[0.04,0.08,0.16]], alpha: 0.72, erosion: 0.2, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 2.2, drag: 0.5, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-        { role: 2, kind: 10, count: 1, rate: 0.5, spread: 0.12, life: [0.32,0.5], size: [0.2,0.42], sizeY: [0.2,0.42], speed: [0.5,1.3], ramp: [[0.24,0.28,0.42],[0.12,0.14,0.24],[0.04,0.05,0.09]], alpha: 0.08, erosion: 0.45, disturb: 0.2, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.2, drag: 1.3, growX: 0, growY: 0, endScale: 1.35, minTier: 1 },
-        { role: 0, kind: 0, count: 1, rate: 60, spread: 0.14, life: [0.22,0.32], size: [0.17,0.25], sizeY: [0.17,0.25], speed: [16.0,22.0], ramp: [[0.5,1.3,2.15],[0.09,0.6,1.3],[0.02,0.2,0.6]], alpha: 0.46, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 1.5, gravity: 0, drag: 0.1, growX: 0.55, growY: 0.55, endScale: 1.0, minTier: 0 },
-        { role: 0, kind: 10, count: 1, rate: 28, spread: 0.18, life: [0.22,0.32], size: [0.15,0.23], sizeY: [0.15,0.23], speed: [14.0,19.0], ramp: [[0.5,1.3,2.15],[0.09,0.6,1.3],[0.02,0.2,0.6]], alpha: 0.27, erosion: 0.22, disturb: 0.38, fresnel: 0, distort: 0, mode: 0, flow: 1.8, gravity: 0, drag: 0.1, growX: 0.62, growY: 0.62, endScale: 1.0, minTier: 0 },
-        { role: 0, kind: 0, count: 1, rate: 12, spread: 0.02, life: [0.04,0.07], size: [0.1,0.15], sizeY: [0.1,0.15], speed: [1.5,2.6], ramp: [[0.5,1.3,2.15],[0.09,0.6,1.3],[0.02,0.2,0.6]], alpha: 0.5, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.8, gravity: 0, drag: 0.3, growX: 0.8, growY: 0.8, endScale: 0.9, minTier: 0 },
+        { role: 1, kind: 1, count: 1, rate: 10, spread: 0.28, life: [0.12,0.2], size: [0.026,0.04], sizeY: [0.5,0.9], speed: [22,34], ramp: [[1.35,1.35,1.35],[0.2,0.5,1.35],[0.03,0.08,0.4]], alpha: 0.85, erosion: 0.35, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: 1.5, drag: 0.5, growX: 0, growY: 0, endScale: 0.3, minTier: 0 },
+        { role: 1, kind: 15, count: 1, rate: 6, spread: 0.04, life: [0.11,0.16], size: [0.72,0.9], sizeY: [4.6,5.6], speed: [11,15], ramp: [[0.2,0.68,1.35],[0.005,0.18,1.35],[0.003,0.035,0.3]], alpha: 0.28, erosion: 0.32, disturb: 0.34, fresnel: 0, distort: 0, mode: 0, flow: 1.9, gravity: 0, drag: 0.2, growX: 0, growY: 0, endScale: 0.26, minTier: 0 },
+        { role: 0, kind: 13, count: 1, rate: 5, spread: 0.05, life: [0.28,0.4], size: [0.13,0.18], sizeY: [1.5,2.1], speed: [12,16], ramp: [[1.3,1.9,2.15],[0.25,0.75,1.7],[0.04,0.22,0.75]], alpha: 0.95, erosion: 0.08, disturb: 0.35, fresnel: 0, distort: 0, mode: 0, flow: 0.9, gravity: 0, drag: 0.15, growX: 0, growY: 0, endScale: 0.8, minTier: 0 },
+        { role: 0, kind: 0, count: 1, rate: 16, spread: 0.012, life: [0.12,0.18], size: [0.16,0.24], sizeY: [0.16,0.24], speed: [1.8,3.2], ramp: [[1.9,2.05,2.1],[0.1,0.5,1.95],[0.02,0.08,0.5]], alpha: 0.45, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 0, drag: 0.4, growX: 0, growY: 0, endScale: 0.5, minTier: 0 },
+        { role: 0, kind: 15, count: 1, rate: 24, spread: 0.014, life: [0.11,0.16], size: [0.46,0.6], sizeY: [3.8,4.8], speed: [13,18], ramp: [[0.45,0.85,2.05],[0.008,0.33,2.2],[0.004,0.03,0.4]], alpha: 0.62, erosion: 0.22, disturb: 0.32, fresnel: 0, distort: 0, mode: 0, flow: 2.7, gravity: 0, drag: 0.16, growX: 0, growY: 0, endScale: 0.26, minTier: 0 },
+        { role: 0, kind: 15, count: 1, rate: 16, spread: 0.008, life: [0.085,0.125], size: [0.06,0.085], sizeY: [2.8,3.6], speed: [16,21], ramp: [[2.0,2.1,2.15],[0.14,0.58,2.02],[0.02,0.1,0.6]], alpha: 0.62, erosion: 0.03, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 3.6, gravity: 0, drag: 0.12, growX: 0, growY: 0, endScale: 0.26, minTier: 0 },
+        { role: 1, kind: 13, count: 1, rate: 4, spread: 0.08, life: [0.22,0.32], size: [0.14,0.19], sizeY: [1.2,1.7], speed: [11,15], ramp: [[0.55,1.05,1.35],[0.16,0.5,1.15],[0.03,0.12,0.4]], alpha: 0.65, erosion: 0.1, disturb: 0.32, fresnel: 0, distort: 0, mode: 0, flow: 0.8, gravity: 0, drag: 0.18, growX: 0, growY: 0, endScale: 0.8, minTier: 0 },
+        { role: 1, kind: 15, count: 1, rate: 4, spread: 0.05, life: [0.1,0.15], size: [0.62,0.8], sizeY: [4.2,5.2], speed: [12,16], ramp: [[0.2,0.68,1.35],[0.005,0.18,1.35],[0.003,0.035,0.3]], alpha: 0.2, erosion: 0.28, disturb: 0.3, fresnel: 0, distort: 0, mode: 0, flow: 1.6, gravity: 0, drag: 0.2, growX: 0, growY: 0, endScale: 0.26, minTier: 0 },
+        { role: 1, kind: 1, count: 1, rate: 10, spread: 0.38, life: [0.14,0.22], size: [0.02,0.032], sizeY: [0.4,0.75], speed: [18,28], ramp: [[0.9,1.25,1.35],[0.18,0.45,1.2],[0.03,0.07,0.35]], alpha: 0.8, erosion: 0.4, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: 2.5, drag: 0.45, growX: 0, growY: 0, endScale: 0.3, minTier: 0 },
+        { role: 0, kind: 1, count: 1, rate: 22, spread: 0.06, life: [0.08,0.13], size: [0.03,0.044], sizeY: [0.8,1.2], speed: [18,26], ramp: [[1.5,1.9,2.15],[0.08,0.42,1.8],[0.02,0.1,0.5]], alpha: 0.9, erosion: 0.3, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: 0, drag: 0.75, growX: 0, growY: 0, endScale: 0.22, minTier: 0 },
+        { role: 2, kind: 1, count: 1, rate: 12, spread: 0.38, life: [0.2,0.28], size: [0.022,0.032], sizeY: [0.22,0.4], speed: [16,26], ramp: [[0.56,0.58,0.6],[0.3,0.42,0.56],[0.06,0.1,0.16]], alpha: 0.95, erosion: 0.3, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.2, gravity: 2.5, drag: 0.35, growX: 0, growY: 0, endScale: 0.42, minTier: 0 },
+        { role: 2, kind: 10, count: 1, rate: 0.3, spread: 0.06, life: [0.12,0.2], size: [0.1,0.16], sizeY: [0.1,0.16], speed: [10,16], ramp: [[0.16,0.2,0.28],[0.08,0.1,0.16],[0.03,0.04,0.06]], alpha: 0.05, erosion: 0.65, disturb: 0.25, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.2, drag: 1.8, growX: 0, growY: 0, endScale: 0.45, minTier: 1 },
+        { role: 0, kind: 0, count: 1, rate: 10, spread: 0.01, life: [0.1,0.14], size: [0.1,0.15], sizeY: [0.1,0.15], speed: [2.4,4.0], ramp: [[1.9,2.05,2.1],[0.1,0.5,1.95],[0.02,0.08,0.5]], alpha: 0.24, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 0, drag: 0.5, growX: 0, growY: 0, endScale: 0.5, minTier: 0 },
+        { role: 0, kind: 15, count: 1, rate: 14, spread: 0.02, life: [0.095,0.135], size: [0.3,0.42], sizeY: [3.4,4.4], speed: [13,17], ramp: [[0.45,0.85,2.0],[0.008,0.3,2.1],[0.004,0.03,0.4]], alpha: 0.36, erosion: 0.18, disturb: 0.24, fresnel: 0, distort: 0, mode: 0, flow: 2.2, gravity: 0, drag: 0.16, growX: 0, growY: 0, endScale: 0.26, minTier: 0 },
       ],
       feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
     }),
@@ -3439,21 +3462,14 @@ const COSMETICS = {
       rate: 72, speed: 7, spread: 1.8, size: [0.18, 0.32], length: [0.28, 0.44],
       drag: 3.2, grow: [1.0, 1.5], endScale: 2.0,
       emberRate: 0.22, emberSpeed: 8, alpha: 0.55, emis: 0.8,
-      phases: { a: 0.08, i: 0.2, overshoot: 1.25 },
-      layers: [
-        { role: 1, kind: 10, count: 1, rate: 12, spread: 0.3, life: [0.3,0.44], size: [0.2,0.3], sizeY: [0.2,0.3], speed: [13.0,18.0], ramp: [[0.6,1.5,1.2],[0.2,1.0,0.75],[0.02,0.2,0.15]], alpha: 0.16, erosion: 0.36, disturb: 0.42, fresnel: 0, distort: 0, mode: 0, flow: 1.0, gravity: 0.2, drag: 0.18, growX: 0.5, growY: 0.5, endScale: 1.0, minTier: 1 },
-        { role: 1, kind: 0, count: 1, rate: 6, spread: 0.3, life: [0.3,0.42], size: [0.12,0.18], sizeY: [0.12,0.18], speed: [14.0,19.0], ramp: [[0.6,1.5,1.2],[0.2,1.0,0.75],[0.02,0.2,0.15]], alpha: 0.20, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 1.2, gravity: 0, drag: 0.14, growX: 0.52, growY: 0.52, endScale: 1.0, minTier: 0 },
-        { role: 0, kind: 15, count: 1, rate: 16, spread: 0.03, life: [0.11,0.17], size: [0.075,0.105], sizeY: [0.46,0.66], speed: [6.4,7.8], ramp: [[0.6,1.5,1.2],[0.2,1.0,0.75],[0.02,0.2,0.15]], alpha: 0.42, erosion: 0, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 1.5, gravity: 0, drag: 0.1, growX: 0, growY: 0, endScale: 1.1, minTier: 0 },
-        { role: 0, kind: 15, count: 1, rate: 12, spread: 0.02, life: [0.07,0.11], size: [0.022,0.034], sizeY: [0.24,0.38], speed: [7.4,8.6], ramp: [[0.6,1.5,1.2],[0.2,1.0,0.75],[0.02,0.2,0.15]], alpha: 0.68, erosion: 0, disturb: 0.03, fresnel: 0, distort: 0, mode: 0, flow: 1.9, gravity: 0, drag: 0.08, growX: 0, growY: 0, endScale: 1.04, minTier: 0 },
-        { role: 0, kind: 0, count: 1, rate: 14, spread: 0.015, life: [0.05,0.08], size: [0.085,0.125], sizeY: [0.085,0.125], speed: [1.2,2.2], ramp: [[0.6,1.5,1.2],[0.2,1.0,0.75],[0.02,0.2,0.15]], alpha: 0.45, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 0, drag: 0.2, growX: 0, growY: 0, endScale: 0.9, minTier: 0 },
-        { role: 1, kind: 15, count: 1, rate: 12, spread: 0.05, life: [0.14,0.21], size: [0.09,0.13], sizeY: [0.5,0.72], speed: [5.8,7.0], ramp: [[0.6,1.5,1.2],[0.2,1.0,0.75],[0.02,0.2,0.15]], alpha: 0.24, erosion: 0, disturb: 0.07, fresnel: 0, distort: 0, mode: 0, flow: 1.15, gravity: 0, drag: 0.14, growX: 0, growY: 0, endScale: 1.2, minTier: 0 },
-        { role: 1, kind: 1, count: 1, rate: 4.5, spread: 0.2, life: [0.18,0.28], size: [0.018,0.03], sizeY: [0.24,0.38], speed: [6.2,8.0], ramp: [[0.42,0.56,0.52],[0.28,0.44,0.4],[0.06,0.12,0.1]], alpha: 0.5, erosion: 0.2, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 1, drag: 0.35, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-        { role: 2, kind: 1, count: 1, rate: 6, spread: 0.3, life: [0.28,0.44], size: [0.024,0.04], sizeY: [0.16,0.28], speed: [5.2,7.6], ramp: [[0.42,0.56,0.52],[0.28,0.44,0.4],[0.06,0.12,0.1]], alpha: 0.78, erosion: 0.2, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 2.2, drag: 0.5, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-        { role: 2, kind: 10, count: 1, rate: 0.5, spread: 0.12, life: [0.32,0.5], size: [0.2,0.42], sizeY: [0.2,0.42], speed: [0.5,1.3], ramp: [[0.42,0.56,0.52],[0.28,0.44,0.4],[0.06,0.12,0.1]], alpha: 0.08, erosion: 0.45, disturb: 0.2, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.2, drag: 1.3, growX: 0, growY: 0, endScale: 1.35, minTier: 1 },
-        { role: 0, kind: 0, count: 1, rate: 60, spread: 0.14, life: [0.22,0.32], size: [0.17,0.25], sizeY: [0.17,0.25], speed: [16.0,22.0], ramp: [[0.6,1.5,1.2],[0.2,1.0,0.75],[0.02,0.2,0.15]], alpha: 0.46, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 1.5, gravity: 0, drag: 0.1, growX: 0.55, growY: 0.55, endScale: 1.0, minTier: 0 },
-        { role: 0, kind: 10, count: 1, rate: 28, spread: 0.18, life: [0.22,0.32], size: [0.15,0.23], sizeY: [0.15,0.23], speed: [14.0,19.0], ramp: [[0.6,1.5,1.2],[0.2,1.0,0.75],[0.02,0.2,0.15]], alpha: 0.27, erosion: 0.22, disturb: 0.38, fresnel: 0, distort: 0, mode: 0, flow: 1.8, gravity: 0, drag: 0.1, growX: 0.62, growY: 0.62, endScale: 1.0, minTier: 0 },
-        { role: 0, kind: 0, count: 1, rate: 12, spread: 0.02, life: [0.04,0.07], size: [0.1,0.15], sizeY: [0.1,0.15], speed: [1.5,2.6], ramp: [[0.6,1.5,1.2],[0.2,1.0,0.75],[0.02,0.2,0.15]], alpha: 0.5, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.8, gravity: 0, drag: 0.3, growX: 0.8, growY: 0.8, endScale: 0.9, minTier: 0 },
-      ],
+      phases: { a: 0.06, i: 0.14, overshoot: 1.06 },
+      ramps: {
+        core: [[1.9,2.2,2.1],[0.12,1.2,0.85],[0.02,0.2,0.15]],
+        sec: [[0.6,1.3,1.1],[0.2,0.95,0.7],[0.03,0.18,0.13]],
+        secStreak: [[0.8,1.35,1.2],[0.28,1.0,0.75],[0.05,0.2,0.15]],
+        ambient: [[0.42,0.56,0.52],[0.28,0.44,0.4],[0.06,0.12,0.1]],
+        smoke: [[0.18,0.24,0.22],[0.09,0.12,0.11],[0.03,0.04,0.04]],
+      },
       feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
     }),
   },
@@ -3467,21 +3483,14 @@ const COSMETICS = {
       rate: 98, speed: 9.5, spread: 2.5, size: [0.16, 0.30], length: [0.28, 0.46],
       endScale: 1.8, emberRate: 0.45, emberSpeed: 13,
       hueSpeed: 0.35, hueSpan: 0.16, hueOffset: 0.86, alpha: 0.9,
-      phases: { a: 0.08, i: 0.2, overshoot: 1.25 },
-      layers: [
-        { role: 1, kind: 10, count: 1, rate: 12, spread: 0.3, life: [0.3,0.44], size: [0.2,0.3], sizeY: [0.2,0.3], speed: [13.0,18.0], ramp: [[1.8,1.8,2.0],[0.9,0.3,1.0],[0.15,0.05,0.25]], alpha: 0.16, erosion: 0.36, disturb: 0.42, fresnel: 0, distort: 0, mode: 0, flow: 1.0, gravity: 0.2, drag: 0.18, growX: 0.5, growY: 0.5, endScale: 1.0, minTier: 1 },
-        { role: 1, kind: 0, count: 1, rate: 6, spread: 0.3, life: [0.3,0.42], size: [0.12,0.18], sizeY: [0.12,0.18], speed: [14.0,19.0], ramp: [[1.8,1.8,2.0],[0.9,0.3,1.0],[0.15,0.05,0.25]], alpha: 0.20, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 1.2, gravity: 0, drag: 0.14, growX: 0.52, growY: 0.52, endScale: 1.0, minTier: 0 },
-        { role: 0, kind: 15, count: 1, rate: 16, spread: 0.03, life: [0.11,0.17], size: [0.075,0.105], sizeY: [0.46,0.66], speed: [6.4,7.8], ramp: [[1.8,1.8,2.0],[0.9,0.3,1.0],[0.15,0.05,0.25]], alpha: 0.42, erosion: 0, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 1.5, gravity: 0, drag: 0.1, growX: 0, growY: 0, endScale: 1.1, minTier: 0 },
-        { role: 0, kind: 15, count: 1, rate: 12, spread: 0.02, life: [0.07,0.11], size: [0.022,0.034], sizeY: [0.24,0.38], speed: [7.4,8.6], ramp: [[1.8,1.8,2.0],[0.9,0.3,1.0],[0.15,0.05,0.25]], alpha: 0.68, erosion: 0, disturb: 0.03, fresnel: 0, distort: 0, mode: 0, flow: 1.9, gravity: 0, drag: 0.08, growX: 0, growY: 0, endScale: 1.04, minTier: 0 },
-        { role: 0, kind: 0, count: 1, rate: 14, spread: 0.015, life: [0.05,0.08], size: [0.085,0.125], sizeY: [0.085,0.125], speed: [1.2,2.2], ramp: [[1.8,1.8,2.0],[0.9,0.3,1.0],[0.15,0.05,0.25]], alpha: 0.45, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 0, drag: 0.2, growX: 0, growY: 0, endScale: 0.9, minTier: 0 },
-        { role: 1, kind: 15, count: 1, rate: 12, spread: 0.05, life: [0.14,0.21], size: [0.09,0.13], sizeY: [0.5,0.72], speed: [5.8,7.0], ramp: [[1.8,1.8,2.0],[0.9,0.3,1.0],[0.15,0.05,0.25]], alpha: 0.24, erosion: 0, disturb: 0.07, fresnel: 0, distort: 0, mode: 0, flow: 1.15, gravity: 0, drag: 0.14, growX: 0, growY: 0, endScale: 1.2, minTier: 0 },
-        { role: 1, kind: 1, count: 1, rate: 4.5, spread: 0.2, life: [0.18,0.28], size: [0.018,0.03], sizeY: [0.24,0.38], speed: [6.2,8.0], ramp: [[0.5,0.46,0.56],[0.56,0.52,0.42],[0.15,0.15,0.2]], alpha: 0.5, erosion: 0.2, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 1, drag: 0.35, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-        { role: 2, kind: 1, count: 1, rate: 6, spread: 0.3, life: [0.28,0.44], size: [0.024,0.04], sizeY: [0.16,0.28], speed: [5.2,7.6], ramp: [[0.5,0.46,0.56],[0.56,0.52,0.42],[0.15,0.15,0.2]], alpha: 0.78, erosion: 0.2, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 2.2, drag: 0.5, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-        { role: 2, kind: 10, count: 1, rate: 0.5, spread: 0.12, life: [0.32,0.5], size: [0.2,0.42], sizeY: [0.2,0.42], speed: [0.5,1.3], ramp: [[0.5,0.46,0.56],[0.56,0.52,0.42],[0.15,0.15,0.2]], alpha: 0.08, erosion: 0.45, disturb: 0.2, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.2, drag: 1.3, growX: 0, growY: 0, endScale: 1.35, minTier: 1 },
-        { role: 0, kind: 0, count: 1, rate: 60, spread: 0.14, life: [0.22,0.32], size: [0.17,0.25], sizeY: [0.17,0.25], speed: [16.0,22.0], ramp: [[1.8,1.8,2.0],[0.9,0.3,1.0],[0.15,0.05,0.25]], alpha: 0.46, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 1.5, gravity: 0, drag: 0.1, growX: 0.55, growY: 0.55, endScale: 1.0, minTier: 0 },
-        { role: 0, kind: 10, count: 1, rate: 28, spread: 0.18, life: [0.22,0.32], size: [0.15,0.23], sizeY: [0.15,0.23], speed: [14.0,19.0], ramp: [[1.8,1.8,2.0],[0.9,0.3,1.0],[0.15,0.05,0.25]], alpha: 0.27, erosion: 0.22, disturb: 0.38, fresnel: 0, distort: 0, mode: 0, flow: 1.8, gravity: 0, drag: 0.1, growX: 0.62, growY: 0.62, endScale: 1.0, minTier: 0 },
-        { role: 0, kind: 0, count: 1, rate: 12, spread: 0.02, life: [0.04,0.07], size: [0.1,0.15], sizeY: [0.1,0.15], speed: [1.5,2.6], ramp: [[1.8,1.8,2.0],[0.9,0.3,1.0],[0.15,0.05,0.25]], alpha: 0.5, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.8, gravity: 0, drag: 0.3, growX: 0.8, growY: 0.8, endScale: 0.9, minTier: 0 },
-      ],
+      phases: { a: 0.06, i: 0.14, overshoot: 1.06 },
+      ramps: {
+        core: [[1.8,1.8,2.0],[0.9,0.3,1.0],[0.15,0.05,0.25]],
+        sec: [[1.35,1.15,1.35],[0.8,0.4,1.0],[0.16,0.07,0.25]],
+        secStreak: [[1.35,1.2,1.35],[0.85,0.45,1.0],[0.18,0.08,0.25]],
+        ambient: [[0.5,0.46,0.56],[0.35,0.32,0.42],[0.1,0.1,0.14]],
+        smoke: [[0.24,0.2,0.28],[0.12,0.1,0.16],[0.04,0.03,0.06]],
+      },
       feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
     }),
   },
@@ -3495,21 +3504,14 @@ const COSMETICS = {
       rate: 64, speed: 9, spread: 1.8, size: [0.11, 0.21], length: [0.22, 0.38],
       drag: 2.4, grow: [0.8, 1.2], endScale: 1.55,
       emberRate: 0.24, emberSpeed: 11, flicker: 0.25, flickerSpeed: 13, alpha: 0.62, emis: 0.7,
-      phases: { a: 0.08, i: 0.2, overshoot: 1.25 },
-      layers: [
-        { role: 1, kind: 10, count: 1, rate: 12, spread: 0.3, life: [0.3,0.44], size: [0.2,0.3], sizeY: [0.2,0.3], speed: [13.0,18.0], ramp: [[1.2,0.5,0.25],[0.45,0.03,0.04],[0.08,0.01,0.02]], alpha: 0.16, erosion: 0.36, disturb: 0.42, fresnel: 0, distort: 0, mode: 0, flow: 1.0, gravity: 0.2, drag: 0.18, growX: 0.5, growY: 0.5, endScale: 1.0, minTier: 1 },
-        { role: 1, kind: 0, count: 1, rate: 6, spread: 0.3, life: [0.3,0.42], size: [0.12,0.18], sizeY: [0.12,0.18], speed: [14.0,19.0], ramp: [[1.2,0.5,0.25],[0.45,0.03,0.04],[0.08,0.01,0.02]], alpha: 0.20, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 1.2, gravity: 0, drag: 0.14, growX: 0.52, growY: 0.52, endScale: 1.0, minTier: 0 },
-        { role: 0, kind: 15, count: 1, rate: 16, spread: 0.03, life: [0.11,0.17], size: [0.075,0.105], sizeY: [0.46,0.66], speed: [6.4,7.8], ramp: [[1.2,0.5,0.25],[0.45,0.03,0.04],[0.08,0.01,0.02]], alpha: 0.42, erosion: 0, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 1.5, gravity: 0, drag: 0.1, growX: 0, growY: 0, endScale: 1.1, minTier: 0 },
-        { role: 0, kind: 15, count: 1, rate: 12, spread: 0.02, life: [0.07,0.11], size: [0.022,0.034], sizeY: [0.24,0.38], speed: [7.4,8.6], ramp: [[1.2,0.5,0.25],[0.45,0.03,0.04],[0.08,0.01,0.02]], alpha: 0.68, erosion: 0, disturb: 0.03, fresnel: 0, distort: 0, mode: 0, flow: 1.9, gravity: 0, drag: 0.08, growX: 0, growY: 0, endScale: 1.04, minTier: 0 },
-        { role: 0, kind: 0, count: 1, rate: 14, spread: 0.015, life: [0.05,0.08], size: [0.085,0.125], sizeY: [0.085,0.125], speed: [1.2,2.2], ramp: [[1.2,0.5,0.25],[0.45,0.03,0.04],[0.08,0.01,0.02]], alpha: 0.45, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 0, drag: 0.2, growX: 0, growY: 0, endScale: 0.9, minTier: 0 },
-        { role: 1, kind: 15, count: 1, rate: 12, spread: 0.05, life: [0.14,0.21], size: [0.09,0.13], sizeY: [0.5,0.72], speed: [5.8,7.0], ramp: [[1.2,0.5,0.25],[0.45,0.03,0.04],[0.08,0.01,0.02]], alpha: 0.24, erosion: 0, disturb: 0.07, fresnel: 0, distort: 0, mode: 0, flow: 1.15, gravity: 0, drag: 0.14, growX: 0, growY: 0, endScale: 1.2, minTier: 0 },
-        { role: 1, kind: 1, count: 1, rate: 4.5, spread: 0.2, life: [0.18,0.28], size: [0.018,0.03], sizeY: [0.24,0.38], speed: [6.2,8.0], ramp: [[0.58,0.36,0.2],[0.44,0.24,0.12],[0.18,0.06,0.03]], alpha: 0.5, erosion: 0.2, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 1, drag: 0.35, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-        { role: 2, kind: 1, count: 1, rate: 6, spread: 0.3, life: [0.28,0.44], size: [0.024,0.04], sizeY: [0.16,0.28], speed: [5.2,7.6], ramp: [[0.58,0.36,0.2],[0.44,0.24,0.12],[0.18,0.06,0.03]], alpha: 0.78, erosion: 0.2, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 2.2, drag: 0.5, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-        { role: 2, kind: 10, count: 1, rate: 0.5, spread: 0.12, life: [0.32,0.5], size: [0.2,0.42], sizeY: [0.2,0.42], speed: [0.5,1.3], ramp: [[0.58,0.36,0.2],[0.44,0.24,0.12],[0.18,0.06,0.03]], alpha: 0.08, erosion: 0.45, disturb: 0.2, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.2, drag: 1.3, growX: 0, growY: 0, endScale: 1.35, minTier: 1 },
-        { role: 0, kind: 0, count: 1, rate: 60, spread: 0.14, life: [0.22,0.32], size: [0.17,0.25], sizeY: [0.17,0.25], speed: [16.0,22.0], ramp: [[1.2,0.5,0.25],[0.45,0.03,0.04],[0.08,0.01,0.02]], alpha: 0.46, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 1.5, gravity: 0, drag: 0.1, growX: 0.55, growY: 0.55, endScale: 1.0, minTier: 0 },
-        { role: 0, kind: 10, count: 1, rate: 28, spread: 0.18, life: [0.22,0.32], size: [0.15,0.23], sizeY: [0.15,0.23], speed: [14.0,19.0], ramp: [[1.2,0.5,0.25],[0.45,0.03,0.04],[0.08,0.01,0.02]], alpha: 0.27, erosion: 0.22, disturb: 0.38, fresnel: 0, distort: 0, mode: 0, flow: 1.8, gravity: 0, drag: 0.1, growX: 0.62, growY: 0.62, endScale: 1.0, minTier: 0 },
-        { role: 0, kind: 0, count: 1, rate: 12, spread: 0.02, life: [0.04,0.07], size: [0.1,0.15], sizeY: [0.1,0.15], speed: [1.5,2.6], ramp: [[1.2,0.5,0.25],[0.45,0.03,0.04],[0.08,0.01,0.02]], alpha: 0.5, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.8, gravity: 0, drag: 0.3, growX: 0.8, growY: 0.8, endScale: 0.9, minTier: 0 },
-      ],
+      phases: { a: 0.06, i: 0.14, overshoot: 1.06 },
+      ramps: {
+        core: [[1.2,0.5,0.25],[0.45,0.03,0.04],[0.08,0.01,0.02]],
+        sec: [[1.3,0.85,0.4],[0.65,0.1,0.06],[0.1,0.01,0.02]],
+        secStreak: [[1.35,0.95,0.42],[0.55,0.06,0.05],[0.08,0.01,0.02]],
+        ambient: [[0.58,0.36,0.2],[0.44,0.24,0.12],[0.18,0.06,0.03]],
+        smoke: [[0.26,0.1,0.08],[0.13,0.05,0.04],[0.04,0.02,0.02]],
+      },
       feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
     }),
   },
@@ -8962,15 +8964,21 @@ void main(){
     // stream veil: aligned to world exhaust axis (screen projection of -Z) so twin jets stay coherent
     float rx = dot(aVel, uCamRight), ry = dot(aVel, uCamUp);
     if (kind > 14.5 && kind < 15.5) {
-      rx = -uCamRight.z; ry = -uCamUp.z;
+      // Side/front views keep the world exhaust-axis projection; chase view (rearAxis->1)
+      // blends to screen-down so the two jets fall straight away from the camera instead of
+      // swinging sideways with tiny road yaw (which read as laser beams across the bike).
+      rx = mix(-uCamRight.z, 0.0, rearAxis); ry = mix(-uCamUp.z, -1.0, rearAxis);
+      corner.y += 1.0; // anchor the wide root at the particle, cone body trails backward (0..2*sizeY)
     } else if (rot < 0.0) {
-      rx = -uCamRight.z; ry = -uCamUp.z;
+      float streakRear = ((kind > 0.5 && kind < 1.5) || (kind > 12.5 && kind < 13.5)) ? rearAxis : 0.0;
+      rx = mix(-uCamRight.z, 0.0, streakRear); ry = mix(-uCamUp.z, -1.0, streakRear);
+      corner.y += 1.0; // anchor spark/arc head at the particle; tail trails backward
     }
     float l = length(vec2(rx, ry));
     vec2 d = l > 1e-4 ? vec2(rx, ry)/l : vec2(0.0, -1.0);
     vec2 s = vec2(-d.y, d.x);
-    float sxMul = (kind > 14.5 && kind < 15.5) ? mix(1.0, 0.76, rearAxis) : 1.0;
-    float longMul = (kind > 14.5 && kind < 15.5) ? 1.0 : mix(1.0, 0.28, rearAxis);
+    float sxMul = (kind > 14.5 && kind < 15.5) ? mix(1.0, 0.88, rearAxis) : 1.0;
+    float longMul = (kind > 14.5 && kind < 15.5) ? 1.0 : ((kind > 12.5 && kind < 13.5) ? mix(1.0, 0.5, rearAxis) : mix(1.0, (aMisc.w < -0.5 ? 0.34 : 0.28), rearAxis));
     wp += uCamRight * (d.x * corner.y * aMisc.y * longMul + s.x * corner.x * aMisc.x * sxMul);
     wp += uCamUp * (d.y * corner.y * aMisc.y * longMul + s.y * corner.x * aMisc.x * sxMul);
   } else if (kind > 5.5 && kind < 6.5) {
@@ -9006,6 +9014,7 @@ uniform float uFxTier, uFxTime;
 void main(){
   float d = length(vUV);
   float a = 0.0;
+  float hotCore = 0.0;
   if (vKind < 0.5) {
     // soft glow
     a = pow(max(0.0, 1.0 - d), 2.4) + exp(-d*d*11.0) * 0.55;
@@ -9069,27 +9078,35 @@ void main(){
       a = max(max(outerBand * outerDash, innerBand * innerDash), max(tick * 0.9, glyph * 0.75)) + boss * 0.8;
       a *= smoothstep(1.0, 0.92, max(abs(vUV.x), abs(vUV.y)));
     } else if (vKind > 14.5 && vKind < 15.5) {
-      // continuous stream veil: soft flame body + hot central filament, teardrop taper, liquid ripple.
-      // Rear/chase view (vAxis→1) reshapes it into a slimmer, more turbulent plasma stream so
-      // the two jets read as flowing flame instead of solid light bars.
+      // high-pressure jet cone: wide white-hot nozzle root (vUV.y=-1) tapering to a sharp tip
+      // (vUV.y=+1), hot central filament + high-frequency jitter. Rear/chase view keeps a slim
+      // turbulent plasma stream (no near-zero suppression) so gameplay shows the twin jets.
       float y = vUV.y;
       float sd = vFx.w;
       float rear = smoothstep(0.60, 0.92, vAxis);
       float flowT = uFxTime * (1.2 + max(0.0, vFx2.w) * 1.6);
-      float taper = pow(max(0.0, 1.0 - abs(y) * mix(0.96, 0.90, rear)), mix(1.1, 1.4, rear));
-      float w = 0.10 + 0.86 * taper;
-      float sway = sin(y * 5.5 + sd * 2.7 - flowT * 1.9) * mix(0.22, 0.36, rear) * (0.25 + 0.75 * taper);
+      float t = clamp(0.5 + 0.5 * y, 0.0, 1.0); // 0 = nozzle root (vUV.y=-1), 1 = tail tip (+1)
+      float taper = pow(max(0.0, 1.0 - t * mix(0.88, 0.93, rear)), mix(0.55, 0.78, rear));
+      float pulse = 1.0 + 0.10 * sin(uFxTime * 27.0 + sd * 8.3) * (0.25 + 0.75 * t);
+      float w = (0.05 + 0.95 * taper) * pulse;
+      float jitter = sin(y * 12.0 + sd * 3.7 - flowT * 3.4) * 0.55
+                   + sin(y * 26.0 - sd * 5.3 + flowT * 5.2) * 0.25
+                   + sin(uFxTime * 31.0 + sd * 11.0 + y * 18.0) * 0.16;
+      float sway = jitter * mix(0.16, 0.24, rear) * smoothstep(-0.95, 0.35, y);
       float dx = vUV.x - sway;
-      float bx = dx / max(w, 0.06);
-      float body = exp(-bx * bx * mix(1.55, 1.35, rear));
-      float cx = dx / mix(0.20 + 0.24 * taper, 0.15 + 0.17 * taper, rear);
-      float core = exp(-cx * cx * 1.9);
+      float bx = dx / max(w, 0.055);
+      float body = exp(-bx * bx * mix(1.55, 1.32, rear));
+      float cx = dx / mix(0.07 + 0.13 * taper, 0.06 + 0.11 * taper, rear);
+      float baseGlow = 1.0 - smoothstep(-0.45, 0.65, y);
+      float core = exp(-cx * cx * 2.1) * mix(0.35, 1.0, baseGlow);
       float ripple = mix(0.80 + 0.20 * sin(y * 9.0 + sd * 3.1 - flowT * 4.2),
-                         0.66 + 0.34 * sin(y * 8.0 + sd * 3.1 - flowT * 4.8) + 0.10 * sin(y * 17.0 + sd * 1.7 - flowT * 7.5), rear);
-      float streak = exp(-pow(dx / (w * 0.55), 2.0)) * (0.5 + 0.5 * sin(y * 13.0 + sd * 4.0 - flowT * 5.0));
-      float flicker = 1.0 - rear * 0.25 * (0.5 + 0.5 * sin(flowT * 6.3 + sd * 9.1));
-      float caps = smoothstep(1.0, mix(0.35, 0.22, rear), abs(y));
-      a = clamp((body * mix(0.48, 0.56, rear) * ripple + core * mix(0.62, 0.30, rear) * flicker + streak * mix(0.24, 0.36, rear)) * caps * mix(1.0, 0.84, rear) * mix(1.0, 0.04, rear), 0.0, 1.2);
+                         0.64 + 0.34 * sin(y * 10.0 + sd * 3.1 - flowT * 5.6) + 0.12 * sin(y * 21.0 + sd * 1.7 - flowT * 9.0), rear);
+      float streak = exp(-pow(dx / (w * 0.55), 2.0)) * (0.5 + 0.5 * sin(y * 15.0 + sd * 4.0 - flowT * 5.5));
+      float flicker = 1.0 - rear * 0.22 * (0.5 + 0.5 * sin(flowT * 7.1 + sd * 9.1));
+      float head = smoothstep(-1.0, -0.94, y);
+      float cap = 1.0 - smoothstep(0.92, 1.0, y);
+      a = clamp((body * mix(0.40, 0.46, rear) * ripple + core * mix(0.95, 0.8, rear) * flicker + streak * mix(0.26, 0.34, rear)) * head * cap * mix(1.0, 0.94, rear), 0.0, 1.35);
+      hotCore = core * mix(0.22, 0.55, baseGlow);
     } else if (vKind > 12.5 && vKind < 13.5) {
       // forked arc: angular zigzag primary bolt with a branching fork, seeded per particle
       float y = vUV.y;
@@ -9117,10 +9134,11 @@ void main(){
   }
   a = clamp(a, 0.0, 1.5);
   float rearFade = smoothstep(0.60, 0.92, vAxis);
-  if (vKind > 0.5 && vKind < 1.5) a *= mix(1.0, 0.34, rearFade);
+  if (vKind > 0.5 && vKind < 1.5) a *= mix(1.0, 0.58, rearFade);
   else if (vKind > 12.5 && vKind < 13.5) a *= mix(1.0, 0.6, rearFade);
   float cov = a * vColor.a;
   vec3 rgb = vColor.rgb;
+  if (hotCore > 0.001) rgb = mix(rgb, vec3(2.05, 2.15, 2.2), clamp(hotCore, 0.0, 0.9));
   if (uFxTier > 0.5) {
     float ero = vFx.y;
     float dis = vFx.z;
@@ -10341,6 +10359,14 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
   const baseVx = opts && Number.isFinite(opts.velX) ? opts.velX : 0;
   const baseVy = opts && Number.isFinite(opts.velY) ? opts.velY : 0;
   const baseVz = opts && Number.isFinite(opts.velZ) ? opts.velZ : 0;
+  // Emission runs after the carrier already advanced this frame and updateParticles(dt)
+  // integrates the new particle with its full velocity in the same frame. Pre-compensate
+  // the spawn point by -carrierVel*dt so the carrier velocity does not teleport the
+  // newborn past the exhaust (which previously pushed the plume onto/over the bike).
+  const spawnShift = dt > 0 ? dt : 0;
+  const spawnX = wx - baseVx * spawnShift;
+  const spawnY = wy - baseVy * spawnShift;
+  const spawnZ = wz - baseVz * spawnShift;
   const dl = Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);
   const hasDir = dl > 1e-6;
   if (hasDir) { dirX /= dl; dirY /= dl; dirZ /= dl; }
@@ -10357,7 +10383,8 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
     const minTier = L.minTier !== undefined ? (L.minTier | 0) : 0;
     if (tier < minTier) continue;
     const kind = L.kind !== undefined ? (L.kind | 0) : 0;
-    if (rearView && (kind === 15 || kind === 1 || kind === 13)) continue;
+    // Rear/chase view keeps STREAM(15) jets, velocity-stretched STREAK(1) wake and anchored
+    // ARC(13) bolts; all three align to screen-down behind the bike via the VS rearAxis blend.
     if (noSmoke > 0 && kind === 10) continue;
     const role = L.role | 0;
     const rate = L.rate !== undefined ? L.rate : 0;
@@ -10443,9 +10470,12 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
         vz = baseVz + Math.sin(ang) * ce * sp;
       }
       const seed = Math.random() * 8.0;
-      const rot = Number.isFinite(fixedRot) ? fixedRot + (Math.random() - 0.5) * 0.2
-        : (backAxis && (kind === 1 || kind === 13) ? -1.0 : Math.random() * TAU);
-      const idx = _pSpawnFxRaw(wx, wy, wz, vx, vy, vz, tLife, tSize, tSizeY,
+      // Back-axis specs (boost/AI exhaust) align sparks & arcs to the exhaust axis via the
+      // negative-rot flag; treat an explicit rot=0 as "unspecified" so the flag still wins.
+      const alignBack = backAxis && (kind === 1 || kind === 13) && (!Number.isFinite(fixedRot) || fixedRot === 0);
+      const rot = alignBack ? -1.0 + (Math.random() - 0.5) * 0.2
+        : (Number.isFinite(fixedRot) ? fixedRot + (Math.random() - 0.5) * 0.2 : Math.random() * TAU);
+      const idx = _pSpawnFxRaw(spawnX, spawnY, spawnZ, vx, vy, vz, tLife, tSize, tSizeY,
         r0, g0, b0, alpha, kind, gravity, drag, growX, growY, rot, 0, endScale,
         prio, mode, erosion, disturb, seed, fresnel, distort, flow,
         aEnd, iEnd, overshoot, r0, g0, b0, r1, g1, b1, r2, g2, b2, ownerTag);
@@ -15166,7 +15196,7 @@ function emitRiderFX(p, dt, isPlayer) {
       _fxBoostOpts.heavy = 0; _fxBoostOpts.dt = dt;
       _fxBoostOpts.scale = boostEnvScale; _fxBoostOpts.scaleY = boostEnvLen; _fxBoostOpts.tierScale = 1;
       _fxBoostOpts.rateScale = boostEnvRate; _fxBoostOpts.noSmoke = 0; _fxBoostOpts.rot = 0;
-      _fxBoostOpts.dirX = backX; _fxBoostOpts.dirY = 0.16; _fxBoostOpts.dirZ = backZ;
+      _fxBoostOpts.dirX = backX; _fxBoostOpts.dirY = 0.05; _fxBoostOpts.dirZ = backZ;
       _fxBoostOpts.velX = -backX * carrySpeed; _fxBoostOpts.velY = 0; _fxBoostOpts.velZ = -backZ * carrySpeed;
       _fxBoostOpts.personal = 0; _fxBoostOpts.emit = 1;
       const qB = getQualityPreset();
@@ -15177,10 +15207,10 @@ function emitRiderFX(p, dt, isPlayer) {
       _fxBoostOpts.accSlot = seatBase + 1; _fxBoostOpts.ownerRoom = fxOwnerRoom;
       const exR = -backZ, exRz = backX;
       const exZ = p.z + backZ * 1.08, exY = fy0 + 0.86;
-      _fxBoostOpts.dirX = backX - exR * 0.17; _fxBoostOpts.dirZ = backZ - exRz * 0.17;
+      _fxBoostOpts.dirX = backX - exR * 0.08; _fxBoostOpts.dirZ = backZ - exRz * 0.08;
       fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, fx0 - exR * 0.31, exY, exZ - exRz * 0.31, _fxBoostOpts));
       _fxBoostOpts.accSlot = seatBase + 5; _fxBoostOpts.ownerRoom = fxOwnerRoom;
-      _fxBoostOpts.dirX = backX + exR * 0.17; _fxBoostOpts.dirZ = backZ + exRz * 0.17;
+      _fxBoostOpts.dirX = backX + exR * 0.08; _fxBoostOpts.dirZ = backZ + exRz * 0.08;
       fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, fx0 + exR * 0.31, exY, exZ + exRz * 0.31, _fxBoostOpts));
       if (bSpec.groundSigil) {
         if (boostEnvMode === 1) {
@@ -15265,7 +15295,7 @@ function emitAIBikeGlow(ai, dt) {
     _fxAiOpts.heavy = 0; _fxAiOpts.dt = dt; _fxAiOpts.accSlot = aiFlameSlot;
     _fxAiOpts.scale = far ? 0.8 : 1; _fxAiOpts.scaleY = 1; _fxAiOpts.tierScale = 1;
     _fxAiOpts.rateScale = far ? 0.6 : 1; _fxAiOpts.noSmoke = far ? 1 : 0; _fxAiOpts.rot = 0;
-    _fxAiOpts.dirX = backX; _fxAiOpts.dirY = 0.16; _fxAiOpts.dirZ = backZ;
+    _fxAiOpts.dirX = backX; _fxAiOpts.dirY = 0.05; _fxAiOpts.dirZ = backZ;
     _fxAiOpts.velX = -backX * aiCarry; _fxAiOpts.velY = 0; _fxAiOpts.velZ = -backZ * aiCarry;
     _fxAiOpts.personal = 0; _fxAiOpts.emit = 1;
     _fxAiOpts.rearView = (typeof CAM !== 'undefined' && CAM.right && CAM.up)
@@ -15274,10 +15304,10 @@ function emitAIBikeGlow(ai, dt) {
     const exR = -backZ, exRz = backX;
     const exZ = ai.z + backZ * 1.08, exY = fy0 + 0.86;
     _fxAiOpts.accSlot = aiFlameSlot; _fxAiOpts.ownerRoom = aiRoom;
-    _fxAiOpts.dirX = backX - exR * 0.17; _fxAiOpts.dirZ = backZ - exRz * 0.17;
+    _fxAiOpts.dirX = backX - exR * 0.08; _fxAiOpts.dirZ = backZ - exRz * 0.08;
     aiRoom = Math.max(0, aiRoom - fxEmitLayered(spec, fx0 - exR * 0.31, exY, exZ - exRz * 0.31, _fxAiOpts));
     _fxAiOpts.accSlot = 72 + ((ai.id | 0) % 24); _fxAiOpts.ownerRoom = aiRoom;
-    _fxAiOpts.dirX = backX + exR * 0.17; _fxAiOpts.dirZ = backZ + exRz * 0.17;
+    _fxAiOpts.dirX = backX + exR * 0.08; _fxAiOpts.dirZ = backZ + exRz * 0.08;
     aiRoom = Math.max(0, aiRoom - fxEmitLayered(spec, fx0 + exR * 0.31, exY, exZ + exRz * 0.31, _fxAiOpts));
   }
 }

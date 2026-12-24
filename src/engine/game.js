@@ -3009,7 +3009,7 @@ function emitRiderFX(p, dt, isPlayer) {
       _fxBoostOpts.heavy = 0; _fxBoostOpts.dt = dt;
       _fxBoostOpts.scale = boostEnvScale; _fxBoostOpts.scaleY = boostEnvLen; _fxBoostOpts.tierScale = 1;
       _fxBoostOpts.rateScale = boostEnvRate; _fxBoostOpts.noSmoke = 0; _fxBoostOpts.rot = 0;
-      _fxBoostOpts.dirX = backX; _fxBoostOpts.dirY = 0.16; _fxBoostOpts.dirZ = backZ;
+      _fxBoostOpts.dirX = backX; _fxBoostOpts.dirY = 0.05; _fxBoostOpts.dirZ = backZ;
       _fxBoostOpts.velX = -backX * carrySpeed; _fxBoostOpts.velY = 0; _fxBoostOpts.velZ = -backZ * carrySpeed;
       _fxBoostOpts.personal = 0; _fxBoostOpts.emit = 1;
       const qB = getQualityPreset();
@@ -3020,10 +3020,10 @@ function emitRiderFX(p, dt, isPlayer) {
       _fxBoostOpts.accSlot = seatBase + 1; _fxBoostOpts.ownerRoom = fxOwnerRoom;
       const exR = -backZ, exRz = backX;
       const exZ = p.z + backZ * 1.08, exY = fy0 + 0.86;
-      _fxBoostOpts.dirX = backX - exR * 0.17; _fxBoostOpts.dirZ = backZ - exRz * 0.17;
+      _fxBoostOpts.dirX = backX - exR * 0.08; _fxBoostOpts.dirZ = backZ - exRz * 0.08;
       fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, fx0 - exR * 0.31, exY, exZ - exRz * 0.31, _fxBoostOpts));
       _fxBoostOpts.accSlot = seatBase + 5; _fxBoostOpts.ownerRoom = fxOwnerRoom;
-      _fxBoostOpts.dirX = backX + exR * 0.17; _fxBoostOpts.dirZ = backZ + exRz * 0.17;
+      _fxBoostOpts.dirX = backX + exR * 0.08; _fxBoostOpts.dirZ = backZ + exRz * 0.08;
       fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, fx0 + exR * 0.31, exY, exZ + exRz * 0.31, _fxBoostOpts));
       if (bSpec.groundSigil) {
         if (boostEnvMode === 1) {
@@ -3108,7 +3108,7 @@ function emitAIBikeGlow(ai, dt) {
     _fxAiOpts.heavy = 0; _fxAiOpts.dt = dt; _fxAiOpts.accSlot = aiFlameSlot;
     _fxAiOpts.scale = far ? 0.8 : 1; _fxAiOpts.scaleY = 1; _fxAiOpts.tierScale = 1;
     _fxAiOpts.rateScale = far ? 0.6 : 1; _fxAiOpts.noSmoke = far ? 1 : 0; _fxAiOpts.rot = 0;
-    _fxAiOpts.dirX = backX; _fxAiOpts.dirY = 0.16; _fxAiOpts.dirZ = backZ;
+    _fxAiOpts.dirX = backX; _fxAiOpts.dirY = 0.05; _fxAiOpts.dirZ = backZ;
     _fxAiOpts.velX = -backX * aiCarry; _fxAiOpts.velY = 0; _fxAiOpts.velZ = -backZ * aiCarry;
     _fxAiOpts.personal = 0; _fxAiOpts.emit = 1;
     _fxAiOpts.rearView = (typeof CAM !== 'undefined' && CAM.right && CAM.up)
@@ -3117,10 +3117,10 @@ function emitAIBikeGlow(ai, dt) {
     const exR = -backZ, exRz = backX;
     const exZ = ai.z + backZ * 1.08, exY = fy0 + 0.86;
     _fxAiOpts.accSlot = aiFlameSlot; _fxAiOpts.ownerRoom = aiRoom;
-    _fxAiOpts.dirX = backX - exR * 0.17; _fxAiOpts.dirZ = backZ - exRz * 0.17;
+    _fxAiOpts.dirX = backX - exR * 0.08; _fxAiOpts.dirZ = backZ - exRz * 0.08;
     aiRoom = Math.max(0, aiRoom - fxEmitLayered(spec, fx0 - exR * 0.31, exY, exZ - exRz * 0.31, _fxAiOpts));
     _fxAiOpts.accSlot = 72 + ((ai.id | 0) % 24); _fxAiOpts.ownerRoom = aiRoom;
-    _fxAiOpts.dirX = backX + exR * 0.17; _fxAiOpts.dirZ = backZ + exRz * 0.17;
+    _fxAiOpts.dirX = backX + exR * 0.08; _fxAiOpts.dirZ = backZ + exRz * 0.08;
     aiRoom = Math.max(0, aiRoom - fxEmitLayered(spec, fx0 + exR * 0.31, exY, exZ + exRz * 0.31, _fxAiOpts));
   }
 }

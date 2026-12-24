@@ -861,15 +861,21 @@ void main(){
     // stream veil: aligned to world exhaust axis (screen projection of -Z) so twin jets stay coherent
     float rx = dot(aVel, uCamRight), ry = dot(aVel, uCamUp);
     if (kind > 14.5 && kind < 15.5) {
-      rx = -uCamRight.z; ry = -uCamUp.z;
+      // Side/front views keep the world exhaust-axis projection; chase view (rearAxis->1)
+      // blends to screen-down so the two jets fall straight away from the camera instead of
+      // swinging sideways with tiny road yaw (which read as laser beams across the bike).
+      rx = mix(-uCamRight.z, 0.0, rearAxis); ry = mix(-uCamUp.z, -1.0, rearAxis);
+      corner.y += 1.0; // anchor the wide root at the particle, cone body trails backward (0..2*sizeY)
     } else if (rot < 0.0) {
-      rx = -uCamRight.z; ry = -uCamUp.z;
+      float streakRear = ((kind > 0.5 && kind < 1.5) || (kind > 12.5 && kind < 13.5)) ? rearAxis : 0.0;
+      rx = mix(-uCamRight.z, 0.0, streakRear); ry = mix(-uCamUp.z, -1.0, streakRear);
+      corner.y += 1.0; // anchor spark/arc head at the particle; tail trails backward
     }
     float l = length(vec2(rx, ry));
     vec2 d = l > 1e-4 ? vec2(rx, ry)/l : vec2(0.0, -1.0);
     vec2 s = vec2(-d.y, d.x);
-    float sxMul = (kind > 14.5 && kind < 15.5) ? mix(1.0, 0.76, rearAxis) : 1.0;
-    float longMul = (kind > 14.5 && kind < 15.5) ? 1.0 : mix(1.0, 0.28, rearAxis);
+    float sxMul = (kind > 14.5 && kind < 15.5) ? mix(1.0, 0.88, rearAxis) : 1.0;
+    float longMul = (kind > 14.5 && kind < 15.5) ? 1.0 : ((kind > 12.5 && kind < 13.5) ? mix(1.0, 0.5, rearAxis) : mix(1.0, (aMisc.w < -0.5 ? 0.34 : 0.28), rearAxis));
     wp += uCamRight * (d.x * corner.y * aMisc.y * longMul + s.x * corner.x * aMisc.x * sxMul);
     wp += uCamUp * (d.y * corner.y * aMisc.y * longMul + s.y * corner.x * aMisc.x * sxMul);
   } else if (kind > 5.5 && kind < 6.5) {
@@ -905,6 +911,7 @@ uniform float uFxTier, uFxTime;
 void main(){
   float d = length(vUV);
   float a = 0.0;
+  float hotCore = 0.0;
   if (vKind < 0.5) {
     // soft glow
     a = pow(max(0.0, 1.0 - d), 2.4) + exp(-d*d*11.0) * 0.55;
@@ -968,27 +975,35 @@ void main(){
       a = max(max(outerBand * outerDash, innerBand * innerDash), max(tick * 0.9, glyph * 0.75)) + boss * 0.8;
       a *= smoothstep(1.0, 0.92, max(abs(vUV.x), abs(vUV.y)));
     } else if (vKind > 14.5 && vKind < 15.5) {
-      // continuous stream veil: soft flame body + hot central filament, teardrop taper, liquid ripple.
-      // Rear/chase view (vAxis→1) reshapes it into a slimmer, more turbulent plasma stream so
-      // the two jets read as flowing flame instead of solid light bars.
+      // high-pressure jet cone: wide white-hot nozzle root (vUV.y=-1) tapering to a sharp tip
+      // (vUV.y=+1), hot central filament + high-frequency jitter. Rear/chase view keeps a slim
+      // turbulent plasma stream (no near-zero suppression) so gameplay shows the twin jets.
       float y = vUV.y;
       float sd = vFx.w;
       float rear = smoothstep(0.60, 0.92, vAxis);
       float flowT = uFxTime * (1.2 + max(0.0, vFx2.w) * 1.6);
-      float taper = pow(max(0.0, 1.0 - abs(y) * mix(0.96, 0.90, rear)), mix(1.1, 1.4, rear));
-      float w = 0.10 + 0.86 * taper;
-      float sway = sin(y * 5.5 + sd * 2.7 - flowT * 1.9) * mix(0.22, 0.36, rear) * (0.25 + 0.75 * taper);
+      float t = clamp(0.5 + 0.5 * y, 0.0, 1.0); // 0 = nozzle root (vUV.y=-1), 1 = tail tip (+1)
+      float taper = pow(max(0.0, 1.0 - t * mix(0.88, 0.93, rear)), mix(0.55, 0.78, rear));
+      float pulse = 1.0 + 0.10 * sin(uFxTime * 27.0 + sd * 8.3) * (0.25 + 0.75 * t);
+      float w = (0.05 + 0.95 * taper) * pulse;
+      float jitter = sin(y * 12.0 + sd * 3.7 - flowT * 3.4) * 0.55
+                   + sin(y * 26.0 - sd * 5.3 + flowT * 5.2) * 0.25
+                   + sin(uFxTime * 31.0 + sd * 11.0 + y * 18.0) * 0.16;
+      float sway = jitter * mix(0.16, 0.24, rear) * smoothstep(-0.95, 0.35, y);
       float dx = vUV.x - sway;
-      float bx = dx / max(w, 0.06);
-      float body = exp(-bx * bx * mix(1.55, 1.35, rear));
-      float cx = dx / mix(0.20 + 0.24 * taper, 0.15 + 0.17 * taper, rear);
-      float core = exp(-cx * cx * 1.9);
+      float bx = dx / max(w, 0.055);
+      float body = exp(-bx * bx * mix(1.55, 1.32, rear));
+      float cx = dx / mix(0.07 + 0.13 * taper, 0.06 + 0.11 * taper, rear);
+      float baseGlow = 1.0 - smoothstep(-0.45, 0.65, y);
+      float core = exp(-cx * cx * 2.1) * mix(0.35, 1.0, baseGlow);
       float ripple = mix(0.80 + 0.20 * sin(y * 9.0 + sd * 3.1 - flowT * 4.2),
-                         0.66 + 0.34 * sin(y * 8.0 + sd * 3.1 - flowT * 4.8) + 0.10 * sin(y * 17.0 + sd * 1.7 - flowT * 7.5), rear);
-      float streak = exp(-pow(dx / (w * 0.55), 2.0)) * (0.5 + 0.5 * sin(y * 13.0 + sd * 4.0 - flowT * 5.0));
-      float flicker = 1.0 - rear * 0.25 * (0.5 + 0.5 * sin(flowT * 6.3 + sd * 9.1));
-      float caps = smoothstep(1.0, mix(0.35, 0.22, rear), abs(y));
-      a = clamp((body * mix(0.48, 0.56, rear) * ripple + core * mix(0.62, 0.30, rear) * flicker + streak * mix(0.24, 0.36, rear)) * caps * mix(1.0, 0.84, rear) * mix(1.0, 0.04, rear), 0.0, 1.2);
+                         0.64 + 0.34 * sin(y * 10.0 + sd * 3.1 - flowT * 5.6) + 0.12 * sin(y * 21.0 + sd * 1.7 - flowT * 9.0), rear);
+      float streak = exp(-pow(dx / (w * 0.55), 2.0)) * (0.5 + 0.5 * sin(y * 15.0 + sd * 4.0 - flowT * 5.5));
+      float flicker = 1.0 - rear * 0.22 * (0.5 + 0.5 * sin(flowT * 7.1 + sd * 9.1));
+      float head = smoothstep(-1.0, -0.94, y);
+      float cap = 1.0 - smoothstep(0.92, 1.0, y);
+      a = clamp((body * mix(0.40, 0.46, rear) * ripple + core * mix(0.95, 0.8, rear) * flicker + streak * mix(0.26, 0.34, rear)) * head * cap * mix(1.0, 0.94, rear), 0.0, 1.35);
+      hotCore = core * mix(0.22, 0.55, baseGlow);
     } else if (vKind > 12.5 && vKind < 13.5) {
       // forked arc: angular zigzag primary bolt with a branching fork, seeded per particle
       float y = vUV.y;
@@ -1016,10 +1031,11 @@ void main(){
   }
   a = clamp(a, 0.0, 1.5);
   float rearFade = smoothstep(0.60, 0.92, vAxis);
-  if (vKind > 0.5 && vKind < 1.5) a *= mix(1.0, 0.34, rearFade);
+  if (vKind > 0.5 && vKind < 1.5) a *= mix(1.0, 0.58, rearFade);
   else if (vKind > 12.5 && vKind < 13.5) a *= mix(1.0, 0.6, rearFade);
   float cov = a * vColor.a;
   vec3 rgb = vColor.rgb;
+  if (hotCore > 0.001) rgb = mix(rgb, vec3(2.05, 2.15, 2.2), clamp(hotCore, 0.0, 0.9));
   if (uFxTier > 0.5) {
     float ero = vFx.y;
     float dis = vFx.z;
@@ -2240,6 +2256,14 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
   const baseVx = opts && Number.isFinite(opts.velX) ? opts.velX : 0;
   const baseVy = opts && Number.isFinite(opts.velY) ? opts.velY : 0;
   const baseVz = opts && Number.isFinite(opts.velZ) ? opts.velZ : 0;
+  // Emission runs after the carrier already advanced this frame and updateParticles(dt)
+  // integrates the new particle with its full velocity in the same frame. Pre-compensate
+  // the spawn point by -carrierVel*dt so the carrier velocity does not teleport the
+  // newborn past the exhaust (which previously pushed the plume onto/over the bike).
+  const spawnShift = dt > 0 ? dt : 0;
+  const spawnX = wx - baseVx * spawnShift;
+  const spawnY = wy - baseVy * spawnShift;
+  const spawnZ = wz - baseVz * spawnShift;
   const dl = Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);
   const hasDir = dl > 1e-6;
   if (hasDir) { dirX /= dl; dirY /= dl; dirZ /= dl; }
@@ -2256,7 +2280,8 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
     const minTier = L.minTier !== undefined ? (L.minTier | 0) : 0;
     if (tier < minTier) continue;
     const kind = L.kind !== undefined ? (L.kind | 0) : 0;
-    if (rearView && (kind === 15 || kind === 1 || kind === 13)) continue;
+    // Rear/chase view keeps STREAM(15) jets, velocity-stretched STREAK(1) wake and anchored
+    // ARC(13) bolts; all three align to screen-down behind the bike via the VS rearAxis blend.
     if (noSmoke > 0 && kind === 10) continue;
     const role = L.role | 0;
     const rate = L.rate !== undefined ? L.rate : 0;
@@ -2342,9 +2367,12 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
         vz = baseVz + Math.sin(ang) * ce * sp;
       }
       const seed = Math.random() * 8.0;
-      const rot = Number.isFinite(fixedRot) ? fixedRot + (Math.random() - 0.5) * 0.2
-        : (backAxis && (kind === 1 || kind === 13) ? -1.0 : Math.random() * TAU);
-      const idx = _pSpawnFxRaw(wx, wy, wz, vx, vy, vz, tLife, tSize, tSizeY,
+      // Back-axis specs (boost/AI exhaust) align sparks & arcs to the exhaust axis via the
+      // negative-rot flag; treat an explicit rot=0 as "unspecified" so the flag still wins.
+      const alignBack = backAxis && (kind === 1 || kind === 13) && (!Number.isFinite(fixedRot) || fixedRot === 0);
+      const rot = alignBack ? -1.0 + (Math.random() - 0.5) * 0.2
+        : (Number.isFinite(fixedRot) ? fixedRot + (Math.random() - 0.5) * 0.2 : Math.random() * TAU);
+      const idx = _pSpawnFxRaw(spawnX, spawnY, spawnZ, vx, vy, vz, tLife, tSize, tSizeY,
         r0, g0, b0, alpha, kind, gravity, drag, growX, growY, rot, 0, endScale,
         prio, mode, erosion, disturb, seed, fresnel, distort, flow,
         aEnd, iEnd, overshoot, r0, g0, b0, r1, g1, b1, r2, g2, b2, ownerTag);
