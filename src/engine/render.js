@@ -1979,12 +1979,15 @@ function updateParticles(dt) {
     PARTS.vx[i] *= d; PARTS.vy[i] *= d; PARTS.vz[i] *= d;
     const aid = anch ? (anch[i] | 0) : 0;
     if (aid > 0 && aid < FX_ANCHOR_MAX) {
-      // Exhaust-anchored plasma: ride the current pipe mouth delta and keep only the
-      // relative jet velocity, so lateral strafing never leaves stale world-X copies.
-      PARTS.px[i] += A.dx[aid] + PARTS.vx[i] * dt;
-      PARTS.py[i] += A.dy[aid] + PARTS.vy[i] * dt;
-      PARTS.pz[i] += A.dz[aid] + PARTS.vz[i] * dt;
-      if (A.dirX[aid] !== 0 || A.dirY[aid] !== 0 || A.dirZ[aid] !== 0) {
+      // Exhaust-anchored plasma: ride the pipe mouth delta only on steps where the
+      // anchor was refreshed (emitter active); stale anchors must not keep applying
+      // the last strafe delta to residual particles after boost ends or AI leaves LOD.
+      const liveAnchor = A.tick[aid] === A.step;
+      const adx = liveAnchor ? A.dx[aid] : 0, ady = liveAnchor ? A.dy[aid] : 0, adz = liveAnchor ? A.dz[aid] : 0;
+      PARTS.px[i] += adx + PARTS.vx[i] * dt;
+      PARTS.py[i] += ady + PARTS.vy[i] * dt;
+      PARTS.pz[i] += adz + PARTS.vz[i] * dt;
+      if (liveAnchor && (A.dirX[aid] !== 0 || A.dirY[aid] !== 0 || A.dirZ[aid] !== 0)) {
         jetXA[i] = A.dirX[aid]; jetYA[i] = A.dirY[aid]; jetZA[i] = A.dirZ[aid];
       }
     } else {
@@ -2377,7 +2380,6 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
   const rateScale = opts && Number.isFinite(opts.rateScale) ? opts.rateScale : 1;
   const noSmoke = opts && Number.isFinite(opts.noSmoke) ? opts.noSmoke : 0;
   const fixedRot = opts && Number.isFinite(opts.rot) ? opts.rot : NaN;
-  const rearView = opts && Number.isFinite(opts.rearView) && opts.rearView > 0.5;
   const ownerTag = opts && Number.isFinite(opts.owner) ? (opts.owner | 0) : 0;
   let ownerRoom = opts && Number.isFinite(opts.ownerRoom) ? (opts.ownerRoom | 0) : 0;
   const ownerReserve = opts && Number.isFinite(opts.ownerReserve) ? (opts.ownerReserve | 0) : 0;

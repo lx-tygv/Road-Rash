@@ -2622,6 +2622,7 @@
               "endScale": 0.28,
               "erosion": 0.2,
               "flow": 1.8,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -2834,6 +2835,7 @@
               "endScale": 0.25,
               "erosion": 0.12,
               "flow": 1.9,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -2887,6 +2889,7 @@
               "endScale": 0.22,
               "erosion": 0,
               "flow": 2.8,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -2940,6 +2943,7 @@
               "endScale": 0.18,
               "erosion": 0,
               "flow": 3.6,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -2993,6 +2997,7 @@
               "endScale": 0.5,
               "erosion": 0,
               "flow": 0.5,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -3046,6 +3051,7 @@
               "endScale": 0.22,
               "erosion": 0.2,
               "flow": 0.3,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -3334,6 +3340,7 @@
               "endScale": 0.28,
               "erosion": 0.2,
               "flow": 1.8,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -3546,6 +3553,7 @@
               "endScale": 0.25,
               "erosion": 0.12,
               "flow": 1.9,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -3599,6 +3607,7 @@
               "endScale": 0.22,
               "erosion": 0,
               "flow": 2.8,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -3652,6 +3661,7 @@
               "endScale": 0.18,
               "erosion": 0,
               "flow": 3.6,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -3705,6 +3715,7 @@
               "endScale": 0.5,
               "erosion": 0,
               "flow": 0.5,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -3758,6 +3769,7 @@
               "endScale": 0.22,
               "erosion": 0.2,
               "flow": 0.3,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -4133,6 +4145,7 @@
               "endScale": 0.28,
               "erosion": 0.2,
               "flow": 1.8,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -4345,6 +4358,7 @@
               "endScale": 0.25,
               "erosion": 0.12,
               "flow": 1.9,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -4398,6 +4412,7 @@
               "endScale": 0.22,
               "erosion": 0,
               "flow": 2.8,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -4451,6 +4466,7 @@
               "endScale": 0.18,
               "erosion": 0,
               "flow": 3.6,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -4504,6 +4520,7 @@
               "endScale": 0.5,
               "erosion": 0,
               "flow": 0.5,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -4557,6 +4574,7 @@
               "endScale": 0.22,
               "erosion": 0.2,
               "flow": 0.3,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -4932,6 +4950,7 @@
               "endScale": 0.28,
               "erosion": 0.2,
               "flow": 1.8,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -5144,6 +5163,7 @@
               "endScale": 0.25,
               "erosion": 0.12,
               "flow": 1.9,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -5197,6 +5217,7 @@
               "endScale": 0.22,
               "erosion": 0,
               "flow": 2.8,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -5250,6 +5271,7 @@
               "endScale": 0.18,
               "erosion": 0,
               "flow": 3.6,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -5303,6 +5325,7 @@
               "endScale": 0.5,
               "erosion": 0,
               "flow": 0.5,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -5356,6 +5379,7 @@
               "endScale": 0.22,
               "erosion": 0.2,
               "flow": 0.3,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -5731,6 +5755,7 @@
               "endScale": 0.28,
               "erosion": 0.2,
               "flow": 1.8,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -5943,6 +5968,7 @@
               "endScale": 0.25,
               "erosion": 0.12,
               "flow": 1.9,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -5996,6 +6022,7 @@
               "endScale": 0.22,
               "erosion": 0,
               "flow": 2.8,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -6049,6 +6076,7 @@
               "endScale": 0.18,
               "erosion": 0,
               "flow": 3.6,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -6102,6 +6130,7 @@
               "endScale": 0.5,
               "erosion": 0,
               "flow": 0.5,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -6155,6 +6184,7 @@
               "endScale": 0.22,
               "erosion": 0.2,
               "flow": 0.3,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -7037,6 +7067,7 @@
               "endScale": 0.28,
               "erosion": 0.2,
               "flow": 1.8,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -7249,6 +7280,7 @@
               "endScale": 0.25,
               "erosion": 0.12,
               "flow": 1.9,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -7302,6 +7334,7 @@
               "endScale": 0.22,
               "erosion": 0,
               "flow": 2.8,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -7355,6 +7388,7 @@
               "endScale": 0.18,
               "erosion": 0,
               "flow": 3.6,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -7408,6 +7442,7 @@
               "endScale": 0.5,
               "erosion": 0,
               "flow": 0.5,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -7461,6 +7496,7 @@
               "endScale": 0.22,
               "erosion": 0.2,
               "flow": 0.3,
+              "follow": 1,
               "fresnel": 0,
               "gravity": 0,
               "growX": 0,
@@ -20723,10 +20759,10 @@
         },
         "sources": [
           {
-            "endLine": 2209,
+            "endLine": 2212,
             "file": "src/engine/render.js",
             "sha256": "e81257bb4e792d7dbbb550571eccba57e86c60f06d9b773eddd61f6aa9926977",
-            "startLine": 2194
+            "startLine": 2197
           }
         ]
       },
@@ -20827,10 +20863,10 @@
         },
         "sources": [
           {
-            "endLine": 2194,
+            "endLine": 2197,
             "file": "src/engine/render.js",
             "sha256": "5474418988c933363b0c6052beb4d79b1afc36c74dda91545333a3df65383d75",
-            "startLine": 2183
+            "startLine": 2186
           }
         ]
       },
@@ -20874,10 +20910,10 @@
         },
         "sources": [
           {
-            "endLine": 2171,
+            "endLine": 2174,
             "file": "src/engine/render.js",
             "sha256": "48e3f8460f4011f2fd066583c6e0884baf179b2686ab7e8d77b8c2eb257698f7",
-            "startLine": 2157
+            "startLine": 2160
           }
         ]
       },
@@ -20962,10 +20998,10 @@
         },
         "sources": [
           {
-            "endLine": 2183,
+            "endLine": 2186,
             "file": "src/engine/render.js",
             "sha256": "bce17ae3567297a65fb3bbc412f22b996be3fc4a4c2b289cea348120f215ca2c",
-            "startLine": 2171
+            "startLine": 2174
           }
         ]
       },
@@ -21046,14 +21082,14 @@
       "en": "FXSMOKE EMITTER",
       "extracted": {
         "params": {
-          "$text": "function fxSmoke(x, y, z, count, color, size = 0.8, speed = 3) {\n  for (let i = 0; i < count; i++) {\n    _pSpawnRaw(x + (Math.random() - 0.5) * 0.6, y + Math.random() * 0.3, z + (Math.random() - 0.5) * 0.6,\n      (Math.random() - 0.5) * speed, 1 + Math.random() * speed, (Math.random() - 0.5) * speed,\n      0.55 + Math.random() * 0.5, size * (0.6 + Math.random() * 0.6), size * (0.6 + Math.random() * 0.6),\n      color[0], color[1], color[2], 0.38, 4, 0, 1.2, size * 1.2, size * 1.2, 0, 0.6, 1.6, 1.0);\n  }\n}\n// Preallocated per-rider/per-kind layer rate accumulators for continuous emitters.\n// Layout: 96 slots x 32 layers (4 riders x 6 + 24 AI tire + 24 AI flame x 2 exhausts);\n// zero allocations on the per-frame emission path.\nconst _fxRateAcc = new Float32Array(96 * 32);\nfunction fxResetRateAcc() { _fxRateAcc.fill(0); }\n// Persistent ground-plane sigils (boost presets with `groundSigil: 1`).\n// State lives here so prepareParticles can append each sigil as one extra\n// instance in the single particle draw call; no extra VBO/draw call is added.\nconst FX_GSIGIL_MAX = 4;\nconst _fxGroundSigils = [];\nfor (let _gi = 0; _gi < FX_GSIGIL_MAX; _gi++) {\n  _fxGroundSigils.push({ owner: 0, on: 0, mode: 0, x: 0, y: 0, z: 0, sx: 2.4, sy: 2.4, rot: 0, time: 0, alpha: 0 });\n}\nfunction fxGroundSigilReset() {\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const g = _fxGroundSigils[i];\n    g.owner = 0; g.on = 0; g.alpha = 0; g.mode = 0;\n  }\n}\nfunction fxGroundSigilOn(owner, x, y, z, size) {\n  owner = owner | 0;\n  if (owner <= 0) return;\n  let g = null;\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const s = _fxGroundSigils[i];\n    if (s.owner === owner) { g = s; break; }\n    if (!g && s.owner === 0) g = s;\n  }\n  if (!g) return;\n  if (g.owner !== owner) { g.owner = owner; g.alpha = 0; g.time = 0; g.rot = 0; }\n  g.on = 1; g.mode = 0; g.x = x; g.y = y; g.z = z; g.sx = size; g.sy = size;\n}\n// Soft longitudinal wet-road reflection under the exhaust jets (no rune pattern / hard edge).\nfunction fxRoadGlowOn(owner, x, y, z, width, length) {\n  owner = owner | 0;\n  if (owner <= 0) return;\n  let g = null;\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const s = _fxGroundSigils[i];\n    if (s.owner === owner) { g = s; break; }\n    if (!g && s.owner === 0) g = s;\n  }\n  if (!g) return;\n  if (g.owner !== owner) { g.owner = owner; g.alpha = 0; g.time = 0; }\n  g.on = 1; g.mode = 1; g.x = x; g.y = y; g.z = z; g.sx = width; g.sy = length; g.rot = 0;\n}\nfunction fxGroundSigilOff(owner) {\n  owner = owner | 0;\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const s = _fxGroundSigils[i];\n    if (s.owner === owner) s.on = 0;\n  }\n}\nfunction fxRoadGlowOff(owner) { fxGroundSigilOff(owner); }\nfunction fxGroundSigilTick(dt) {\n  if (!(dt > 0)) return;\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const g = _fxGroundSigils[i];\n    if (g.owner <= 0) continue;\n    if (g.on > 0) {\n      g.alpha += dt * (g.mode === 1 ? 7.5 : 6.5);\n      if (g.alpha > 1) g.alpha = 1;\n      g.time += dt;\n      if (g.mode === 0) g.rot -= dt * 0.9;\n    } else {\n      g.alpha -= dt * (g.mode === 1 ? 7.0 : 5.0);\n      if (g.alpha <= 0) { g.alpha = 0; g.owner = 0; g.mode = 0; }\n    }\n  }\n}\n// Persistent carrier-locked shield auras (energy shield). Appended by prepareParticles\n// as 4 extra instances per shielded rider (1 bubble shell + 3 orbiting glints) inside\n// the single particle draw call, so the shield never spawns world-space trailing rings.\nconst FX_SHIELD_AURA_MAX = 4;\nconst FX_SHIELD_AURA_INST = 4;\nconst _fxShieldAuras = [];\nfor (let _si = 0; _si < FX_SHIELD_AURA_MAX; _si++) {\n  _fxShieldAuras.push({ owner: 0, on: 0, x: 0, y: 0, z: 0, time: 0, alpha: 0 });\n}\nfunction fxShieldAuraReset() {\n  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {\n    const s = _fxShieldAuras[i];\n    s.owner = 0; s.on = 0; s.alpha = 0; s.time = 0;\n  }\n}\nfunction fxShieldAuraOn(owner, x, y, z) {\n  owner = owner | 0;\n  if (owner <= 0) return;\n  let s = null;\n  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {\n    const c = _fxShieldAuras[i];\n    if (c.owner === owner) { s = c; break; }\n    if (!s && c.owner === 0) s = c;\n  }\n  if (!s) return;\n  if (s.owner !== owner) { s.owner = owner; s.alpha = 0; s.time = (owner & 3) * 0.37; }\n  s.on = 1; s.x = x; s.y = y; s.z = z;\n}\nfunction fxShieldAuraOff(owner) {\n  owner = owner | 0;\n  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {\n    const s = _fxShieldAuras[i];\n    if (s.owner === owner) s.on = 0;\n  }\n}\nfunction fxShieldAuraTick(dt) {\n  if (!(dt > 0)) return;\n  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {\n    const s = _fxShieldAuras[i];\n    if (s.owner <= 0) continue;\n    if (s.on > 0) {\n      s.alpha += dt * 5.5;\n      if (s.alpha > 1) s.alpha = 1;\n      s.time += dt;\n    } else {\n      s.alpha -= dt * 6.5;\n      if (s.alpha <= 0) { s.alpha = 0; s.owner = 0; }\n    }\n  }\n}\n// Layered descriptor emitter (zero-GC: numeric opts only, preallocated scratch).\n// Role/tier particle count scaling shared by burst mode and heavy activations in continuous mode.\nfunction _fxScaleCount(count, role, L, tier, q, isAuraSpec) {\n  if (role === FX_ROLE.SECONDARY) {\n    if (tier === FX_TIER.HIGH) {\n      count = Math.round(count * (q.secondaryScale ?? 0.6));\n      if (isAuraSpec) {\n        if (count > 3) count = 3;\n      } else {\n        if (count < 4 && count > 0 && L.count !== undefined && L.count >= 4) count = 4;\n      }\n      if (count < 1) count = 1;\n    } else if (tier === FX_TIER.FAST) {\n      count = Math.round(count * (q.secondaryScale ?? 0.35));\n      if (isAuraSpec) {\n        if (count > 3) count = 3;\n        if (count < 1) count = 1;\n      } else {\n        if (count < 2 && count > 0) count = 2;\n        if (count < 6 && L.count !== undefined && L.count >= 6) count = 6;\n        if (count < 1) count = 1;\n      }\n    }\n  } else if (role === FX_ROLE.AMBIENT) {\n    count = Math.round(count * q.ambientScale);\n    if (count < 1) count = 1;\n  }\n  return count <= 0 ? 0 : count;\n}\nfunction fxEmitLayered(spec, wx, wy, wz, opts) {\n  if (!spec || !spec.layers) return 0;\n  const q = getQualityPreset();\n  const tier = q.fxTier | 0;\n  const heavy = opts && Number.isFinite(opts.heavy) ? opts.heavy : 0;\n  const dt = opts && Number.isFinite(opts.dt) && opts.dt > 0 ? opts.dt : 0;\n  const continuous = dt > 0;\n  const accSlot = opts && Number.isFinite(opts.accSlot) ? Math.max(0, Math.min(95, opts.accSlot | 0)) : 0;\n  const scale = opts && Number.isFinite(opts.scale) ? opts.scale : 1;\n  const scaleY = opts && Number.isFinite(opts.scaleY) ? opts.scaleY : 1;\n  const tierScale = opts && Number.isFinite(opts.tierScale) ? opts.tierScale : 1;\n  const rateScale = opts && Number.isFinite(opts.rateScale) ? opts.rateScale : 1;\n  const noSmoke = opts && Number.isFinite(opts.noSmoke) ? opts.noSmoke : 0;\n  const fixedRot = opts && Number.isFinite(opts.rot) ? opts.rot : NaN;\n  const rearView = opts && Number.isFinite(opts.rearView) && opts.rearView > 0.5;\n  const ownerTag = opts && Number.isFinite(opts.owner) ? (opts.owner | 0) : 0;\n  let ownerRoom = opts && Number.isFinite(opts.ownerRoom) ? (opts.ownerRoom | 0) : 0;\n  const ownerReserve = opts && Number.isFinite(opts.ownerReserve) ? (opts.ownerReserve | 0) : 0;\n  let dirX = opts && Number.isFinite(opts.dirX) ? opts.dirX : 0;\n  let dirY = opts && Number.isFinite(opts.dirY) ? opts.dirY : 0;\n  let dirZ = opts && Number.isFinite(opts.dirZ) ? opts.dirZ : 0;\n  // Carrier velocity added to every emitted particle so exhaust plumes travel with\n  // the moving rider instead of being smeared into sparse world-space dashes.\n  const baseVx = opts && Number.isFinite(opts.velX) ? opts.velX : 0;\n  const baseVy = opts && Number.isFinite(opts.velY) ? opts.velY : 0;\n  const baseVz = opts && Number.isFinite(opts.velZ) ? opts.velZ : 0;\n  const anchorId = opts && Number.isFinite(opts.anchor) ? (opts.anchor | 0) : 0;\n  // Emission runs after the carrier already advanced this frame and updateParticles(dt)\n  // integrates the new particle with its full velocity in the same frame. Pre-compensate\n  // the spawn point by -carrierVel*dt so the carrier velocity does not teleport the\n  // newborn past the exhaust (which previously pushed the plume onto/over the bike).\n  const spawnShift = dt > 0 ? dt : 0;\n  const spawnX = wx - baseVx * spawnShift;\n  const spawnY = wy - baseVy * spawnShift;\n  const spawnZ = wz - baseVz * spawnShift;\n  const dl = Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);\n  const hasDir = dl > 1e-6;\n  if (hasDir) { dirX /= dl; dirY /= dl; dirZ /= dl; }\n  const layers = spec.layers;\n  const isAuraSpec = spec.slot === 'fxAura';\n  const phases = spec.phases;\n  const aEnd = phases && Number.isFinite(phases.a) ? phases.a : 0.09;\n  const iEnd = phases && Number.isFinite(phases.i) ? phases.i : 0.31;\n  const overshoot = phases && Number.isFinite(phases.overshoot) ? phases.overshoot : 1.22;\n  let emitted = 0;\n  for (let li = 0; li < layers.length; li++) {\n    const L = layers[li];\n    if (!L) continue;\n    const minTier = L.minTier !== undefined ? (L.minTier | 0) : 0;\n    if (tier < minTier) continue;\n    const kind = L.kind !== undefined ? (L.kind | 0) : 0;\n    // Exhaust STREAM(15) jets and anchored STREAK(1)/ARC(13) layers carry the per-plume\n    // world jet direction (aJetDir) so their heads stay at the pipe and both sides mirror.\n    if (noSmoke > 0 && kind === 10) continue;\n    const role = L.role | 0;\n    const rate = L.rate !== undefined ? L.rate : 0;\n    const hasAct = L.activationCount !== undefined && L.activationCount > 0;\n    let count = 0;\n    let scaled = false;\n    if (continuous) {\n      // Continuous mode: only rate-driven layers accumulate; burst-only layers\n      // fire on activation (heavy) calls instead of every frame.\n      if (!(rate > 0)) continue;\n      if (heavy > 0 && hasAct) {\n        count = L.activationCount | 0;\n        scaled = true;\n      } else {\n        let rateMul = 1;\n        if (role === FX_ROLE.SECONDARY) rateMul = q.secondaryScale ?? 0.6;\n        else if (role === FX_ROLE.AMBIENT) rateMul = q.ambientScale ?? 0.35;\n        if (isAuraSpec && tier === FX_TIER.HIGH && role === FX_ROLE.SECONDARY) rateMul *= 0.42;\n        const ai = accSlot * 32 + (li & 31);\n        let acc = _fxRateAcc[ai] + rate * rateMul * rateScale * dt;\n        count = Math.floor(acc);\n        if (count > 24) count = 24;\n        _fxRateAcc[ai] = acc - count;\n      }\n      if (count <= 0) continue;\n    } else {\n      // Burst mode: rate-only layers are skipped unless they define an\n      // activationCount and this is an activation (heavy) event.\n      if (rate > 0) {\n        if (!(heavy > 0 && hasAct)) continue;\n        count = L.activationCount | 0;\n      } else {\n        count = L.count !== undefined ? (L.count | 0) : 0;\n        if (count <= 0) continue;\n      }\n      scaled = true;\n    }\n    if (scaled) {\n      count = _fxScaleCount(count, role, L, tier, q, isAuraSpec);\n      count = Math.round(count * tierScale);\n      if (count <= 0) continue;\n    }\n    const life = L.life, size = L.size, sizeY = L.sizeY || L.size, speed = L.speed;\n    const lifeMin = life ? life[0] : 0.3, lifeMax = life ? life[1] : lifeMin;\n    const sizeMin = size ? size[0] : 0.3, sizeMax = size ? size[1] : sizeMin;\n    const sizeYMin = sizeY ? sizeY[0] : sizeMin, sizeYMax = sizeY ? sizeY[1] : sizeYMin;\n    const speedMin = speed ? speed[0] : 0, speedMax = speed ? speed[1] : speedMin;\n    const ramp = L.ramp;\n    let r0, g0, b0, r1, g1, b1, r2, g2, b2;\n    if (ramp && ramp.length >= 3) {\n      r0 = ramp[0][0]; g0 = ramp[0][1]; b0 = ramp[0][2];\n      r1 = ramp[1][0]; g1 = ramp[1][1]; b1 = ramp[1][2];\n      r2 = ramp[2][0]; g2 = ramp[2][1]; b2 = ramp[2][2];\n    } else {\n      r0 = 1; g0 = 1; b0 = 1; r1 = r0; g1 = g0; b1 = b0; r2 = r0; g2 = g0; b2 = b0;\n    }\n    const alpha = L.alpha !== undefined ? L.alpha : 1;\n    const erosion = L.erosion || 0, disturb = L.disturb || 0, fresnel = L.fresnel || 0, distort = L.distort || 0;\n    const mode = L.mode !== undefined ? (L.mode | 0) : 0;\n    const flow = L.flow || 0;\n    const gravity = L.gravity || 0, drag = L.drag || 0, growX = L.growX || 0, growY = L.growY || 0;\n    const endScale = L.endScale !== undefined ? L.endScale : 1;\n    const prio = L.priority !== undefined ? (L.priority | 0) : role;\n    const spread = L.spread !== undefined ? L.spread : 0.35;\n    const backAxis = !!(L.back || spec.slot === 'fxBoost' || spec.backAxis);\n    const follow = !!(L.follow && anchorId > 0 && anchorId < FX_ANCHOR_MAX && hasDir && FX_ANCHORS.tick[anchorId] === FX_ANCHORS.step);\n    for (let i = 0; i < count; i++) {\n      if (ownerTag > 0 && ownerRoom <= (role === FX_ROLE.CORE ? ownerReserve : 0)) break;\n      const tLife = lifeMin + Math.random() * (lifeMax - lifeMin);\n      const tSize = (sizeMin + Math.random() * (sizeMax - sizeMin)) * scale;\n      const tSizeY = (sizeYMin + Math.random() * (sizeYMax - sizeYMin)) * scale * scaleY;\n      const sp = speedMin + Math.random() * (speedMax - speedMin);\n      const rx = Math.random() * 2 - 1, ry = Math.random() * 2 - 1, rz = Math.random() * 2 - 1;\n      let vx, vy, vz;\n      if (hasDir) {\n        if (follow) {\n          vx = dirX * sp + rx * sp * spread;\n          vy = dirY * sp + ry * sp * spread;\n          vz = dirZ * sp + rz * sp * spread;\n        } else {\n          vx = baseVx + dirX * sp + rx * sp * spread;\n          vy = baseVy + dirY * sp + ry * sp * spread;\n          vz = baseVz + dirZ * sp + rz * sp * spread;\n        }\n      } else {\n        const ang = Math.random() * TAU, el = (Math.random() - 0.35) * 1.3;\n        const ce = Math.cos(el);\n        vx = baseVx + Math.cos(ang) * ce * sp;\n        vy = baseVy + Math.sin(el) * sp;\n        vz = baseVz + Math.sin(ang) * ce * sp;\n      }\n      const seed = Math.random() * 8.0;\n      // Back-axis specs (boost/AI exhaust) mark sparks & arcs as head-anchored via negative rot\n      // and attach the emitted jet direction; an explicit rot=0 still counts as unspecified.\n      const alignBack = backAxis && (kind === 1 || kind === 13) && (!Number.isFinite(fixedRot) || fixedRot === 0);\n      const rot = alignBack ? -1.0 + (Math.random() - 0.5) * 0.2\n        : (Number.isFinite(fixedRot) ? fixedRot + (Math.random() - 0.5) * 0.2 : Math.random() * TAU);\n      const alignJet = hasDir && (kind === 15 || alignBack);\n      // Compensate the particle's FULL first-frame velocity (carrier + launch + spread) so the\n      // newborn head sits exactly at the exhaust mouth after updateParticles(dt), with no gap.\n      let sx0, sy0, sz0;\n      if (follow) {\n        sx0 = wx - FX_ANCHORS.dx[anchorId] - vx * spawnShift;\n        sy0 = wy - FX_ANCHORS.dy[anchorId] - vy * spawnShift;\n        sz0 = wz - FX_ANCHORS.dz[anchorId] - vz * spawnShift;\n      } else {\n        sx0 = spawnShift > 0 ? wx - vx * spawnShift : spawnX;\n        sy0 = spawnShift > 0 ? wy - vy * spawnShift : spawnY;\n        sz0 = spawnShift > 0 ? wz - vz * spawnShift : spawnZ;\n      }\n      const idx = _pSpawnFxRaw(sx0, sy0, sz0, vx, vy, vz, tLife, tSize, tSizeY,\n        r0, g0, b0, alpha, kind, gravity, drag, growX, growY, rot, 0, endScale,\n        prio, mode, erosion, disturb, seed, fresnel, distort, flow,\n        aEnd, iEnd, overshoot, r0, g0, b0, r1, g1, b1, r2, g2, b2, ownerTag);\n      if (idx >= 0) {\n        if (alignJet) { PARTS.jetX[idx] = dirX; PARTS.jetY[idx] = dirY; PARTS.jetZ[idx] = dirZ; }\n        if (follow) PARTS.anch[idx] = anchorId;\n        emitted++; if (ownerTag > 0) ownerRoom--;\n      }\n    }\n  }\n  return emitted;\n}\n\n// Dynamic blob-shadow batch (grounding shadows under bikes & cars)"
+          "$text": "function fxSmoke(x, y, z, count, color, size = 0.8, speed = 3) {\n  for (let i = 0; i < count; i++) {\n    _pSpawnRaw(x + (Math.random() - 0.5) * 0.6, y + Math.random() * 0.3, z + (Math.random() - 0.5) * 0.6,\n      (Math.random() - 0.5) * speed, 1 + Math.random() * speed, (Math.random() - 0.5) * speed,\n      0.55 + Math.random() * 0.5, size * (0.6 + Math.random() * 0.6), size * (0.6 + Math.random() * 0.6),\n      color[0], color[1], color[2], 0.38, 4, 0, 1.2, size * 1.2, size * 1.2, 0, 0.6, 1.6, 1.0);\n  }\n}\n// Preallocated per-rider/per-kind layer rate accumulators for continuous emitters.\n// Layout: 96 slots x 32 layers (4 riders x 6 + 24 AI tire + 24 AI flame x 2 exhausts);\n// zero allocations on the per-frame emission path.\nconst _fxRateAcc = new Float32Array(96 * 32);\nfunction fxResetRateAcc() { _fxRateAcc.fill(0); }\n// Persistent ground-plane sigils (boost presets with `groundSigil: 1`).\n// State lives here so prepareParticles can append each sigil as one extra\n// instance in the single particle draw call; no extra VBO/draw call is added.\nconst FX_GSIGIL_MAX = 4;\nconst _fxGroundSigils = [];\nfor (let _gi = 0; _gi < FX_GSIGIL_MAX; _gi++) {\n  _fxGroundSigils.push({ owner: 0, on: 0, mode: 0, x: 0, y: 0, z: 0, sx: 2.4, sy: 2.4, rot: 0, time: 0, alpha: 0 });\n}\nfunction fxGroundSigilReset() {\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const g = _fxGroundSigils[i];\n    g.owner = 0; g.on = 0; g.alpha = 0; g.mode = 0;\n  }\n}\nfunction fxGroundSigilOn(owner, x, y, z, size) {\n  owner = owner | 0;\n  if (owner <= 0) return;\n  let g = null;\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const s = _fxGroundSigils[i];\n    if (s.owner === owner) { g = s; break; }\n    if (!g && s.owner === 0) g = s;\n  }\n  if (!g) return;\n  if (g.owner !== owner) { g.owner = owner; g.alpha = 0; g.time = 0; g.rot = 0; }\n  g.on = 1; g.mode = 0; g.x = x; g.y = y; g.z = z; g.sx = size; g.sy = size;\n}\n// Soft longitudinal wet-road reflection under the exhaust jets (no rune pattern / hard edge).\nfunction fxRoadGlowOn(owner, x, y, z, width, length) {\n  owner = owner | 0;\n  if (owner <= 0) return;\n  let g = null;\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const s = _fxGroundSigils[i];\n    if (s.owner === owner) { g = s; break; }\n    if (!g && s.owner === 0) g = s;\n  }\n  if (!g) return;\n  if (g.owner !== owner) { g.owner = owner; g.alpha = 0; g.time = 0; }\n  g.on = 1; g.mode = 1; g.x = x; g.y = y; g.z = z; g.sx = width; g.sy = length; g.rot = 0;\n}\nfunction fxGroundSigilOff(owner) {\n  owner = owner | 0;\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const s = _fxGroundSigils[i];\n    if (s.owner === owner) s.on = 0;\n  }\n}\nfunction fxRoadGlowOff(owner) { fxGroundSigilOff(owner); }\nfunction fxGroundSigilTick(dt) {\n  if (!(dt > 0)) return;\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const g = _fxGroundSigils[i];\n    if (g.owner <= 0) continue;\n    if (g.on > 0) {\n      g.alpha += dt * (g.mode === 1 ? 7.5 : 6.5);\n      if (g.alpha > 1) g.alpha = 1;\n      g.time += dt;\n      if (g.mode === 0) g.rot -= dt * 0.9;\n    } else {\n      g.alpha -= dt * (g.mode === 1 ? 7.0 : 5.0);\n      if (g.alpha <= 0) { g.alpha = 0; g.owner = 0; g.mode = 0; }\n    }\n  }\n}\n// Persistent carrier-locked shield auras (energy shield). Appended by prepareParticles\n// as 4 extra instances per shielded rider (1 bubble shell + 3 orbiting glints) inside\n// the single particle draw call, so the shield never spawns world-space trailing rings.\nconst FX_SHIELD_AURA_MAX = 4;\nconst FX_SHIELD_AURA_INST = 4;\nconst _fxShieldAuras = [];\nfor (let _si = 0; _si < FX_SHIELD_AURA_MAX; _si++) {\n  _fxShieldAuras.push({ owner: 0, on: 0, x: 0, y: 0, z: 0, time: 0, alpha: 0 });\n}\nfunction fxShieldAuraReset() {\n  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {\n    const s = _fxShieldAuras[i];\n    s.owner = 0; s.on = 0; s.alpha = 0; s.time = 0;\n  }\n}\nfunction fxShieldAuraOn(owner, x, y, z) {\n  owner = owner | 0;\n  if (owner <= 0) return;\n  let s = null;\n  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {\n    const c = _fxShieldAuras[i];\n    if (c.owner === owner) { s = c; break; }\n    if (!s && c.owner === 0) s = c;\n  }\n  if (!s) return;\n  if (s.owner !== owner) { s.owner = owner; s.alpha = 0; s.time = (owner & 3) * 0.37; }\n  s.on = 1; s.x = x; s.y = y; s.z = z;\n}\nfunction fxShieldAuraOff(owner) {\n  owner = owner | 0;\n  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {\n    const s = _fxShieldAuras[i];\n    if (s.owner === owner) s.on = 0;\n  }\n}\nfunction fxShieldAuraTick(dt) {\n  if (!(dt > 0)) return;\n  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {\n    const s = _fxShieldAuras[i];\n    if (s.owner <= 0) continue;\n    if (s.on > 0) {\n      s.alpha += dt * 5.5;\n      if (s.alpha > 1) s.alpha = 1;\n      s.time += dt;\n    } else {\n      s.alpha -= dt * 6.5;\n      if (s.alpha <= 0) { s.alpha = 0; s.owner = 0; }\n    }\n  }\n}\n// Layered descriptor emitter (zero-GC: numeric opts only, preallocated scratch).\n// Role/tier particle count scaling shared by burst mode and heavy activations in continuous mode.\nfunction _fxScaleCount(count, role, L, tier, q, isAuraSpec) {\n  if (role === FX_ROLE.SECONDARY) {\n    if (tier === FX_TIER.HIGH) {\n      count = Math.round(count * (q.secondaryScale ?? 0.6));\n      if (isAuraSpec) {\n        if (count > 3) count = 3;\n      } else {\n        if (count < 4 && count > 0 && L.count !== undefined && L.count >= 4) count = 4;\n      }\n      if (count < 1) count = 1;\n    } else if (tier === FX_TIER.FAST) {\n      count = Math.round(count * (q.secondaryScale ?? 0.35));\n      if (isAuraSpec) {\n        if (count > 3) count = 3;\n        if (count < 1) count = 1;\n      } else {\n        if (count < 2 && count > 0) count = 2;\n        if (count < 6 && L.count !== undefined && L.count >= 6) count = 6;\n        if (count < 1) count = 1;\n      }\n    }\n  } else if (role === FX_ROLE.AMBIENT) {\n    count = Math.round(count * q.ambientScale);\n    if (count < 1) count = 1;\n  }\n  return count <= 0 ? 0 : count;\n}\nfunction fxEmitLayered(spec, wx, wy, wz, opts) {\n  if (!spec || !spec.layers) return 0;\n  const q = getQualityPreset();\n  const tier = q.fxTier | 0;\n  const heavy = opts && Number.isFinite(opts.heavy) ? opts.heavy : 0;\n  const dt = opts && Number.isFinite(opts.dt) && opts.dt > 0 ? opts.dt : 0;\n  const continuous = dt > 0;\n  const accSlot = opts && Number.isFinite(opts.accSlot) ? Math.max(0, Math.min(95, opts.accSlot | 0)) : 0;\n  const scale = opts && Number.isFinite(opts.scale) ? opts.scale : 1;\n  const scaleY = opts && Number.isFinite(opts.scaleY) ? opts.scaleY : 1;\n  const tierScale = opts && Number.isFinite(opts.tierScale) ? opts.tierScale : 1;\n  const rateScale = opts && Number.isFinite(opts.rateScale) ? opts.rateScale : 1;\n  const noSmoke = opts && Number.isFinite(opts.noSmoke) ? opts.noSmoke : 0;\n  const fixedRot = opts && Number.isFinite(opts.rot) ? opts.rot : NaN;\n  const ownerTag = opts && Number.isFinite(opts.owner) ? (opts.owner | 0) : 0;\n  let ownerRoom = opts && Number.isFinite(opts.ownerRoom) ? (opts.ownerRoom | 0) : 0;\n  const ownerReserve = opts && Number.isFinite(opts.ownerReserve) ? (opts.ownerReserve | 0) : 0;\n  let dirX = opts && Number.isFinite(opts.dirX) ? opts.dirX : 0;\n  let dirY = opts && Number.isFinite(opts.dirY) ? opts.dirY : 0;\n  let dirZ = opts && Number.isFinite(opts.dirZ) ? opts.dirZ : 0;\n  // Carrier velocity added to every emitted particle so exhaust plumes travel with\n  // the moving rider instead of being smeared into sparse world-space dashes.\n  const baseVx = opts && Number.isFinite(opts.velX) ? opts.velX : 0;\n  const baseVy = opts && Number.isFinite(opts.velY) ? opts.velY : 0;\n  const baseVz = opts && Number.isFinite(opts.velZ) ? opts.velZ : 0;\n  const anchorId = opts && Number.isFinite(opts.anchor) ? (opts.anchor | 0) : 0;\n  // Emission runs after the carrier already advanced this frame and updateParticles(dt)\n  // integrates the new particle with its full velocity in the same frame. Pre-compensate\n  // the spawn point by -carrierVel*dt so the carrier velocity does not teleport the\n  // newborn past the exhaust (which previously pushed the plume onto/over the bike).\n  const spawnShift = dt > 0 ? dt : 0;\n  const spawnX = wx - baseVx * spawnShift;\n  const spawnY = wy - baseVy * spawnShift;\n  const spawnZ = wz - baseVz * spawnShift;\n  const dl = Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);\n  const hasDir = dl > 1e-6;\n  if (hasDir) { dirX /= dl; dirY /= dl; dirZ /= dl; }\n  const layers = spec.layers;\n  const isAuraSpec = spec.slot === 'fxAura';\n  const phases = spec.phases;\n  const aEnd = phases && Number.isFinite(phases.a) ? phases.a : 0.09;\n  const iEnd = phases && Number.isFinite(phases.i) ? phases.i : 0.31;\n  const overshoot = phases && Number.isFinite(phases.overshoot) ? phases.overshoot : 1.22;\n  let emitted = 0;\n  for (let li = 0; li < layers.length; li++) {\n    const L = layers[li];\n    if (!L) continue;\n    const minTier = L.minTier !== undefined ? (L.minTier | 0) : 0;\n    if (tier < minTier) continue;\n    const kind = L.kind !== undefined ? (L.kind | 0) : 0;\n    // Exhaust STREAM(15) jets and anchored STREAK(1)/ARC(13) layers carry the per-plume\n    // world jet direction (aJetDir) so their heads stay at the pipe and both sides mirror.\n    if (noSmoke > 0 && kind === 10) continue;\n    const role = L.role | 0;\n    const rate = L.rate !== undefined ? L.rate : 0;\n    const hasAct = L.activationCount !== undefined && L.activationCount > 0;\n    let count = 0;\n    let scaled = false;\n    if (continuous) {\n      // Continuous mode: only rate-driven layers accumulate; burst-only layers\n      // fire on activation (heavy) calls instead of every frame.\n      if (!(rate > 0)) continue;\n      if (heavy > 0 && hasAct) {\n        count = L.activationCount | 0;\n        scaled = true;\n      } else {\n        let rateMul = 1;\n        if (role === FX_ROLE.SECONDARY) rateMul = q.secondaryScale ?? 0.6;\n        else if (role === FX_ROLE.AMBIENT) rateMul = q.ambientScale ?? 0.35;\n        if (isAuraSpec && tier === FX_TIER.HIGH && role === FX_ROLE.SECONDARY) rateMul *= 0.42;\n        const ai = accSlot * 32 + (li & 31);\n        let acc = _fxRateAcc[ai] + rate * rateMul * rateScale * dt;\n        count = Math.floor(acc);\n        if (count > 24) count = 24;\n        _fxRateAcc[ai] = acc - count;\n      }\n      if (count <= 0) continue;\n    } else {\n      // Burst mode: rate-only layers are skipped unless they define an\n      // activationCount and this is an activation (heavy) event.\n      if (rate > 0) {\n        if (!(heavy > 0 && hasAct)) continue;\n        count = L.activationCount | 0;\n      } else {\n        count = L.count !== undefined ? (L.count | 0) : 0;\n        if (count <= 0) continue;\n      }\n      scaled = true;\n    }\n    if (scaled) {\n      count = _fxScaleCount(count, role, L, tier, q, isAuraSpec);\n      count = Math.round(count * tierScale);\n      if (count <= 0) continue;\n    }\n    const life = L.life, size = L.size, sizeY = L.sizeY || L.size, speed = L.speed;\n    const lifeMin = life ? life[0] : 0.3, lifeMax = life ? life[1] : lifeMin;\n    const sizeMin = size ? size[0] : 0.3, sizeMax = size ? size[1] : sizeMin;\n    const sizeYMin = sizeY ? sizeY[0] : sizeMin, sizeYMax = sizeY ? sizeY[1] : sizeYMin;\n    const speedMin = speed ? speed[0] : 0, speedMax = speed ? speed[1] : speedMin;\n    const ramp = L.ramp;\n    let r0, g0, b0, r1, g1, b1, r2, g2, b2;\n    if (ramp && ramp.length >= 3) {\n      r0 = ramp[0][0]; g0 = ramp[0][1]; b0 = ramp[0][2];\n      r1 = ramp[1][0]; g1 = ramp[1][1]; b1 = ramp[1][2];\n      r2 = ramp[2][0]; g2 = ramp[2][1]; b2 = ramp[2][2];\n    } else {\n      r0 = 1; g0 = 1; b0 = 1; r1 = r0; g1 = g0; b1 = b0; r2 = r0; g2 = g0; b2 = b0;\n    }\n    const alpha = L.alpha !== undefined ? L.alpha : 1;\n    const erosion = L.erosion || 0, disturb = L.disturb || 0, fresnel = L.fresnel || 0, distort = L.distort || 0;\n    const mode = L.mode !== undefined ? (L.mode | 0) : 0;\n    const flow = L.flow || 0;\n    const gravity = L.gravity || 0, drag = L.drag || 0, growX = L.growX || 0, growY = L.growY || 0;\n    const endScale = L.endScale !== undefined ? L.endScale : 1;\n    const prio = L.priority !== undefined ? (L.priority | 0) : role;\n    const spread = L.spread !== undefined ? L.spread : 0.35;\n    const backAxis = !!(L.back || spec.slot === 'fxBoost' || spec.backAxis);\n    const follow = !!(L.follow && anchorId > 0 && anchorId < FX_ANCHOR_MAX && hasDir && FX_ANCHORS.tick[anchorId] === FX_ANCHORS.step);\n    for (let i = 0; i < count; i++) {\n      if (ownerTag > 0 && ownerRoom <= (role === FX_ROLE.CORE ? ownerReserve : 0)) break;\n      const tLife = lifeMin + Math.random() * (lifeMax - lifeMin);\n      const tSize = (sizeMin + Math.random() * (sizeMax - sizeMin)) * scale;\n      const tSizeY = (sizeYMin + Math.random() * (sizeYMax - sizeYMin)) * scale * scaleY;\n      const sp = speedMin + Math.random() * (speedMax - speedMin);\n      const rx = Math.random() * 2 - 1, ry = Math.random() * 2 - 1, rz = Math.random() * 2 - 1;\n      let vx, vy, vz;\n      if (hasDir) {\n        if (follow) {\n          vx = dirX * sp + rx * sp * spread;\n          vy = dirY * sp + ry * sp * spread;\n          vz = dirZ * sp + rz * sp * spread;\n        } else {\n          vx = baseVx + dirX * sp + rx * sp * spread;\n          vy = baseVy + dirY * sp + ry * sp * spread;\n          vz = baseVz + dirZ * sp + rz * sp * spread;\n        }\n      } else {\n        const ang = Math.random() * TAU, el = (Math.random() - 0.35) * 1.3;\n        const ce = Math.cos(el);\n        vx = baseVx + Math.cos(ang) * ce * sp;\n        vy = baseVy + Math.sin(el) * sp;\n        vz = baseVz + Math.sin(ang) * ce * sp;\n      }\n      const seed = Math.random() * 8.0;\n      // Back-axis specs (boost/AI exhaust) mark sparks & arcs as head-anchored via negative rot\n      // and attach the emitted jet direction; an explicit rot=0 still counts as unspecified.\n      const alignBack = backAxis && (kind === 1 || kind === 13) && (!Number.isFinite(fixedRot) || fixedRot === 0);\n      const rot = alignBack ? -1.0 + (Math.random() - 0.5) * 0.2\n        : (Number.isFinite(fixedRot) ? fixedRot + (Math.random() - 0.5) * 0.2 : Math.random() * TAU);\n      const alignJet = hasDir && (kind === 15 || alignBack);\n      // Compensate the particle's FULL first-frame velocity (carrier + launch + spread) so the\n      // newborn head sits exactly at the exhaust mouth after updateParticles(dt), with no gap.\n      let sx0, sy0, sz0;\n      if (follow) {\n        sx0 = wx - FX_ANCHORS.dx[anchorId] - vx * spawnShift;\n        sy0 = wy - FX_ANCHORS.dy[anchorId] - vy * spawnShift;\n        sz0 = wz - FX_ANCHORS.dz[anchorId] - vz * spawnShift;\n      } else {\n        sx0 = spawnShift > 0 ? wx - vx * spawnShift : spawnX;\n        sy0 = spawnShift > 0 ? wy - vy * spawnShift : spawnY;\n        sz0 = spawnShift > 0 ? wz - vz * spawnShift : spawnZ;\n      }\n      const idx = _pSpawnFxRaw(sx0, sy0, sz0, vx, vy, vz, tLife, tSize, tSizeY,\n        r0, g0, b0, alpha, kind, gravity, drag, growX, growY, rot, 0, endScale,\n        prio, mode, erosion, disturb, seed, fresnel, distort, flow,\n        aEnd, iEnd, overshoot, r0, g0, b0, r1, g1, b1, r2, g2, b2, ownerTag);\n      if (idx >= 0) {\n        if (alignJet) { PARTS.jetX[idx] = dirX; PARTS.jetY[idx] = dirY; PARTS.jetZ[idx] = dirZ; }\n        if (follow) PARTS.anch[idx] = anchorId;\n        emitted++; if (ownerTag > 0) ownerRoom--;\n      }\n    }\n  }\n  return emitted;\n}\n\n// Dynamic blob-shadow batch (grounding shadows under bikes & cars)"
         },
         "sources": [
           {
-            "endLine": 2544,
+            "endLine": 2546,
             "file": "src/engine/render.js",
-            "sha256": "e9b3fef95a39e9b378960fc451ccabe32ca8c02ee08790bf2d3dbc7e1af38074",
-            "startLine": 2209
+            "sha256": "50905030fffecb05e2081f577292cff7fa4651909325b2ffdd79cc21f0e9d607",
+            "startLine": 2212
           }
         ]
       },
@@ -21154,10 +21190,10 @@
         },
         "sources": [
           {
-            "endLine": 2157,
+            "endLine": 2160,
             "file": "src/engine/render.js",
             "sha256": "5056fd107971b7dad584528aee8977d54427e825cf2129dd8f24befcc65691c7",
-            "startLine": 2142
+            "startLine": 2145
           }
         ]
       },
@@ -21534,7 +21570,7 @@
       "id": "fx.nitro.flame-plume",
       "layer": "fx",
       "name": "氮气尾焰与余烬",
-      "notes": "地狱黑炎有独立核心/金焰尖端/余烬分支；幽紫雷霆含电弧火花分支；棱镜按时间循环 HSV。",
+      "notes": "地狱黑炎有独立核心/金焰尖端/余烬分支；幽紫雷霆含电弧火花分支；棱镜按时间循环 HSV。全部 boost 预设与 AI 喷射的 Core 主焰层（喷口光团/白热丝/主焰体/外焰鞘/核心针）均实时锚定左右排气管口，随车横移与压弯倾斜；外围针状火星与余烬保持世界空间拖尾。",
       "preview": {
         "mode": "live",
         "plate": {
@@ -28646,6 +28682,6 @@
       }
     }
   },
-  "fingerprint": "sha256:1ccf166ef648dd32fa8a16bc170ab8463015c43dccefe31a3f9d7bcb231d462b",
+  "fingerprint": "sha256:fb5021339c8e1eb8623795d607a419e2e463c7ad6a98fdc90bdd6ef5374400b4",
   "schemaVersion": 1
 }

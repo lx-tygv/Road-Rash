@@ -385,6 +385,106 @@ try {
     const hi = rows.find(r => r.lean === 0.5), lo = rows.find(r => r.lean === -0.5);
     assert((hi.mly - hi.mry) * (lo.mly - lo.mry) < 0, `lean must swap which exhaust sits lower (${mode})`, { hi, lo });
   }
+  // ---- 2a1. All nitro / AI exhaust presets: flame-body layers anchor to the live exhausts ----
+  // The previous fix only anchored boost_storm_sigil; other presets kept emitting wide STREAM
+  // cones in world space, leaving parallel flame ghosts beside the bike while strafing.
+  const boostFollow = await page.eval(`(async () => {
+    const dbg = window.__game;
+    const ids = ['boost_default','boost_dragon_fire','boost_void_lightning','boost_storm_sigil','boost_jade_mist','boost_prism_nova','boost_hellfire'];
+    const summarize = (layers) => layers.map((l, i) => ({ i, role: l.role, kind: l.kind, rate: l.rate || 0, follow: l.follow || 0 }));
+    const presets = {};
+    for (const id of ids) {
+      const cos = dbg.COSMETICS && dbg.COSMETICS[id];
+      presets[id] = cos && cos.fx ? summarize(cos.fx.layers) : null;
+    }
+    const specs = {};
+    for (const id of ['fx.nitro.flame-plume', 'fx.ai.exhaust-glow']) {
+      const sp = dbg.__fxSpecs && dbg.__fxSpecs[id];
+      specs[id] = sp ? summarize(sp.layers) : null;
+    }
+    dbg.setQuality('high');
+    dbg.equipCosmetic('fxBoost', 'boost_default');
+    dbg.previewStage({ layer: 'fx', target: 'fx.nitro.flame-plume', carrier: 'rider', background: false, muted: true });
+    dbg.previewFreezeSim(true);
+    dbg.previewResetEffect({ layer: 'fx', target: 'fx.nitro.flame-plume' });
+    dbg.previewRiderFx('boost');
+    for (let n = 0; n < 36; n++) await new Promise(r => requestAnimationFrame(r));
+    const P = dbg.PARTS, A = dbg.__fxAnchors();
+    let id = 0; const pre = [];
+    for (let i = 0; i < P.count; i++) {
+      const a = P.anch[i] | 0;
+      if (a > 0 && !id) id = a;
+      pre.push({ i, a, k: P.kind[i] | 0, x: P.px[i] });
+    }
+    const runtime = { anchored: 0, anchoredKind15: 0, anchoredKind1: 0, anchoredKind0: 0, worldKind1: 0, worldKind10: 0, other: 0, shift: null };
+    for (const r of pre) {
+      if (r.a > 0) {
+        runtime.anchored++;
+        if (r.k === 15) runtime.anchoredKind15++;
+        else if (r.k === 1) runtime.anchoredKind1++;
+        else if (r.k === 0) runtime.anchoredKind0++;
+      } else if (r.k === 1) runtime.worldKind1++;
+      else if (r.k === 10) runtime.worldKind10++;
+      else runtime.other++;
+    }
+    if (id) {
+      dbg.__fxSetExhaustAnchor(id, A.cx[id] + 1.6, A.cy[id], A.cz[id], A.dirX[id], A.dirY[id], A.dirZ[id]);
+      dbg.__fxUpdateParticles(0);
+      let movedMin = 1e9, movedMax = -1e9, movedCount = 0, worldMaxDev = 0, worldCount = 0;
+      for (const r of pre) {
+        if (r.i >= P.count) continue;
+        const d = P.px[r.i] - r.x;
+        if (r.a === id) { movedCount++; if (d < movedMin) movedMin = d; if (d > movedMax) movedMax = d; }
+        else if (r.a === 0) { worldCount++; if (Math.abs(d) > worldMaxDev) worldMaxDev = Math.abs(d); }
+      }
+      const anchoredAfter = [];
+      for (const r of pre) if (r.a === id && r.i < P.count) anchoredAfter.push({ i: r.i, x: P.px[r.i] });
+      dbg.__fxUpdateParticles(0);
+      let staleMaxDev = 0;
+      for (const a of anchoredAfter) {
+        const d = Math.abs(P.px[a.i] - a.x);
+        if (d > staleMaxDev) staleMaxDev = d;
+      }
+      runtime.shift = { movedMin, movedMax, movedCount, worldMaxDev, worldCount, staleMaxDev };
+    }
+    dbg.previewResetEffect({ layer: 'fx', target: 'fx.nitro.flame-plume' });
+    dbg.equipCosmetic('fxBoost', 'boost_default');
+    return { presets, specs, runtime };
+  })()`);
+  evidence.boostFollow = boostFollow;
+  const boostIds = ['boost_default','boost_dragon_fire','boost_void_lightning','boost_storm_sigil','boost_jade_mist','boost_prism_nova','boost_hellfire'];
+  for (const id of boostIds) {
+    const layers = boostFollow.presets[id];
+    assert(layers && layers.length >= 6, `${id} fx layers missing`, layers);
+    const core = layers.filter(l => l.role === 0);
+    assert(core.length >= 3 && core.every(l => l.follow === 1), `${id} Core flame layers must ride the live exhaust anchor`, layers);
+    const sheath = layers.filter(l => l.role === 1 && l.kind === 15);
+    assert(sheath.every(l => l.follow === 1) && (id === 'boost_storm_sigil' || sheath.length >= 1), `${id} secondary STREAM outer sheath must ride the live exhaust anchor`, layers);
+    const secNeedles = layers.filter(l => l.role === 1 && l.kind === 1);
+    assert(secNeedles.length >= 1 && secNeedles.every(l => l.follow === 0), `${id} thin needle sparks stay world-space trailing streaks`, layers);
+    const amb = layers.filter(l => l.role === 2);
+    assert(amb.length >= 1 && amb.every(l => l.follow === 0), `${id} ambient embers/smoke stay world-space`, layers);
+  }
+  for (const id of ['fx.nitro.flame-plume', 'fx.ai.exhaust-glow']) {
+    const layers = boostFollow.specs[id];
+    assert(layers && layers.length >= 6, `${id} descriptor layers missing`, layers);
+    const core = layers.filter(l => l.role === 0);
+    assert(core.length >= 5 && core.every(l => l.follow === 1), `${id} Core flame layers must ride the live exhaust anchor`, layers);
+    const sheath = layers.filter(l => l.role === 1 && l.kind === 15);
+    assert(sheath.length === 1 && sheath.every(l => l.follow === 1), `${id} secondary STREAM outer sheath must ride the live exhaust anchor`, layers);
+    const secNeedles = layers.filter(l => l.role === 1 && l.kind === 1);
+    assert(secNeedles.length >= 2 && secNeedles.every(l => l.follow === 0), `${id} thin needle sparks stay world-space trailing streaks`, layers);
+    const amb = layers.filter(l => l.role === 2);
+    assert(amb.length >= 1 && amb.every(l => l.follow === 0), `${id} ambient embers/smoke stay world-space`, layers);
+  }
+  const bf = boostFollow.runtime;
+  assert(bf.anchoredKind15 > 0 && bf.anchoredKind1 > 0 && bf.anchoredKind0 > 0, 'default boost plume must anchor STREAM/streak/nozzle body particles', bf);
+  assert(bf.other === 0, 'every non-spark/non-smoke boost plume particle must be anchored to an exhaust', bf);
+  assert(bf.worldKind1 > 0, 'boost plume must keep world-space needle sparks trailing', bf);
+  assert(bf.shift && bf.shift.movedCount > 0 && bf.shift.movedMin > 1.59 && bf.shift.movedMax < 1.61, 'anchored boost body particles must follow live exhaust lateral delta (+1.6m)', bf.shift);
+  assert(bf.shift.worldCount > 0 && bf.shift.worldMaxDev < 1e-4, 'world-space boost sparks must not follow the exhaust anchor delta', bf.shift);
+  assert(bf.shift.staleMaxDev < 1e-4, 'stale exhaust anchor must not keep shifting residual particles', bf.shift);
+
   // ---- 2a2. Shield Aura: carrier-locked bubble + 3 orbiting glints, no world-space rings/glow trail ----
   const shield = await page.eval(`(async () => {
     const dbg = window.__game;

@@ -586,3 +586,10 @@ tools/workbench/
 - **根因**：排气管口锚点虽已取 `bikeRootBasis` 含 `lean` 的旋转后坐标，但 `_fxBikeExhaustSetup` 的射流方向在相机图像平面被重写为固定屏幕向下 `s0=(0,-1)` 与水平 `±perp`，没有应用车身 roll，导致压弯时喷焰僵硬竖直、与倾斜车身脱节。
 - **统一姿态挂载**：在 `_fxBikeExhaustSetup` 中取未倾斜路面侧轴投影 `R0=normalize(cross(F, worldUp))`，与倾斜后 `R'` 在喷口中点相机投影平面的有符号夹角 `rollAng`，将整组镜像双射流与外围火星丝发射方向旋转 `rollAng`（正负号与 `bikeRootBasis` 一致；非追尾相机模式同样生效）；射流仍保留沿视线的世界向后分量与头部锚定，左右对称不变。
 - **验证**：`tests/features/fx-system.mjs` 增加 `__fxExhaustRig` 压弯探针（lean ±0.3/±0.5：双侧射流投影旋转角与车身侧轴投影 roll 同号同量，左高右低互换；直行保持 ±0.07 窄 V）；实景截图 `artifacts/lean/after2/` 直行、左右变道与压弯均无分身且喷焰随车身倾斜；`npm run workbench:check` fresh（快照刷新 26 条）。
+
+## 24. 全部氮气预设实时排气管锚定（2026-12-25）
+
+- **根因**：上一轮仅在 `boost_storm_sigil` 的 Core 层设置 `follow:1`；共享 `_makeBoostFx` 基础的其余 6 套 boost 预设以及 `FX_NITRO_PLUME_SPEC` / AI 青蓝 / AI 炽金描述的 Core 外焰鞘、白热丝、主体等 STREAM 粒子仍按一次性载体速度预补偿留在世界空间，横移变道时残留多条平行火焰分身。
+- **分层 `follow`**：`cosmetics.js` 基础层的主焰 Core 层（白热丝、主焰体、暖白核心 STREAM 与喷口光团 ROUND）及外焰鞘 Secondary STREAM 全部 `follow:1`；`fx.js` 三个描述符同步补齐。外围细针火星（Secondary kind1）与 Ambient 余烬保持 `follow:0` 世界空间拖尾，保留气流甩尾。
+- **共享机制**：沿用 `FX_ANCHORS` 与 `fxSetExhaustAnchor`，由 `emitRiderFX / emitAIBikeGlow` 每帧登记左右排气管口位置与射流方向；`fxEmitLayered` 对 `follow:1` 层每步继承喷口位移与方向，不缩短生命周期、无额外 draw call，保持零 GC 热路径。
+- **验证**：`tests/features/fx-system.mjs` 新增全部 7 套 boost 预设与 2 个 descriptor 的 `follow` 分层断言，以及 `boost_default` 预览锚点位移实测（锚定主焰粒子随喷口 +1.6m 平移、世界空间火星不动）；实拍 `artifacts/strafe-presets/` 直行/左右变道对比无分身残影；`npm run workbench:check`（189 entries，快照 fresh）、`tests/smoke/map-runtime.mjs` 通过。
