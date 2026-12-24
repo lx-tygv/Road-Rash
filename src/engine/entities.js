@@ -712,6 +712,13 @@ function drawRacer(r, p, cam, fx, time) {
     } else {
     const hasBat = !!(r.isHuman && (r.weaponCharges || 0) > 0 && typeof WORLD !== 'undefined' && WORLD.batMesh);
     const batOnLeft = hasBat && !!(anim && kind === 'bat' && side < 0);
+    // Equipped cosmetic weapon: replaces both the unarmed right-arm weapon and the default
+    // pickup bat mesh (drawn in arm-local grip space so it follows the arm's swing pose).
+    const weaponId = (loadout && loadout.weapon && loadout.weapon !== 'wpn_none' && typeof getCosmeticMesh === 'function') ? loadout.weapon : null;
+    const weaponMesh = weaponId ? getCosmeticMesh(gl, weaponId) : null;
+    const weaponItem = (weaponMesh && typeof getCosmetic === 'function') ? getCosmetic(weaponId) : null;
+    const weaponEmisScale = (weaponItem && Number.isFinite(weaponItem.meshEmis)) ? weaponItem.meshEmis : 1.0;
+    const weaponEmis = emisBoost * ((r.attackAnim || r.overdriveT > 0 || r._previewAuraT > 0) ? 1.35 : 1.05) * weaponEmisScale;
     for (let sIdx = 0; sIdx < 2; sIdx++) {
       const isLeft = sIdx === 0;
       const sx = isLeft ? -1 : 1;
@@ -723,23 +730,21 @@ function drawRacer(r, p, cam, fx, time) {
       m4.mul(_rmOut, _rmRoot, _rmL1);
       drawMesh(p, isLeft ? parts.armL : parts.armR, _rmOut, tint, emisBoost);
       if (hasBat && (isLeft === batOnLeft)) {
-        const swinging = !!(anim && kind === 'bat' && side === sx);
-        m4.translation(_rmL1, sx * 0.09, -0.39, 0.40);
-        m4.rotX(_rmL2, swinging ? (-0.20 - 0.30 * strike) : 0.05); m4.mul(_rmL1, _rmL1, _rmL2);
-        m4.rotZ(_rmL2, sx * (swinging ? (-0.80 - 1.30 * strike) : -1.00)); m4.mul(_rmL1, _rmL1, _rmL2);
-        m4.mul(_rmOut3, _rmOut, _rmL1);
-        drawMesh(p, WORLD.batMesh, _rmOut3, tint, emisBoost * 1.1);
-      }
-      // weapon cosmetic (right-arm local space, same shoulder pivot as armR);
-      // gameplay bat takes visual priority on the arm that carries it
-      if (!isLeft && !(hasBat && isLeft === batOnLeft) && loadout && loadout.weapon && loadout.weapon !== 'wpn_none' && typeof getCosmeticMesh === 'function') {
-        const wMesh = getCosmeticMesh(gl, loadout.weapon);
-        if (wMesh) {
-          const wItem = typeof getCosmetic === 'function' ? getCosmetic(loadout.weapon) : null;
-          const wEmisScale = (wItem && Number.isFinite(wItem.meshEmis)) ? wItem.meshEmis : 1.0;
-          const wEmis = emisBoost * ((r.attackAnim || r.overdriveT > 0 || r._previewAuraT > 0) ? 1.35 : 1.05) * wEmisScale;
-          drawMesh(p, wMesh, _rmOut, tint, wEmis);
+        if (weaponMesh) {
+          drawMesh(p, weaponMesh, _rmOut, tint, weaponEmis);
+        } else {
+          const swinging = !!(anim && kind === 'bat' && side === sx);
+          m4.translation(_rmL1, sx * 0.09, -0.39, 0.40);
+          m4.rotX(_rmL2, swinging ? (-0.20 - 0.30 * strike) : 0.05); m4.mul(_rmL1, _rmL1, _rmL2);
+          m4.rotZ(_rmL2, sx * (swinging ? (-0.80 - 1.30 * strike) : -1.00)); m4.mul(_rmL1, _rmL1, _rmL2);
+          m4.mul(_rmOut3, _rmOut, _rmL1);
+          drawMesh(p, WORLD.batMesh, _rmOut3, tint, emisBoost * 1.1);
         }
+      }
+      // weapon cosmetic while unarmed (right-arm local space, same shoulder pivot as armR);
+      // while carrying a pickup weapon it is drawn on the carrying arm above instead
+      if (!hasBat && !isLeft && weaponMesh) {
+        drawMesh(p, weaponMesh, _rmOut, tint, weaponEmis);
       }
     }
     // ---- legs ----

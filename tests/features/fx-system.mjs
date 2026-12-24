@@ -408,7 +408,18 @@ try {
     dbg.previewFreezeSim(true);
     dbg.previewResetEffect({ layer: 'fx', target: 'fx.nitro.flame-plume' });
     dbg.previewRiderFx('boost');
-    for (let n = 0; n < 36; n++) await new Promise(r => requestAnimationFrame(r));
+    // Sample anchored body kinds across the preview window: the nozzle glow ROUND layer has a
+    // 0.06-0.09s lifetime, so a single snapshot can legitimately fall between emissions.
+    const seenAnch = { 0: 0, 1: 0, 15: 0 };
+    for (let n = 0; n < 36; n++) {
+      await new Promise(r => requestAnimationFrame(r));
+      const Ps = dbg.PARTS;
+      for (let i = 0; i < Ps.count; i++) {
+        if ((Ps.anch[i] | 0) <= 0) continue;
+        const k = Ps.kind[i] | 0;
+        if (k in seenAnch) seenAnch[k]++;
+      }
+    }
     const P = dbg.PARTS, A = dbg.__fxAnchors();
     let id = 0; const pre = [];
     for (let i = 0; i < P.count; i++) {
@@ -416,7 +427,7 @@ try {
       if (a > 0 && !id) id = a;
       pre.push({ i, a, k: P.kind[i] | 0, x: P.px[i] });
     }
-    const runtime = { anchored: 0, anchoredKind15: 0, anchoredKind1: 0, anchoredKind0: 0, worldKind1: 0, worldKind10: 0, other: 0, shift: null };
+    const runtime = { anchored: 0, anchoredKind15: 0, anchoredKind1: 0, anchoredKind0: 0, worldKind1: 0, worldKind10: 0, other: 0, shift: null, seenAnch };
     for (const r of pre) {
       if (r.a > 0) {
         runtime.anchored++;
@@ -478,6 +489,9 @@ try {
     assert(amb.length >= 1 && amb.every(l => l.follow === 0), `${id} ambient embers/smoke stay world-space`, layers);
   }
   const bf = boostFollow.runtime;
+  bf.anchoredKind0 = Math.max(bf.anchoredKind0, bf.seenAnch ? bf.seenAnch[0] : 0);
+  bf.anchoredKind1 = Math.max(bf.anchoredKind1, bf.seenAnch ? bf.seenAnch[1] : 0);
+  bf.anchoredKind15 = Math.max(bf.anchoredKind15, bf.seenAnch ? bf.seenAnch[15] : 0);
   assert(bf.anchoredKind15 > 0 && bf.anchoredKind1 > 0 && bf.anchoredKind0 > 0, 'default boost plume must anchor STREAM/streak/nozzle body particles', bf);
   assert(bf.other === 0, 'every non-spark/non-smoke boost plume particle must be anchored to an exhaust', bf);
   assert(bf.worldKind1 > 0, 'boost plume must keep world-space needle sparks trailing', bf);

@@ -593,3 +593,9 @@ tools/workbench/
 - **分层 `follow`**：`cosmetics.js` 基础层的主焰 Core 层（白热丝、主焰体、暖白核心 STREAM 与喷口光团 ROUND）及外焰鞘 Secondary STREAM 全部 `follow:1`；`fx.js` 三个描述符同步补齐。外围细针火星（Secondary kind1）与 Ambient 余烬保持 `follow:0` 世界空间拖尾，保留气流甩尾。
 - **共享机制**：沿用 `FX_ANCHORS` 与 `fxSetExhaustAnchor`，由 `emitRiderFX / emitAIBikeGlow` 每帧登记左右排气管口位置与射流方向；`fxEmitLayered` 对 `follow:1` 层每步继承喷口位移与方向，不缩短生命周期、无额外 draw call，保持零 GC 热路径。
 - **验证**：`tests/features/fx-system.mjs` 新增全部 7 套 boost 预设与 2 个 descriptor 的 `follow` 分层断言，以及 `boost_default` 预览锚点位移实测（锚定主焰粒子随喷口 +1.6m 平移、世界空间火星不动）；实拍 `artifacts/strafe-presets/` 直行/左右变道对比无分身残影；`npm run workbench:check`（189 entries，快照 fresh）、`tests/smoke/map-runtime.mjs` 通过。
+
+## 25. 武器特效继承速度与装扮武器拾取生效（2026-12-25）
+
+- **问题 1（反向拖影）**：`fxWeaponSlash / emitPlayerSlashFx / emitAISlashFx / _emitWeaponHitFx / 武器常驻 infuse` 生成粒子时未继承载体前向速度，高速行驶时特效滞留在世界坐标后方拉出长条拖影。修复：`game.js` 新增 `_riderCarryVel(z, speed, out)` 读取路面切线得到载体 `(vx, vz)`，经 `_fxSlashOpts/_fxWeaponOpts` 的 `velX/velZ` 传入 `fxEmitLayered`；`render.js` 的 `fxSparks/fxBurst` 支持 `opts.vx/vy/vz` 基础速度（复用既有 `fxGlow/fxRing` 的载体速度机制）。玩家、AI、命中与常驻层统一生效，不改生命周期。
+- **问题 2（拾取丢装扮）**：`entities.js drawRacer` 中 `hasBat` 分支原先无条件绘制默认 `WORLD.batMesh` 并跳过装扮武器；改为已装备武器装扮时在持械手臂局部空间绘制 `getCosmeticMesh(loadout.weapon)`（材质/自发光取装扮 `meshEmis`），未装扮才回退默认球棒；特效侧 `_weaponFxPreset / _weaponInfuseSpec / _emitWeaponHitFx` 依 `loadout.weapon` 选择 `weapon:<id>` / `weapon-infuse:<id>` / `weapon-hit:<id>`，未装扮保持 `fx.weapon.*` 与 `weapon-hit:default`。
+- **验证**：新增 `tests/features/weapon-fx.mjs`（纳入 `test:features` 与 `test:weapon-fx`）：全部武器装扮 4 类发射器速度继承、AI 挥击、常驻 infuse、0.2s 相对漂移；装扮→拾取/重复拾取/命中/耗尽/多人克隆，未装扮→拾取/命中/耗尽。实机证据见 `artifacts/weapon-fix/round1/`（脚本 `artifacts/weapon-fix/round1-evidence.mjs`）。

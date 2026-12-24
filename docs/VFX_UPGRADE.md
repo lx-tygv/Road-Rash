@@ -352,3 +352,5 @@ npm run test:perf
 
 - 批准上述底座接口、零 GC 与实例化要求、三档预算及三条试点参数作为实施基线。
 - 试点通过后按「战斗 → 竞速 → 常驻 → 环境 → UI/屏幕」顺序推进；每批完成后重新构建 `Road Rash.html`、运行受影响测试（含工作台校验与性能基准），并完成一次本地 git 提交；不自动 push 或 merge。
+
+- **武器特效速度继承与装扮武器拾取生效**（2026-12-25）：武器挥击/命中/常驻 infuse 粒子统一继承载体路面切线速度（`_riderCarryVel` → `fxEmitLayered` 的 `velX/velZ`；`fxSparks/fxBurst` 支持 `opts.vx/vz`），消除高速反向拖影；`entities.js` 与 `_weaponFxPreset/_weaponInfuseSpec/_emitWeaponHitFx` 使已装扮武器在拾取武器道具后仍绘制装扮模型/材质与 `weapon:*` 特效，未装扮保持默认球棒与默认特效。验证：`tests/features/weapon-fx.mjs` 29+23 断言、`tests/features/fx-system.mjs`、`map-runtime`、workbench check。

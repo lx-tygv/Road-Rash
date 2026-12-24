@@ -688,6 +688,8 @@ const _fxStreamOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierSc
 const _fxAiOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, velX: 0, velY: 0, velZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0, rearView: 0, anchor: 0 };
 const _fxAuraOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxShieldBreakOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
+const _fxSlashOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, tierScale: 1, dirX: 0, dirY: 0, dirZ: 0, velX: 0, velY: 0, velZ: 0, personal: 0, emit: 1 };
+const _fxWeaponOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, velX: 0, velY: 0, velZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxProjA = [0, 0, 0, 0], _fxProjB = [0, 0, 0, 0];
 // Exhaust jet rig: mouth positions come from the same bike root + local mouth constants as
 // the mesh pipes (already rolled by r.lean); jet directions are built in the camera image
@@ -1170,10 +1172,7 @@ function hitHuman(attacker, target, side, kind, mult) {
     attacker.weaponCharges = Math.max(0, attacker.weaponCharges - 1);
     if (attacker.weaponCharges <= 0) { attacker.weaponCharges = 0; attacker.weaponT = 0; }
     const wpx = centerX(target.z) - target.lat, wpy = roadY(target.z, target.lat) + 1.5, wpz = target.z + 0.5;
-    fxSparks(wpx, wpy, wpz, side, 0.4, 0.2, 24, [1.0, 0.25, 0.85], 17);
-    fxSparks(wpx, wpy, wpz, side * 0.3, 0.6, 0.2, 12, [0.72, 0.55, 1.0], 13);
-    fxGlow(wpx, wpy, wpz, 2.1, [1.0, 0.3, 0.85], 0.85, 0.2, { kind: 3, rotVel: 5 });
-    fxRing(wpx, wpy, wpz, 0.72, [1.0, 0.3, 0.85], 0.82, 0.28, 23);
+    _emitWeaponHitFx(wpx, wpy, wpz, side, attacker, target.speed);
   }
   attacker.combo = Math.min(99, attacker.combo + 1);
   attacker.comboTime = 3.3;
@@ -1262,10 +1261,7 @@ function hitEnemy(attacker, ai, side, kind, mult) {
   if (weaponActive) {
     p.weaponCharges = Math.max(0, p.weaponCharges - 1);
     if (p.weaponCharges <= 0) { p.weaponCharges = 0; p.weaponT = 0; }
-    fxSparks(wx, wy, wz, side, 0.4, 0.2, 24, [1.0, 0.25, 0.85], 17);
-    fxSparks(wx, wy, wz, side * 0.3, 0.6, 0.2, 12, [0.72, 0.55, 1.0], 13);
-    fxGlow(wx, wy, wz, 2.1, [1.0, 0.3, 0.85], 0.85, 0.2, { kind: 3, rotVel: 5 });
-    fxRing(wx, wy, wz, 0.72, [1.0, 0.3, 0.85], 0.82, 0.28, 23);
+    _emitWeaponHitFx(wx, wy, wz, side, p, ai.speed);
   }
   if (p === G.player) {
     _fxOpts.personal = 1; _fxOpts.emit = 0;
@@ -1369,6 +1365,55 @@ function _customAuraFx(riderOpt) {
   if (!cos || !cos.fxAura || cos.fxAura === 'aura_default') return null;
   const fx = (typeof getCosmeticFx === 'function') ? getCosmeticFx('fxAura', cos.fxAura) : null;
   return fx || null;
+}
+// Equipped cosmetic weapon slash preset (null for bare fists / default weapon).
+function _weaponFxPreset(rider) {
+  const cos = _riderCos(rider);
+  if (!cos || !cos.weapon || cos.weapon === 'wpn_none') return null;
+  const fx = (typeof getCosmeticFx === 'function') ? getCosmeticFx('weapon', cos.weapon) : null;
+  return (fx && fx.layers) ? fx : null;
+}
+// Continuous weapon-hold infuse spec tinted with the equipped weapon's own palette; built once
+// per weapon id so the per-frame emission stays allocation-free.
+const _weaponInfuseSpecs = new Map();
+function _weaponInfuseSpec(rider) {
+  const cos = _riderCos(rider);
+  const wid = (cos && cos.weapon && cos.weapon !== 'wpn_none') ? cos.weapon : '';
+  if (!wid) return FX_WEAPON_INFUSE_SPEC;
+  const cached = _weaponInfuseSpecs.get(wid);
+  if (cached) return cached;
+  const fx = (typeof getCosmeticFx === 'function') ? getCosmeticFx('weapon', wid) : null;
+  if (!fx || !fx.rgb) return FX_WEAPON_INFUSE_SPEC;
+  const a = fx.rgb.a, b = fx.rgb.b, c = fx.rgb.c || a;
+  // Remap the hand-tuned magenta ramp brightness ratios onto the weapon palette
+  // (core highlight b, primary a, ambient trail c), keeping the same HDR ceilings.
+  const coreRamp = [
+    [Math.min(2.2, 0.35 + b[0] * 1.6), Math.min(2.2, 0.35 + b[1] * 1.6), Math.min(2.2, 0.35 + b[2] * 1.6)],
+    [Math.min(1.4, a[0] * 1.15), Math.min(1.4, a[1] * 1.15), Math.min(1.4, a[2] * 1.15)],
+    [Math.min(0.45, c[0] * 0.34), Math.min(0.45, c[1] * 0.34), Math.min(0.45, c[2] * 0.34)],
+  ];
+  const secRamp = [
+    [Math.min(1.35, 0.25 + b[0] * 0.9), Math.min(1.35, 0.25 + b[1] * 0.9), Math.min(1.35, 0.25 + b[2] * 0.9)],
+    [Math.min(1.05, 0.1 + a[0] * 0.85), Math.min(1.05, 0.1 + a[1] * 0.85), Math.min(1.05, 0.1 + a[2] * 0.85)],
+    [Math.min(0.32, c[0] * 0.24), Math.min(0.32, c[1] * 0.24), Math.min(0.32, c[2] * 0.24)],
+  ];
+  const ambRamp = [
+    [a[0] * 0.42, a[1] * 0.42, a[2] * 0.42],
+    [a[0] * 0.22, a[1] * 0.22, a[2] * 0.22],
+    [c[0] * 0.09, c[1] * 0.09, c[2] * 0.09],
+  ];
+  const ramps = [coreRamp, secRamp, ambRamp];
+  const base = FX_WEAPON_INFUSE_SPEC;
+  const spec = {
+    shape: base.shape,
+    phases: base.phases,
+    feedback: base.feedback,
+    infuseId: 'weapon-infuse:' + wid,
+    infuseStyle: fx.style || 'weapon',
+    layers: base.layers.map((L, i) => Object.assign({}, L, { ramp: ramps[i] || L.ramp })),
+  };
+  _weaponInfuseSpecs.set(wid, spec);
+  return spec;
 }
 // Signature style flourishes shared by hits, parries, wreck wrecks and previews.
 function _emitCombatFlair(wx, wy, wz, side, cfg, scale) {
@@ -2018,36 +2063,71 @@ function resolveAIAttackHit(ai, def, hit, side) {
   return 'miss';
 }
 
+// Shared forward carrier velocity for a rider at world z (matches nitro plume inheritance):
+// keeps weapon slashes/hit flares travelling with the bike instead of smearing behind it.
+function _riderCarryVel(z, speed, out) {
+  const yaw = Math.atan(centerXd(z));
+  const sp = speed || 0;
+  out[0] = Math.sin(yaw) * sp;
+  out[1] = Math.cos(yaw) * sp;
+}
+const _riderCarry = [0, 0];
+
+// Weapon-hit flare (sparks + glow + ring): palette follows the equipped cosmetic weapon and
+// every element inherits the struck target's forward speed so the burst stays with the hit.
+function _emitWeaponHitFx(wx, wy, wz, side, attacker, targetSpeed) {
+  const wFx = _weaponFxPreset(attacker);
+  const cA = (wFx && wFx.rgb) ? wFx.rgb.a : _FX_WEAPON_HIT_A;
+  const cB = (wFx && wFx.rgb) ? wFx.rgb.b : _FX_WEAPON_HIT_B;
+  const cGlow = (wFx && wFx.rgb) ? wFx.rgb.a : _FX_WEAPON_HIT_GLOW;
+  _riderCarryVel(wz, targetSpeed, _riderCarry);
+  const vx = _riderCarry[0], vz = _riderCarry[1];
+  fxSparks(wx, wy, wz, side, 0.4, 0.2, 24, cA, 17, { vx, vz });
+  fxSparks(wx, wy, wz, side * 0.3, 0.6, 0.2, 12, cB, 13, { vx, vz });
+  fxGlow(wx, wy, wz, 2.1, cGlow, 0.85, 0.2, { kind: 3, rotVel: 5, vx, vz });
+  fxRing(wx, wy, wz, 0.72, cGlow, 0.82, 0.28, 23, 2, { vx, vz });
+}
+
 function emitPlayerSlashFx(side, kind, p, target) {
   const s = side < 0 ? -1 : 1;
   const isBat = kind === 'bat';
   const z = p.z + (isBat ? 0.65 : 0.35), lat = p.lat + s * (isBat ? 1.45 : 1.15);
   const x = centerX(z) - lat, y = roadY(z, lat) + 1.45;
-  _fxOpts.heavy = 0; _fxOpts.dt = 0;
-  _fxOpts.scale = isBat ? 1.15 : 0.85; _fxOpts.tierScale = 1;
-  _fxOpts.dirX = s * 0.85; _fxOpts.dirY = 0.25; _fxOpts.dirZ = isBat ? -0.3 : 0.35;
-  _fxOpts.personal = 0; _fxOpts.emit = 1;
-  fxEmitLayered(FX_AIR_SWING_SPEC, x, y, z, _fxOpts);
+  // Equipped cosmetic weapons replace the generic air-swing flourish with their own preset.
+  const wFx = isBat ? _weaponFxPreset(p) : null;
+  const spec = wFx || FX_AIR_SWING_SPEC;
+  const frozenPreview = typeof PREVIEW !== 'undefined' && PREVIEW.enabled && PREVIEW.simFrozen;
+  const carrySpeed = frozenPreview ? 0 : (p.speed || 0);
+  _riderCarryVel(p.z, carrySpeed, _riderCarry);
+  _fxSlashOpts.heavy = 0; _fxSlashOpts.dt = 0;
+  _fxSlashOpts.scale = isBat ? 1.15 : 0.85; _fxSlashOpts.tierScale = 1;
+  _fxSlashOpts.dirX = s * 0.85; _fxSlashOpts.dirY = 0.25; _fxSlashOpts.dirZ = isBat ? -0.3 : 0.35;
+  _fxSlashOpts.velX = _riderCarry[0]; _fxSlashOpts.velY = 0; _fxSlashOpts.velZ = _riderCarry[1];
+  _fxSlashOpts.personal = 0; _fxSlashOpts.emit = 1;
+  fxEmitLayered(spec, x, y, z, _fxSlashOpts);
 }
 
 function emitAISlashFx(ai, def, side) {
   const col = def.color || ai.palette.accent;
   if (def.kind === 'weapon' || def.kind === 'boss' || def.kind === 'slam') {
-    // sweeping arc streak
+    // sweeping arc streak — inherit the AI rider's forward speed so the arc stays on the attacker
     const cx = centerX(ai.z) - ai.lat, cy = roadY(ai.z, ai.lat) + 1.35, cz = ai.z;
     const R = def.range * 0.72;
     const n = def.hyper || def.kind === 'boss' ? 10 : 6;
+    const frozenPreview = typeof PREVIEW !== 'undefined' && PREVIEW.enabled && PREVIEW.simFrozen;
+    _riderCarryVel(ai.z, frozenPreview ? 0 : (ai.speed || 0), _riderCarry);
+    const cvx = _riderCarry[0], cvz = _riderCarry[1];
     for (let i = 0; i < n; i++) {
       const t = i / (n - 1);
       const latOff = side * lerp(0.6, R + 0.4, t);
       const zOff = lerp(0.9, -0.5, t) + Math.sin(t * 3.14) * 0.7;
       const x = cx - latOff, y = cy + Math.sin(t * 3.14) * 0.25, z = cz + zOff;
-      pSpawn(x, y, z, side * 12 * (0.4 + t), 1.5, -4 + (1 - t) * 5, 0.24 + 0.08 * t, 0.11, 0.75, col[0] * 2.6, col[1] * 2.6, col[2] * 2.6, 1, 1, { fadePow: 1.1, drag: 2.0 });
+      pSpawn(x, y, z, side * 12 * (0.4 + t) + cvx, 1.5, -4 + (1 - t) * 5 + cvz, 0.24 + 0.08 * t, 0.11, 0.75, col[0] * 2.6, col[1] * 2.6, col[2] * 2.6, 1, 1, { fadePow: 1.1, drag: 2.0 });
     }
-    fxGlow(cx - side * R * 0.5, cy + 0.2, cz + 0.5, def.hyper ? 2.6 : 1.9, col, 0.75, 0.18, { kind: 3, rotVel: 4 });
-    fxRing(cx - side * R * 0.6, cy, cz + 0.4, 0.7, col, 0.7, 0.3, 19);
+    fxGlow(cx - side * R * 0.5, cy + 0.2, cz + 0.5, def.hyper ? 2.6 : 1.9, col, 0.75, 0.18, { kind: 3, rotVel: 4, vx: cvx, vz: cvz });
+    fxRing(cx - side * R * 0.6, cy, cz + 0.4, 0.7, col, 0.7, 0.3, 19, 2, { vx: cvx, vz: cvz });
     if (def.hyper) {
-      fxBurst(cx - side * R * 0.5, cy, cz + 0.6, 22, [1.0, 0.35, 0.08], 14, { life: 0.6, up: 2 });
+      fxBurst(cx - side * R * 0.5, cy, cz + 0.6, 22, [1.0, 0.35, 0.08], 14, { life: 0.6, up: 2, vx: cvx, vz: cvz });
       if (fxInView(ai.z, ai.lat, 50)) fxShake(0.6);
     }
   } else if (def.kind === 'kick') {
@@ -2073,12 +2153,66 @@ function fxWeaponSlash(rider, side, kind) {
   const midZ = rider.z + 1.0;
   const midLat = rider.lat + s * (0.85 + 1.9 * arcLen * 0.35);
   const mx = centerX(midZ) - midLat, my = roadY(midZ, midLat) + 1.55, mz = midZ;
-  _fxOpts.heavy = 0; _fxOpts.dt = 0;
-  _fxOpts.scale = Math.max(0.85, Math.min(1.35, (arcLen + arcW) * 0.5));
-  _fxOpts.tierScale = 1;
-  _fxOpts.dirX = s * 0.85; _fxOpts.dirY = 0.25; _fxOpts.dirZ = -0.35;
-  _fxOpts.personal = 0; _fxOpts.emit = 1;
-  fxEmitLayered(spec, mx, my, mz, _fxOpts);
+  const frozenPreview = typeof PREVIEW !== 'undefined' && PREVIEW.enabled && PREVIEW.simFrozen;
+  const carrySpeed = frozenPreview ? 0 : (rider.speed || 0);
+  _riderCarryVel(rider.z, carrySpeed, _riderCarry);
+  _fxSlashOpts.heavy = 0; _fxSlashOpts.dt = 0;
+  _fxSlashOpts.scale = Math.max(0.85, Math.min(1.35, (arcLen + arcW) * 0.5));
+  _fxSlashOpts.tierScale = 1;
+  _fxSlashOpts.dirX = s * 0.85; _fxSlashOpts.dirY = 0.25; _fxSlashOpts.dirZ = -0.35;
+  _fxSlashOpts.velX = _riderCarry[0]; _fxSlashOpts.velY = 0; _fxSlashOpts.velZ = _riderCarry[1];
+  _fxSlashOpts.personal = 0; _fxSlashOpts.emit = 1;
+  fxEmitLayered(spec, mx, my, mz, _fxSlashOpts);
+}
+
+// Machine-readable weapon look + FX state for previews & regression probes.
+function debugWeaponFxState(rider) {
+  if (!rider) return null;
+  const cos = _riderCos(rider);
+  const wid = (cos && cos.weapon && cos.weapon !== 'wpn_none') ? cos.weapon : null;
+  const wFx = wid ? _weaponFxPreset(rider) : null;
+  const item = (wid && typeof getCosmetic === 'function') ? getCosmetic(wid) : null;
+  const hasBat = (rider.weaponCharges || 0) > 0;
+  const hitA = (wFx && wFx.rgb) ? wFx.rgb.a : _FX_WEAPON_HIT_A;
+  const hitB = (wFx && wFx.rgb) ? wFx.rgb.b : _FX_WEAPON_HIT_B;
+  const infuseSpec = _weaponInfuseSpec(rider);
+  return {
+    weaponId: wid || 'wpn_none',
+    equipped: !!wid,
+    hasPickupWeapon: hasBat,
+    weaponCharges: rider.weaponCharges || 0,
+    weaponT: rider.weaponT || 0,
+    appearance: {
+      mesh: wid ? wid : (hasBat ? 'bat_default' : 'none'),
+      usesCosmeticMesh: !!wid,
+      legacyBatTransform: !!(hasBat && !wid),
+      itemName: item ? item.name : (hasBat ? '棒球棒' : '徒手'),
+      materialSwatch: (item && item.swatch) ? item.swatch.slice() : null,
+      meshScale: (item && Number.isFinite(item.meshScale)) ? item.meshScale : null,
+      meshEmis: (item && Number.isFinite(item.meshEmis)) ? item.meshEmis : (hasBat ? 1.1 : 1.0),
+    },
+    fx: {
+      slash: {
+        preset: wFx ? 'weapon:' + wid : 'fx.weapon.air-swing',
+        id: wFx ? wFx.id : 'fx.weapon.air-swing',
+        style: wFx ? wFx.style : 'default',
+        shape: wFx ? wFx.shape : 'sharp',
+        colors: wFx ? wFx.colors : null,
+      },
+      infuse: {
+        preset: wFx ? infuseSpec.infuseId : 'fx.weapon.infuse',
+        id: wFx ? infuseSpec.infuseId : 'fx.weapon.infuse',
+        style: wFx ? infuseSpec.infuseStyle : 'default',
+        colors: wFx ? wFx.colors : { a: '#ff47db', b: '#ff47db', c: '#ff47db' },
+      },
+      hit: {
+        preset: wFx ? 'weapon-hit:' + wid : 'weapon-hit:default',
+        style: wFx ? wFx.style : 'default',
+        primary: [hitA[0], hitA[1], hitA[2]],
+        secondary: [hitB[0], hitB[1], hitB[2]],
+      },
+    },
+  };
 }
 
 // Reusable scratch buffers for AI lane sensing: collect nearby hazards/traffic
@@ -3031,6 +3165,9 @@ const _FX_RAM_A = [1.0, 0.3, 0.04];
 const _FX_RAM_B = [1.0, 0.85, 0.3];
 const _FX_WEAPON = [1.0, 0.28, 0.86];
 const _FX_WEAPON_GLOW = [0.6, 0.85, 1.0];
+const _FX_WEAPON_HIT_A = [1.0, 0.25, 0.85];
+const _FX_WEAPON_HIT_B = [0.72, 0.55, 1.0];
+const _FX_WEAPON_HIT_GLOW = [1.0, 0.3, 0.85];
 const _FX_AI_FIERY_A = [1.0, 0.42, 0.06];
 const _FX_AI_FIERY_B = [1.0, 0.86, 0.3];
 const _FX_AI_CYAN_A = [0.2, 0.72, 1.0];
@@ -3194,15 +3331,20 @@ function emitRiderFX(p, dt, isPlayer) {
     _fxTireOpts.owner = fxOwnerTag; _fxTireOpts.ownerRoom = fxOwnerRoom;
     fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(FX_RAM_SPEC, fx0, fy0 + 0.6, p.z - 0.3, _fxTireOpts));
   }
-  // berserk weapon: subtle magenta electric sparks
+  // berserk weapon: subtle magenta electric sparks (equipped weapon palette), inheriting
+  // the rider's forward speed so the aura streams with the bike instead of trailing behind it
   if ((p.weaponCharges || 0) > 0) {
-    _fxTireOpts.heavy = 0; _fxTireOpts.dt = dt; _fxTireOpts.accSlot = seatBase + 4;
-    _fxTireOpts.scale = 1; _fxTireOpts.scaleY = 1; _fxTireOpts.tierScale = 1;
-    _fxTireOpts.rateScale = 1; _fxTireOpts.noSmoke = 0; _fxTireOpts.rot = 0;
-    _fxTireOpts.dirX = 0; _fxTireOpts.dirY = 0.4; _fxTireOpts.dirZ = backZ;
-    _fxTireOpts.personal = 0; _fxTireOpts.emit = 1;
-    _fxTireOpts.owner = fxOwnerTag; _fxTireOpts.ownerRoom = fxOwnerRoom;
-    fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(FX_WEAPON_INFUSE_SPEC, fx0, fy0 + 0.7, p.z + 0.2, _fxTireOpts));
+    const frozenPreview = typeof PREVIEW !== 'undefined' && PREVIEW.enabled && PREVIEW.simFrozen;
+    const carrySpeed = frozenPreview ? 0 : (p.speed || 0);
+    const wSpec = _weaponInfuseSpec(p);
+    _fxWeaponOpts.heavy = 0; _fxWeaponOpts.dt = dt; _fxWeaponOpts.accSlot = seatBase + 4;
+    _fxWeaponOpts.scale = 1; _fxWeaponOpts.scaleY = 1; _fxWeaponOpts.tierScale = 1;
+    _fxWeaponOpts.rateScale = 1; _fxWeaponOpts.noSmoke = 0; _fxWeaponOpts.rot = 0;
+    _fxWeaponOpts.dirX = 0; _fxWeaponOpts.dirY = 0.4; _fxWeaponOpts.dirZ = backZ;
+    _fxWeaponOpts.velX = -backX * carrySpeed; _fxWeaponOpts.velY = 0; _fxWeaponOpts.velZ = -backZ * carrySpeed;
+    _fxWeaponOpts.personal = 0; _fxWeaponOpts.emit = 1;
+    _fxWeaponOpts.owner = fxOwnerTag; _fxWeaponOpts.ownerRoom = fxOwnerRoom;
+    fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(wSpec, fx0, fy0 + 0.7, p.z + 0.2, _fxWeaponOpts));
   }
 }
 

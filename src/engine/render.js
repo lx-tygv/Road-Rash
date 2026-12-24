@@ -2147,11 +2147,14 @@ function fxSparks(x, y, z, nx, ny, nz, count, color, speed = 12, opts = null) {
   const width = opts ? (opts.width ?? 0.06) : 0.06;
   const len = opts ? (opts.len ?? 1.0) : 1.0;
   const gravity = opts ? (opts.gravity ?? 16) : 16;
+  const bvx = opts ? (opts.vx ?? 0) : 0;
+  const bvy = opts ? (opts.vy ?? 0) : 0;
+  const bvz = opts ? (opts.vz ?? 0) : 0;
   const cr = color[0] * 1.65, cg = color[1] * 1.65, cb = color[2] * 1.65;
   for (let i = 0; i < count; i++) {
     const rx = (Math.random() - 0.5) * 2, ry = (Math.random() - 0.5) * 2, rz = (Math.random() - 0.5) * 2;
     const sp = speed * (0.35 + Math.random() * 0.9);
-    const vx = nx * sp * 0.55 + rx * sp * 0.75, vy = ny * sp * 0.4 + Math.abs(ry) * sp * 0.5 + up, vz = nz * sp * 0.55 + rz * sp * 0.65;
+    const vx = bvx + nx * sp * 0.55 + rx * sp * 0.75, vy = bvy + ny * sp * 0.4 + Math.abs(ry) * sp * 0.5 + up, vz = bvz + nz * sp * 0.55 + rz * sp * 0.65;
     _pSpawnRaw(x + rx * 0.15, y + ry * 0.15, z + rz * 0.15, vx, vy, vz,
       0.28 + Math.random() * 0.42, width, (0.35 + Math.random() * 0.65) * len,
       cr, cg, cb, 1, 1, gravity, 1.6, 0, 0, 0, 0, 1.2, 1.0);
@@ -2200,11 +2203,14 @@ function fxBurst(x, y, z, count, color, speed = 14, opts = null) {
   const len = opts ? (opts.len ?? 0.5) : 0.5;
   const gravity = opts ? (opts.gravity ?? 10) : 10;
   const drag = opts ? (opts.drag ?? 1.4) : 1.4;
+  const bvx = opts ? (opts.vx ?? 0) : 0;
+  const bvy = opts ? (opts.vy ?? 0) : 0;
+  const bvz = opts ? (opts.vz ?? 0) : 0;
   const cr = color[0] * 1.6, cg = color[1] * 1.6, cb = color[2] * 1.6;
   for (let i = 0; i < count; i++) {
     const a = Math.random() * TAU, el = (Math.random() - 0.35) * 1.3;
     const sp = speed * (0.3 + Math.random() * 0.9);
-    _pSpawnRaw(x, y, z, Math.cos(a) * Math.cos(el) * sp, Math.sin(el) * sp + up, Math.sin(a) * Math.cos(el) * sp,
+    _pSpawnRaw(x, y, z, bvx + Math.cos(a) * Math.cos(el) * sp, bvy + Math.sin(el) * sp + up, bvz + Math.sin(a) * Math.cos(el) * sp,
       life0 * (0.6 + Math.random() * 0.7), 0.075, len * (0.5 + Math.random()),
       cr, cg, cb, 1, 1, gravity, drag, 0, 0, 0, 0, 1.2, 1.0);
   }
