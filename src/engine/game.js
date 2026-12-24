@@ -689,6 +689,84 @@ const _fxAiOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale:
 const _fxAuraOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxShieldBreakOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxProjA = [0, 0, 0, 0], _fxProjB = [0, 0, 0, 0];
+// Exhaust jet rig: mouth positions come from the same bike root + local mouth constants as
+// the mesh pipes; jet directions are built in the camera image plane so both plumes project
+// to straight, mirror-symmetric ±narrow-V screen rays regardless of camera lateral offset.
+const _fxJetRoot = m4.create();
+const _fxJetMouthL = [0, 0, 0], _fxJetMouthR = [0, 0, 0];
+const _fxJetDirL = [0, 0, 0], _fxJetDirR = [0, 0, 0];
+const _FX_JET_SPREAD = 0.07;
+function _fxBikeExhaustSetup(r, time, screenSym) {
+  const root = bikeRootBasis(r, time, _fxJetRoot);
+  bikeExhaustMouth(root, -1, _fxJetMouthL);
+  bikeExhaustMouth(root, 1, _fxJetMouthR);
+  const FX = root[8], FY = root[9], FZ = root[10];
+  const RX = root[0], RY = root[1], RZ = root[2];
+  let dlx = -FX - RX * _FX_JET_SPREAD, dly = -FY - 0.03, dlz = -FZ - RZ * _FX_JET_SPREAD;
+  let drx = -FX + RX * _FX_JET_SPREAD, dry = -FY - 0.03, drz = -FZ + RZ * _FX_JET_SPREAD;
+  let n = Math.hypot(dlx, dly, dlz) || 1; dlx /= n; dly /= n; dlz /= n;
+  n = Math.hypot(drx, dry, drz) || 1; drx /= n; dry /= n; drz /= n;
+  const cam = (typeof CAM !== 'undefined') ? CAM : null;
+  if (cam && cam.right && cam.up && cam.forward && cam.pos) {
+    const crX = cam.right[0], crY = cam.right[1], crZ = cam.right[2];
+    const cuX = cam.up[0], cuY = cam.up[1], cuZ = cam.up[2];
+    const cfX = cam.forward[0], cfY = cam.forward[1], cfZ = cam.forward[2];
+    let s0x = 0, s0y = -1, camOk = true;
+    if (!screenSym) {
+      const mx = (_fxJetMouthL[0] + _fxJetMouthR[0]) * 0.5;
+      const my = (_fxJetMouthL[1] + _fxJetMouthR[1]) * 0.5;
+      const mz = (_fxJetMouthL[2] + _fxJetMouthR[2]) * 0.5;
+      const qx = mx - cam.pos[0], qy = my - cam.pos[1], qz = mz - cam.pos[2];
+      const depth = qx * cfX + qy * cfY + qz * cfZ;
+      if (depth > 0.05) {
+        const a = (qx * crX + qy * crY + qz * crZ) / depth;
+        const b = (qx * cuX + qy * cuY + qz * cuZ) / depth;
+        const dfr = -FX * crX - FY * crY - FZ * crZ;
+        const dfu = -FX * cuX - FY * cuY - FZ * cuZ;
+        const dff = -FX * cfX - FY * cfY - FZ * cfZ;
+        const px = dfr - a * dff, py = dfu - b * dff;
+        const pl = Math.hypot(px, py);
+        if (pl > 1e-4) { s0x = px / pl; s0y = py / pl; } else camOk = false;
+      } else camOk = false;
+    }
+    if (camOk) {
+      let perpX = -s0y, perpY = s0x;
+      const sideX = RX * crX + RY * crY + RZ * crZ;
+      const sideY = RX * cuX + RY * cuY + RZ * cuZ;
+      if (perpX * sideX + perpY * sideY < 0) { perpX = -perpX; perpY = -perpY; }
+      let lx = s0x - perpX * _FX_JET_SPREAD, ly = s0y - perpY * _FX_JET_SPREAD;
+      let rx = s0x + perpX * _FX_JET_SPREAD, ry = s0y + perpY * _FX_JET_SPREAD;
+      n = Math.hypot(lx, ly) || 1; lx /= n; ly /= n;
+      n = Math.hypot(rx, ry) || 1; rx /= n; ry /= n;
+      // World jet direction: an image-plane component along the symmetric screen ray
+      // plus a component along the eye ray (toward the camera). The eye-ray part has no
+      // screen derivative, so the plume still projects to the exact symmetric screen
+      // ray while retaining the physical backward/down perspective of the old jets.
+      // Its weight matches the camera-perpendicular projection of the bike rear axis.
+      const imgX = lx * crX + ly * cuX, imgY = lx * crY + ly * cuY, imgZ = lx * crZ + ly * cuZ;
+      const rimgX = rx * crX + ry * cuX, rimgY = rx * crY + ry * cuY, rimgZ = rx * crZ + ry * cuZ;
+      const bx = -FX, by = -FY, bz = -FZ;
+      let qx = _fxJetMouthL[0] - cam.pos[0], qy = _fxJetMouthL[1] - cam.pos[1], qz = _fxJetMouthL[2] - cam.pos[2];
+      let ql = Math.hypot(qx, qy, qz) || 1;
+      qx /= ql; qy /= ql; qz /= ql;
+      let be = bx * qx + by * qy + bz * qz;
+      let alphaL = Math.sqrt(Math.max(0, 1 - be * be));
+      if (alphaL < 0.22) alphaL = 0.22;
+      dlx = alphaL * imgX - qx; dly = alphaL * imgY - qy; dlz = alphaL * imgZ - qz;
+      n = Math.hypot(dlx, dly, dlz) || 1; dlx /= n; dly /= n; dlz /= n;
+      qx = _fxJetMouthR[0] - cam.pos[0]; qy = _fxJetMouthR[1] - cam.pos[1]; qz = _fxJetMouthR[2] - cam.pos[2];
+      ql = Math.hypot(qx, qy, qz) || 1;
+      qx /= ql; qy /= ql; qz /= ql;
+      be = bx * qx + by * qy + bz * qz;
+      let alphaR = Math.sqrt(Math.max(0, 1 - be * be));
+      if (alphaR < 0.22) alphaR = 0.22;
+      drx = alphaR * rimgX - qx; dry = alphaR * rimgY - qy; drz = alphaR * rimgZ - qz;
+      n = Math.hypot(drx, dry, drz) || 1; drx /= n; dry /= n; drz /= n;
+    }
+  }
+  _fxJetDirL[0] = dlx; _fxJetDirL[1] = dly; _fxJetDirL[2] = dlz;
+  _fxJetDirR[0] = drx; _fxJetDirR[1] = dry; _fxJetDirR[2] = drz;
+}
 // Per-rider persistent FX budget: max alive owned particles per tier (ultra 64 / high 48 / fast 24).
 function fxRiderOwnerCap() {
   const q = getQualityPreset();
@@ -2944,6 +3022,7 @@ function emitRiderFX(p, dt, isPlayer) {
     if (typeof fxShieldAuraOff === 'function') fxShieldAuraOff(fxOwnerTag);
     return;
   }
+  if (p === G.player && dt > 0 && typeof primeCameraForFx === 'function') primeCameraForFx(dt);
   let fxOwnerRoom = dt > 0 ? fxRiderOwnerRoom(fxOwnerTag) : 0;
   const seatBase = ((p.seat | 0) & 3) * 6;
   const boosting = p.boosting || (p._previewBoostT > 0);
@@ -3011,30 +3090,41 @@ function emitRiderFX(p, dt, isPlayer) {
       _fxBoostOpts.heavy = 0; _fxBoostOpts.dt = dt;
       _fxBoostOpts.scale = boostEnvScale; _fxBoostOpts.scaleY = boostEnvLen; _fxBoostOpts.tierScale = 1;
       _fxBoostOpts.rateScale = boostEnvRate; _fxBoostOpts.noSmoke = 0; _fxBoostOpts.rot = 0;
-      _fxBoostOpts.dirX = backX; _fxBoostOpts.dirY = 0.16; _fxBoostOpts.dirZ = backZ;
+      _fxBoostOpts.dirX = backX; _fxBoostOpts.dirY = -0.03; _fxBoostOpts.dirZ = backZ;
       _fxBoostOpts.velX = -backX * carrySpeed; _fxBoostOpts.velY = 0; _fxBoostOpts.velZ = -backZ * carrySpeed;
       _fxBoostOpts.personal = 0; _fxBoostOpts.emit = 1;
       const qB = getQualityPreset();
       _fxBoostOpts.ownerReserve = qB.fxTier >= 2 ? 14 : (qB.fxTier === 1 ? 10 : 8);
-      _fxBoostOpts.rearView = (!(typeof PREVIEW !== 'undefined' && PREVIEW.enabled) && typeof CAM !== 'undefined' && CAM.right && CAM.up)
-        ? ((1 - Math.sqrt(CAM.right[2] * CAM.right[2] + CAM.up[2] * CAM.up[2])) > 0.72 ? 1 : 0) : 0;
+      const rearSym = (!(typeof PREVIEW !== 'undefined' && PREVIEW.enabled) && typeof CAM !== 'undefined' && CAM.right && CAM.up)
+        ? ((1 - Math.sqrt(CAM.right[2] * CAM.right[2] + CAM.up[2] * CAM.up[2])) > 0.72) : false;
+      _fxBoostOpts.rearView = rearSym ? 1 : 0;
       _fxBoostOpts.owner = fxOwnerTag;
+      _fxBikeExhaustSetup(p, G.time, rearSym);
+      // Side +1 (local +x): first accumulator slot, then side -1 (local -x).
       _fxBoostOpts.accSlot = seatBase + 1; _fxBoostOpts.ownerRoom = fxOwnerRoom;
-      const exR = -backZ, exRz = backX;
-      const exZ = p.z + backZ * 1.08, exY = fy0 + 0.86;
-      _fxBoostOpts.dirX = backX - exR * 0.17; _fxBoostOpts.dirZ = backZ - exRz * 0.17;
-      fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, fx0 - exR * 0.31, exY, exZ - exRz * 0.31, _fxBoostOpts));
+      _fxBoostOpts.dirX = _fxJetDirR[0]; _fxBoostOpts.dirY = _fxJetDirR[1]; _fxBoostOpts.dirZ = _fxJetDirR[2];
+      fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, _fxJetMouthR[0], _fxJetMouthR[1], _fxJetMouthR[2], _fxBoostOpts));
       _fxBoostOpts.accSlot = seatBase + 5; _fxBoostOpts.ownerRoom = fxOwnerRoom;
-      _fxBoostOpts.dirX = backX + exR * 0.17; _fxBoostOpts.dirZ = backZ + exRz * 0.17;
-      fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, fx0 + exR * 0.31, exY, exZ + exRz * 0.31, _fxBoostOpts));
-      if (bSpec.groundSigil) {
+      _fxBoostOpts.dirX = _fxJetDirL[0]; _fxBoostOpts.dirY = _fxJetDirL[1]; _fxBoostOpts.dirZ = _fxJetDirL[2];
+      fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, _fxJetMouthL[0], _fxJetMouthL[1], _fxJetMouthL[2], _fxBoostOpts));
+      if (bSpec.roadGlow || bSpec.groundSigil) {
         if (boostEnvMode === 1) {
-          const gsZ = p.z + backZ * 1.45;
-          const gsX = centerX(gsZ) - p.lat;
-          const gsY = roadY(gsZ, p.lat) + 0.05;
-          if (typeof fxGroundSigilOn === 'function') fxGroundSigilOn(fxOwnerTag, gsX, gsY, gsZ, 1.34);
-        } else if (typeof fxGroundSigilOff === 'function') {
-          fxGroundSigilOff(fxOwnerTag);
+          if (bSpec.roadGlow && typeof fxRoadGlowOn === 'function') {
+            // Soft wet-road reflection pool spanning behind the twin exhausts (no rune pattern).
+            const rgZ = p.z + backZ * 2.3;
+            const rgX = centerX(rgZ) - p.lat;
+            const rgY = roadY(rgZ, p.lat) + 0.035;
+            fxRoadGlowOn(fxOwnerTag, rgX, rgY, rgZ, 0.56, 1.55);
+          }
+          if (bSpec.groundSigil && typeof fxGroundSigilOn === 'function') {
+            const gsZ = p.z + backZ * 1.45;
+            const gsX = centerX(gsZ) - p.lat;
+            const gsY = roadY(gsZ, p.lat) + 0.05;
+            fxGroundSigilOn(fxOwnerTag, gsX, gsY, gsZ, 1.34);
+          }
+        } else {
+          if (typeof fxRoadGlowOff === 'function') fxRoadGlowOff(fxOwnerTag);
+          if (typeof fxGroundSigilOff === 'function') fxGroundSigilOff(fxOwnerTag);
         }
       }
       if (boostEnvMode === 1 && bSpec.feedback && bSpec.feedback.light && bSpec.feedback.light[0] > 0) fxLight(fx0, fy0 + 0.8, p.z - 0.6, bSpec.feedback.light, bSpec.feedback.lightColor);
@@ -3110,20 +3200,19 @@ function emitAIBikeGlow(ai, dt) {
     _fxAiOpts.heavy = 0; _fxAiOpts.dt = dt; _fxAiOpts.accSlot = aiFlameSlot;
     _fxAiOpts.scale = far ? 0.8 : 1; _fxAiOpts.scaleY = 1; _fxAiOpts.tierScale = 1;
     _fxAiOpts.rateScale = far ? 0.6 : 1; _fxAiOpts.noSmoke = far ? 1 : 0; _fxAiOpts.rot = 0;
-    _fxAiOpts.dirX = backX; _fxAiOpts.dirY = 0.16; _fxAiOpts.dirZ = backZ;
+    _fxAiOpts.dirX = backX; _fxAiOpts.dirY = -0.03; _fxAiOpts.dirZ = backZ;
     _fxAiOpts.velX = -backX * aiCarry; _fxAiOpts.velY = 0; _fxAiOpts.velZ = -backZ * aiCarry;
     _fxAiOpts.personal = 0; _fxAiOpts.emit = 1;
     _fxAiOpts.rearView = (typeof CAM !== 'undefined' && CAM.right && CAM.up)
       ? ((1 - Math.sqrt(CAM.right[2] * CAM.right[2] + CAM.up[2] * CAM.up[2])) > 0.72 ? 1 : 0) : 0;
     _fxAiOpts.owner = aiOwnerTag;
-    const exR = -backZ, exRz = backX;
-    const exZ = ai.z + backZ * 1.08, exY = fy0 + 0.86;
+    _fxBikeExhaustSetup(ai, G.time, false);
     _fxAiOpts.accSlot = aiFlameSlot; _fxAiOpts.ownerRoom = aiRoom;
-    _fxAiOpts.dirX = backX - exR * 0.17; _fxAiOpts.dirZ = backZ - exRz * 0.17;
-    aiRoom = Math.max(0, aiRoom - fxEmitLayered(spec, fx0 - exR * 0.31, exY, exZ - exRz * 0.31, _fxAiOpts));
+    _fxAiOpts.dirX = _fxJetDirR[0]; _fxAiOpts.dirY = _fxJetDirR[1]; _fxAiOpts.dirZ = _fxJetDirR[2];
+    aiRoom = Math.max(0, aiRoom - fxEmitLayered(spec, _fxJetMouthR[0], _fxJetMouthR[1], _fxJetMouthR[2], _fxAiOpts));
     _fxAiOpts.accSlot = 72 + ((ai.id | 0) % 24); _fxAiOpts.ownerRoom = aiRoom;
-    _fxAiOpts.dirX = backX + exR * 0.17; _fxAiOpts.dirZ = backZ + exRz * 0.17;
-    aiRoom = Math.max(0, aiRoom - fxEmitLayered(spec, fx0 + exR * 0.31, exY, exZ + exRz * 0.31, _fxAiOpts));
+    _fxAiOpts.dirX = _fxJetDirL[0]; _fxAiOpts.dirY = _fxJetDirL[1]; _fxAiOpts.dirZ = _fxJetDirL[2];
+    aiRoom = Math.max(0, aiRoom - fxEmitLayered(spec, _fxJetMouthL[0], _fxJetMouthL[1], _fxJetMouthL[2], _fxAiOpts));
   }
 }
 
