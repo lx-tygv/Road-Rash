@@ -13045,8 +13045,9 @@ const _fxAuraOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScal
 const _fxShieldBreakOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxProjA = [0, 0, 0, 0], _fxProjB = [0, 0, 0, 0];
 // Exhaust jet rig: mouth positions come from the same bike root + local mouth constants as
-// the mesh pipes; jet directions are built in the camera image plane so both plumes project
-// to straight, mirror-symmetric ±narrow-V screen rays regardless of camera lateral offset.
+// the mesh pipes (already rolled by r.lean); jet directions are built in the camera image
+// plane and rotated by the bike's projected roll, so both plumes tilt with the bike and stay
+// mirror-symmetric ±narrow-V screen rays regardless of camera lateral offset.
 const _fxJetRoot = m4.create();
 const _fxJetMouthL = [0, 0, 0], _fxJetMouthR = [0, 0, 0];
 const _fxJetDirL = [0, 0, 0], _fxJetDirR = [0, 0, 0];
@@ -13057,8 +13058,13 @@ function _fxBikeExhaustSetup(r, time, screenSym) {
   bikeExhaustMouth(root, 1, _fxJetMouthR);
   const FX = root[8], FY = root[9], FZ = root[10];
   const RX = root[0], RY = root[1], RZ = root[2];
-  let dlx = -FX - RX * _FX_JET_SPREAD, dly = -FY - 0.03, dlz = -FZ - RZ * _FX_JET_SPREAD;
-  let drx = -FX + RX * _FX_JET_SPREAD, dry = -FY - 0.03, drz = -FZ + RZ * _FX_JET_SPREAD;
+  const UX = root[3], UY = root[4], UZ = root[5];
+  // Unrolled road-plane right axis R = normalize(cross(F, worldUp)), used as the roll
+  // reference in camera space so jets rotate identically with the visible bike.
+  const r0n = Math.hypot(FX, FZ) || 1;
+  const R0X = -FZ / r0n, R0Y = 0, R0Z = FX / r0n;
+  let dlx = -FX - RX * _FX_JET_SPREAD - UX * 0.03, dly = -FY - RY * _FX_JET_SPREAD - UY * 0.03, dlz = -FZ - RZ * _FX_JET_SPREAD - UZ * 0.03;
+  let drx = -FX + RX * _FX_JET_SPREAD - UX * 0.03, dry = -FY + RY * _FX_JET_SPREAD - UY * 0.03, drz = -FZ + RZ * _FX_JET_SPREAD - UZ * 0.03;
   let n = Math.hypot(dlx, dly, dlz) || 1; dlx /= n; dly /= n; dlz /= n;
   n = Math.hypot(drx, dry, drz) || 1; drx /= n; dry /= n; drz /= n;
   const cam = (typeof CAM !== 'undefined') ? CAM : null;
@@ -13066,6 +13072,28 @@ function _fxBikeExhaustSetup(r, time, screenSym) {
     const crX = cam.right[0], crY = cam.right[1], crZ = cam.right[2];
     const cuX = cam.up[0], cuY = cam.up[1], cuZ = cam.up[2];
     const cfX = cam.forward[0], cfY = cam.forward[1], cfZ = cam.forward[2];
+    // Signed screen roll from the unrolled side axis to the leaned side axis at the mouth midpoint.
+    let rollAng = 0;
+    {
+      const mx = (_fxJetMouthL[0] + _fxJetMouthR[0]) * 0.5;
+      const my = (_fxJetMouthL[1] + _fxJetMouthR[1]) * 0.5;
+      const mz = (_fxJetMouthL[2] + _fxJetMouthR[2]) * 0.5;
+      const qx = mx - cam.pos[0], qy = my - cam.pos[1], qz = mz - cam.pos[2];
+      const rDepth = qx * cfX + qy * cfY + qz * cfZ;
+      if (rDepth > 0.05) {
+        const invD = 1 / rDepth;
+        const relR = qx * crX + qy * crY + qz * crZ, relU = qx * cuX + qy * cuY + qz * cuZ;
+        const r0f = R0X * cfX + R0Y * cfY + R0Z * cfZ;
+        const r1f = RX * cfX + RY * cfY + RZ * cfZ;
+        const a0x = R0X * crX + R0Y * crY + R0Z * crZ - relR * invD * r0f;
+        const a0y = R0X * cuX + R0Y * cuY + R0Z * cuZ - relU * invD * r0f;
+        const a1x = RX * crX + RY * crY + RZ * crZ - relR * invD * r1f;
+        const a1y = RX * cuX + RY * cuY + RZ * cuZ - relU * invD * r1f;
+        const l0 = Math.hypot(a0x, a0y), l1 = Math.hypot(a1x, a1y);
+        if (l0 > 0.02 && l1 > 0.02) rollAng = Math.atan2(a0x * a1y - a0y * a1x, a0x * a1x + a0y * a1y);
+      }
+    }
+    const rollC = Math.cos(rollAng), rollS = Math.sin(rollAng);
     let s0x = 0, s0y = -1, camOk = true;
     if (!screenSym) {
       const mx = (_fxJetMouthL[0] + _fxJetMouthR[0]) * 0.5;
@@ -13091,6 +13119,9 @@ function _fxBikeExhaustSetup(r, time, screenSym) {
       if (perpX * sideX + perpY * sideY < 0) { perpX = -perpX; perpY = -perpY; }
       let lx = s0x - perpX * _FX_JET_SPREAD, ly = s0y - perpY * _FX_JET_SPREAD;
       let rx = s0x + perpX * _FX_JET_SPREAD, ry = s0y + perpY * _FX_JET_SPREAD;
+      // Apply the bike's projected roll to the whole symmetric ray pair (same transform as body).
+      let tx = lx * rollC - ly * rollS; ly = lx * rollS + ly * rollC; lx = tx;
+      tx = rx * rollC - ry * rollS; ry = rx * rollS + ry * rollC; rx = tx;
       n = Math.hypot(lx, ly) || 1; lx /= n; ly /= n;
       n = Math.hypot(rx, ry) || 1; rx /= n; ry /= n;
       // World jet direction: an image-plane component along the symmetric screen ray
@@ -21193,6 +21224,7 @@ function exposeDebug() {
     previewResetEffect,
     __fxStats: () => (typeof fxGetStats === 'function' ? fxGetStats() : null),
     __fxAnchors: () => (typeof FX_ANCHORS !== 'undefined' ? FX_ANCHORS : null),
+    __fxExhaustRig: (typeof _fxBikeExhaustSetup === 'function') ? (r, time, sym) => { _fxBikeExhaustSetup(r, time, sym); return { ml: _fxJetMouthL.slice(), mr: _fxJetMouthR.slice(), dl: _fxJetDirL.slice(), dr: _fxJetDirR.slice() }; } : null,
     __fxSetExhaustAnchor: (typeof fxSetExhaustAnchor === 'function' ? fxSetExhaustAnchor : null),
     __fxUpdateParticles: (typeof updateParticles === 'function' ? updateParticles : null),
     __fxGroundSigils: () => (typeof _fxGroundSigils !== 'undefined' ? _fxGroundSigils : []),

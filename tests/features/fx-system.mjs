@@ -290,7 +290,35 @@ try {
     const fast = await run('fast', 620);
     dbg.previewResetEffect({ layer: 'fx', target: 'fx.nitro.flame-plume' });
     const afterReset = dbg.__fxGroundSigils().filter(g => g.on || g.alpha > 0.001).length;
-    return { free, equipped, style: preset.fx.style, groundSigil, roadGlow, desc, high, fast, afterReset };
+    // Lean roll rig: both exhaust mouths and jet directions must follow the bike's rolled basis.
+    // Project directions into camera right/up at each mouth and compare jet rotation with the
+    // projected side-axis rotation induced by lean (positive lean rotates both equally).
+    const leanRig = { sym: [], cam: [] };
+    const cam = dbg.CAM;
+    if (cam && cam.right && cam.up && cam.forward && cam.pos && dbg.__fxExhaustRig) {
+      const projDir = (m, d) => {
+        const rx = m[0] - cam.pos[0], ry = m[1] - cam.pos[1], rz = m[2] - cam.pos[2];
+        const depth = Math.max(0.05, rx * cam.forward[0] + ry * cam.forward[1] + rz * cam.forward[2]);
+        const pdx = (d[0] * cam.right[0] + d[1] * cam.right[1] + d[2] * cam.right[2]) - ((rx * cam.right[0] + ry * cam.right[1] + rz * cam.right[2]) / depth) * (d[0] * cam.forward[0] + d[1] * cam.forward[1] + d[2] * cam.forward[2]);
+        const pdy = (d[0] * cam.up[0] + d[1] * cam.up[1] + d[2] * cam.up[2]) - ((rx * cam.up[0] + ry * cam.up[1] + rz * cam.up[2]) / depth) * (d[0] * cam.forward[0] + d[1] * cam.forward[1] + d[2] * cam.forward[2]);
+        const pl = Math.hypot(pdx, pdy) || 1;
+        return [+(pdx / pl).toFixed(4), +(pdy / pl).toFixed(4)];
+      };
+      const z = dbg.G.player ? dbg.G.player.z : 60;
+      for (const sym of [true, false]) {
+        for (const lean of [0, -0.3, 0.3, -0.5, 0.5]) {
+          const rig = dbg.__fxExhaustRig({ z, lat: 0, yOff: 0, speed: 40, lean }, 0, sym);
+          const mid = [(rig.ml[0] + rig.mr[0]) * 0.5, (rig.ml[1] + rig.mr[1]) * 0.5, (rig.ml[2] + rig.mr[2]) * 0.5];
+          leanRig[sym ? 'sym' : 'cam'].push({
+            lean,
+            sl: projDir(rig.ml, rig.dl), sr: projDir(rig.mr, rig.dr),
+            side: projDir(mid, [rig.mr[0] - rig.ml[0], rig.mr[1] - rig.ml[1], rig.mr[2] - rig.ml[2]]),
+            mly: +rig.ml[1].toFixed(4), mry: +rig.mr[1].toFixed(4),
+          });
+        }
+      }
+    }
+    return { free, equipped, style: preset.fx.style, groundSigil, roadGlow, desc, high, fast, afterReset, leanRig };
   })()`);
   evidence.stormSigil = storm;
   assert(storm && storm.style === 'stormSigil', 'storm sigil preset missing', storm);
@@ -334,6 +362,29 @@ try {
   assert(storm.fast.stats.fxTier === 0 && storm.fast.stats.particleDrawCalls === 1 && storm.fast.glErrors.length === 0, 'fast storm sigil tier/draw/gl check', storm.fast.stats);
   assert(storm.fast.sawWarm, 'fast storm sigil keeps the nozzle ignition glow', storm.fast.kindCounts);
   assert(storm.afterReset === 0, 'previewResetEffect must clear road reflection / ground sigil slots', storm.afterReset);
+  // Lean roll follow: jet screen directions must rotate by the same signed roll as the bike's
+  // side axis (mouth-to-mouth vector) for both rear-symmetric and free-camera modes, left/right
+  // impulses stay symmetric, and straight-ahead keeps the ±0.07 narrow-V baseline.
+  for (const mode of ['sym', 'cam']) {
+    const rows = storm.leanRig && storm.leanRig[mode];
+    assert(rows && rows.length === 5, `lean rig probe missing (${mode})`, rows);
+    const base = rows.find(r => r.lean === 0);
+    assert(base && base.sl[1] < -0.2 && base.sr[1] < -0.2 && Math.abs(base.sl[0]) > 0.04 && Math.abs(base.sr[0]) > 0.04, `straight jets must point downward with lateral spread (${mode})`, base);
+    if (mode === 'sym') assert(Math.abs(base.sl[0] + base.sr[0]) < 0.03 && base.sl[1] < -0.9 && base.sr[1] < -0.9 && Math.abs(base.sl[0]) < 0.1, 'straight rear jets keep symmetric narrow ±0.07 V', base);
+    const ang = (a, b) => Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]);
+    for (const r of rows) {
+      if (r.lean === 0) continue;
+      const rotSide = ang(base.side, r.side);
+      const rotL = ang(base.sl, r.sl), rotR = ang(base.sr, r.sr);
+      assert(Math.abs(rotSide - r.lean) < 0.25 && rotSide * r.lean > 0.04, `lean must roll the exhaust side axis (${mode} ${r.lean})`, { rotSide, lean: r.lean });
+      const rollTol = mode === 'sym' ? 0.08 : 0.18;
+      assert(Math.abs(rotL - rotSide) < rollTol && Math.abs(rotR - rotSide) < rollTol && Math.abs(rotL - rotR) < 0.01, `both jet directions must follow bike roll without sign inversion (${mode} ${r.lean})`, { rotSide, rotL, rotR, r });
+      assert(rotL * r.lean > 0.04 && rotR * r.lean > 0.04, `jet roll sign must match bike lean (${mode} ${r.lean})`, { rotL, rotR });
+    }
+    // Left vs right exhaust mouths tilt in opposite world-Y directions (one high, one low).
+    const hi = rows.find(r => r.lean === 0.5), lo = rows.find(r => r.lean === -0.5);
+    assert((hi.mly - hi.mry) * (lo.mly - lo.mry) < 0, `lean must swap which exhaust sits lower (${mode})`, { hi, lo });
+  }
   // ---- 2a2. Shield Aura: carrier-locked bubble + 3 orbiting glints, no world-space rings/glow trail ----
   const shield = await page.eval(`(async () => {
     const dbg = window.__game;

@@ -1755,6 +1755,7 @@ function exposeDebug() {
     previewResetEffect,
     __fxStats: () => (typeof fxGetStats === 'function' ? fxGetStats() : null),
     __fxAnchors: () => (typeof FX_ANCHORS !== 'undefined' ? FX_ANCHORS : null),
+    __fxExhaustRig: (typeof _fxBikeExhaustSetup === 'function') ? (r, time, sym) => { _fxBikeExhaustSetup(r, time, sym); return { ml: _fxJetMouthL.slice(), mr: _fxJetMouthR.slice(), dl: _fxJetDirL.slice(), dr: _fxJetDirR.slice() }; } : null,
     __fxSetExhaustAnchor: (typeof fxSetExhaustAnchor === 'function' ? fxSetExhaustAnchor : null),
     __fxUpdateParticles: (typeof updateParticles === 'function' ? updateParticles : null),
     __fxGroundSigils: () => (typeof _fxGroundSigils !== 'undefined' ? _fxGroundSigils : []),

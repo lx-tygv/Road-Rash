@@ -580,3 +580,9 @@ tools/workbench/
 - **锚定机制**：`render.js` 新增预分配 `FX_ANCHORS`（64 槽）与 `fxSetExhaustAnchor`，`PARTS` 增加 `anch` 槽位（生成/拷贝/视图同步）；`game.js emitRiderFX`（玩家槽 1..8）与 `emitAIBikeGlow`（AI 槽 9..56）每步登记左右喷口当前位置与射流方向；`fxEmitLayered` 对 `follow:1` 层扣除载体初速并令粒子每步跟随喷口位移 `dx/dy/dz`、刷新 `jetDir`，喷口头部零帧贴合保持不变。
 - **分层**：`boost_storm_sigil` 的 Core 三层（暖光 kind0、白热丝 kind15、主焰体 kind15）设为 `follow:1`；Secondary 双层针状火星丝与 Ambient 保持世界空间拖尾。
 - **验证**：`tests/features/fx-system.mjs` 增加 Core 全层 `follow:1`、Secondary `follow:0` 与预览中锚定 Core 粒子计数断言；实景直行 370 km/h 截图对比无回退，连续左右变道（横向速度约 ±6~8 m/s）无分离残影；`npm run workbench:check` fresh。
+
+## 23. 苍雷符印压弯倾斜跟随（2026-12-25）
+
+- **根因**：排气管口锚点虽已取 `bikeRootBasis` 含 `lean` 的旋转后坐标，但 `_fxBikeExhaustSetup` 的射流方向在相机图像平面被重写为固定屏幕向下 `s0=(0,-1)` 与水平 `±perp`，没有应用车身 roll，导致压弯时喷焰僵硬竖直、与倾斜车身脱节。
+- **统一姿态挂载**：在 `_fxBikeExhaustSetup` 中取未倾斜路面侧轴投影 `R0=normalize(cross(F, worldUp))`，与倾斜后 `R'` 在喷口中点相机投影平面的有符号夹角 `rollAng`，将整组镜像双射流与外围火星丝发射方向旋转 `rollAng`（正负号与 `bikeRootBasis` 一致；非追尾相机模式同样生效）；射流仍保留沿视线的世界向后分量与头部锚定，左右对称不变。
+- **验证**：`tests/features/fx-system.mjs` 增加 `__fxExhaustRig` 压弯探针（lean ±0.3/±0.5：双侧射流投影旋转角与车身侧轴投影 roll 同号同量，左高右低互换；直行保持 ±0.07 窄 V）；实景截图 `artifacts/lean/after2/` 直行、左右变道与压弯均无分身且喷焰随车身倾斜；`npm run workbench:check` fresh（快照刷新 26 条）。
