@@ -108,6 +108,9 @@ function buildWheelMesh(gl, pal, front) {
   return mb.build(gl);
 }
 
+// Shared exhaust mouth centre (bike-local): mesh pipes and nitro VFX anchors both read this.
+const BIKE_EXHAUST_X = 0.305, BIKE_EXHAUST_Y = 0.832, BIKE_EXHAUST_Z = -1.045;
+
 function buildBikeFrame(gl, pal) {
   const mb = new MeshBuilder();
   const pr = pal.primary, sec = pal.secondary, acc = pal.accent;
@@ -126,9 +129,9 @@ function buildBikeFrame(gl, pal) {
   // exhaust pipes both sides
   for (const sx of [-1, 1]) {
     mb.cylinder([sx * 0.19, 0.44, 0.18], [sx * 0.29, 0.80, -0.86], 0.07, 0.088, metal, 0.15, 0.9, 8, true);
-    mb.cylinder([sx * 0.29, 0.80, -0.86], [sx * 0.305, 0.835, -1.04], 0.098, 0.10, [0.16, 0.12, 0.1], 0, 0.9, 8, true);
-    mb.torus(sx * 0.305, 0.832, -1.03, 0.075, 0.025, 'z', [1.0, 0.42, 0.10], 2.4, 0, 12, 4);
-    mb.torus(sx * 0.305, 0.832, -1.045, 0.04, 0.02, 'z', [1.0, 0.72, 0.4], 2.8, 0, 10, 4);
+    mb.cylinder([sx * 0.29, 0.80, -0.86], [sx * BIKE_EXHAUST_X, BIKE_EXHAUST_Y + 0.003, BIKE_EXHAUST_Z + 0.005], 0.098, 0.10, [0.16, 0.12, 0.1], 0, 0.9, 8, true);
+    mb.torus(sx * BIKE_EXHAUST_X, BIKE_EXHAUST_Y, BIKE_EXHAUST_Z + 0.015, 0.075, 0.025, 'z', [1.0, 0.42, 0.10], 2.4, 0, 12, 4);
+    mb.torus(sx * BIKE_EXHAUST_X, BIKE_EXHAUST_Y, BIKE_EXHAUST_Z, 0.04, 0.02, 'z', [1.0, 0.72, 0.4], 2.8, 0, 10, 4);
   }
   // tank
   mb.box(0, 1.02, 0.12, 0.44, 0.31, 0.84, prHi, 0.03, 0.85);
@@ -532,6 +535,17 @@ function computeArmRot(isLeft, time, seedPhase, block, kind, side, wind, strike,
   _armRotOut[0] = rX; _armRotOut[1] = rY; _armRotOut[2] = rZ;
 }
 
+// Exact bike-root transform used by drawRacer (lean + pitch/bank + bob).
+function bikeRootBasis(r, time, out) {
+  const lean = r.lean || 0;
+  const yOff = (r.yOff || 0) + 0.018 * Math.sin(time * 14.0 + r.z * 0.2) * Math.min(1, (r.speed || 0) / 20);
+  return roadBasis(r.z, r.lat, yOff, lean, out);
+}
+// Transform a bike-local exhaust mouth centre into world space (side = -1 left, +1 right).
+function bikeExhaustMouth(root, side, out) {
+  return xform4(root, side * BIKE_EXHAUST_X, BIKE_EXHAUST_Y, BIKE_EXHAUST_Z, out);
+}
+
 function drawRacer(r, p, cam, fx, time) {
   const parts = r.parts;
   if (!parts || !r.alive) return;
@@ -546,8 +560,7 @@ function drawRacer(r, p, cam, fx, time) {
   const skipLimbs = farLod && !r.attackAnim;
   const skipScarf = !r.isHuman && distCam > lodDist * 1.15;
   const lean = r.lean || 0;
-  const yOff = (r.yOff || 0) + 0.018 * Math.sin(time * 14.0 + r.z * 0.2) * Math.min(1, (r.speed || 0) / 20);
-  roadBasis(r.z, r.lat, yOff, lean, _rmRoot);
+  bikeRootBasis(r, time, _rmRoot);
   // frame
   drawMesh(p, parts.frame, _rmRoot, tint, emisBoost);
   // wheels

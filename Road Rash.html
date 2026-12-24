@@ -8940,7 +8940,8 @@ layout(location=2) in vec4 aColor;
 layout(location=3) in vec4 aMisc; // sizeX, sizeY, kind, rot
 layout(location=4) in vec4 aFx;   // normAge, erosion, disturb, seed
 layout(location=5) in vec4 aFx2;  // fresnel, distortion, mode, flow
-uniform mat4 uVP; uniform vec3 uCamRight, uCamUp, uCamForward;
+layout(location=6) in vec3 aJetDir; // world-space exhaust jet direction (0 = legacy camera-derived)
+uniform mat4 uVP; uniform vec3 uCamPos, uCamRight, uCamUp, uCamForward;
 out vec2 vUV; out vec4 vColor; out float vKind; out vec4 vFx; out vec4 vFx2; out float vAxis;
 void main(){
   int ci = gl_VertexID % 6;
@@ -8953,18 +8954,27 @@ void main(){
   vec3 wp = aPos;
   float axisView = clamp(1.0 - length(vec2(uCamRight.z, uCamUp.z)), 0.0, 1.0);
   float rearAxis = smoothstep(0.60, 0.92, axisView);
+  bool hasJetDir = dot(aJetDir, aJetDir) > 0.25;
+  vec3 jetW = hasJetDir ? normalize(aJetDir) : vec3(0.0);
   if ((kind > 0.5 && kind < 1.5) || (kind > 12.5 && kind < 13.5) || (kind > 14.5 && kind < 15.5)) {
-    // Exhaust-aligned kinds (STREAM 15, and back-axis STREAK/ARC with rot<0) extend along a real
-    // WORLD backward+slightly-down vector (anchored head at the particle), so the jet recedes in
-    // depth like a physical plume instead of being pushed into the road by screen-down alignment.
+    // Exhaust-aligned kinds (STREAM 15 and anchored STREAM/ARC with rot<0) extend along the
+    // emitted world jet direction (head anchored at the particle), so the plume root stays at
+    // the pipe mouth and both exhausts mirror symmetrically. Legacy emitters without a jet
+    // direction fall back to the camera-derived rear/side axis.
     // Width stays a camera-facing billboard perpendicular to the projected axis.
     if (kind > 14.5 && kind < 15.5) {
       corner.y += 1.0; // root at particle anchor (uv.y=-1), tail trails backward (0..2*sizeY)
-      vec3 hb = normalize(vec3(-uCamForward.x, 0.0, -uCamForward.z));
-      vec3 dirRear = normalize(hb + vec3(0.0, -0.055, 0.0));
-      vec3 dirSide = normalize(vec3(0.0, -0.045, -1.0));
-      vec3 dirW = normalize(mix(dirSide, dirRear, rearAxis));
-      vec2 pd = vec2(dot(dirW, uCamRight), dot(dirW, uCamUp));
+      vec3 dirW = jetW;
+      if (!hasJetDir) {
+        vec3 hb = normalize(vec3(-uCamForward.x, 0.0, -uCamForward.z));
+        vec3 dirRear = normalize(hb + vec3(0.0, -0.055, 0.0));
+        vec3 dirSide = normalize(vec3(0.0, -0.045, -1.0));
+        dirW = normalize(mix(dirSide, dirRear, rearAxis));
+      }
+      vec3 rel = wp - uCamPos;
+      float depth = max(0.05, dot(rel, uCamForward));
+      vec2 pd = vec2(dot(dirW, uCamRight) - (dot(rel, uCamRight) / depth) * dot(dirW, uCamForward),
+                      dot(dirW, uCamUp) - (dot(rel, uCamUp) / depth) * dot(dirW, uCamForward));
       float pl = length(pd);
       vec2 wd = pl > 1e-4 ? pd / pl : vec2(0.0, -1.0);
       vec2 side = vec2(-wd.y, wd.x);
@@ -8972,11 +8982,17 @@ void main(){
       wp += uCamRight * (side.x * corner.x * aMisc.x) + uCamUp * (side.y * corner.x * aMisc.x);
     } else if (rot < 0.0) {
       corner.y += 1.0; // anchored spark/arc head; needle tail trails backward
-      vec3 hb = normalize(vec3(-uCamForward.x, 0.0, -uCamForward.z));
-      vec3 dirRear = normalize(hb + vec3(0.0, -0.07, 0.0));
-      vec3 dirSide = normalize(vec3(0.0, -0.055, -1.0));
-      vec3 dirW = normalize(mix(dirSide, dirRear, rearAxis));
-      vec2 pd = vec2(dot(dirW, uCamRight), dot(dirW, uCamUp));
+      vec3 dirW = jetW;
+      if (!hasJetDir) {
+        vec3 hb = normalize(vec3(-uCamForward.x, 0.0, -uCamForward.z));
+        vec3 dirRear = normalize(hb + vec3(0.0, -0.07, 0.0));
+        vec3 dirSide = normalize(vec3(0.0, -0.055, -1.0));
+        dirW = normalize(mix(dirSide, dirRear, rearAxis));
+      }
+      vec3 rel = wp - uCamPos;
+      float depth = max(0.05, dot(rel, uCamForward));
+      vec2 pd = vec2(dot(dirW, uCamRight) - (dot(rel, uCamRight) / depth) * dot(dirW, uCamForward),
+                      dot(dirW, uCamUp) - (dot(rel, uCamUp) / depth) * dot(dirW, uCamForward));
       float pl = length(pd);
       vec2 wd = pl > 1e-4 ? pd / pl : vec2(0.0, -1.0);
       vec2 side = vec2(-wd.y, wd.x);
@@ -9788,8 +9804,8 @@ const FX_FRAME = {
   distortionCount: 0, particleDrawCalls: 0, distortionDrawCalls: 0,
   vboRebuilds: 0, overflowEvictions: 0, coreEvictions: 0, noiseReady: false,
 };
-// Preallocated distortion small pool (same 22-float layout as PARTS.data).
-const DIST = { data: new Float32Array(DIST_MAX * 22), count: 0 };
+// Preallocated distortion small pool (same 25-float layout as PARTS.data).
+const DIST = { data: new Float32Array(DIST_MAX * 25), count: 0 };
 // Module-level scratch arrays for zero-GC phase/ramp sampling in prepareParticles.
 const _fxScratchC0 = [0, 0, 0], _fxScratchC1 = [0, 0, 0], _fxScratchC2 = [0, 0, 0], _fxScratchOut = [0, 0, 0];
 // Preallocated per-frame point-light uniform staging arrays (4 lights max).
@@ -9817,6 +9833,7 @@ const PARTS = {
   fresnel: new Float32Array(MAX_PARTS), distort: new Float32Array(MAX_PARTS), mode: new Float32Array(MAX_PARTS),
   flow: new Float32Array(MAX_PARTS), p1: new Float32Array(MAX_PARTS), p2: new Float32Array(MAX_PARTS),
   p3: new Float32Array(MAX_PARTS), prio: new Float32Array(MAX_PARTS),
+  jetX: new Float32Array(MAX_PARTS), jetY: new Float32Array(MAX_PARTS), jetZ: new Float32Array(MAX_PARTS),
   owner: new Int16Array(MAX_PARTS),
 };
 // Alive-particle count for one rider owner tag (per-rider constant FX budget scan).
@@ -9866,18 +9883,18 @@ PARTS.list = typeof Proxy === 'function'
 
 function initParticles(gl) {
   if (PARTS.vbo) FX_FRAME.vboRebuilds++;
-  PARTS.data = new Float32Array(MAX_PARTS * 22);
-  DIST.data = new Float32Array(DIST_MAX * 22);
+  PARTS.data = new Float32Array(MAX_PARTS * 25);
+  DIST.data = new Float32Array(DIST_MAX * 25);
   PARTS.count = 0;
   if (PARTS.owner) PARTS.owner.fill(0);
   PARTS.drawCount = 0;
   const vao = gl.createVertexArray(), vbo = gl.createBuffer();
   gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
   gl.bufferData(gl.ARRAY_BUFFER, PARTS.data.byteLength, gl.DYNAMIC_DRAW);
-  const stride = 22 * 4;
+  const stride = 25 * 4;
   let off = 0;
   const attr = (loc, n) => { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, stride, off); gl.vertexAttribDivisor(loc, 1); off += n * 4; };
-  attr(0, 3); attr(1, 3); attr(2, 4); attr(3, 4); attr(4, 4); attr(5, 4);
+  attr(0, 3); attr(1, 3); attr(2, 4); attr(3, 4); attr(4, 4); attr(5, 4); attr(6, 3);
   gl.bindVertexArray(null);
   PARTS.vao = vao; PARTS.vbo = vbo;
 }
@@ -9923,6 +9940,7 @@ function _pCopySlot(dst, src) {
   p.erosion[dst] = p.erosion[src]; p.disturb[dst] = p.disturb[src]; p.seed[dst] = p.seed[src];
   p.fresnel[dst] = p.fresnel[src]; p.distort[dst] = p.distort[src]; p.mode[dst] = p.mode[src];
   p.flow[dst] = p.flow[src]; p.p1[dst] = p.p1[src]; p.p2[dst] = p.p2[src]; p.p3[dst] = p.p3[src];
+  p.jetX[dst] = p.jetX[src]; p.jetY[dst] = p.jetY[src]; p.jetZ[dst] = p.jetZ[src];
   p.prio[dst] = p.prio[src];
   if (p.owner) p.owner[dst] = p.owner[src];
 }
@@ -9960,6 +9978,7 @@ function _pSpawnRaw(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind, gravity
   PARTS.erosion[idx] = 0; PARTS.disturb[idx] = 0; PARTS.seed[idx] = 0;
   PARTS.fresnel[idx] = 0; PARTS.distort[idx] = 0; PARTS.flow[idx] = 0;
   PARTS.p1[idx] = 0; PARTS.p2[idx] = 0; PARTS.p3[idx] = 0;
+  PARTS.jetX[idx] = 0; PARTS.jetY[idx] = 0; PARTS.jetZ[idx] = 0;
   PARTS.baseA[idx] = a;
   PARTS.r0[idx] = r; PARTS.g0[idx] = g; PARTS.b0[idx] = b;
   PARTS.r1[idx] = r; PARTS.g1[idx] = g; PARTS.b1[idx] = b;
@@ -9985,6 +10004,7 @@ function _pSpawnFxRaw(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind, gravi
   PARTS.erosion[idx] = erosion; PARTS.disturb[idx] = disturb; PARTS.seed[idx] = seed;
   PARTS.fresnel[idx] = fresnel; PARTS.distort[idx] = distort; PARTS.flow[idx] = flow;
   PARTS.p1[idx] = aEnd; PARTS.p2[idx] = iEnd; PARTS.p3[idx] = overshoot;
+  PARTS.jetX[idx] = 0; PARTS.jetY[idx] = 0; PARTS.jetZ[idx] = 0;
   PARTS.baseA[idx] = a;
   PARTS.r0[idx] = r0; PARTS.g0[idx] = g0; PARTS.b0[idx] = b0;
   PARTS.r1[idx] = r1; PARTS.g1[idx] = g1; PARTS.b1[idx] = b1;
@@ -10048,13 +10068,14 @@ function prepareParticles(gl) {
   const eroA = PARTS.erosion, disA = PARTS.disturb, seedA = PARTS.seed, fresA = PARTS.fresnel;
   const dstA = PARTS.distort, modeA = PARTS.mode, flowA = PARTS.flow;
   const p1A = PARTS.p1, p2A = PARTS.p2, p3A = PARTS.p3, baseAA = PARTS.baseA;
+  const jetXA = PARTS.jetX, jetYA = PARTS.jetY, jetZA = PARTS.jetZ;
   const r0A = PARTS.r0, g0A = PARTS.g0, b0A = PARTS.b0;
   const r1A = PARTS.r1, g1A = PARTS.g1, b1A = PARTS.b1;
   const r2A = PARTS.r2, g2A = PARTS.g2, b2A = PARTS.b2;
   const c0 = _fxScratchC0, c1 = _fxScratchC1, c2 = _fxScratchC2, out = _fxScratchOut;
   const distData = DIST.data;
   for (let i = 0; i < n; i++) {
-    const o = i * 22;
+    const o = i * 25;
     const ml = maxA[i];
     let age = ml > 0 ? 1 - lifeA[i] / ml : 1;
     if (age < 0) age = 0; else if (age > 1) age = 1;
@@ -10090,9 +10111,10 @@ function prepareParticles(gl) {
     data[o + 10] = sxA[i] * sc; data[o + 11] = syA[i] * sc; data[o + 12] = kindA[i]; data[o + 13] = rotA[i];
     data[o + 14] = age; data[o + 15] = eroA[i]; data[o + 16] = disA[i]; data[o + 17] = seedA[i];
     data[o + 18] = fresA[i]; data[o + 19] = dstA[i]; data[o + 20] = modeA[i]; data[o + 21] = flowA[i];
+    data[o + 22] = jetXA[i]; data[o + 23] = jetYA[i]; data[o + 24] = jetZA[i];
     if (dstA[i] > 0 && fxTier > 0 && distortCap > 0 && FX_FRAME.distortionCount < distortCap) {
-      const d = FX_FRAME.distortionCount * 22;
-      for (let k = 0; k < 22; k++) distData[d + k] = data[o + k];
+      const d = FX_FRAME.distortionCount * 25;
+      for (let k = 0; k < 25; k++) distData[d + k] = data[o + k];
       FX_FRAME.distortionCount++;
     }
   }
@@ -10100,7 +10122,7 @@ function prepareParticles(gl) {
   for (let gi = 0; gi < FX_GSIGIL_MAX && drawN < MAX_PARTS; gi++) {
     const g = _fxGroundSigils[gi];
     if (!(g.owner > 0) || g.alpha <= 0.001) continue;
-    const o = drawN * 22;
+    const o = drawN * 25;
     if (g.mode === 1) {
       // Wet-road reflection sheen: soft additive blue pool under the twin jets, no rune ring.
       const pulse = 0.88 + 0.12 * Math.sin(g.time * 6.0);
@@ -10110,6 +10132,7 @@ function prepareParticles(gl) {
       data[o + 10] = g.sx; data[o + 11] = g.sy; data[o + 12] = FX_SHAPE.GROUND_SIGIL; data[o + 13] = 0;
       data[o + 14] = 0.5; data[o + 15] = 0; data[o + 16] = 0; data[o + 17] = 0;
       data[o + 18] = 0; data[o + 19] = 0; data[o + 20] = 0; data[o + 21] = 1.0;
+      data[o + 22] = 0; data[o + 23] = 0; data[o + 24] = 0;
     } else {
       const pulse = 0.9 + 0.1 * Math.sin(g.time * 5.0);
       data[o] = g.x; data[o + 1] = g.y; data[o + 2] = g.z;
@@ -10118,6 +10141,7 @@ function prepareParticles(gl) {
       data[o + 10] = g.sx; data[o + 11] = g.sy; data[o + 12] = FX_SHAPE.GROUND_SIGIL; data[o + 13] = g.rot;
       data[o + 14] = 0.5 + 0.5 * Math.sin(g.time * 5.0); data[o + 15] = 0; data[o + 16] = 0; data[o + 17] = 0;
       data[o + 18] = 0; data[o + 19] = 0; data[o + 20] = 0; data[o + 21] = 0.35;
+      data[o + 22] = 0; data[o + 23] = 0; data[o + 24] = 0;
     }
     drawN++;
   }
@@ -10130,32 +10154,34 @@ function prepareParticles(gl) {
     const t = sa.time;
     const breathe = 1.0 + 0.022 * Math.sin(t * 2.7);
     const shellA = 0.34 * fade * (0.92 + 0.08 * Math.sin(t * 3.4));
-    let o = drawN * 22;
+    let o = drawN * 25;
     data[o] = sa.x; data[o + 1] = sa.y; data[o + 2] = sa.z;
     data[o + 3] = 0; data[o + 4] = 0; data[o + 5] = 0;
     data[o + 6] = 0.15; data[o + 7] = 0.56; data[o + 8] = 0.74; data[o + 9] = shellA;
     data[o + 10] = 1.18 * breathe; data[o + 11] = 1.46 * breathe; data[o + 12] = FX_SHAPE.BUBBLE; data[o + 13] = 0;
     data[o + 14] = 0.5; data[o + 15] = 0; data[o + 16] = 0; data[o + 17] = 0;
     data[o + 18] = 0.8; data[o + 19] = 0; data[o + 20] = 0; data[o + 21] = 0.12;
+    data[o + 22] = 0; data[o + 23] = 0; data[o + 24] = 0;
     drawN++;
     for (let k = 0; k < 3 && drawN < MAX_PARTS; k++) {
       const ang = t * (0.92 + k * 0.18) + k * 2.094 + si * 0.7;
       const hgt = 0.06 + k * 0.24 + 0.12 * Math.sin(t * 1.7 + k * 2.1);
       const flick = 0.42 + 0.58 * Math.pow(0.5 + 0.5 * Math.sin(t * 4.0 + k * 2.4), 2.0);
-      o = drawN * 22;
+      o = drawN * 25;
       data[o] = sa.x + Math.cos(ang) * 0.82; data[o + 1] = sa.y - 0.24 + hgt; data[o + 2] = sa.z + Math.sin(ang) * 0.82;
       data[o + 3] = 0; data[o + 4] = 0; data[o + 5] = 0;
       data[o + 6] = 0.52; data[o + 7] = 0.92; data[o + 8] = 1.0; data[o + 9] = 0.46 * fade * flick;
       data[o + 10] = 0.12 + 0.025 * Math.sin(t * 3.1 + k); data[o + 11] = 0.12 + 0.025 * Math.sin(t * 3.1 + k); data[o + 12] = FX_SHAPE.STAR; data[o + 13] = t * 0.45 + k;
       data[o + 14] = 0.5; data[o + 15] = 0; data[o + 16] = 0; data[o + 17] = k;
       data[o + 18] = 0; data[o + 19] = 0; data[o + 20] = 0; data[o + 21] = 0;
+      data[o + 22] = 0; data[o + 23] = 0; data[o + 24] = 0;
       drawN++;
     }
   }
   PARTS.drawCount = drawN;
   if (drawN > 0) {
     gl.bindBuffer(gl.ARRAY_BUFFER, PARTS.vbo);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, drawN * 22);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, drawN * 25);
   }
 }
 
@@ -10434,8 +10460,8 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
     const minTier = L.minTier !== undefined ? (L.minTier | 0) : 0;
     if (tier < minTier) continue;
     const kind = L.kind !== undefined ? (L.kind | 0) : 0;
-    // Rear/chase view keeps STREAM(15) jets, velocity-stretched STREAK(1) wake and anchored
-    // ARC(13) bolts; all three align to screen-down behind the bike via the VS rearAxis blend.
+    // Exhaust STREAM(15) jets and anchored STREAK(1)/ARC(13) layers carry the per-plume
+    // world jet direction (aJetDir) so their heads stay at the pipe and both sides mirror.
     if (noSmoke > 0 && kind === 10) continue;
     const role = L.role | 0;
     const rate = L.rate !== undefined ? L.rate : 0;
@@ -10521,11 +10547,12 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
         vz = baseVz + Math.sin(ang) * ce * sp;
       }
       const seed = Math.random() * 8.0;
-      // Back-axis specs (boost/AI exhaust) align sparks & arcs to the exhaust axis via the
-      // negative-rot flag; treat an explicit rot=0 as "unspecified" so the flag still wins.
+      // Back-axis specs (boost/AI exhaust) mark sparks & arcs as head-anchored via negative rot
+      // and attach the emitted jet direction; an explicit rot=0 still counts as unspecified.
       const alignBack = backAxis && (kind === 1 || kind === 13) && (!Number.isFinite(fixedRot) || fixedRot === 0);
       const rot = alignBack ? -1.0 + (Math.random() - 0.5) * 0.2
         : (Number.isFinite(fixedRot) ? fixedRot + (Math.random() - 0.5) * 0.2 : Math.random() * TAU);
+      const alignJet = hasDir && (kind === 15 || alignBack);
       // Compensate the particle's FULL first-frame velocity (carrier + launch + spread) so the
       // newborn head sits exactly at the exhaust mouth after updateParticles(dt), with no gap.
       const sx0 = spawnShift > 0 ? wx - vx * spawnShift : spawnX;
@@ -10535,7 +10562,10 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
         r0, g0, b0, alpha, kind, gravity, drag, growX, growY, rot, 0, endScale,
         prio, mode, erosion, disturb, seed, fresnel, distort, flow,
         aEnd, iEnd, overshoot, r0, g0, b0, r1, g1, b1, r2, g2, b2, ownerTag);
-      if (idx >= 0) { emitted++; if (ownerTag > 0) ownerRoom--; }
+      if (idx >= 0) {
+        if (alignJet) { PARTS.jetX[idx] = dirX; PARTS.jetY[idx] = dirY; PARTS.jetZ[idx] = dirZ; }
+        emitted++; if (ownerTag > 0) ownerRoom--;
+      }
     }
   }
   return emitted;
@@ -11057,7 +11087,7 @@ function drawParticles(cam) {
   if (!PARTS.drawCount) return;
   const p = R.programs.particle;
   gl.useProgram(p.program);
-  uM4(p, 'uVP', cam.vp); u3f(p, 'uCamRight', cam.right); u3f(p, 'uCamUp', cam.up); u3f(p, 'uCamForward', cam.forward);
+  uM4(p, 'uVP', cam.vp); u3f(p, 'uCamPos', cam.pos); u3f(p, 'uCamRight', cam.right); u3f(p, 'uCamUp', cam.up); u3f(p, 'uCamForward', cam.forward);
   if (R.fxNoiseTex) {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R.fxNoiseTex);
   }
@@ -11174,10 +11204,10 @@ function runPost(cam, post) {
     gl.clearColor(0.5, 0.5, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.bindBuffer(gl.ARRAY_BUFFER, PARTS.vbo);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, DIST.data, 0, FX_FRAME.distortionCount * 22);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, DIST.data, 0, FX_FRAME.distortionCount * 25);
     const dp = R.programs.distort;
     gl.useProgram(dp.program);
-    uM4(dp, 'uVP', cam.vp); u3f(dp, 'uCamRight', cam.right); u3f(dp, 'uCamUp', cam.up);
+    uM4(dp, 'uVP', cam.vp); u3f(dp, 'uCamPos', cam.pos); u3f(dp, 'uCamRight', cam.right); u3f(dp, 'uCamUp', cam.up);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.disable(gl.CULL_FACE);
     gl.bindVertexArray(PARTS.vao);
     gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, FX_FRAME.distortionCount);
@@ -11405,6 +11435,9 @@ function buildWheelMesh(gl, pal, front) {
   return mb.build(gl);
 }
 
+// Shared exhaust mouth centre (bike-local): mesh pipes and nitro VFX anchors both read this.
+const BIKE_EXHAUST_X = 0.305, BIKE_EXHAUST_Y = 0.832, BIKE_EXHAUST_Z = -1.045;
+
 function buildBikeFrame(gl, pal) {
   const mb = new MeshBuilder();
   const pr = pal.primary, sec = pal.secondary, acc = pal.accent;
@@ -11423,9 +11456,9 @@ function buildBikeFrame(gl, pal) {
   // exhaust pipes both sides
   for (const sx of [-1, 1]) {
     mb.cylinder([sx * 0.19, 0.44, 0.18], [sx * 0.29, 0.80, -0.86], 0.07, 0.088, metal, 0.15, 0.9, 8, true);
-    mb.cylinder([sx * 0.29, 0.80, -0.86], [sx * 0.305, 0.835, -1.04], 0.098, 0.10, [0.16, 0.12, 0.1], 0, 0.9, 8, true);
-    mb.torus(sx * 0.305, 0.832, -1.03, 0.075, 0.025, 'z', [1.0, 0.42, 0.10], 2.4, 0, 12, 4);
-    mb.torus(sx * 0.305, 0.832, -1.045, 0.04, 0.02, 'z', [1.0, 0.72, 0.4], 2.8, 0, 10, 4);
+    mb.cylinder([sx * 0.29, 0.80, -0.86], [sx * BIKE_EXHAUST_X, BIKE_EXHAUST_Y + 0.003, BIKE_EXHAUST_Z + 0.005], 0.098, 0.10, [0.16, 0.12, 0.1], 0, 0.9, 8, true);
+    mb.torus(sx * BIKE_EXHAUST_X, BIKE_EXHAUST_Y, BIKE_EXHAUST_Z + 0.015, 0.075, 0.025, 'z', [1.0, 0.42, 0.10], 2.4, 0, 12, 4);
+    mb.torus(sx * BIKE_EXHAUST_X, BIKE_EXHAUST_Y, BIKE_EXHAUST_Z, 0.04, 0.02, 'z', [1.0, 0.72, 0.4], 2.8, 0, 10, 4);
   }
   // tank
   mb.box(0, 1.02, 0.12, 0.44, 0.31, 0.84, prHi, 0.03, 0.85);
@@ -11829,6 +11862,17 @@ function computeArmRot(isLeft, time, seedPhase, block, kind, side, wind, strike,
   _armRotOut[0] = rX; _armRotOut[1] = rY; _armRotOut[2] = rZ;
 }
 
+// Exact bike-root transform used by drawRacer (lean + pitch/bank + bob).
+function bikeRootBasis(r, time, out) {
+  const lean = r.lean || 0;
+  const yOff = (r.yOff || 0) + 0.018 * Math.sin(time * 14.0 + r.z * 0.2) * Math.min(1, (r.speed || 0) / 20);
+  return roadBasis(r.z, r.lat, yOff, lean, out);
+}
+// Transform a bike-local exhaust mouth centre into world space (side = -1 left, +1 right).
+function bikeExhaustMouth(root, side, out) {
+  return xform4(root, side * BIKE_EXHAUST_X, BIKE_EXHAUST_Y, BIKE_EXHAUST_Z, out);
+}
+
 function drawRacer(r, p, cam, fx, time) {
   const parts = r.parts;
   if (!parts || !r.alive) return;
@@ -11843,8 +11887,7 @@ function drawRacer(r, p, cam, fx, time) {
   const skipLimbs = farLod && !r.attackAnim;
   const skipScarf = !r.isHuman && distCam > lodDist * 1.15;
   const lean = r.lean || 0;
-  const yOff = (r.yOff || 0) + 0.018 * Math.sin(time * 14.0 + r.z * 0.2) * Math.min(1, (r.speed || 0) / 20);
-  roadBasis(r.z, r.lat, yOff, lean, _rmRoot);
+  bikeRootBasis(r, time, _rmRoot);
   // frame
   drawMesh(p, parts.frame, _rmRoot, tint, emisBoost);
   // wheels
@@ -12933,6 +12976,84 @@ const _fxAiOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale:
 const _fxAuraOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxShieldBreakOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxProjA = [0, 0, 0, 0], _fxProjB = [0, 0, 0, 0];
+// Exhaust jet rig: mouth positions come from the same bike root + local mouth constants as
+// the mesh pipes; jet directions are built in the camera image plane so both plumes project
+// to straight, mirror-symmetric ±narrow-V screen rays regardless of camera lateral offset.
+const _fxJetRoot = m4.create();
+const _fxJetMouthL = [0, 0, 0], _fxJetMouthR = [0, 0, 0];
+const _fxJetDirL = [0, 0, 0], _fxJetDirR = [0, 0, 0];
+const _FX_JET_SPREAD = 0.07;
+function _fxBikeExhaustSetup(r, time, screenSym) {
+  const root = bikeRootBasis(r, time, _fxJetRoot);
+  bikeExhaustMouth(root, -1, _fxJetMouthL);
+  bikeExhaustMouth(root, 1, _fxJetMouthR);
+  const FX = root[8], FY = root[9], FZ = root[10];
+  const RX = root[0], RY = root[1], RZ = root[2];
+  let dlx = -FX - RX * _FX_JET_SPREAD, dly = -FY - 0.03, dlz = -FZ - RZ * _FX_JET_SPREAD;
+  let drx = -FX + RX * _FX_JET_SPREAD, dry = -FY - 0.03, drz = -FZ + RZ * _FX_JET_SPREAD;
+  let n = Math.hypot(dlx, dly, dlz) || 1; dlx /= n; dly /= n; dlz /= n;
+  n = Math.hypot(drx, dry, drz) || 1; drx /= n; dry /= n; drz /= n;
+  const cam = (typeof CAM !== 'undefined') ? CAM : null;
+  if (cam && cam.right && cam.up && cam.forward && cam.pos) {
+    const crX = cam.right[0], crY = cam.right[1], crZ = cam.right[2];
+    const cuX = cam.up[0], cuY = cam.up[1], cuZ = cam.up[2];
+    const cfX = cam.forward[0], cfY = cam.forward[1], cfZ = cam.forward[2];
+    let s0x = 0, s0y = -1, camOk = true;
+    if (!screenSym) {
+      const mx = (_fxJetMouthL[0] + _fxJetMouthR[0]) * 0.5;
+      const my = (_fxJetMouthL[1] + _fxJetMouthR[1]) * 0.5;
+      const mz = (_fxJetMouthL[2] + _fxJetMouthR[2]) * 0.5;
+      const qx = mx - cam.pos[0], qy = my - cam.pos[1], qz = mz - cam.pos[2];
+      const depth = qx * cfX + qy * cfY + qz * cfZ;
+      if (depth > 0.05) {
+        const a = (qx * crX + qy * crY + qz * crZ) / depth;
+        const b = (qx * cuX + qy * cuY + qz * cuZ) / depth;
+        const dfr = -FX * crX - FY * crY - FZ * crZ;
+        const dfu = -FX * cuX - FY * cuY - FZ * cuZ;
+        const dff = -FX * cfX - FY * cfY - FZ * cfZ;
+        const px = dfr - a * dff, py = dfu - b * dff;
+        const pl = Math.hypot(px, py);
+        if (pl > 1e-4) { s0x = px / pl; s0y = py / pl; } else camOk = false;
+      } else camOk = false;
+    }
+    if (camOk) {
+      let perpX = -s0y, perpY = s0x;
+      const sideX = RX * crX + RY * crY + RZ * crZ;
+      const sideY = RX * cuX + RY * cuY + RZ * cuZ;
+      if (perpX * sideX + perpY * sideY < 0) { perpX = -perpX; perpY = -perpY; }
+      let lx = s0x - perpX * _FX_JET_SPREAD, ly = s0y - perpY * _FX_JET_SPREAD;
+      let rx = s0x + perpX * _FX_JET_SPREAD, ry = s0y + perpY * _FX_JET_SPREAD;
+      n = Math.hypot(lx, ly) || 1; lx /= n; ly /= n;
+      n = Math.hypot(rx, ry) || 1; rx /= n; ry /= n;
+      // World jet direction: an image-plane component along the symmetric screen ray
+      // plus a component along the eye ray (toward the camera). The eye-ray part has no
+      // screen derivative, so the plume still projects to the exact symmetric screen
+      // ray while retaining the physical backward/down perspective of the old jets.
+      // Its weight matches the camera-perpendicular projection of the bike rear axis.
+      const imgX = lx * crX + ly * cuX, imgY = lx * crY + ly * cuY, imgZ = lx * crZ + ly * cuZ;
+      const rimgX = rx * crX + ry * cuX, rimgY = rx * crY + ry * cuY, rimgZ = rx * crZ + ry * cuZ;
+      const bx = -FX, by = -FY, bz = -FZ;
+      let qx = _fxJetMouthL[0] - cam.pos[0], qy = _fxJetMouthL[1] - cam.pos[1], qz = _fxJetMouthL[2] - cam.pos[2];
+      let ql = Math.hypot(qx, qy, qz) || 1;
+      qx /= ql; qy /= ql; qz /= ql;
+      let be = bx * qx + by * qy + bz * qz;
+      let alphaL = Math.sqrt(Math.max(0, 1 - be * be));
+      if (alphaL < 0.22) alphaL = 0.22;
+      dlx = alphaL * imgX - qx; dly = alphaL * imgY - qy; dlz = alphaL * imgZ - qz;
+      n = Math.hypot(dlx, dly, dlz) || 1; dlx /= n; dly /= n; dlz /= n;
+      qx = _fxJetMouthR[0] - cam.pos[0]; qy = _fxJetMouthR[1] - cam.pos[1]; qz = _fxJetMouthR[2] - cam.pos[2];
+      ql = Math.hypot(qx, qy, qz) || 1;
+      qx /= ql; qy /= ql; qz /= ql;
+      be = bx * qx + by * qy + bz * qz;
+      let alphaR = Math.sqrt(Math.max(0, 1 - be * be));
+      if (alphaR < 0.22) alphaR = 0.22;
+      drx = alphaR * rimgX - qx; dry = alphaR * rimgY - qy; drz = alphaR * rimgZ - qz;
+      n = Math.hypot(drx, dry, drz) || 1; drx /= n; dry /= n; drz /= n;
+    }
+  }
+  _fxJetDirL[0] = dlx; _fxJetDirL[1] = dly; _fxJetDirL[2] = dlz;
+  _fxJetDirR[0] = drx; _fxJetDirR[1] = dry; _fxJetDirR[2] = drz;
+}
 // Per-rider persistent FX budget: max alive owned particles per tier (ultra 64 / high 48 / fast 24).
 function fxRiderOwnerCap() {
   const q = getQualityPreset();
@@ -15186,6 +15307,7 @@ function emitRiderFX(p, dt, isPlayer) {
     if (typeof fxShieldAuraOff === 'function') fxShieldAuraOff(fxOwnerTag);
     return;
   }
+  if (p === G.player && dt > 0 && typeof primeCameraForFx === 'function') primeCameraForFx(dt);
   let fxOwnerRoom = dt > 0 ? fxRiderOwnerRoom(fxOwnerTag) : 0;
   const seatBase = ((p.seat | 0) & 3) * 6;
   const boosting = p.boosting || (p._previewBoostT > 0);
@@ -15258,18 +15380,18 @@ function emitRiderFX(p, dt, isPlayer) {
       _fxBoostOpts.personal = 0; _fxBoostOpts.emit = 1;
       const qB = getQualityPreset();
       _fxBoostOpts.ownerReserve = qB.fxTier >= 2 ? 14 : (qB.fxTier === 1 ? 10 : 8);
-      _fxBoostOpts.rearView = (!(typeof PREVIEW !== 'undefined' && PREVIEW.enabled) && typeof CAM !== 'undefined' && CAM.right && CAM.up)
-        ? ((1 - Math.sqrt(CAM.right[2] * CAM.right[2] + CAM.up[2] * CAM.up[2])) > 0.72 ? 1 : 0) : 0;
+      const rearSym = (!(typeof PREVIEW !== 'undefined' && PREVIEW.enabled) && typeof CAM !== 'undefined' && CAM.right && CAM.up)
+        ? ((1 - Math.sqrt(CAM.right[2] * CAM.right[2] + CAM.up[2] * CAM.up[2])) > 0.72) : false;
+      _fxBoostOpts.rearView = rearSym ? 1 : 0;
       _fxBoostOpts.owner = fxOwnerTag;
+      _fxBikeExhaustSetup(p, G.time, rearSym);
+      // Side +1 (local +x): first accumulator slot, then side -1 (local -x).
       _fxBoostOpts.accSlot = seatBase + 1; _fxBoostOpts.ownerRoom = fxOwnerRoom;
-      const exR = -backZ, exRz = backX;
-      // Match the bike mesh exhaust mouth tips: x=±0.305, y=0.832, z=-1.045 local.
-      const exZ = p.z + backZ * 1.035, exY = fy0 + 0.835;
-      _fxBoostOpts.dirX = backX - exR * 0.07; _fxBoostOpts.dirZ = backZ - exRz * 0.07;
-      fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, fx0 - exR * 0.305, exY, exZ - exRz * 0.305, _fxBoostOpts));
+      _fxBoostOpts.dirX = _fxJetDirR[0]; _fxBoostOpts.dirY = _fxJetDirR[1]; _fxBoostOpts.dirZ = _fxJetDirR[2];
+      fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, _fxJetMouthR[0], _fxJetMouthR[1], _fxJetMouthR[2], _fxBoostOpts));
       _fxBoostOpts.accSlot = seatBase + 5; _fxBoostOpts.ownerRoom = fxOwnerRoom;
-      _fxBoostOpts.dirX = backX + exR * 0.07; _fxBoostOpts.dirZ = backZ + exRz * 0.07;
-      fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, fx0 + exR * 0.305, exY, exZ + exRz * 0.305, _fxBoostOpts));
+      _fxBoostOpts.dirX = _fxJetDirL[0]; _fxBoostOpts.dirY = _fxJetDirL[1]; _fxBoostOpts.dirZ = _fxJetDirL[2];
+      fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, _fxJetMouthL[0], _fxJetMouthL[1], _fxJetMouthL[2], _fxBoostOpts));
       if (bSpec.roadGlow || bSpec.groundSigil) {
         if (boostEnvMode === 1) {
           if (bSpec.roadGlow && typeof fxRoadGlowOn === 'function') {
@@ -15369,14 +15491,13 @@ function emitAIBikeGlow(ai, dt) {
     _fxAiOpts.rearView = (typeof CAM !== 'undefined' && CAM.right && CAM.up)
       ? ((1 - Math.sqrt(CAM.right[2] * CAM.right[2] + CAM.up[2] * CAM.up[2])) > 0.72 ? 1 : 0) : 0;
     _fxAiOpts.owner = aiOwnerTag;
-    const exR = -backZ, exRz = backX;
-    const exZ = ai.z + backZ * 1.035, exY = fy0 + 0.835;
+    _fxBikeExhaustSetup(ai, G.time, false);
     _fxAiOpts.accSlot = aiFlameSlot; _fxAiOpts.ownerRoom = aiRoom;
-    _fxAiOpts.dirX = backX - exR * 0.07; _fxAiOpts.dirZ = backZ - exRz * 0.07;
-    aiRoom = Math.max(0, aiRoom - fxEmitLayered(spec, fx0 - exR * 0.305, exY, exZ - exRz * 0.305, _fxAiOpts));
+    _fxAiOpts.dirX = _fxJetDirR[0]; _fxAiOpts.dirY = _fxJetDirR[1]; _fxAiOpts.dirZ = _fxJetDirR[2];
+    aiRoom = Math.max(0, aiRoom - fxEmitLayered(spec, _fxJetMouthR[0], _fxJetMouthR[1], _fxJetMouthR[2], _fxAiOpts));
     _fxAiOpts.accSlot = 72 + ((ai.id | 0) % 24); _fxAiOpts.ownerRoom = aiRoom;
-    _fxAiOpts.dirX = backX + exR * 0.07; _fxAiOpts.dirZ = backZ + exRz * 0.07;
-    aiRoom = Math.max(0, aiRoom - fxEmitLayered(spec, fx0 + exR * 0.305, exY, exZ + exRz * 0.305, _fxAiOpts));
+    _fxAiOpts.dirX = _fxJetDirL[0]; _fxAiOpts.dirY = _fxJetDirL[1]; _fxAiOpts.dirZ = _fxJetDirL[2];
+    aiRoom = Math.max(0, aiRoom - fxEmitLayered(spec, _fxJetMouthL[0], _fxJetMouthL[1], _fxJetMouthL[2], _fxAiOpts));
   }
 }
 
@@ -19937,6 +20058,17 @@ function buildCamera(dtReal) {
   CAM.forward[0] = -CAM.view[2]; CAM.forward[1] = -CAM.view[6]; CAM.forward[2] = -CAM.view[10];
   CAM.fov = fov;
   G.camVP = CAM.vp;
+}
+
+// Exhaust FX runs during updateFlow, one step before renderFrame() rebuilds the chase camera.
+// Predict the current frame's camera pose with buildCamera(dtReal) without committing the
+// smoothing state (renderFrame recomputes the identical pose), so jet anchoring/projection
+// uses the same camera as the frame that draws it.
+function primeCameraForFx(dtReal) {
+  if (!G || G.state !== 'race' || PREVIEW.enabled) return;
+  const lat = G.camLat, dist = G.camDist, fov = G.camFov;
+  buildCamera(dtReal);
+  G.camLat = lat; G.camDist = dist; G.camFov = fov;
 }
 
 // ---------------------------------------------------------------------------

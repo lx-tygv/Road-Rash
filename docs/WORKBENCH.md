@@ -558,3 +558,10 @@ tools/workbench/
 - **预设减法**：`boost_storm_sigil` 由 14 层精简为 5 层——Secondary STREAK(kind1 rate36 spread0.42 sizeY1.8~2.3)、Ambient STREAK(kind1 rate14)、Core ROUND(kind0 rate22 暖白起燃→青蓝)、Core STREAM(kind15 细丝 rate24)、Core STREAM(kind15 主体 rate40，sizeY1.95~2.3，ramp 白热→电光蓝)；移除地面符印、ARC 电弧与烟雾层；基础 boost 预设同步改为同向针焰。
 - **路面反光与围巾**：kind14 新增 `flow>0.5` 湿滑反光分支（无硬边图案、纵向双峰光池）；`game.js` 在 `roadGlow` 时以 `fxRoadGlowOn` 激活（中心 z=p.z+backZ*2.3，宽 0.56，半长 1.55，贴合路面 +0.035）；`entities.js` 在 `r.boosting || r._previewBoostT>0` 时隐藏围巾光带，消除骑士背部品红弧度残影。
 - **验证**：`tests/features/fx-system.mjs` 更新风暴符印 5 层/无 ARC/无烟雾/无地面符印/roadGlow 模式断言并通过；`npm run workbench:check` 零 error、快照 fresh；实景截图确认双束修长针焰、白热核心与青蓝外缘、柔和路面反光、无符印与围巾覆盖。
+
+## 20. 排气管口单源锚定与左右对称双束（2026-12-24）
+
+- **根因**：`game.js` 旧发射点把 x/y/z 写死在路面近似坐标，未同步 `roadBasis` 的 lean/pitch/bob 与车身前进分量，导致压弯/起伏时偏离双喷口；追尾视角下 STREAM 轴向曾由相机前向/屏幕位置推导，在车体偏离相机中心时左焰被透视拉向左下、右焰近似垂直。
+- **锚点单源**：`entities.js` 新增 `BIKE_EXHAUST_X/Y/Z = 0.305/0.832/-1.045`，`buildBikeFrame` 网格与 `bikeExhaustMouth` 共用；`bikeRootBasis` 与 `drawRacer` 共用同一 root（含 bob/lean），玩家与 AI 发射点经 `xform4` 直接变换管口中心。
+- **射流方向与渲染**：`game.js _fxBikeExhaustSetup` 在相机图像平面为左右各取镜像 ±0.07 窄 V 屏幕方向，叠加沿视线指向相机的分量还原世界向后透视；`main.js primeCameraForFx` 在发射前预测本帧相机（还原 `camLat/camDist/camFov` 平滑状态，渲染再算一次结果一致）消除一帧滞后；`render.js` 粒子新增 vec3 `aJetDir` 属性（stride 25，含 distortion 池与 shield/ground 追加实例清零）与 `uCamPos`，kind15 与锚定 kind1/13 头部锚定沿真实射流方向展开，宽度按粒子位置投影垂直展开。
+- **验证**：`tests/features/fx-system.mjs`、`tests/features/workbench.mjs`（`WORKBENCH E2E OK`）、`tests/smoke/map-runtime.mjs`（`MAP RUNTIME TEST OK`）通过；`npm run workbench:check` `189 entries, 189 ok, fresh`；实景 430 km/h 截图弹道投影斜率左 -0.070 / 右 +0.070，喷口起点贴合双橙色管口中心。

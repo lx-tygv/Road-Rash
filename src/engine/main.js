@@ -703,6 +703,17 @@ function buildCamera(dtReal) {
   G.camVP = CAM.vp;
 }
 
+// Exhaust FX runs during updateFlow, one step before renderFrame() rebuilds the chase camera.
+// Predict the current frame's camera pose with buildCamera(dtReal) without committing the
+// smoothing state (renderFrame recomputes the identical pose), so jet anchoring/projection
+// uses the same camera as the frame that draws it.
+function primeCameraForFx(dtReal) {
+  if (!G || G.state !== 'race' || PREVIEW.enabled) return;
+  const lat = G.camLat, dist = G.camDist, fov = G.camFov;
+  buildCamera(dtReal);
+  G.camLat = lat; G.camDist = dist; G.camFov = fov;
+}
+
 // ---------------------------------------------------------------------------
 // Rendering
 // ---------------------------------------------------------------------------
