@@ -178,7 +178,7 @@ const FX_HIT_HEAVY_SPEC = {
 // Core rate sum = 142/s, Secondary sum = 34.5/s (per exhaust; owner cap trims steady state).
 const FX_NITRO_PLUME_SPEC = {
   shape: 'fluid', backAxis: true,
-  phases: { a: 0.06, i: 0.14, overshoot: 1.06 },
+  phases: { a: 0.01, i: 0.03, overshoot: 1.0 },
   layers: [
     // Secondary outer streaked wake (emitted first so the owner cap never starves it).
     { role: 1, kind: 1, count: 1, rate: 16, spread: 0.06, life: [0.09,0.15], size: [0.022,0.034], sizeY: [0.55,0.9], speed: [24,34], ramp: FX_NITRO_RAMP_SECONDARY, alpha: 0.55, erosion: 0.45, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 0.8, growX: 0, growY: 0, endScale: 0.28, minTier: 0 },
@@ -458,7 +458,7 @@ const FX_STREAMLINE_SPEC = {
 
 const FX_AI_EXHAUST_CYAN_SPEC = {
   shape: 'fluid', backAxis: true,
-  phases: { a: 0.06, i: 0.14, overshoot: 1.06 },
+  phases: { a: 0.01, i: 0.03, overshoot: 1.0 },
   layers: [
     { role: 1, kind: 1, count: 1, rate: 8, spread: 0.06, life: [0.075,0.125], size: [0.015,0.024], sizeY: [0.85,1.4], speed: [26,34], ramp: FX_AI_CYAN_SEC_RAMP, alpha: 0.5, erosion: 0.45, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 0.65, growX: 0, growY: 0, endScale: 0.3, minTier: 0 },
     { role: 1, kind: 15, count: 1, rate: 4, spread: 0.05, life: [0.1,0.16], size: [0.04,0.06], sizeY: [0.45,0.7], speed: [8,11], ramp: FX_AI_CYAN_SEC_RAMP, alpha: 0.24, erosion: 0.25, disturb: 0.16, fresnel: 0, distort: 0, mode: 0, flow: 1.4, gravity: 0, drag: 0.2, growX: 0, growY: 0, endScale: 0.42, minTier: 0 },
@@ -476,7 +476,7 @@ const FX_AI_EXHAUST_CYAN_SPEC = {
 
 const FX_AI_EXHAUST_FIERY_SPEC = {
   shape: 'fluid', backAxis: true,
-  phases: { a: 0.06, i: 0.14, overshoot: 1.06 },
+  phases: { a: 0.01, i: 0.03, overshoot: 1.0 },
   layers: [
     { role: 1, kind: 1, count: 1, rate: 8, spread: 0.06, life: [0.075,0.125], size: [0.015,0.024], sizeY: [0.85,1.4], speed: [26,34], ramp: FX_AI_FIERY_SEC_RAMP, alpha: 0.5, erosion: 0.45, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 0.65, growX: 0, growY: 0, endScale: 0.3, minTier: 0 },
     { role: 1, kind: 15, count: 1, rate: 4, spread: 0.05, life: [0.1,0.16], size: [0.04,0.06], sizeY: [0.45,0.7], speed: [8,11], ramp: FX_AI_FIERY_SEC_RAMP, alpha: 0.24, erosion: 0.25, disturb: 0.16, fresnel: 0, distort: 0, mode: 0, flow: 1.4, gravity: 0, drag: 0.2, growX: 0, growY: 0, endScale: 0.42, minTier: 0 },

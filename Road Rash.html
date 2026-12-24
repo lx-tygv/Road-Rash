@@ -2272,7 +2272,7 @@ const FX_HIT_HEAVY_SPEC = {
 // Core rate sum = 142/s, Secondary sum = 34.5/s (per exhaust; owner cap trims steady state).
 const FX_NITRO_PLUME_SPEC = {
   shape: 'fluid', backAxis: true,
-  phases: { a: 0.06, i: 0.14, overshoot: 1.06 },
+  phases: { a: 0.01, i: 0.03, overshoot: 1.0 },
   layers: [
     // Secondary outer streaked wake (emitted first so the owner cap never starves it).
     { role: 1, kind: 1, count: 1, rate: 16, spread: 0.06, life: [0.09,0.15], size: [0.022,0.034], sizeY: [0.55,0.9], speed: [24,34], ramp: FX_NITRO_RAMP_SECONDARY, alpha: 0.55, erosion: 0.45, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 0.8, growX: 0, growY: 0, endScale: 0.28, minTier: 0 },
@@ -2552,7 +2552,7 @@ const FX_STREAMLINE_SPEC = {
 
 const FX_AI_EXHAUST_CYAN_SPEC = {
   shape: 'fluid', backAxis: true,
-  phases: { a: 0.06, i: 0.14, overshoot: 1.06 },
+  phases: { a: 0.01, i: 0.03, overshoot: 1.0 },
   layers: [
     { role: 1, kind: 1, count: 1, rate: 8, spread: 0.06, life: [0.075,0.125], size: [0.015,0.024], sizeY: [0.85,1.4], speed: [26,34], ramp: FX_AI_CYAN_SEC_RAMP, alpha: 0.5, erosion: 0.45, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 0.65, growX: 0, growY: 0, endScale: 0.3, minTier: 0 },
     { role: 1, kind: 15, count: 1, rate: 4, spread: 0.05, life: [0.1,0.16], size: [0.04,0.06], sizeY: [0.45,0.7], speed: [8,11], ramp: FX_AI_CYAN_SEC_RAMP, alpha: 0.24, erosion: 0.25, disturb: 0.16, fresnel: 0, distort: 0, mode: 0, flow: 1.4, gravity: 0, drag: 0.2, growX: 0, growY: 0, endScale: 0.42, minTier: 0 },
@@ -2570,7 +2570,7 @@ const FX_AI_EXHAUST_CYAN_SPEC = {
 
 const FX_AI_EXHAUST_FIERY_SPEC = {
   shape: 'fluid', backAxis: true,
-  phases: { a: 0.06, i: 0.14, overshoot: 1.06 },
+  phases: { a: 0.01, i: 0.03, overshoot: 1.0 },
   layers: [
     { role: 1, kind: 1, count: 1, rate: 8, spread: 0.06, life: [0.075,0.125], size: [0.015,0.024], sizeY: [0.85,1.4], speed: [26,34], ramp: FX_AI_FIERY_SEC_RAMP, alpha: 0.5, erosion: 0.45, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 0.65, growX: 0, growY: 0, endScale: 0.3, minTier: 0 },
     { role: 1, kind: 15, count: 1, rate: 4, spread: 0.05, life: [0.1,0.16], size: [0.04,0.06], sizeY: [0.45,0.7], speed: [8,11], ramp: FX_AI_FIERY_SEC_RAMP, alpha: 0.24, erosion: 0.25, disturb: 0.16, fresnel: 0, distort: 0, mode: 0, flow: 1.4, gravity: 0, drag: 0.2, growX: 0, growY: 0, endScale: 0.42, minTier: 0 },
@@ -2955,21 +2955,21 @@ function _makeBoostFx(id, cfg) {
     alpha: 0.85, emis: 0.9, shape: 'fluid', particleShape: 5, flicker: 0, flickerSpeed: 12,
     hueSpeed: 0, hueSpan: 0.16, hueOffset: 0,
     arc: false, trailGlow: 0,
-    phases: { a: 0.06, i: 0.14, overshoot: 1.06 },
+    phases: { a: 0.01, i: 0.03, overshoot: 1.0 },
     layers: [
-        // Secondary outer streaked wake: high backward launch speed, tight lateral spread, short life.
-        { role: 1, kind: 1, count: 1, rate: 20, spread: 0.06, life: [0.14,0.2], size: [0.022,0.034], sizeY: [0.55,0.9], speed: [24,34], ramp: [[0.35,1.0,1.35],[0.02,0.42,1.35],[0.01,0.06,0.28]], alpha: 0.55, erosion: 0.45, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 0.8, growX: 0, growY: 0, endScale: 0.28, minTier: 0 },
-        { role: 1, kind: 15, count: 1, rate: 10, spread: 0.045, life: [0.12,0.18], size: [0.075,0.11], sizeY: [0.7,1.05], speed: [8,11], ramp: [[0.35,1.0,1.35],[0.02,0.42,1.35],[0.01,0.06,0.28]], alpha: 0.34, erosion: 0.25, disturb: 0.18, fresnel: 0, distort: 0, mode: 0, flow: 1.8, gravity: 0, drag: 0.24, growX: 0, growY: 0, endScale: 0.4, minTier: 0 },
-        { role: 1, kind: 1, count: 1, rate: 20, spread: 0.085, life: [0.14,0.2], size: [0.026,0.04], sizeY: [0.5,0.85], speed: [20,28], ramp: [[0.35,1.0,1.35],[0.02,0.42,1.35],[0.01,0.06,0.28]], alpha: 0.42, erosion: 0.5, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 0.85, growX: 0, growY: 0, endScale: 0.26, minTier: 0 },
+        // Secondary outer streak needles (emitted first so the owner cap never starves them).
+        { role: 1, kind: 1, count: 1, rate: 24, spread: 0.12, life: [0.12,0.18], size: [0.018,0.026], sizeY: [1.2,1.6], speed: [18,24], ramp: [[0.35,1.0,1.35],[0.02,0.42,1.35],[0.01,0.06,0.28]], alpha: 0.8, erosion: 0.25, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.25, minTier: 0 },
+        { role: 1, kind: 15, count: 1, rate: 12, spread: 0.045, life: [0.13,0.19], size: [0.12,0.16], sizeY: [1.0,1.4], speed: [10,13], ramp: [[0.35,1.0,1.35],[0.02,0.42,1.35],[0.01,0.06,0.28]], alpha: 0.25, erosion: 0.2, disturb: 0.14, fresnel: 0, distort: 0, mode: 0, flow: 1.8, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.28, minTier: 0 },
+        { role: 1, kind: 1, count: 1, rate: 24, spread: 0.16, life: [0.12,0.18], size: [0.02,0.03], sizeY: [1.0,1.4], speed: [16,22], ramp: [[0.35,1.0,1.35],[0.02,0.42,1.35],[0.01,0.06,0.28]], alpha: 0.7, erosion: 0.3, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.25, minTier: 0 },
         // Ambient embers + fast-eroding smoke.
-        { role: 2, kind: 1, count: 1, rate: 14, spread: 0.14, life: [0.2,0.3], size: [0.012,0.02], sizeY: [0.28,0.5], speed: [20,28], ramp: [[0.52,0.6,0.6],[0.3,0.48,0.56],[0.08,0.12,0.16]], alpha: 0.75, erosion: 0.3, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.2, gravity: 1.6, drag: 0.5, growX: 0, growY: 0, endScale: 0.45, minTier: 0 },
-        { role: 2, kind: 10, count: 1, rate: 0.35, spread: 0.06, life: [0.12,0.2], size: [0.08,0.14], sizeY: [0.08,0.14], speed: [10,16], ramp: [[0.3,0.34,0.36],[0.15,0.17,0.18],[0.04,0.05,0.06]], alpha: 0.06, erosion: 0.65, disturb: 0.25, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.2, drag: 1.8, growX: 0, growY: 0, endScale: 0.45, minTier: 1 },
-        // Core nozzle cone: outer sheath, jet body, white-hot filament, nozzle bloom, streak.
-        { role: 0, kind: 15, count: 1, rate: 22, spread: 0.03, life: [0.075,0.12], size: [0.1,0.14], sizeY: [0.85,1.25], speed: [8,11], ramp: [[0.35,1.0,1.35],[0.02,0.42,1.35],[0.01,0.06,0.28]], alpha: 0.45, erosion: 0.15, disturb: 0.16, fresnel: 0, distort: 0, mode: 0, flow: 1.9, gravity: 0, drag: 0.22, growX: 0, growY: 0, endScale: 0.42, minTier: 0 },
-        { role: 0, kind: 15, count: 1, rate: 42, spread: 0.012, life: [0.06,0.1], size: [0.085,0.12], sizeY: [0.7,1.05], speed: [10,14], ramp: [[2.1,2.2,2.2],[0.02,0.6,2.15],[0.01,0.08,0.35]], alpha: 0.9, erosion: 0.05, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 2.8, gravity: 0, drag: 0.18, growX: 0, growY: 0, endScale: 0.42, minTier: 0 },
-        { role: 0, kind: 15, count: 1, rate: 28, spread: 0.006, life: [0.04,0.065], size: [0.035,0.05], sizeY: [0.5,0.75], speed: [12,16], ramp: [[2.1,2.2,2.2],[0.02,0.6,2.15],[0.01,0.08,0.35]], alpha: 1.0, erosion: 0, disturb: 0.04, fresnel: 0, distort: 0, mode: 0, flow: 3.6, gravity: 0, drag: 0.14, growX: 0, growY: 0, endScale: 0.4, minTier: 0 },
-        { role: 0, kind: 0, count: 1, rate: 22, spread: 0.008, life: [0.03,0.055], size: [0.1,0.15], sizeY: [0.1,0.15], speed: [1.8,3], ramp: [[2.1,2.2,2.2],[0.02,0.6,2.15],[0.01,0.08,0.35]], alpha: 0.8, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 0, drag: 0.4, growX: 0, growY: 0, endScale: 0.55, minTier: 0 },
-        { role: 0, kind: 1, count: 1, rate: 28, spread: 0.05, life: [0.075,0.12], size: [0.022,0.034], sizeY: [0.6,1.0], speed: [28,40], ramp: [[1.4,1.9,2.1],[0.05,0.55,1.9],[0.02,0.1,0.4]], alpha: 0.8, erosion: 0.35, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: 0, drag: 0.8, growX: 0, growY: 0, endScale: 0.25, minTier: 0 },
+        { role: 2, kind: 1, count: 1, rate: 18, spread: 0.2, life: [0.12,0.18], size: [0.01,0.016], sizeY: [0.22,0.38], speed: [14,20], ramp: [[0.52,0.6,0.6],[0.3,0.48,0.56],[0.08,0.12,0.16]], alpha: 0.8, erosion: 0.25, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 0.2, gravity: 2.5, drag: 0.25, growX: 0, growY: 0, endScale: 0.35, minTier: 0 },
+        { role: 2, kind: 10, count: 1, rate: 0.35, spread: 0.06, life: [0.12,0.2], size: [0.08,0.14], sizeY: [0.08,0.14], speed: [10,16], ramp: [[0.3,0.34,0.36],[0.15,0.17,0.18],[0.04,0.05,0.06]], alpha: 0.05, erosion: 0.65, disturb: 0.25, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.2, drag: 1.8, growX: 0, growY: 0, endScale: 0.45, minTier: 1 },
+        // Core nozzle cone: outer sheath, body cone, white-hot filament, nozzle bloom, streak.
+        { role: 0, kind: 15, count: 1, rate: 22, spread: 0.03, life: [0.09,0.13], size: [0.14,0.18], sizeY: [1.1,1.5], speed: [11,14], ramp: [[0.35,1.0,1.35],[0.02,0.42,1.35],[0.01,0.06,0.28]], alpha: 0.35, erosion: 0.12, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 1.9, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.25, minTier: 0 },
+        { role: 0, kind: 15, count: 1, rate: 42, spread: 0.012, life: [0.085,0.12], size: [0.12,0.16], sizeY: [1.25,1.7], speed: [12,16], ramp: [[2.1,2.2,2.2],[0.02,0.6,2.15],[0.01,0.08,0.35]], alpha: 0.95, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 2.8, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.22, minTier: 0 },
+        { role: 0, kind: 15, count: 1, rate: 28, spread: 0.006, life: [0.08,0.11], size: [0.026,0.036], sizeY: [1.15,1.55], speed: [14,18], ramp: [[2.1,2.2,2.2],[0.02,0.6,2.15],[0.01,0.08,0.35]], alpha: 1.0, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 3.6, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.18, minTier: 0 },
+        { role: 0, kind: 0, count: 1, rate: 22, spread: 0.008, life: [0.06,0.09], size: [0.07,0.1], sizeY: [0.07,0.1], speed: [1.0,1.8], ramp: [[2.1,2.2,2.2],[0.02,0.6,2.15],[0.01,0.08,0.35]], alpha: 0.8, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 0, drag: 0.3, growX: 0, growY: 0, endScale: 0.5, minTier: 0 },
+        { role: 0, kind: 1, count: 1, rate: 28, spread: 0.08, life: [0.07,0.1], size: [0.02,0.028], sizeY: [1.0,1.4], speed: [20,28], ramp: [[1.4,1.9,2.1],[0.05,0.55,1.9],[0.02,0.1,0.4]], alpha: 0.85, erosion: 0.2, disturb: 0.04, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.22, minTier: 0 },
     ],
     feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
   };
@@ -3425,29 +3425,23 @@ const COSMETICS = {
   },
   'boost_storm_sigil': {
     id: 'boost_storm_sigil', slot: 'fxBoost', name: '苍雷符印', en: 'STORM SIGIL', rarity: 'common',
-    desc: '蓝白电弧自双排气管向后持续喷射，车尾地面上的苍雷符印随氮气常亮，收气即散。',
-    swatch: ['#3d6df2', '#c9ecff'], achId: null,
+    desc: '电光青蓝双束等离子针焰自排气管向后喷出：喷口暖白起燃、纯白核心流与青蓝外缘，外侧拉出高速针状火星，路面泛起贴地湿滑反光。',
+    swatch: ['#3d6df2', '#e8fbff'], achId: null,
     fx: _makeBoostFx('boost_storm_sigil', {
-      style: 'stormSigil', shape: 'fluid', groundSigil: 1,
-      colors: { a: '#3d6df2', b: '#c9ecff', ember: '#ffb454' },
-      rate: 90, speed: 9.5, spread: 2.4, size: [0.16, 0.28], length: [0.30, 0.50],
-      endScale: 1.7, emberRate: 0.4, emberSpeed: 12, arc: true, flicker: 0.2, flickerSpeed: 16,
-      phases: { a: 0.06, i: 0.14, overshoot: 1.06 },
+      style: 'stormSigil', shape: 'fluid', roadGlow: 1,
+      colors: { a: '#3d6df2', b: '#e8fbff', ember: '#9fd8ff' },
+      phases: { a: 0.008, i: 0.18, overshoot: 1.0 },
       layers: [
-        { role: 1, kind: 1, count: 1, rate: 10, spread: 0.28, life: [0.12,0.2], size: [0.026,0.04], sizeY: [0.5,0.9], speed: [22,34], ramp: [[1.35,1.35,1.35],[0.2,0.5,1.35],[0.03,0.08,0.4]], alpha: 0.85, erosion: 0.35, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: 1.5, drag: 0.5, growX: 0, growY: 0, endScale: 0.3, minTier: 0 },
-        { role: 1, kind: 15, count: 1, rate: 6, spread: 0.04, life: [0.11,0.16], size: [0.72,0.9], sizeY: [4.6,5.6], speed: [11,15], ramp: [[0.2,0.68,1.35],[0.005,0.18,1.35],[0.003,0.035,0.3]], alpha: 0.28, erosion: 0.32, disturb: 0.34, fresnel: 0, distort: 0, mode: 0, flow: 1.9, gravity: 0, drag: 0.2, growX: 0, growY: 0, endScale: 0.26, minTier: 0 },
-        { role: 0, kind: 13, count: 1, rate: 5, spread: 0.05, life: [0.28,0.4], size: [0.13,0.18], sizeY: [1.5,2.1], speed: [12,16], ramp: [[1.3,1.9,2.15],[0.25,0.75,1.7],[0.04,0.22,0.75]], alpha: 0.95, erosion: 0.08, disturb: 0.35, fresnel: 0, distort: 0, mode: 0, flow: 0.9, gravity: 0, drag: 0.15, growX: 0, growY: 0, endScale: 0.8, minTier: 0 },
-        { role: 0, kind: 0, count: 1, rate: 16, spread: 0.012, life: [0.12,0.18], size: [0.16,0.24], sizeY: [0.16,0.24], speed: [1.8,3.2], ramp: [[1.9,2.05,2.1],[0.1,0.5,1.95],[0.02,0.08,0.5]], alpha: 0.45, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 0, drag: 0.4, growX: 0, growY: 0, endScale: 0.5, minTier: 0 },
-        { role: 0, kind: 15, count: 1, rate: 24, spread: 0.014, life: [0.11,0.16], size: [0.46,0.6], sizeY: [3.8,4.8], speed: [13,18], ramp: [[0.45,0.85,2.05],[0.008,0.33,2.2],[0.004,0.03,0.4]], alpha: 0.62, erosion: 0.22, disturb: 0.32, fresnel: 0, distort: 0, mode: 0, flow: 2.7, gravity: 0, drag: 0.16, growX: 0, growY: 0, endScale: 0.26, minTier: 0 },
-        { role: 0, kind: 15, count: 1, rate: 16, spread: 0.008, life: [0.085,0.125], size: [0.06,0.085], sizeY: [2.8,3.6], speed: [16,21], ramp: [[2.0,2.1,2.15],[0.14,0.58,2.02],[0.02,0.1,0.6]], alpha: 0.62, erosion: 0.03, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 3.6, gravity: 0, drag: 0.12, growX: 0, growY: 0, endScale: 0.26, minTier: 0 },
-        { role: 1, kind: 13, count: 1, rate: 4, spread: 0.08, life: [0.22,0.32], size: [0.14,0.19], sizeY: [1.2,1.7], speed: [11,15], ramp: [[0.55,1.05,1.35],[0.16,0.5,1.15],[0.03,0.12,0.4]], alpha: 0.65, erosion: 0.1, disturb: 0.32, fresnel: 0, distort: 0, mode: 0, flow: 0.8, gravity: 0, drag: 0.18, growX: 0, growY: 0, endScale: 0.8, minTier: 0 },
-        { role: 1, kind: 15, count: 1, rate: 4, spread: 0.05, life: [0.1,0.15], size: [0.62,0.8], sizeY: [4.2,5.2], speed: [12,16], ramp: [[0.2,0.68,1.35],[0.005,0.18,1.35],[0.003,0.035,0.3]], alpha: 0.2, erosion: 0.28, disturb: 0.3, fresnel: 0, distort: 0, mode: 0, flow: 1.6, gravity: 0, drag: 0.2, growX: 0, growY: 0, endScale: 0.26, minTier: 0 },
-        { role: 1, kind: 1, count: 1, rate: 10, spread: 0.38, life: [0.14,0.22], size: [0.02,0.032], sizeY: [0.4,0.75], speed: [18,28], ramp: [[0.9,1.25,1.35],[0.18,0.45,1.2],[0.03,0.07,0.35]], alpha: 0.8, erosion: 0.4, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: 2.5, drag: 0.45, growX: 0, growY: 0, endScale: 0.3, minTier: 0 },
-        { role: 0, kind: 1, count: 1, rate: 22, spread: 0.06, life: [0.08,0.13], size: [0.03,0.044], sizeY: [0.8,1.2], speed: [18,26], ramp: [[1.5,1.9,2.15],[0.08,0.42,1.8],[0.02,0.1,0.5]], alpha: 0.9, erosion: 0.3, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: 0, drag: 0.75, growX: 0, growY: 0, endScale: 0.22, minTier: 0 },
-        { role: 2, kind: 1, count: 1, rate: 12, spread: 0.38, life: [0.2,0.28], size: [0.022,0.032], sizeY: [0.22,0.4], speed: [16,26], ramp: [[0.56,0.58,0.6],[0.3,0.42,0.56],[0.06,0.1,0.16]], alpha: 0.95, erosion: 0.3, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.2, gravity: 2.5, drag: 0.35, growX: 0, growY: 0, endScale: 0.42, minTier: 0 },
-        { role: 2, kind: 10, count: 1, rate: 0.3, spread: 0.06, life: [0.12,0.2], size: [0.1,0.16], sizeY: [0.1,0.16], speed: [10,16], ramp: [[0.16,0.2,0.28],[0.08,0.1,0.16],[0.03,0.04,0.06]], alpha: 0.05, erosion: 0.65, disturb: 0.25, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.2, drag: 1.8, growX: 0, growY: 0, endScale: 0.45, minTier: 1 },
-        { role: 0, kind: 0, count: 1, rate: 10, spread: 0.01, life: [0.1,0.14], size: [0.1,0.15], sizeY: [0.1,0.15], speed: [2.4,4.0], ramp: [[1.9,2.05,2.1],[0.1,0.5,1.95],[0.02,0.08,0.5]], alpha: 0.24, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 0, drag: 0.5, growX: 0, growY: 0, endScale: 0.5, minTier: 0 },
-        { role: 0, kind: 15, count: 1, rate: 14, spread: 0.02, life: [0.095,0.135], size: [0.3,0.42], sizeY: [3.4,4.4], speed: [13,17], ramp: [[0.45,0.85,2.0],[0.008,0.3,2.1],[0.004,0.03,0.4]], alpha: 0.36, erosion: 0.18, disturb: 0.24, fresnel: 0, distort: 0, mode: 0, flow: 2.2, gravity: 0, drag: 0.16, growX: 0, growY: 0, endScale: 0.26, minTier: 0 },
+        // Secondary: razor needle sparks spraying outside the twin jets (emitted first for owner cap).
+        { role: 1, kind: 1, count: 1, rate: 36, spread: 0.42, life: [0.08,0.11], size: [0.018,0.026], sizeY: [1.8,2.3], speed: [18,26], ramp: [[1.35,1.35,1.35],[0.16,0.8,1.35],[0.03,0.2,0.6]], alpha: 1.0, erosion: 0.12, disturb: 0.03, fresnel: 0, distort: 0, mode: 0, flow: 0.2, gravity: 0.6, drag: 0, growX: 0, growY: 0, endScale: 0.22, minTier: 0 },
+        // Ambient: fine ember grains trailing just outside the needles.
+        { role: 2, kind: 1, count: 1, rate: 14, spread: 0.32, life: [0.1,0.15], size: [0.011,0.016], sizeY: [0.2,0.36], speed: [13,19], ramp: [[0.56,0.58,0.6],[0.3,0.42,0.56],[0.06,0.1,0.16]], alpha: 0.95, erosion: 0.2, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 0.2, gravity: 3.0, drag: 0.25, growX: 0, growY: 0, endScale: 0.32, minTier: 0 },
+        // Core: short warm-white ignition glow at the exhaust mouth (bridges pipe -> white core).
+        { role: 0, kind: 0, count: 1, rate: 22, spread: 0.004, life: [0.09,0.13], size: [0.09,0.12], sizeY: [0.09,0.12], speed: [0.4,0.8], ramp: [[2.2,1.25,0.3],[2.2,2.0,1.6],[0.2,0.65,1.9]], alpha: 0.95, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 0, drag: 0.35, growX: 0, growY: 0, endScale: 0.45, minTier: 0 },
+        // Core: pure white-hot needle filament.
+        { role: 0, kind: 15, count: 1, rate: 24, spread: 0.0025, life: [0.095,0.125], size: [0.026,0.036], sizeY: [1.85,2.25], speed: [12,15], ramp: [[2.2,1.7,0.9],[2.2,2.2,2.2],[0.1,0.55,2.15]], alpha: 1.0, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 2.9, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.035, minTier: 0 },
+        // Core: main plasma needle body — white-hot radial core inside electric cyan/blue edge.
+        { role: 0, kind: 15, count: 1, rate: 40, spread: 0.006, life: [0.105,0.14], size: [0.15,0.19], sizeY: [1.95,2.3], speed: [11.5,14.5], ramp: [[0.9,1.55,2.2],[0.0,0.34,2.2],[0.004,0.035,0.45]], alpha: 0.95, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 2.2, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.06, minTier: 0 },
       ],
       feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
     }),
@@ -8946,7 +8940,7 @@ layout(location=2) in vec4 aColor;
 layout(location=3) in vec4 aMisc; // sizeX, sizeY, kind, rot
 layout(location=4) in vec4 aFx;   // normAge, erosion, disturb, seed
 layout(location=5) in vec4 aFx2;  // fresnel, distortion, mode, flow
-uniform mat4 uVP; uniform vec3 uCamRight, uCamUp;
+uniform mat4 uVP; uniform vec3 uCamRight, uCamUp, uCamForward;
 out vec2 vUV; out vec4 vColor; out float vKind; out vec4 vFx; out vec4 vFx2; out float vAxis;
 void main(){
   int ci = gl_VertexID % 6;
@@ -8960,27 +8954,44 @@ void main(){
   float axisView = clamp(1.0 - length(vec2(uCamRight.z, uCamUp.z)), 0.0, 1.0);
   float rearAxis = smoothstep(0.60, 0.92, axisView);
   if ((kind > 0.5 && kind < 1.5) || (kind > 12.5 && kind < 13.5) || (kind > 14.5 && kind < 15.5)) {
-    // spark / arc: aligned to velocity, or to the backward exhaust axis when rot is a negative flag;
-    // stream veil: aligned to world exhaust axis (screen projection of -Z) so twin jets stay coherent
-    float rx = dot(aVel, uCamRight), ry = dot(aVel, uCamUp);
+    // Exhaust-aligned kinds (STREAM 15, and back-axis STREAK/ARC with rot<0) extend along a real
+    // WORLD backward+slightly-down vector (anchored head at the particle), so the jet recedes in
+    // depth like a physical plume instead of being pushed into the road by screen-down alignment.
+    // Width stays a camera-facing billboard perpendicular to the projected axis.
     if (kind > 14.5 && kind < 15.5) {
-      // Side/front views keep the world exhaust-axis projection; chase view (rearAxis->1)
-      // blends to screen-down so the two jets fall straight away from the camera instead of
-      // swinging sideways with tiny road yaw (which read as laser beams across the bike).
-      rx = mix(-uCamRight.z, 0.0, rearAxis); ry = mix(-uCamUp.z, -1.0, rearAxis);
-      corner.y += 1.0; // anchor the wide root at the particle, cone body trails backward (0..2*sizeY)
+      corner.y += 1.0; // root at particle anchor (uv.y=-1), tail trails backward (0..2*sizeY)
+      vec3 hb = normalize(vec3(-uCamForward.x, 0.0, -uCamForward.z));
+      vec3 dirRear = normalize(hb + vec3(0.0, -0.055, 0.0));
+      vec3 dirSide = normalize(vec3(0.0, -0.045, -1.0));
+      vec3 dirW = normalize(mix(dirSide, dirRear, rearAxis));
+      vec2 pd = vec2(dot(dirW, uCamRight), dot(dirW, uCamUp));
+      float pl = length(pd);
+      vec2 wd = pl > 1e-4 ? pd / pl : vec2(0.0, -1.0);
+      vec2 side = vec2(-wd.y, wd.x);
+      wp += dirW * (corner.y * aMisc.y);
+      wp += uCamRight * (side.x * corner.x * aMisc.x) + uCamUp * (side.y * corner.x * aMisc.x);
     } else if (rot < 0.0) {
-      float streakRear = ((kind > 0.5 && kind < 1.5) || (kind > 12.5 && kind < 13.5)) ? rearAxis : 0.0;
-      rx = mix(-uCamRight.z, 0.0, streakRear); ry = mix(-uCamUp.z, -1.0, streakRear);
-      corner.y += 1.0; // anchor spark/arc head at the particle; tail trails backward
+      corner.y += 1.0; // anchored spark/arc head; needle tail trails backward
+      vec3 hb = normalize(vec3(-uCamForward.x, 0.0, -uCamForward.z));
+      vec3 dirRear = normalize(hb + vec3(0.0, -0.07, 0.0));
+      vec3 dirSide = normalize(vec3(0.0, -0.055, -1.0));
+      vec3 dirW = normalize(mix(dirSide, dirRear, rearAxis));
+      vec2 pd = vec2(dot(dirW, uCamRight), dot(dirW, uCamUp));
+      float pl = length(pd);
+      vec2 wd = pl > 1e-4 ? pd / pl : vec2(0.0, -1.0);
+      vec2 side = vec2(-wd.y, wd.x);
+      float longMul = (kind > 12.5 && kind < 13.5) ? mix(1.0, 0.85, rearAxis) : mix(1.0, 0.78, rearAxis);
+      wp += dirW * (corner.y * aMisc.y * longMul);
+      wp += uCamRight * (side.x * corner.x * aMisc.x) + uCamUp * (side.y * corner.x * aMisc.x);
+    } else {
+      // Classic velocity-projected billboard streak for non-exhaust sparks/arcs.
+      float rx = dot(aVel, uCamRight), ry = dot(aVel, uCamUp);
+      float l = length(vec2(rx, ry));
+      vec2 d = l > 1e-4 ? vec2(rx, ry) / l : vec2(0.0, -1.0);
+      vec2 st = vec2(-d.y, d.x);
+      wp += uCamRight * (d.x * corner.y * aMisc.y + st.x * corner.x * aMisc.x);
+      wp += uCamUp * (d.y * corner.y * aMisc.y + st.y * corner.x * aMisc.x);
     }
-    float l = length(vec2(rx, ry));
-    vec2 d = l > 1e-4 ? vec2(rx, ry)/l : vec2(0.0, -1.0);
-    vec2 s = vec2(-d.y, d.x);
-    float sxMul = (kind > 14.5 && kind < 15.5) ? mix(1.0, 0.88, rearAxis) : 1.0;
-    float longMul = (kind > 14.5 && kind < 15.5) ? 1.0 : ((kind > 12.5 && kind < 13.5) ? mix(1.0, 0.5, rearAxis) : mix(1.0, (aMisc.w < -0.5 ? 0.34 : 0.28), rearAxis));
-    wp += uCamRight * (d.x * corner.y * aMisc.y * longMul + s.x * corner.x * aMisc.x * sxMul);
-    wp += uCamUp * (d.y * corner.y * aMisc.y * longMul + s.y * corner.x * aMisc.x * sxMul);
   } else if (kind > 5.5 && kind < 6.5) {
     // rotated ribbon: scale first, then rotate so the long axis follows rot
     float cr = cos(rot), sr = sin(rot);
@@ -9019,8 +9030,11 @@ void main(){
     // soft glow
     a = pow(max(0.0, 1.0 - d), 2.4) + exp(-d*d*11.0) * 0.55;
   } else if (vKind < 1.5) {
-    // spark streak: x across, y along
-    a = exp(-vUV.x*vUV.x*5.0) * smoothstep(1.0, 0.2, abs(vUV.y));
+    // spark needle: x across, y along; bright head (y=-1) tapering to a razor tail (y=+1)
+    float st = clamp(0.5 + 0.5 * vUV.y, 0.0, 1.0);
+    float sw = mix(1.0, 0.08, pow(st, 0.85));
+    float sx = vUV.x / max(sw, 0.05);
+    a = exp(-sx * sx * 4.6) * smoothstep(1.0, 0.88, abs(vUV.y)) * (1.0 - smoothstep(0.9, 1.0, st) * 0.4);
   } else if (vKind < 2.5) {
     // shock ring
     a = exp(-pow((d - 0.78)*8.0, 2.0));
@@ -9062,6 +9076,15 @@ void main(){
       // bubble shell
       float shell = smoothstep(1.0, 0.78, d) * (0.30 + 0.70 * smoothstep(0.45, 0.95, d));
       a = clamp(shell + exp(-d*d*3.2) * 0.22, 0.0, 1.2);
+    } else if (vKind > 13.5 && vKind < 14.5 && vFx2.w > 0.5) {
+      // road wet-reflection sheen: soft longitudinal pool under the twin jets; no hard pattern/edges
+      float ex = vUV.x, ey = vUV.y;
+      float across = exp(-ex * ex * 2.8);
+      float along = exp(-abs(ey) * 1.05) * (0.70 + 0.30 * exp(-ey * ey * 2.0));
+      float lobes = 0.12 + 0.88 * exp(-pow((abs(ex) - 0.32) / 0.22, 2.0));
+      float wet = 0.84 + 0.16 * sin(ey * 8.0 + uFxTime * 2.4 + ex * 2.5);
+      float edge = (1.0 - smoothstep(0.70, 1.0, abs(ex))) * (1.0 - smoothstep(0.76, 1.0, abs(ey)));
+      a = clamp(across * lobes * along * wet * edge, 0.0, 1.0);
     } else if ((vKind > 11.5 && vKind < 12.5) || (vKind > 13.5 && vKind < 14.5)) {
       // arcane sigil: pixel-quantized rune ring — thin dashed bands, ticks, sparse glyph cells, bright boss
       vec2 q = floor(vUV * 24.0 + 0.5) / 24.0;
@@ -9078,35 +9101,37 @@ void main(){
       a = max(max(outerBand * outerDash, innerBand * innerDash), max(tick * 0.9, glyph * 0.75)) + boss * 0.8;
       a *= smoothstep(1.0, 0.92, max(abs(vUV.x), abs(vUV.y)));
     } else if (vKind > 14.5 && vKind < 15.5) {
-      // high-pressure jet cone: wide white-hot nozzle root (vUV.y=-1) tapering to a sharp tip
-      // (vUV.y=+1), hot central filament + high-frequency jitter. Rear/chase view keeps a slim
-      // turbulent plasma stream (no near-zero suppression) so gameplay shows the twin jets.
+      // Sharp high-pressure needle jet: vUV.y=-1 is the anchored nozzle root, +1 the needle tip.
+      // Width tapers with a power > 1 (fast collapse to a razor tip), hot core stays inside the
+      // body and fades toward the tail; colors come from the layer ramp (warm root -> white core ->
+      // electric cyan/blue edge) so no warm spots repeat on older particles.
       float y = vUV.y;
       float sd = vFx.w;
       float rear = smoothstep(0.60, 0.92, vAxis);
-      float flowT = uFxTime * (1.2 + max(0.0, vFx2.w) * 1.6);
-      float t = clamp(0.5 + 0.5 * y, 0.0, 1.0); // 0 = nozzle root (vUV.y=-1), 1 = tail tip (+1)
-      float taper = pow(max(0.0, 1.0 - t * mix(0.88, 0.93, rear)), mix(0.55, 0.78, rear));
-      float pulse = 1.0 + 0.10 * sin(uFxTime * 27.0 + sd * 8.3) * (0.25 + 0.75 * t);
-      float w = (0.05 + 0.95 * taper) * pulse;
-      float jitter = sin(y * 12.0 + sd * 3.7 - flowT * 3.4) * 0.55
-                   + sin(y * 26.0 - sd * 5.3 + flowT * 5.2) * 0.25
-                   + sin(uFxTime * 31.0 + sd * 11.0 + y * 18.0) * 0.16;
-      float sway = jitter * mix(0.16, 0.24, rear) * smoothstep(-0.95, 0.35, y);
-      float dx = vUV.x - sway;
-      float bx = dx / max(w, 0.055);
-      float body = exp(-bx * bx * mix(1.55, 1.32, rear));
-      float cx = dx / mix(0.07 + 0.13 * taper, 0.06 + 0.11 * taper, rear);
-      float baseGlow = 1.0 - smoothstep(-0.45, 0.65, y);
-      float core = exp(-cx * cx * 2.1) * mix(0.35, 1.0, baseGlow);
-      float ripple = mix(0.80 + 0.20 * sin(y * 9.0 + sd * 3.1 - flowT * 4.2),
-                         0.64 + 0.34 * sin(y * 10.0 + sd * 3.1 - flowT * 5.6) + 0.12 * sin(y * 21.0 + sd * 1.7 - flowT * 9.0), rear);
-      float streak = exp(-pow(dx / (w * 0.55), 2.0)) * (0.5 + 0.5 * sin(y * 15.0 + sd * 4.0 - flowT * 5.5));
-      float flicker = 1.0 - rear * 0.22 * (0.5 + 0.5 * sin(flowT * 7.1 + sd * 9.1));
-      float head = smoothstep(-1.0, -0.94, y);
-      float cap = 1.0 - smoothstep(0.92, 1.0, y);
-      a = clamp((body * mix(0.40, 0.46, rear) * ripple + core * mix(0.95, 0.8, rear) * flicker + streak * mix(0.26, 0.34, rear)) * head * cap * mix(1.0, 0.94, rear), 0.0, 1.35);
-      hotCore = core * mix(0.22, 0.55, baseGlow);
+      float flowT = uFxTime * (1.0 + max(0.0, vFx2.w) * 1.35);
+      float t = clamp(0.5 + 0.5 * y, 0.0, 1.0); // 0 = nozzle root, 1 = needle tip
+      float taper = pow(max(0.0, 1.0 - t * 0.985), mix(1.4, 1.25, rear));
+      float pulse = 1.0 + 0.055 * sin(uFxTime * 29.0 + sd * 8.3) * t;
+      float w = taper * pulse;
+      float jitter = sin(y * 11.0 + sd * 3.7 - flowT * 3.2) * 0.55
+                   + sin(y * 24.0 - sd * 5.3 + flowT * 4.8) * 0.25
+                   + sin(uFxTime * 31.0 + sd * 11.0 + y * 17.0) * 0.14;
+      float sway = jitter * mix(0.10, 0.14, rear) * smoothstep(-0.85, 0.25, y);
+      float dx = vUV.x - sway * w;
+      float bx = dx / max(w, 0.015);
+      float body = exp(-bx * bx * 2.35);
+      float cw = max(w * mix(0.22, 0.18, rear), 0.004);
+      float cx = dx / cw;
+      float coreVis = 1.0 - smoothstep(0.2, 0.86, t);
+      float core = exp(-cx * cx * 2.8) * coreVis;
+      float ripple = mix(0.86 + 0.14 * sin(y * 9.0 + sd * 3.1 - flowT * 4.2),
+                         0.78 + 0.22 * sin(y * 10.0 + sd * 3.1 - flowT * 5.4), rear);
+      float streak = exp(-pow(dx / max(cw * 1.5, 0.004), 2.0)) * (0.5 + 0.5 * sin(y * 16.0 + sd * 4.0 - flowT * 5.0));
+      float flicker = 1.0 - rear * 0.10 * (0.5 + 0.5 * sin(flowT * 7.1 + sd * 9.1));
+      float head = smoothstep(-1.0, -0.985, y);
+      float tip = 1.0 - smoothstep(0.9, 1.0, y);
+      a = clamp((body * mix(0.76, 0.8, rear) * ripple + core * mix(1.0, 0.92, rear) * flicker + streak * 0.22) * head * tip * mix(1.0, 0.97, rear), 0.0, 1.35);
+      hotCore = clamp(core * mix(0.55, 0.74, coreVis), 0.0, 0.92);
     } else if (vKind > 12.5 && vKind < 13.5) {
       // forked arc: angular zigzag primary bolt with a branching fork, seeded per particle
       float y = vUV.y;
@@ -10076,13 +10101,24 @@ function prepareParticles(gl) {
     const g = _fxGroundSigils[gi];
     if (!(g.owner > 0) || g.alpha <= 0.001) continue;
     const o = drawN * 22;
-    const pulse = 0.9 + 0.1 * Math.sin(g.time * 5.0);
-    data[o] = g.x; data[o + 1] = g.y; data[o + 2] = g.z;
-    data[o + 3] = 0; data[o + 4] = 0; data[o + 5] = 0;
-    data[o + 6] = 0.14; data[o + 7] = 0.38; data[o + 8] = 0.95; data[o + 9] = g.alpha * pulse * 0.68;
-    data[o + 10] = g.size; data[o + 11] = g.size; data[o + 12] = FX_SHAPE.GROUND_SIGIL; data[o + 13] = g.rot;
-    data[o + 14] = 0.5 + 0.5 * Math.sin(g.time * 5.0); data[o + 15] = 0; data[o + 16] = 0; data[o + 17] = 0;
-    data[o + 18] = 0; data[o + 19] = 0; data[o + 20] = 0; data[o + 21] = 0.35;
+    if (g.mode === 1) {
+      // Wet-road reflection sheen: soft additive blue pool under the twin jets, no rune ring.
+      const pulse = 0.88 + 0.12 * Math.sin(g.time * 6.0);
+      data[o] = g.x; data[o + 1] = g.y; data[o + 2] = g.z;
+      data[o + 3] = 0; data[o + 4] = 0; data[o + 5] = 0;
+      data[o + 6] = 0.055; data[o + 7] = 0.30; data[o + 8] = 1.0; data[o + 9] = g.alpha * pulse * 0.36;
+      data[o + 10] = g.sx; data[o + 11] = g.sy; data[o + 12] = FX_SHAPE.GROUND_SIGIL; data[o + 13] = 0;
+      data[o + 14] = 0.5; data[o + 15] = 0; data[o + 16] = 0; data[o + 17] = 0;
+      data[o + 18] = 0; data[o + 19] = 0; data[o + 20] = 0; data[o + 21] = 1.0;
+    } else {
+      const pulse = 0.9 + 0.1 * Math.sin(g.time * 5.0);
+      data[o] = g.x; data[o + 1] = g.y; data[o + 2] = g.z;
+      data[o + 3] = 0; data[o + 4] = 0; data[o + 5] = 0;
+      data[o + 6] = 0.14; data[o + 7] = 0.38; data[o + 8] = 0.95; data[o + 9] = g.alpha * pulse * 0.68;
+      data[o + 10] = g.sx; data[o + 11] = g.sy; data[o + 12] = FX_SHAPE.GROUND_SIGIL; data[o + 13] = g.rot;
+      data[o + 14] = 0.5 + 0.5 * Math.sin(g.time * 5.0); data[o + 15] = 0; data[o + 16] = 0; data[o + 17] = 0;
+      data[o + 18] = 0; data[o + 19] = 0; data[o + 20] = 0; data[o + 21] = 0.35;
+    }
     drawN++;
   }
   // Carrier-locked shield auras: one low-HDR bubble shell + 3 orbiting glints per
@@ -10210,12 +10246,12 @@ function fxResetRateAcc() { _fxRateAcc.fill(0); }
 const FX_GSIGIL_MAX = 4;
 const _fxGroundSigils = [];
 for (let _gi = 0; _gi < FX_GSIGIL_MAX; _gi++) {
-  _fxGroundSigils.push({ owner: 0, on: 0, x: 0, y: 0, z: 0, size: 2.4, rot: 0, time: 0, alpha: 0 });
+  _fxGroundSigils.push({ owner: 0, on: 0, mode: 0, x: 0, y: 0, z: 0, sx: 2.4, sy: 2.4, rot: 0, time: 0, alpha: 0 });
 }
 function fxGroundSigilReset() {
   for (let i = 0; i < FX_GSIGIL_MAX; i++) {
     const g = _fxGroundSigils[i];
-    g.owner = 0; g.on = 0; g.alpha = 0;
+    g.owner = 0; g.on = 0; g.alpha = 0; g.mode = 0;
   }
 }
 function fxGroundSigilOn(owner, x, y, z, size) {
@@ -10229,7 +10265,21 @@ function fxGroundSigilOn(owner, x, y, z, size) {
   }
   if (!g) return;
   if (g.owner !== owner) { g.owner = owner; g.alpha = 0; g.time = 0; g.rot = 0; }
-  g.on = 1; g.x = x; g.y = y; g.z = z; g.size = size;
+  g.on = 1; g.mode = 0; g.x = x; g.y = y; g.z = z; g.sx = size; g.sy = size;
+}
+// Soft longitudinal wet-road reflection under the exhaust jets (no rune pattern / hard edge).
+function fxRoadGlowOn(owner, x, y, z, width, length) {
+  owner = owner | 0;
+  if (owner <= 0) return;
+  let g = null;
+  for (let i = 0; i < FX_GSIGIL_MAX; i++) {
+    const s = _fxGroundSigils[i];
+    if (s.owner === owner) { g = s; break; }
+    if (!g && s.owner === 0) g = s;
+  }
+  if (!g) return;
+  if (g.owner !== owner) { g.owner = owner; g.alpha = 0; g.time = 0; }
+  g.on = 1; g.mode = 1; g.x = x; g.y = y; g.z = z; g.sx = width; g.sy = length; g.rot = 0;
 }
 function fxGroundSigilOff(owner) {
   owner = owner | 0;
@@ -10238,19 +10288,20 @@ function fxGroundSigilOff(owner) {
     if (s.owner === owner) s.on = 0;
   }
 }
+function fxRoadGlowOff(owner) { fxGroundSigilOff(owner); }
 function fxGroundSigilTick(dt) {
   if (!(dt > 0)) return;
   for (let i = 0; i < FX_GSIGIL_MAX; i++) {
     const g = _fxGroundSigils[i];
     if (g.owner <= 0) continue;
     if (g.on > 0) {
-      g.alpha += dt * 6.5;
+      g.alpha += dt * (g.mode === 1 ? 7.5 : 6.5);
       if (g.alpha > 1) g.alpha = 1;
       g.time += dt;
-      g.rot -= dt * 0.9;
+      if (g.mode === 0) g.rot -= dt * 0.9;
     } else {
-      g.alpha -= dt * 5.0;
-      if (g.alpha <= 0) { g.alpha = 0; g.owner = 0; }
+      g.alpha -= dt * (g.mode === 1 ? 7.0 : 5.0);
+      if (g.alpha <= 0) { g.alpha = 0; g.owner = 0; g.mode = 0; }
     }
   }
 }
@@ -10475,7 +10526,12 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
       const alignBack = backAxis && (kind === 1 || kind === 13) && (!Number.isFinite(fixedRot) || fixedRot === 0);
       const rot = alignBack ? -1.0 + (Math.random() - 0.5) * 0.2
         : (Number.isFinite(fixedRot) ? fixedRot + (Math.random() - 0.5) * 0.2 : Math.random() * TAU);
-      const idx = _pSpawnFxRaw(spawnX, spawnY, spawnZ, vx, vy, vz, tLife, tSize, tSizeY,
+      // Compensate the particle's FULL first-frame velocity (carrier + launch + spread) so the
+      // newborn head sits exactly at the exhaust mouth after updateParticles(dt), with no gap.
+      const sx0 = spawnShift > 0 ? wx - vx * spawnShift : spawnX;
+      const sy0 = spawnShift > 0 ? wy - vy * spawnShift : spawnY;
+      const sz0 = spawnShift > 0 ? wz - vz * spawnShift : spawnZ;
+      const idx = _pSpawnFxRaw(sx0, sy0, sz0, vx, vy, vz, tLife, tSize, tSizeY,
         r0, g0, b0, alpha, kind, gravity, drag, growX, growY, rot, 0, endScale,
         prio, mode, erosion, disturb, seed, fresnel, distort, flow,
         aEnd, iEnd, overshoot, r0, g0, b0, r1, g1, b1, r2, g2, b2, ownerTag);
@@ -11001,7 +11057,7 @@ function drawParticles(cam) {
   if (!PARTS.drawCount) return;
   const p = R.programs.particle;
   gl.useProgram(p.program);
-  uM4(p, 'uVP', cam.vp); u3f(p, 'uCamRight', cam.right); u3f(p, 'uCamUp', cam.up);
+  uM4(p, 'uVP', cam.vp); u3f(p, 'uCamRight', cam.right); u3f(p, 'uCamUp', cam.up); u3f(p, 'uCamForward', cam.forward);
   if (R.fxNoiseTex) {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R.fxNoiseTex);
   }
@@ -11990,8 +12046,9 @@ function drawRacer(r, p, cam, fx, time) {
     }
     }
   }
-  // scarf (tiny faraway AIs skip the ribbon entirely)
-  if (r.scarfSlot !== undefined && r.scarfSlot !== null && !skipScarf) {
+  // scarf (tiny faraway AIs skip the ribbon entirely; nitro boost hides it so the plume owns the tail)
+  const scarfBoostHidden = r.boosting || (r._previewBoostT > 0);
+  if (r.scarfSlot !== undefined && r.scarfSlot !== null && !skipScarf && !scarfBoostHidden) {
     // only when reasonably close to camera
     const dx = (centerX(r.z) - r.lat) - cam.pos[0], dz = r.z - cam.pos[2];
     if (dx * dx + dz * dz < 130 * 130) updateScarfFor(r, _rmRoot, time);
@@ -15196,7 +15253,7 @@ function emitRiderFX(p, dt, isPlayer) {
       _fxBoostOpts.heavy = 0; _fxBoostOpts.dt = dt;
       _fxBoostOpts.scale = boostEnvScale; _fxBoostOpts.scaleY = boostEnvLen; _fxBoostOpts.tierScale = 1;
       _fxBoostOpts.rateScale = boostEnvRate; _fxBoostOpts.noSmoke = 0; _fxBoostOpts.rot = 0;
-      _fxBoostOpts.dirX = backX; _fxBoostOpts.dirY = 0.05; _fxBoostOpts.dirZ = backZ;
+      _fxBoostOpts.dirX = backX; _fxBoostOpts.dirY = -0.03; _fxBoostOpts.dirZ = backZ;
       _fxBoostOpts.velX = -backX * carrySpeed; _fxBoostOpts.velY = 0; _fxBoostOpts.velZ = -backZ * carrySpeed;
       _fxBoostOpts.personal = 0; _fxBoostOpts.emit = 1;
       const qB = getQualityPreset();
@@ -15206,20 +15263,31 @@ function emitRiderFX(p, dt, isPlayer) {
       _fxBoostOpts.owner = fxOwnerTag;
       _fxBoostOpts.accSlot = seatBase + 1; _fxBoostOpts.ownerRoom = fxOwnerRoom;
       const exR = -backZ, exRz = backX;
-      const exZ = p.z + backZ * 1.08, exY = fy0 + 0.86;
-      _fxBoostOpts.dirX = backX - exR * 0.08; _fxBoostOpts.dirZ = backZ - exRz * 0.08;
-      fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, fx0 - exR * 0.31, exY, exZ - exRz * 0.31, _fxBoostOpts));
+      // Match the bike mesh exhaust mouth tips: x=±0.305, y=0.832, z=-1.045 local.
+      const exZ = p.z + backZ * 1.035, exY = fy0 + 0.835;
+      _fxBoostOpts.dirX = backX - exR * 0.07; _fxBoostOpts.dirZ = backZ - exRz * 0.07;
+      fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, fx0 - exR * 0.305, exY, exZ - exRz * 0.305, _fxBoostOpts));
       _fxBoostOpts.accSlot = seatBase + 5; _fxBoostOpts.ownerRoom = fxOwnerRoom;
-      _fxBoostOpts.dirX = backX + exR * 0.08; _fxBoostOpts.dirZ = backZ + exRz * 0.08;
-      fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, fx0 + exR * 0.31, exY, exZ + exRz * 0.31, _fxBoostOpts));
-      if (bSpec.groundSigil) {
+      _fxBoostOpts.dirX = backX + exR * 0.07; _fxBoostOpts.dirZ = backZ + exRz * 0.07;
+      fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, fx0 + exR * 0.305, exY, exZ + exRz * 0.305, _fxBoostOpts));
+      if (bSpec.roadGlow || bSpec.groundSigil) {
         if (boostEnvMode === 1) {
-          const gsZ = p.z + backZ * 1.45;
-          const gsX = centerX(gsZ) - p.lat;
-          const gsY = roadY(gsZ, p.lat) + 0.05;
-          if (typeof fxGroundSigilOn === 'function') fxGroundSigilOn(fxOwnerTag, gsX, gsY, gsZ, 1.34);
-        } else if (typeof fxGroundSigilOff === 'function') {
-          fxGroundSigilOff(fxOwnerTag);
+          if (bSpec.roadGlow && typeof fxRoadGlowOn === 'function') {
+            // Soft wet-road reflection pool spanning behind the twin exhausts (no rune pattern).
+            const rgZ = p.z + backZ * 2.3;
+            const rgX = centerX(rgZ) - p.lat;
+            const rgY = roadY(rgZ, p.lat) + 0.035;
+            fxRoadGlowOn(fxOwnerTag, rgX, rgY, rgZ, 0.56, 1.55);
+          }
+          if (bSpec.groundSigil && typeof fxGroundSigilOn === 'function') {
+            const gsZ = p.z + backZ * 1.45;
+            const gsX = centerX(gsZ) - p.lat;
+            const gsY = roadY(gsZ, p.lat) + 0.05;
+            fxGroundSigilOn(fxOwnerTag, gsX, gsY, gsZ, 1.34);
+          }
+        } else {
+          if (typeof fxRoadGlowOff === 'function') fxRoadGlowOff(fxOwnerTag);
+          if (typeof fxGroundSigilOff === 'function') fxGroundSigilOff(fxOwnerTag);
         }
       }
       if (boostEnvMode === 1 && bSpec.feedback && bSpec.feedback.light && bSpec.feedback.light[0] > 0) fxLight(fx0, fy0 + 0.8, p.z - 0.6, bSpec.feedback.light, bSpec.feedback.lightColor);
@@ -15295,20 +15363,20 @@ function emitAIBikeGlow(ai, dt) {
     _fxAiOpts.heavy = 0; _fxAiOpts.dt = dt; _fxAiOpts.accSlot = aiFlameSlot;
     _fxAiOpts.scale = far ? 0.8 : 1; _fxAiOpts.scaleY = 1; _fxAiOpts.tierScale = 1;
     _fxAiOpts.rateScale = far ? 0.6 : 1; _fxAiOpts.noSmoke = far ? 1 : 0; _fxAiOpts.rot = 0;
-    _fxAiOpts.dirX = backX; _fxAiOpts.dirY = 0.05; _fxAiOpts.dirZ = backZ;
+    _fxAiOpts.dirX = backX; _fxAiOpts.dirY = -0.03; _fxAiOpts.dirZ = backZ;
     _fxAiOpts.velX = -backX * aiCarry; _fxAiOpts.velY = 0; _fxAiOpts.velZ = -backZ * aiCarry;
     _fxAiOpts.personal = 0; _fxAiOpts.emit = 1;
     _fxAiOpts.rearView = (typeof CAM !== 'undefined' && CAM.right && CAM.up)
       ? ((1 - Math.sqrt(CAM.right[2] * CAM.right[2] + CAM.up[2] * CAM.up[2])) > 0.72 ? 1 : 0) : 0;
     _fxAiOpts.owner = aiOwnerTag;
     const exR = -backZ, exRz = backX;
-    const exZ = ai.z + backZ * 1.08, exY = fy0 + 0.86;
+    const exZ = ai.z + backZ * 1.035, exY = fy0 + 0.835;
     _fxAiOpts.accSlot = aiFlameSlot; _fxAiOpts.ownerRoom = aiRoom;
-    _fxAiOpts.dirX = backX - exR * 0.08; _fxAiOpts.dirZ = backZ - exRz * 0.08;
-    aiRoom = Math.max(0, aiRoom - fxEmitLayered(spec, fx0 - exR * 0.31, exY, exZ - exRz * 0.31, _fxAiOpts));
+    _fxAiOpts.dirX = backX - exR * 0.07; _fxAiOpts.dirZ = backZ - exRz * 0.07;
+    aiRoom = Math.max(0, aiRoom - fxEmitLayered(spec, fx0 - exR * 0.305, exY, exZ - exRz * 0.305, _fxAiOpts));
     _fxAiOpts.accSlot = 72 + ((ai.id | 0) % 24); _fxAiOpts.ownerRoom = aiRoom;
-    _fxAiOpts.dirX = backX + exR * 0.08; _fxAiOpts.dirZ = backZ + exRz * 0.08;
-    aiRoom = Math.max(0, aiRoom - fxEmitLayered(spec, fx0 + exR * 0.31, exY, exZ + exRz * 0.31, _fxAiOpts));
+    _fxAiOpts.dirX = backX + exR * 0.07; _fxAiOpts.dirZ = backZ + exRz * 0.07;
+    aiRoom = Math.max(0, aiRoom - fxEmitLayered(spec, fx0 + exR * 0.305, exY, exZ + exRz * 0.305, _fxAiOpts));
   }
 }
 

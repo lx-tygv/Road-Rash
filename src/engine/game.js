@@ -3009,7 +3009,7 @@ function emitRiderFX(p, dt, isPlayer) {
       _fxBoostOpts.heavy = 0; _fxBoostOpts.dt = dt;
       _fxBoostOpts.scale = boostEnvScale; _fxBoostOpts.scaleY = boostEnvLen; _fxBoostOpts.tierScale = 1;
       _fxBoostOpts.rateScale = boostEnvRate; _fxBoostOpts.noSmoke = 0; _fxBoostOpts.rot = 0;
-      _fxBoostOpts.dirX = backX; _fxBoostOpts.dirY = 0.05; _fxBoostOpts.dirZ = backZ;
+      _fxBoostOpts.dirX = backX; _fxBoostOpts.dirY = -0.03; _fxBoostOpts.dirZ = backZ;
       _fxBoostOpts.velX = -backX * carrySpeed; _fxBoostOpts.velY = 0; _fxBoostOpts.velZ = -backZ * carrySpeed;
       _fxBoostOpts.personal = 0; _fxBoostOpts.emit = 1;
       const qB = getQualityPreset();
@@ -3019,20 +3019,31 @@ function emitRiderFX(p, dt, isPlayer) {
       _fxBoostOpts.owner = fxOwnerTag;
       _fxBoostOpts.accSlot = seatBase + 1; _fxBoostOpts.ownerRoom = fxOwnerRoom;
       const exR = -backZ, exRz = backX;
-      const exZ = p.z + backZ * 1.08, exY = fy0 + 0.86;
-      _fxBoostOpts.dirX = backX - exR * 0.08; _fxBoostOpts.dirZ = backZ - exRz * 0.08;
-      fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, fx0 - exR * 0.31, exY, exZ - exRz * 0.31, _fxBoostOpts));
+      // Match the bike mesh exhaust mouth tips: x=±0.305, y=0.832, z=-1.045 local.
+      const exZ = p.z + backZ * 1.035, exY = fy0 + 0.835;
+      _fxBoostOpts.dirX = backX - exR * 0.07; _fxBoostOpts.dirZ = backZ - exRz * 0.07;
+      fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, fx0 - exR * 0.305, exY, exZ - exRz * 0.305, _fxBoostOpts));
       _fxBoostOpts.accSlot = seatBase + 5; _fxBoostOpts.ownerRoom = fxOwnerRoom;
-      _fxBoostOpts.dirX = backX + exR * 0.08; _fxBoostOpts.dirZ = backZ + exRz * 0.08;
-      fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, fx0 + exR * 0.31, exY, exZ + exRz * 0.31, _fxBoostOpts));
-      if (bSpec.groundSigil) {
+      _fxBoostOpts.dirX = backX + exR * 0.07; _fxBoostOpts.dirZ = backZ + exRz * 0.07;
+      fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, fx0 + exR * 0.305, exY, exZ + exRz * 0.305, _fxBoostOpts));
+      if (bSpec.roadGlow || bSpec.groundSigil) {
         if (boostEnvMode === 1) {
-          const gsZ = p.z + backZ * 1.45;
-          const gsX = centerX(gsZ) - p.lat;
-          const gsY = roadY(gsZ, p.lat) + 0.05;
-          if (typeof fxGroundSigilOn === 'function') fxGroundSigilOn(fxOwnerTag, gsX, gsY, gsZ, 1.34);
-        } else if (typeof fxGroundSigilOff === 'function') {
-          fxGroundSigilOff(fxOwnerTag);
+          if (bSpec.roadGlow && typeof fxRoadGlowOn === 'function') {
+            // Soft wet-road reflection pool spanning behind the twin exhausts (no rune pattern).
+            const rgZ = p.z + backZ * 2.3;
+            const rgX = centerX(rgZ) - p.lat;
+            const rgY = roadY(rgZ, p.lat) + 0.035;
+            fxRoadGlowOn(fxOwnerTag, rgX, rgY, rgZ, 0.56, 1.55);
+          }
+          if (bSpec.groundSigil && typeof fxGroundSigilOn === 'function') {
+            const gsZ = p.z + backZ * 1.45;
+            const gsX = centerX(gsZ) - p.lat;
+            const gsY = roadY(gsZ, p.lat) + 0.05;
+            fxGroundSigilOn(fxOwnerTag, gsX, gsY, gsZ, 1.34);
+          }
+        } else {
+          if (typeof fxRoadGlowOff === 'function') fxRoadGlowOff(fxOwnerTag);
+          if (typeof fxGroundSigilOff === 'function') fxGroundSigilOff(fxOwnerTag);
         }
       }
       if (boostEnvMode === 1 && bSpec.feedback && bSpec.feedback.light && bSpec.feedback.light[0] > 0) fxLight(fx0, fy0 + 0.8, p.z - 0.6, bSpec.feedback.light, bSpec.feedback.lightColor);
@@ -3108,20 +3119,20 @@ function emitAIBikeGlow(ai, dt) {
     _fxAiOpts.heavy = 0; _fxAiOpts.dt = dt; _fxAiOpts.accSlot = aiFlameSlot;
     _fxAiOpts.scale = far ? 0.8 : 1; _fxAiOpts.scaleY = 1; _fxAiOpts.tierScale = 1;
     _fxAiOpts.rateScale = far ? 0.6 : 1; _fxAiOpts.noSmoke = far ? 1 : 0; _fxAiOpts.rot = 0;
-    _fxAiOpts.dirX = backX; _fxAiOpts.dirY = 0.05; _fxAiOpts.dirZ = backZ;
+    _fxAiOpts.dirX = backX; _fxAiOpts.dirY = -0.03; _fxAiOpts.dirZ = backZ;
     _fxAiOpts.velX = -backX * aiCarry; _fxAiOpts.velY = 0; _fxAiOpts.velZ = -backZ * aiCarry;
     _fxAiOpts.personal = 0; _fxAiOpts.emit = 1;
     _fxAiOpts.rearView = (typeof CAM !== 'undefined' && CAM.right && CAM.up)
       ? ((1 - Math.sqrt(CAM.right[2] * CAM.right[2] + CAM.up[2] * CAM.up[2])) > 0.72 ? 1 : 0) : 0;
     _fxAiOpts.owner = aiOwnerTag;
     const exR = -backZ, exRz = backX;
-    const exZ = ai.z + backZ * 1.08, exY = fy0 + 0.86;
+    const exZ = ai.z + backZ * 1.035, exY = fy0 + 0.835;
     _fxAiOpts.accSlot = aiFlameSlot; _fxAiOpts.ownerRoom = aiRoom;
-    _fxAiOpts.dirX = backX - exR * 0.08; _fxAiOpts.dirZ = backZ - exRz * 0.08;
-    aiRoom = Math.max(0, aiRoom - fxEmitLayered(spec, fx0 - exR * 0.31, exY, exZ - exRz * 0.31, _fxAiOpts));
+    _fxAiOpts.dirX = backX - exR * 0.07; _fxAiOpts.dirZ = backZ - exRz * 0.07;
+    aiRoom = Math.max(0, aiRoom - fxEmitLayered(spec, fx0 - exR * 0.305, exY, exZ - exRz * 0.305, _fxAiOpts));
     _fxAiOpts.accSlot = 72 + ((ai.id | 0) % 24); _fxAiOpts.ownerRoom = aiRoom;
-    _fxAiOpts.dirX = backX + exR * 0.08; _fxAiOpts.dirZ = backZ + exRz * 0.08;
-    aiRoom = Math.max(0, aiRoom - fxEmitLayered(spec, fx0 + exR * 0.31, exY, exZ + exRz * 0.31, _fxAiOpts));
+    _fxAiOpts.dirX = backX + exR * 0.07; _fxAiOpts.dirZ = backZ + exRz * 0.07;
+    aiRoom = Math.max(0, aiRoom - fxEmitLayered(spec, fx0 + exR * 0.305, exY, exZ + exRz * 0.305, _fxAiOpts));
   }
 }
 

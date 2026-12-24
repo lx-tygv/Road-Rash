@@ -1257,7 +1257,7 @@
           "file": "src/engine/render.js",
           "extractor": "range",
           "start": "\\} else if \\(vKind < 1\\.5\\) \\{",
-          "end": "a = exp\\(-vUV\\.x\\*vUV\\.x\\*5\\.0\\) \\* smoothstep\\(1\\.0, 0\\.2, abs\\(vUV\\.y\\)\\);\\r?\\n  \\}(?= else if \\(vKind < 2\\.5\\))"
+          "end": "a = exp\\(-sx \\* sx \\* 4\\.6\\) \\* smoothstep\\(1\\.0, 0\\.88, abs\\(vUV\\.y\\)\\) \\* \\(1\\.0 - smoothstep\\(0\\.9, 1\\.0, st\\) \\* 0\\.4\\);\\r?\\n  \\}(?= else if \\(vKind < 2\\.5\\))"
         }
       ],
       "qualityNotes": {
@@ -1666,8 +1666,8 @@
       "group": "particle",
       "name": "粒子原型 · 苍雷符印 Storm Sigil Ring",
       "en": "STORM SIGIL RING",
-      "summary": "kind=12 像素符阵与 kind=14 贴地符印共用 24×24 量化环形符文——断续外环、内环、四向指针、稀疏符文格与中心亮点；kind=14 按道路平面投影旋转铺在车尾地面，氮气期间常亮、收气淡出。",
-      "trigger": "苍雷符印 boost 预设 groundSigil 分支在车尾地面激活常驻 kind=14 符印（尺寸 1.42、alpha 0.92×脉冲、rot -0.9 rad/s，仅氮气/试喷期间存在）；kind=12 悬浮符阵原型仍可被粒子层直接调用。",
+      "summary": "kind=12 像素符阵与 kind=14 贴地平面原型共用 24×24 量化环形符文；kind=14 在 flow>0.5 时切换为无图案的柔和纵向路面湿滑反光（双峰光池）。",
+      "trigger": "kind=14 贴地原型仅在引擎层保留（groundSigil 路径）；当前苍雷符印 boost 预设改用 roadGlow 分支通过 fxRoadGlowOn 激活 kind=14 湿滑反光模式（宽度 0.56、半长 1.55、双峰纵向光池），不再生成地面符文环。",
       "tags": [
         "fx",
         "particle",
@@ -1769,7 +1769,7 @@
       "name": "粒子原型 · 分叉电弧 Arc Fork",
       "en": "FORKED ARC",
       "summary": "沿发射方向拉伸的分段锯齿电弧；主闪电 + 高斯辉光 + 上半段分叉支路，全部由速度方向与每粒子种子决定，可作排气管持续电弧喷射。",
-      "trigger": "苍雷符印 boost 预设 Core（rate=5，spread=0.05，flow=0.7，life 0.10~0.16s）与 Secondary（rate=4，spread=0.08，flow=0.8，life 0.12~0.20s）电弧层逐帧从双排气管向后喷射并融入 STREAM 流幕；方向沿车尾向后。",
+      "trigger": "engine kind=13 分叉电弧原型（kind=13 仍可由粒子层调用；苍雷符印当前预设已移除 ARC 层，专注针状双束喷流与长针火花）。",
       "tags": [
         "fx",
         "particle",
@@ -1789,7 +1789,7 @@
           "file": "src/engine/render.js",
           "extractor": "range",
           "start": "if \\(\\(kind > 0\\.5 && kind < 1\\.5\\) \\|\\| \\(kind > 12\\.5 && kind < 13\\.5\\) \\|\\| \\(kind > 14\\.5 && kind < 15\\.5\\)\\) \\{",
-          "end": "wp \\+= uCamUp \\* \\(d\\.y \\* corner\\.y \\* aMisc\\.y \\* longMul \\+ s\\.y \\* corner\\.x \\* aMisc\\.x \\* sxMul\\);"
+          "end": "wp \\+= uCamUp \\* \\(d\\.y \\* corner\\.y \\* aMisc\\.y \\+ st\\.y \\* corner\\.x \\* aMisc\\.x\\);"
         }
       ],
       "qualityNotes": {
@@ -4704,7 +4704,7 @@
       "group": "fxBoost",
       "name": "苍雷符印",
       "en": "STORM SIGIL",
-      "summary": "第 7 套氮气预设、首个 achId=null 的免费 boost：电光冰蓝连续流幕（kind=15 STREAM）与持续电弧（kind=13 ARC）自双排气管向后喷流，车尾地面常亮贴地像素符印（kind=14，groundSigil=1），辅以冷焰辉光、星火、冰蓝余烬与稀薄蓝烟；无落雷、无点火瞬间。",
+      "summary": "第 7 套氮气预设、首个 achId=null 的免费 boost：双束细长锐利等离子针焰（kind=15 STREAM 白热核心 + 电光青蓝外缘 + 喷口暖白起燃光 + 外侧长针火花/余烬），路面伴随柔和纵向湿滑蓝色反光（roadGlow=1）；无地面符印、无电弧层、无烟雾层。",
       "trigger": "初始可用（achId=null，免费解锁）；装备 slot=fxBoost 后在氮气/暴走/试喷时逐帧发射。",
       "tags": [
         "cosmetic",
@@ -4723,9 +4723,9 @@
         }
       ],
       "qualityNotes": {
-        "ultra": "9 层全部发射（Core ARC×34/FLAME×20/圆光×26、Secondary ARC×24/FLAME×14/STREAK×10、Ambient 余烬/琥珀/蓝烟）；HDR + 4 级 Bloom 下贴地符印与后喷电弧束最亮。",
-        "high": "同 ultra 减层规则（Secondary×0.6 / Ambient×0.35），贴地符印、电弧束与冷焰核心观感完整（默认推荐）。",
-        "fast": "仅 Core 层保留且贴地符印保持常亮，无 HDR/Bloom 溢光；电弧束变暗但喷射方向、贴地符印轮廓与冷色仍在。"
+        "ultra": "5 层全部发射（Core STREAM 主体×40 + 白热核心丝×24 + 喷口暖光×22；Secondary 长针火花×36；Ambient 余烬×14）；HDR + 4 级 Bloom 下白热核心与青蓝外缘对比清晰，路面反光柔和。",
+        "high": "同 ultra 减层规则（Secondary×0.6 / Ambient×0.35），双束针焰、白热核心、长针火花与路面湿滑反光完整（默认推荐）。",
+        "fast": "仅 Core 层保留（针焰主体、细丝、喷口暖光）与采用率缩放的外侧火花，无 HDR/Bloom；路面反光保持常亮，形态仍为修长锐利双针焰。"
       },
       "preview": {
         "mode": "live",
@@ -4788,7 +4788,7 @@
         }
       },
       "sourceId": "boost_storm_sigil",
-      "notes": "style=stormSigil；colors a=#3d6df2 b=#c9ecff ember=#ffb454；groundSigil=1，符印位于车尾中心 gsZ=p.z+backZ*1.45、尺寸 1.34、低亮度深蓝。layers 共 9 层：Core STREAM(kind15 rate20/16 + 融合电弧 kind13 rate5 + 高光 ROUND rate16)；Secondary STREAM(kind15 rate15 + 电弧 kind13 rate4 + STREAK 4.5)；Ambient STREAK(kind1 rate6) + SMOKE(kind10 rate0.5 minTier=1)。全部 ramp 满足 HDR 天花板（Core≤2.2 / Secondary≤1.35 / Ambient≤0.6），双排气管每帧独立累加发射，feedback 全 0。",
+      "notes": "style=stormSigil；colors a=#3d6df2 b=#e8fbff ember=#9fd8ff；phases a=0.008 i=0.18 overshoot=1.0；roadGlow=1（game.js fxRoadGlowOn，中心 z=p.z+backZ*2.3、宽 0.56、半长 1.55，柔和双峰纵向反光，无硬边/符文）。layers 共 5 层：Secondary STREAK(kind1 rate36 spread0.42 sizeY1.8~2.3 speed18~26)；Ambient STREAK(kind1 rate14 spread0.32)；Core ROUND(kind0 rate22 暖白起燃→青蓝) + STREAM(kind15 细丝 rate24 sizeY1.85~2.25) + STREAM(kind15 主体 rate40 sizeY1.95~2.3 ramp 白热→电光蓝)。全部 ramp 满足 HDR 天花板（Core≤2.2 / Secondary≤1.35 / Ambient≤0.6），双排气管每帧独立累加发射，feedback 全 0。",
       "related": [
         "fx.particle.sigil-ring",
         "fx.particle.arc-fork",

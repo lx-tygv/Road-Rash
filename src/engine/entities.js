@@ -749,8 +749,9 @@ function drawRacer(r, p, cam, fx, time) {
     }
     }
   }
-  // scarf (tiny faraway AIs skip the ribbon entirely)
-  if (r.scarfSlot !== undefined && r.scarfSlot !== null && !skipScarf) {
+  // scarf (tiny faraway AIs skip the ribbon entirely; nitro boost hides it so the plume owns the tail)
+  const scarfBoostHidden = r.boosting || (r._previewBoostT > 0);
+  if (r.scarfSlot !== undefined && r.scarfSlot !== null && !skipScarf && !scarfBoostHidden) {
     // only when reasonably close to camera
     const dx = (centerX(r.z) - r.lat) - cam.pos[0], dz = r.z - cam.pos[2];
     if (dx * dx + dz * dz < 130 * 130) updateScarfFor(r, _rmRoot, time);

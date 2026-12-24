@@ -551,3 +551,10 @@ tools/workbench/
 - **预设**：所有 boost 预设与氮气基础描述符最终保持 14 层（7 个基础层 + 7 个延展层），风暴符印为电光冰蓝 5 条 ARC + 3 条 STREAM + 高光圆点/星火/余烬/蓝烟；`tests/features/fx-system.mjs` 更新风暴符印层数断言为 14、放宽 smoke 层约束为 alpha ≤ 0.28 与 mode=1 仅限 Ambient minTier=1、fast 档要求保留连续柔光 billboard、好友帧 boost 判定纳入 kind 10。
 - **锚点与快照**：`fx.particle.arc-fork` 的 VS 结束锚点同步 `longMul/sxMul` 写法，重建 `vfx.snapshot.json`（189 条不变，63 条条目因 `_makeBoostFx` 基础层重排与源码行号变化刷新）。
 - **验证**：`tests/features/fx-system.mjs`、`tests/features/workbench.mjs` 通过；`npm run workbench:check` 零 error；实景截图 `artifacts/nitro-flow/c15*.png` 确认后喷流幕连续、贴地符印常亮。
+
+## 19. 苍雷符印针焰减法与湿滑反光（2026-12-24）
+
+- **形态根因**：追尾视角 VS 曾把 kind15/kind1/kind13 的轴向混成屏幕向下（世界 `uCamUp`），长条几何实际插进路面，被路面深度遮挡后只剩短胖光柱且长度随相机/速度变化；FS kind15 taper 指数曾为 0.55~0.78（前 70% 长度几乎不收窄）叠加宽外鞘/烟雾/14 层导致发糊。现 VS 沿真实世界向后下方向量展开并保留深度，宽度按屏幕投影垂直展开；`fxEmitLayered` 用粒子完整初速预补偿使新生头贴合管口；kind15 taper 改为幂次 1.4/1.25 收尖，核心径向收窄并沿针身渐隐。
+- **预设减法**：`boost_storm_sigil` 由 14 层精简为 5 层——Secondary STREAK(kind1 rate36 spread0.42 sizeY1.8~2.3)、Ambient STREAK(kind1 rate14)、Core ROUND(kind0 rate22 暖白起燃→青蓝)、Core STREAM(kind15 细丝 rate24)、Core STREAM(kind15 主体 rate40，sizeY1.95~2.3，ramp 白热→电光蓝)；移除地面符印、ARC 电弧与烟雾层；基础 boost 预设同步改为同向针焰。
+- **路面反光与围巾**：kind14 新增 `flow>0.5` 湿滑反光分支（无硬边图案、纵向双峰光池）；`game.js` 在 `roadGlow` 时以 `fxRoadGlowOn` 激活（中心 z=p.z+backZ*2.3，宽 0.56，半长 1.55，贴合路面 +0.035）；`entities.js` 在 `r.boosting || r._previewBoostT>0` 时隐藏围巾光带，消除骑士背部品红弧度残影。
+- **验证**：`tests/features/fx-system.mjs` 更新风暴符印 5 层/无 ARC/无烟雾/无地面符印/roadGlow 模式断言并通过；`npm run workbench:check` 零 error、快照 fresh；实景截图确认双束修长针焰、白热核心与青蓝外缘、柔和路面反光、无符印与围巾覆盖。

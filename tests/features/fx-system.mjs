@@ -234,6 +234,7 @@ try {
     if (!preset) return null;
     const desc = preset.fx.layers.map(l => ({ role: l.role, kind: l.kind, rate: l.rate || 0, alpha: l.alpha, mode: l.mode, minTier: l.minTier || 0, ramp: l.ramp, spread: l.spread || 0, flow: l.flow || 0 }));
     const groundSigil = preset.fx.groundSigil || 0;
+    const roadGlow = preset.fx.roadGlow || 0;
     const free = !preset.achId && preset.rarity !== 'default';
     const equipped = dbg.equipCosmetic('fxBoost', 'boost_storm_sigil');
     const run = async (q, waitMs) => {
@@ -246,42 +247,47 @@ try {
       const kindCounts = {};
       for (let i = 0; i < dbg.PARTS.count; i++) { const k = dbg.PARTS.kind[i] | 0; kindCounts[k] = (kindCounts[k] || 0) + 1; }
       const s = dbg.__fxStats();
-      const gs = dbg.__fxGroundSigils().filter(g => g.on && g.alpha > 0.5).map(g => ({ owner: g.owner, size: g.size, alpha: +g.alpha.toFixed(2), y: +g.y.toFixed(2), rot: +g.rot.toFixed(3) }));
+      const gs = dbg.__fxGroundSigils().filter(g => g.on && g.alpha > 0.5).map(g => ({ owner: g.owner, mode: g.mode | 0, sx: +g.sx.toFixed(2), sy: +g.sy.toFixed(2), alpha: +g.alpha.toFixed(2), y: +g.y.toFixed(2), rot: +g.rot.toFixed(3) }));
       return { kindCounts, stats: s, groundSigils: gs, glErrors: (() => { const gl = dbg.R.gl, e = []; let x; while ((x = gl.getError()) !== gl.NO_ERROR) e.push(x); return e; })() };
     };
     const high = await run('high', 620);
     const fast = await run('fast', 620);
     dbg.previewResetEffect({ layer: 'fx', target: 'fx.nitro.flame-plume' });
     const afterReset = dbg.__fxGroundSigils().filter(g => g.on || g.alpha > 0.001).length;
-    return { free, equipped, style: preset.fx.style, groundSigil, desc, high, fast, afterReset };
+    return { free, equipped, style: preset.fx.style, groundSigil, roadGlow, desc, high, fast, afterReset };
   })()`);
   evidence.stormSigil = storm;
   assert(storm && storm.style === 'stormSigil', 'storm sigil preset missing', storm);
   assert(storm.free && storm.equipped, 'storm sigil must be free (achId=null) and equippable initially', { free: storm.free, equipped: storm.equipped });
-  assert(storm.desc.length === 14, 'storm sigil should declare 14 layers', storm.desc.length);
-  assert(storm.groundSigil === 1, 'storm sigil must enable persistent groundSigil', storm.groundSigil);
+  assert(storm.desc.length === 5, 'storm sigil should declare 5 lean needle layers', storm.desc.length);
+  assert(storm.groundSigil === 0, 'storm sigil must not spawn the ground rune sigil', storm.groundSigil);
+  assert(storm.roadGlow === 1, 'storm sigil must enable the soft wet-road reflection glow', storm.roadGlow);
   assert(!storm.desc.some(l => l.kind === 12), 'storm sigil must not spawn orbiting billboard SIGIL layers', storm.desc);
-  const coreArc = storm.desc.filter(l => l.kind === 13 && l.role === 0);
-  const secArc = storm.desc.filter(l => l.kind === 13 && l.role === 1);
-  assert(coreArc.length === 1 && coreArc[0].rate === 5, 'storm sigil Core ARC rate', coreArc);
-  assert(secArc.length === 1 && secArc[0].rate === 4, 'storm sigil Secondary ARC rate', secArc);
-  assert(coreArc[0].spread === 0.05 && secArc[0].spread === 0.08, 'storm sigil ARC jet spread values', { core: coreArc[0].spread, sec: secArc[0].spread });
-  assert(storm.desc.filter(l => l.kind === 15).length >= 3, 'storm sigil must emit STREAM exhaust layers', storm.desc.filter(l => l.kind === 15).length);
-  assert(coreArc[0].flow > 0.3 && secArc[0].flow > 0.5, 'storm sigil ARC layers must flow backward as jets', { core: coreArc[0].flow, sec: secArc[0].flow });
+  assert(!storm.desc.some(l => l.kind === 13), 'storm sigil must stay lean needle jets without zigzag ARC layers', storm.desc);
+  assert(!storm.desc.some(l => l.kind === 10), 'storm sigil must not emit smoke blur layers', storm.desc);
+  const coreStream = storm.desc.filter(l => l.kind === 15 && l.role === 0);
+  const needleSec = storm.desc.filter(l => l.kind === 1 && l.role === 1);
+  assert(coreStream.length === 2, 'storm sigil must declare two Core STREAM needle layers', coreStream.length);
+  assert(needleSec.length === 1 && needleSec[0].rate >= 18, 'storm sigil must emit a Secondary needle-spark layer', needleSec);
+  assert(needleSec[0].flow >= 0.2 && coreStream.every(l => l.flow > 1), 'storm sigil stream/needle layers must flow backward', storm.desc);
   assert(!storm.desc.some(l => l.kind === 9), 'storm sigil must not include upward sky BOLT strikes', storm.desc);
   for (const l of storm.desc) {
     for (const c of l.ramp) assert(Math.max(c[0], c[1], c[2]) <= limits[l.role], 'storm sigil ramp exceeds HDR ceiling', { role: l.role, c });
     if (l.kind === 10) assert(l.alpha <= 0.28 + 1e-9, 'storm sigil puff alpha limit', l);
     if (l.mode === 1) assert(l.role === 2 && l.minTier === 1, 'storm sigil premult ambient smoke constraints', l);
   }
-  assert(storm.high.kindCounts[13] > 0, 'high storm sigil must emit ARC jet particles', storm.high.kindCounts);
-  assert(storm.high.groundSigils.length === 1 && storm.high.groundSigils[0].size === 1.34, 'high storm sigil must hold one persistent ground sigil centered on the tail', storm.high.groundSigils);
+  assert(storm.high.kindCounts[15] > 0, 'high storm sigil must emit STREAM needle particles', storm.high.kindCounts);
+  assert(storm.high.kindCounts[0] > 0, 'high storm sigil must emit the nozzle ignition glow', storm.high.kindCounts);
+  assert(storm.high.kindCounts[13] === undefined, 'high storm sigil must not emit zigzag ARC particles', storm.high.kindCounts);
+  assert(storm.high.groundSigils.length === 1 && storm.high.groundSigils[0].mode === 1, 'high storm sigil must hold one soft road-reflection glow', storm.high.groundSigils);
+  assert(storm.high.groundSigils[0].sy > storm.high.groundSigils[0].sx, 'road reflection must be longitudinally stretched', storm.high.groundSigils[0]);
+  assert(!storm.high.groundSigils.some(g => g.mode === 0), 'storm sigil must not spawn a rune ring', storm.high.groundSigils);
   assert(storm.high.stats.particleDrawCalls === 1 && storm.high.glErrors.length === 0, 'high storm sigil draw/gl check', storm.high.stats);
-  assert(storm.fast.kindCounts[13] > 0, 'fast storm sigil still renders Core ARC jets', storm.fast.kindCounts);
-  assert(storm.fast.groundSigils.length === 1, 'fast storm sigil keeps the ground sigil lit while boosting', storm.fast.groundSigils);
+  assert(storm.fast.kindCounts[15] > 0, 'fast storm sigil still renders STREAM needle jets', storm.fast.kindCounts);
+  assert(storm.fast.groundSigils.length === 1 && storm.fast.groundSigils[0].mode === 1, 'fast storm sigil keeps the road reflection glowing', storm.fast.groundSigils);
   assert(storm.fast.stats.fxTier === 0 && storm.fast.stats.particleDrawCalls === 1 && storm.fast.glErrors.length === 0, 'fast storm sigil tier/draw/gl check', storm.fast.stats);
-  assert(storm.fast.kindCounts[0] > 0, 'fast storm sigil keeps continuous glow billboards', storm.fast.kindCounts);
-  assert(storm.afterReset === 0, 'previewResetEffect must clear persistent ground sigils', storm.afterReset);
+  assert(storm.fast.kindCounts[0] > 0, 'fast storm sigil keeps the nozzle ignition glow', storm.fast.kindCounts);
+  assert(storm.afterReset === 0, 'previewResetEffect must clear road reflection / ground sigil slots', storm.afterReset);
   // ---- 2a2. Shield Aura: carrier-locked bubble + 3 orbiting glints, no world-space rings/glow trail ----
   const shield = await page.eval(`(async () => {
     const dbg = window.__game;

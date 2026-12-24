@@ -843,7 +843,7 @@ layout(location=2) in vec4 aColor;
 layout(location=3) in vec4 aMisc; // sizeX, sizeY, kind, rot
 layout(location=4) in vec4 aFx;   // normAge, erosion, disturb, seed
 layout(location=5) in vec4 aFx2;  // fresnel, distortion, mode, flow
-uniform mat4 uVP; uniform vec3 uCamRight, uCamUp;
+uniform mat4 uVP; uniform vec3 uCamRight, uCamUp, uCamForward;
 out vec2 vUV; out vec4 vColor; out float vKind; out vec4 vFx; out vec4 vFx2; out float vAxis;
 void main(){
   int ci = gl_VertexID % 6;
@@ -857,27 +857,44 @@ void main(){
   float axisView = clamp(1.0 - length(vec2(uCamRight.z, uCamUp.z)), 0.0, 1.0);
   float rearAxis = smoothstep(0.60, 0.92, axisView);
   if ((kind > 0.5 && kind < 1.5) || (kind > 12.5 && kind < 13.5) || (kind > 14.5 && kind < 15.5)) {
-    // spark / arc: aligned to velocity, or to the backward exhaust axis when rot is a negative flag;
-    // stream veil: aligned to world exhaust axis (screen projection of -Z) so twin jets stay coherent
-    float rx = dot(aVel, uCamRight), ry = dot(aVel, uCamUp);
+    // Exhaust-aligned kinds (STREAM 15, and back-axis STREAK/ARC with rot<0) extend along a real
+    // WORLD backward+slightly-down vector (anchored head at the particle), so the jet recedes in
+    // depth like a physical plume instead of being pushed into the road by screen-down alignment.
+    // Width stays a camera-facing billboard perpendicular to the projected axis.
     if (kind > 14.5 && kind < 15.5) {
-      // Side/front views keep the world exhaust-axis projection; chase view (rearAxis->1)
-      // blends to screen-down so the two jets fall straight away from the camera instead of
-      // swinging sideways with tiny road yaw (which read as laser beams across the bike).
-      rx = mix(-uCamRight.z, 0.0, rearAxis); ry = mix(-uCamUp.z, -1.0, rearAxis);
-      corner.y += 1.0; // anchor the wide root at the particle, cone body trails backward (0..2*sizeY)
+      corner.y += 1.0; // root at particle anchor (uv.y=-1), tail trails backward (0..2*sizeY)
+      vec3 hb = normalize(vec3(-uCamForward.x, 0.0, -uCamForward.z));
+      vec3 dirRear = normalize(hb + vec3(0.0, -0.055, 0.0));
+      vec3 dirSide = normalize(vec3(0.0, -0.045, -1.0));
+      vec3 dirW = normalize(mix(dirSide, dirRear, rearAxis));
+      vec2 pd = vec2(dot(dirW, uCamRight), dot(dirW, uCamUp));
+      float pl = length(pd);
+      vec2 wd = pl > 1e-4 ? pd / pl : vec2(0.0, -1.0);
+      vec2 side = vec2(-wd.y, wd.x);
+      wp += dirW * (corner.y * aMisc.y);
+      wp += uCamRight * (side.x * corner.x * aMisc.x) + uCamUp * (side.y * corner.x * aMisc.x);
     } else if (rot < 0.0) {
-      float streakRear = ((kind > 0.5 && kind < 1.5) || (kind > 12.5 && kind < 13.5)) ? rearAxis : 0.0;
-      rx = mix(-uCamRight.z, 0.0, streakRear); ry = mix(-uCamUp.z, -1.0, streakRear);
-      corner.y += 1.0; // anchor spark/arc head at the particle; tail trails backward
+      corner.y += 1.0; // anchored spark/arc head; needle tail trails backward
+      vec3 hb = normalize(vec3(-uCamForward.x, 0.0, -uCamForward.z));
+      vec3 dirRear = normalize(hb + vec3(0.0, -0.07, 0.0));
+      vec3 dirSide = normalize(vec3(0.0, -0.055, -1.0));
+      vec3 dirW = normalize(mix(dirSide, dirRear, rearAxis));
+      vec2 pd = vec2(dot(dirW, uCamRight), dot(dirW, uCamUp));
+      float pl = length(pd);
+      vec2 wd = pl > 1e-4 ? pd / pl : vec2(0.0, -1.0);
+      vec2 side = vec2(-wd.y, wd.x);
+      float longMul = (kind > 12.5 && kind < 13.5) ? mix(1.0, 0.85, rearAxis) : mix(1.0, 0.78, rearAxis);
+      wp += dirW * (corner.y * aMisc.y * longMul);
+      wp += uCamRight * (side.x * corner.x * aMisc.x) + uCamUp * (side.y * corner.x * aMisc.x);
+    } else {
+      // Classic velocity-projected billboard streak for non-exhaust sparks/arcs.
+      float rx = dot(aVel, uCamRight), ry = dot(aVel, uCamUp);
+      float l = length(vec2(rx, ry));
+      vec2 d = l > 1e-4 ? vec2(rx, ry) / l : vec2(0.0, -1.0);
+      vec2 st = vec2(-d.y, d.x);
+      wp += uCamRight * (d.x * corner.y * aMisc.y + st.x * corner.x * aMisc.x);
+      wp += uCamUp * (d.y * corner.y * aMisc.y + st.y * corner.x * aMisc.x);
     }
-    float l = length(vec2(rx, ry));
-    vec2 d = l > 1e-4 ? vec2(rx, ry)/l : vec2(0.0, -1.0);
-    vec2 s = vec2(-d.y, d.x);
-    float sxMul = (kind > 14.5 && kind < 15.5) ? mix(1.0, 0.88, rearAxis) : 1.0;
-    float longMul = (kind > 14.5 && kind < 15.5) ? 1.0 : ((kind > 12.5 && kind < 13.5) ? mix(1.0, 0.5, rearAxis) : mix(1.0, (aMisc.w < -0.5 ? 0.34 : 0.28), rearAxis));
-    wp += uCamRight * (d.x * corner.y * aMisc.y * longMul + s.x * corner.x * aMisc.x * sxMul);
-    wp += uCamUp * (d.y * corner.y * aMisc.y * longMul + s.y * corner.x * aMisc.x * sxMul);
   } else if (kind > 5.5 && kind < 6.5) {
     // rotated ribbon: scale first, then rotate so the long axis follows rot
     float cr = cos(rot), sr = sin(rot);
@@ -916,8 +933,11 @@ void main(){
     // soft glow
     a = pow(max(0.0, 1.0 - d), 2.4) + exp(-d*d*11.0) * 0.55;
   } else if (vKind < 1.5) {
-    // spark streak: x across, y along
-    a = exp(-vUV.x*vUV.x*5.0) * smoothstep(1.0, 0.2, abs(vUV.y));
+    // spark needle: x across, y along; bright head (y=-1) tapering to a razor tail (y=+1)
+    float st = clamp(0.5 + 0.5 * vUV.y, 0.0, 1.0);
+    float sw = mix(1.0, 0.08, pow(st, 0.85));
+    float sx = vUV.x / max(sw, 0.05);
+    a = exp(-sx * sx * 4.6) * smoothstep(1.0, 0.88, abs(vUV.y)) * (1.0 - smoothstep(0.9, 1.0, st) * 0.4);
   } else if (vKind < 2.5) {
     // shock ring
     a = exp(-pow((d - 0.78)*8.0, 2.0));
@@ -959,6 +979,15 @@ void main(){
       // bubble shell
       float shell = smoothstep(1.0, 0.78, d) * (0.30 + 0.70 * smoothstep(0.45, 0.95, d));
       a = clamp(shell + exp(-d*d*3.2) * 0.22, 0.0, 1.2);
+    } else if (vKind > 13.5 && vKind < 14.5 && vFx2.w > 0.5) {
+      // road wet-reflection sheen: soft longitudinal pool under the twin jets; no hard pattern/edges
+      float ex = vUV.x, ey = vUV.y;
+      float across = exp(-ex * ex * 2.8);
+      float along = exp(-abs(ey) * 1.05) * (0.70 + 0.30 * exp(-ey * ey * 2.0));
+      float lobes = 0.12 + 0.88 * exp(-pow((abs(ex) - 0.32) / 0.22, 2.0));
+      float wet = 0.84 + 0.16 * sin(ey * 8.0 + uFxTime * 2.4 + ex * 2.5);
+      float edge = (1.0 - smoothstep(0.70, 1.0, abs(ex))) * (1.0 - smoothstep(0.76, 1.0, abs(ey)));
+      a = clamp(across * lobes * along * wet * edge, 0.0, 1.0);
     } else if ((vKind > 11.5 && vKind < 12.5) || (vKind > 13.5 && vKind < 14.5)) {
       // arcane sigil: pixel-quantized rune ring — thin dashed bands, ticks, sparse glyph cells, bright boss
       vec2 q = floor(vUV * 24.0 + 0.5) / 24.0;
@@ -975,35 +1004,37 @@ void main(){
       a = max(max(outerBand * outerDash, innerBand * innerDash), max(tick * 0.9, glyph * 0.75)) + boss * 0.8;
       a *= smoothstep(1.0, 0.92, max(abs(vUV.x), abs(vUV.y)));
     } else if (vKind > 14.5 && vKind < 15.5) {
-      // high-pressure jet cone: wide white-hot nozzle root (vUV.y=-1) tapering to a sharp tip
-      // (vUV.y=+1), hot central filament + high-frequency jitter. Rear/chase view keeps a slim
-      // turbulent plasma stream (no near-zero suppression) so gameplay shows the twin jets.
+      // Sharp high-pressure needle jet: vUV.y=-1 is the anchored nozzle root, +1 the needle tip.
+      // Width tapers with a power > 1 (fast collapse to a razor tip), hot core stays inside the
+      // body and fades toward the tail; colors come from the layer ramp (warm root -> white core ->
+      // electric cyan/blue edge) so no warm spots repeat on older particles.
       float y = vUV.y;
       float sd = vFx.w;
       float rear = smoothstep(0.60, 0.92, vAxis);
-      float flowT = uFxTime * (1.2 + max(0.0, vFx2.w) * 1.6);
-      float t = clamp(0.5 + 0.5 * y, 0.0, 1.0); // 0 = nozzle root (vUV.y=-1), 1 = tail tip (+1)
-      float taper = pow(max(0.0, 1.0 - t * mix(0.88, 0.93, rear)), mix(0.55, 0.78, rear));
-      float pulse = 1.0 + 0.10 * sin(uFxTime * 27.0 + sd * 8.3) * (0.25 + 0.75 * t);
-      float w = (0.05 + 0.95 * taper) * pulse;
-      float jitter = sin(y * 12.0 + sd * 3.7 - flowT * 3.4) * 0.55
-                   + sin(y * 26.0 - sd * 5.3 + flowT * 5.2) * 0.25
-                   + sin(uFxTime * 31.0 + sd * 11.0 + y * 18.0) * 0.16;
-      float sway = jitter * mix(0.16, 0.24, rear) * smoothstep(-0.95, 0.35, y);
-      float dx = vUV.x - sway;
-      float bx = dx / max(w, 0.055);
-      float body = exp(-bx * bx * mix(1.55, 1.32, rear));
-      float cx = dx / mix(0.07 + 0.13 * taper, 0.06 + 0.11 * taper, rear);
-      float baseGlow = 1.0 - smoothstep(-0.45, 0.65, y);
-      float core = exp(-cx * cx * 2.1) * mix(0.35, 1.0, baseGlow);
-      float ripple = mix(0.80 + 0.20 * sin(y * 9.0 + sd * 3.1 - flowT * 4.2),
-                         0.64 + 0.34 * sin(y * 10.0 + sd * 3.1 - flowT * 5.6) + 0.12 * sin(y * 21.0 + sd * 1.7 - flowT * 9.0), rear);
-      float streak = exp(-pow(dx / (w * 0.55), 2.0)) * (0.5 + 0.5 * sin(y * 15.0 + sd * 4.0 - flowT * 5.5));
-      float flicker = 1.0 - rear * 0.22 * (0.5 + 0.5 * sin(flowT * 7.1 + sd * 9.1));
-      float head = smoothstep(-1.0, -0.94, y);
-      float cap = 1.0 - smoothstep(0.92, 1.0, y);
-      a = clamp((body * mix(0.40, 0.46, rear) * ripple + core * mix(0.95, 0.8, rear) * flicker + streak * mix(0.26, 0.34, rear)) * head * cap * mix(1.0, 0.94, rear), 0.0, 1.35);
-      hotCore = core * mix(0.22, 0.55, baseGlow);
+      float flowT = uFxTime * (1.0 + max(0.0, vFx2.w) * 1.35);
+      float t = clamp(0.5 + 0.5 * y, 0.0, 1.0); // 0 = nozzle root, 1 = needle tip
+      float taper = pow(max(0.0, 1.0 - t * 0.985), mix(1.4, 1.25, rear));
+      float pulse = 1.0 + 0.055 * sin(uFxTime * 29.0 + sd * 8.3) * t;
+      float w = taper * pulse;
+      float jitter = sin(y * 11.0 + sd * 3.7 - flowT * 3.2) * 0.55
+                   + sin(y * 24.0 - sd * 5.3 + flowT * 4.8) * 0.25
+                   + sin(uFxTime * 31.0 + sd * 11.0 + y * 17.0) * 0.14;
+      float sway = jitter * mix(0.10, 0.14, rear) * smoothstep(-0.85, 0.25, y);
+      float dx = vUV.x - sway * w;
+      float bx = dx / max(w, 0.015);
+      float body = exp(-bx * bx * 2.35);
+      float cw = max(w * mix(0.22, 0.18, rear), 0.004);
+      float cx = dx / cw;
+      float coreVis = 1.0 - smoothstep(0.2, 0.86, t);
+      float core = exp(-cx * cx * 2.8) * coreVis;
+      float ripple = mix(0.86 + 0.14 * sin(y * 9.0 + sd * 3.1 - flowT * 4.2),
+                         0.78 + 0.22 * sin(y * 10.0 + sd * 3.1 - flowT * 5.4), rear);
+      float streak = exp(-pow(dx / max(cw * 1.5, 0.004), 2.0)) * (0.5 + 0.5 * sin(y * 16.0 + sd * 4.0 - flowT * 5.0));
+      float flicker = 1.0 - rear * 0.10 * (0.5 + 0.5 * sin(flowT * 7.1 + sd * 9.1));
+      float head = smoothstep(-1.0, -0.985, y);
+      float tip = 1.0 - smoothstep(0.9, 1.0, y);
+      a = clamp((body * mix(0.76, 0.8, rear) * ripple + core * mix(1.0, 0.92, rear) * flicker + streak * 0.22) * head * tip * mix(1.0, 0.97, rear), 0.0, 1.35);
+      hotCore = clamp(core * mix(0.55, 0.74, coreVis), 0.0, 0.92);
     } else if (vKind > 12.5 && vKind < 13.5) {
       // forked arc: angular zigzag primary bolt with a branching fork, seeded per particle
       float y = vUV.y;
@@ -1973,13 +2004,24 @@ function prepareParticles(gl) {
     const g = _fxGroundSigils[gi];
     if (!(g.owner > 0) || g.alpha <= 0.001) continue;
     const o = drawN * 22;
-    const pulse = 0.9 + 0.1 * Math.sin(g.time * 5.0);
-    data[o] = g.x; data[o + 1] = g.y; data[o + 2] = g.z;
-    data[o + 3] = 0; data[o + 4] = 0; data[o + 5] = 0;
-    data[o + 6] = 0.14; data[o + 7] = 0.38; data[o + 8] = 0.95; data[o + 9] = g.alpha * pulse * 0.68;
-    data[o + 10] = g.size; data[o + 11] = g.size; data[o + 12] = FX_SHAPE.GROUND_SIGIL; data[o + 13] = g.rot;
-    data[o + 14] = 0.5 + 0.5 * Math.sin(g.time * 5.0); data[o + 15] = 0; data[o + 16] = 0; data[o + 17] = 0;
-    data[o + 18] = 0; data[o + 19] = 0; data[o + 20] = 0; data[o + 21] = 0.35;
+    if (g.mode === 1) {
+      // Wet-road reflection sheen: soft additive blue pool under the twin jets, no rune ring.
+      const pulse = 0.88 + 0.12 * Math.sin(g.time * 6.0);
+      data[o] = g.x; data[o + 1] = g.y; data[o + 2] = g.z;
+      data[o + 3] = 0; data[o + 4] = 0; data[o + 5] = 0;
+      data[o + 6] = 0.055; data[o + 7] = 0.30; data[o + 8] = 1.0; data[o + 9] = g.alpha * pulse * 0.36;
+      data[o + 10] = g.sx; data[o + 11] = g.sy; data[o + 12] = FX_SHAPE.GROUND_SIGIL; data[o + 13] = 0;
+      data[o + 14] = 0.5; data[o + 15] = 0; data[o + 16] = 0; data[o + 17] = 0;
+      data[o + 18] = 0; data[o + 19] = 0; data[o + 20] = 0; data[o + 21] = 1.0;
+    } else {
+      const pulse = 0.9 + 0.1 * Math.sin(g.time * 5.0);
+      data[o] = g.x; data[o + 1] = g.y; data[o + 2] = g.z;
+      data[o + 3] = 0; data[o + 4] = 0; data[o + 5] = 0;
+      data[o + 6] = 0.14; data[o + 7] = 0.38; data[o + 8] = 0.95; data[o + 9] = g.alpha * pulse * 0.68;
+      data[o + 10] = g.sx; data[o + 11] = g.sy; data[o + 12] = FX_SHAPE.GROUND_SIGIL; data[o + 13] = g.rot;
+      data[o + 14] = 0.5 + 0.5 * Math.sin(g.time * 5.0); data[o + 15] = 0; data[o + 16] = 0; data[o + 17] = 0;
+      data[o + 18] = 0; data[o + 19] = 0; data[o + 20] = 0; data[o + 21] = 0.35;
+    }
     drawN++;
   }
   // Carrier-locked shield auras: one low-HDR bubble shell + 3 orbiting glints per
@@ -2107,12 +2149,12 @@ function fxResetRateAcc() { _fxRateAcc.fill(0); }
 const FX_GSIGIL_MAX = 4;
 const _fxGroundSigils = [];
 for (let _gi = 0; _gi < FX_GSIGIL_MAX; _gi++) {
-  _fxGroundSigils.push({ owner: 0, on: 0, x: 0, y: 0, z: 0, size: 2.4, rot: 0, time: 0, alpha: 0 });
+  _fxGroundSigils.push({ owner: 0, on: 0, mode: 0, x: 0, y: 0, z: 0, sx: 2.4, sy: 2.4, rot: 0, time: 0, alpha: 0 });
 }
 function fxGroundSigilReset() {
   for (let i = 0; i < FX_GSIGIL_MAX; i++) {
     const g = _fxGroundSigils[i];
-    g.owner = 0; g.on = 0; g.alpha = 0;
+    g.owner = 0; g.on = 0; g.alpha = 0; g.mode = 0;
   }
 }
 function fxGroundSigilOn(owner, x, y, z, size) {
@@ -2126,7 +2168,21 @@ function fxGroundSigilOn(owner, x, y, z, size) {
   }
   if (!g) return;
   if (g.owner !== owner) { g.owner = owner; g.alpha = 0; g.time = 0; g.rot = 0; }
-  g.on = 1; g.x = x; g.y = y; g.z = z; g.size = size;
+  g.on = 1; g.mode = 0; g.x = x; g.y = y; g.z = z; g.sx = size; g.sy = size;
+}
+// Soft longitudinal wet-road reflection under the exhaust jets (no rune pattern / hard edge).
+function fxRoadGlowOn(owner, x, y, z, width, length) {
+  owner = owner | 0;
+  if (owner <= 0) return;
+  let g = null;
+  for (let i = 0; i < FX_GSIGIL_MAX; i++) {
+    const s = _fxGroundSigils[i];
+    if (s.owner === owner) { g = s; break; }
+    if (!g && s.owner === 0) g = s;
+  }
+  if (!g) return;
+  if (g.owner !== owner) { g.owner = owner; g.alpha = 0; g.time = 0; }
+  g.on = 1; g.mode = 1; g.x = x; g.y = y; g.z = z; g.sx = width; g.sy = length; g.rot = 0;
 }
 function fxGroundSigilOff(owner) {
   owner = owner | 0;
@@ -2135,19 +2191,20 @@ function fxGroundSigilOff(owner) {
     if (s.owner === owner) s.on = 0;
   }
 }
+function fxRoadGlowOff(owner) { fxGroundSigilOff(owner); }
 function fxGroundSigilTick(dt) {
   if (!(dt > 0)) return;
   for (let i = 0; i < FX_GSIGIL_MAX; i++) {
     const g = _fxGroundSigils[i];
     if (g.owner <= 0) continue;
     if (g.on > 0) {
-      g.alpha += dt * 6.5;
+      g.alpha += dt * (g.mode === 1 ? 7.5 : 6.5);
       if (g.alpha > 1) g.alpha = 1;
       g.time += dt;
-      g.rot -= dt * 0.9;
+      if (g.mode === 0) g.rot -= dt * 0.9;
     } else {
-      g.alpha -= dt * 5.0;
-      if (g.alpha <= 0) { g.alpha = 0; g.owner = 0; }
+      g.alpha -= dt * (g.mode === 1 ? 7.0 : 5.0);
+      if (g.alpha <= 0) { g.alpha = 0; g.owner = 0; g.mode = 0; }
     }
   }
 }
@@ -2372,7 +2429,12 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
       const alignBack = backAxis && (kind === 1 || kind === 13) && (!Number.isFinite(fixedRot) || fixedRot === 0);
       const rot = alignBack ? -1.0 + (Math.random() - 0.5) * 0.2
         : (Number.isFinite(fixedRot) ? fixedRot + (Math.random() - 0.5) * 0.2 : Math.random() * TAU);
-      const idx = _pSpawnFxRaw(spawnX, spawnY, spawnZ, vx, vy, vz, tLife, tSize, tSizeY,
+      // Compensate the particle's FULL first-frame velocity (carrier + launch + spread) so the
+      // newborn head sits exactly at the exhaust mouth after updateParticles(dt), with no gap.
+      const sx0 = spawnShift > 0 ? wx - vx * spawnShift : spawnX;
+      const sy0 = spawnShift > 0 ? wy - vy * spawnShift : spawnY;
+      const sz0 = spawnShift > 0 ? wz - vz * spawnShift : spawnZ;
+      const idx = _pSpawnFxRaw(sx0, sy0, sz0, vx, vy, vz, tLife, tSize, tSizeY,
         r0, g0, b0, alpha, kind, gravity, drag, growX, growY, rot, 0, endScale,
         prio, mode, erosion, disturb, seed, fresnel, distort, flow,
         aEnd, iEnd, overshoot, r0, g0, b0, r1, g1, b1, r2, g2, b2, ownerTag);
@@ -2898,7 +2960,7 @@ function drawParticles(cam) {
   if (!PARTS.drawCount) return;
   const p = R.programs.particle;
   gl.useProgram(p.program);
-  uM4(p, 'uVP', cam.vp); u3f(p, 'uCamRight', cam.right); u3f(p, 'uCamUp', cam.up);
+  uM4(p, 'uVP', cam.vp); u3f(p, 'uCamRight', cam.right); u3f(p, 'uCamUp', cam.up); u3f(p, 'uCamForward', cam.forward);
   if (R.fxNoiseTex) {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R.fxNoiseTex);
   }
