@@ -1081,20 +1081,19 @@ function uiUpdateHUD() {
   _hudToggle(el.speedo, 'speedoBoost', 'boosting', p.boosting || over);
   _hudTxt(el.boostTag, 'boostTag', over ? 'OVERDRIVE' : 'NITRO');
   // nitro cells (dirty bitmask)
-  // Cell 0 shows a trickle; cell 1 lights exactly at BOOST_START_FRAC so that
-  // "2 cells lit" always means a new nitro burst can be started. The rest of
-  // the cells spread from the start threshold up to a full tank.
-  const nFrac = clamp(p.nitro / p.nitroMax, 0, 1);
+  // Cell 0 uses the exact canBoost start condition, so "1 cell lit" always
+  // means a new nitro burst can be started. The remaining cells spread evenly
+  // from BOOST_START_FRAC up to a full tank.
   let nmask = 0;
   const nCells = UI.nitroCells;
   const nLen = nCells.length;
   for (let i = 0; i < nLen; i++) {
     let on;
-    if (i === 0) on = nFrac * nLen >= 0.55;
-    else if (i === 1) on = p.nitro >= p.nitroMax * BOOST_START_FRAC;
+    if (i === 0) on = p.nitro >= p.nitroMax * BOOST_START_FRAC;
+    else if (i === nLen - 1) on = p.nitro >= p.nitroMax;
     else {
-      const frac = Math.min(1, BOOST_START_FRAC + (i - 1) * (1 - BOOST_START_FRAC) / Math.max(1, nLen - 2));
-      on = nFrac >= frac;
+      const frac = Math.min(1, BOOST_START_FRAC + i * (1 - BOOST_START_FRAC) / Math.max(1, nLen - 1));
+      on = p.nitro >= p.nitroMax * frac;
     }
     if (on) nmask |= (1 << i);
   }

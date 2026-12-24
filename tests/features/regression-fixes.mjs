@@ -128,9 +128,13 @@ try {
     }
     checks.nameAndProfile = true;
 
-    // Nitro boost hysteresis: a new burst needs 20% of nitroMax, an active
+    // Nitro boost hysteresis: a new burst needs 15% of nitroMax, an active
     // burst continues until nitro <= 0.5, and holding Space re-fires after refill.
     {
+      const BOOST_START_FRAC = 0.15;
+      const EXPECTED_START = [15, 16.8, 13.5];
+      const EXPECTED_BURST_FRAMES = [38, 40, 39];
+      const EXPECTED_OVER_FRAMES = [76, 79, 79];
       const clearBoostKeys = () => { for (const k of Object.keys(INPUT.keys)) INPUT.keys[k] = false; };
       const freshBoost = (bike) => {
         clearBoostKeys();
@@ -147,62 +151,77 @@ try {
       const bikeResults = [];
       for (let bike = 0; bike < 3; bike++) {
         const p = freshBoost(bike);
-        const start = p.nitroMax * 0.20;
-        assert(Math.abs(start - [20, 22.4, 18][bike]) < 1e-9, 'bike ' + bike + ' start threshold ' + start);
+        const start = p.nitroMax * BOOST_START_FRAC;
+        assert(Math.abs(start - EXPECTED_START[bike]) < 1e-9, 'bike ' + bike + ' start threshold ' + start);
         const regenTick = 1.45 * p.spec.regen / 60;
         p.nitro = start - regenTick * 0.5;
         INPUT.keys.Space = true;
         stepFrame();
-        assert(!p.boosting, 'bike ' + bike + ' boosted below 20% threshold');
+        assert(!p.boosting, 'bike ' + bike + ' boosted below 15% threshold');
         assert(p.nitro >= start, 'bike ' + bike + ' did not cross threshold in one regen tick');
         stepFrame();
-        assert(p.boosting, 'bike ' + bike + ' did not trigger when 20% reached');
+        assert(p.boosting, 'bike ' + bike + ' did not trigger when 15% reached');
+        // Reset to exactly the threshold so the burst length is deterministic
+        // instead of inheriting the regen-tick overshoot.
+        p.nitro = start; p.boosting = false; p._wasBoost = false;
+        clearBoostKeys(); INPUT.keys.Space = true;
+        stepFrame(); assert(p.boosting, 'bike ' + bike + ' did not trigger at exact 15%');
         let run = 1;
         while (p.boosting && run < 400) { stepFrame(); if (p.boosting) run++; }
         const expected = Math.ceil((start - 0.5) / (p.spec.boostDrain / 60));
-        assert(run >= 51, 'bike ' + bike + ' burst shorter than 0.85s: ' + run + ' frames');
+        assert(run === EXPECTED_BURST_FRAMES[bike], 'bike ' + bike + ' burst frames ' + run + ' expected ' + EXPECTED_BURST_FRAMES[bike]);
         assert(run === expected || run === expected + 1, 'bike ' + bike + ' burst frames ' + run + ' expected ' + expected);
-        assert(p.nitro <= 0.5, 'bike ' + bike + ' burst did not stop at 0.5: ' + p.nitro);
+        assert(run / 60 >= 0.60, 'bike ' + bike + ' burst shorter than 0.60s: ' + run + ' frames');
+        assert(p.nitro <= 0.5 + regenTick + 1e-9, 'bike ' + bike + ' burst did not stop at 0.5: ' + p.nitro);
         stepFrame();
-        assert(!p.boosting, 'bike ' + bike + ' re-triggered before 20% refill');
+        assert(!p.boosting, 'bike ' + bike + ' re-triggered before 15% refill');
         bikeResults.push({ bike, nitroMax: p.nitroMax, threshold: start, burstFrames: run, burstSec: +(run / 60).toFixed(3) });
         clearBoostKeys();
       }
 
-      // From empty, holding Space must wait for 20%, fire a full burst, and
-      // automatically fire a second full burst after refilling.
+      // From empty, holding Space waits for 15%, fires a full burst, and
+      // automatically fires a second full burst after refilling from <=0.5.
       {
-        const p = freshBoost(0);
-        const start = p.nitroMax * 0.20;
-        const regenTick = 1.45 * p.spec.regen / 60;
-        const expectedStartFrame = Math.ceil(start / regenTick);
-        INPUT.keys.Space = true;
-        const runs = [];
-        let runStart = -1;
-        let prevBoost = false, prevNitro = p.nitro;
-        for (let f = 0; f < 6000; f++) {
-          stepFrame();
-          if (!prevBoost && p.boosting) assert(prevNitro >= start - 1e-9, 'started below 20%: ' + prevNitro);
-          if (prevBoost) {
-            if (prevNitro > 0.5) assert(p.boosting, 'dropped above 0.5: ' + prevNitro);
-            else assert(!p.boosting, 'kept boosting at/below 0.5: ' + prevNitro);
+        const holdCycles = [];
+        for (let bike = 0; bike < 3; bike++) {
+          const p = freshBoost(bike);
+          const start = p.nitroMax * BOOST_START_FRAC;
+          const regenTick = 1.45 * p.spec.regen / 60;
+          const expectedStartFrame = Math.ceil(start / regenTick);
+          INPUT.keys.Space = true;
+          const runs = [];
+          let runStart = -1;
+          let prevBoost = false, prevNitro = p.nitro;
+          for (let f = 0; f < 6000; f++) {
+            stepFrame();
+            if (!prevBoost && p.boosting) assert(prevNitro >= start - 1e-9, 'bike ' + bike + ' started below 15%: ' + prevNitro);
+            if (prevBoost) {
+              if (prevNitro > 0.5) assert(p.boosting, 'bike ' + bike + ' dropped above 0.5: ' + prevNitro);
+              else assert(!p.boosting, 'bike ' + bike + ' kept boosting at/below 0.5: ' + prevNitro);
+            }
+            if (p.boosting && runStart < 0) runStart = f;
+            if (!p.boosting && runStart >= 0) {
+              runs.push({ start: runStart, len: f - runStart });
+              runStart = -1;
+              if (runs.length === 2) break;
+            }
+            prevBoost = p.boosting; prevNitro = p.nitro;
           }
-          if (p.boosting && runStart < 0) runStart = f;
-          if (!p.boosting && runStart >= 0) {
-            runs.push({ start: runStart, len: f - runStart });
-            runStart = -1;
-            if (runs.length === 2) break;
-          }
-          prevBoost = p.boosting; prevNitro = p.nitro;
+          assert(runs.length === 2, 'bike ' + bike + ' hold-to-refire did not produce two bursts: ' + JSON.stringify(runs));
+          assert(runs[0].start === expectedStartFrame, 'bike ' + bike + ' first trigger frame ' + runs[0].start + ' expected ' + expectedStartFrame);
+          assert(runs[0].len >= EXPECTED_BURST_FRAMES[bike] && runs[0].len <= EXPECTED_BURST_FRAMES[bike] + 1, 'bike ' + bike + ' first hold burst frames ' + runs[0].len + ' expected ' + EXPECTED_BURST_FRAMES[bike] + '..+' + (EXPECTED_BURST_FRAMES[bike] + 1));
+          assert(runs[1].len >= EXPECTED_BURST_FRAMES[bike] && runs[1].len <= EXPECTED_BURST_FRAMES[bike] + 1, 'bike ' + bike + ' second hold burst frames ' + runs[1].len);
+          const gap = runs[1].start - (runs[0].start + runs[0].len);
+          // Refill time from the actual post-burst nitro (<= 0.5, allow up to one
+          // regen tick on the stopping frame) to the 15% threshold.
+          const expectedGap = Math.ceil((start - 0.5) / regenTick);
+          assert(gap >= expectedGap - 2 && gap <= expectedGap + 30, 'bike ' + bike + ' refill gap ' + gap + ' expected ~' + expectedGap);
+          assert(gap > 10, 'hold-cycle off gap too short (jitter): ' + gap);
+          assert(runs[0].len !== 1 && runs[1].len !== 1, 'one-frame boost pulse');
+          holdCycles.push({ bike, startFrame: runs[0].start, startSec: +(runs[0].start / 60).toFixed(3), burstFrames: runs[0].len, offFrames: gap, offSec: +(gap / 60).toFixed(3), secondBurstFrames: runs[1].len });
+          clearBoostKeys();
         }
-        assert(runs.length === 2, 'hold-to-refire did not produce two bursts: ' + JSON.stringify(runs));
-        assert(runs[0].start === expectedStartFrame, 'first trigger frame ' + runs[0].start + ' expected ' + expectedStartFrame);
-        assert(runs[0].len >= 51 && runs[1].len >= 51, 'short burst in hold cycle: ' + JSON.stringify(runs));
-        const gap = runs[1].start - (runs[0].start + runs[0].len);
-        assert(gap > 10, 'hold-cycle off gap too short (jitter): ' + gap);
-        assert(runs[0].len !== 1 && runs[1].len !== 1, 'one-frame boost pulse');
-        checks.boostHoldCycle = { startFrame: runs[0].start, burstFrames: runs[0].len, offFrames: gap, secondBurstFrames: runs[1].len };
-        clearBoostKeys();
+        checks.boostHoldCycle = holdCycles;
       }
 
       // Release / brake / block semantics.
@@ -252,7 +271,7 @@ try {
         assert(p.alive && p.crashTimer === 0, 'respawn did not complete');
         assert(!p.boosting && !p._wasBoost, 'respawn kept stale boost state');
         stepFrame();
-        assert(!p.boosting, 'respawn triggered boost below 20%');
+        assert(!p.boosting, 'respawn triggered boost below 15%');
         p.boosting = true; p._wasBoost = true; p.nitro = 1;
         clearBoostKeys();
         dbg.start(0); dbg.skipCountdown();
@@ -268,25 +287,32 @@ try {
 
       // Overdrive keeps its halved drain during a hysteresis burst.
       {
-        const p = freshBoost(0);
-        const start = p.nitroMax * 0.20;
-        p.overdrive = 100; p.overdriveT = 3; p.nitro = start; INPUT.keys.Space = true;
-        stepFrame(); assert(p.boosting, 'overdrive threshold burst did not start');
-        let run = 1;
-        while (p.boosting && run < 300) { stepFrame(); if (p.boosting) run++; }
-        const expected = Math.ceil((start - 0.5) / (p.spec.boostDrain * 0.5 / 60));
-        assert(run === expected, 'overdrive burst frames ' + run + ' expected ' + expected);
-        assert(run > 51, 'overdrive did not keep longer burst');
-        clearBoostKeys();
-        checks.boostOverdrive = { frames: run };
+        const overResults = [];
+        for (let bike = 0; bike < 3; bike++) {
+          const p = freshBoost(bike);
+          const start = p.nitroMax * BOOST_START_FRAC;
+          p.overdrive = 100; p.overdriveT = 3; p.nitro = start; INPUT.keys.Space = true;
+          stepFrame(); assert(p.boosting, 'bike ' + bike + ' overdrive threshold burst did not start');
+          let run = 1;
+          while (p.boosting && run < 300) { stepFrame(); if (p.boosting) run++; }
+          const expected = Math.ceil((start - 0.5) / (p.spec.boostDrain * 0.5 / 60));
+          assert(run === EXPECTED_OVER_FRAMES[bike], 'bike ' + bike + ' overdrive burst frames ' + run + ' expected ' + EXPECTED_OVER_FRAMES[bike]);
+          assert(run === expected || run === expected + 1, 'bike ' + bike + ' overdrive burst frames ' + run + ' expected ' + expected);
+          assert(run > EXPECTED_BURST_FRAMES[bike], 'bike ' + bike + ' overdrive did not keep longer burst');
+          clearBoostKeys();
+          overResults.push({ bike, frames: run, sec: +(run / 60).toFixed(3) });
+        }
+        checks.boostOverdrive = overResults;
       }
       checks.boostBikes = bikeResults;
     }
 
-    // HUD nitro cells share the real boost threshold: the 2nd cell lights only
-    // when a new burst can start, so there is no "2 cells shown but Space does
-    // nothing" interval. HUD is rendered through the real uiUpdateHUD path.
+    // HUD nitro cells share the real boost threshold: cell 1 lights exactly
+    // when a new burst can start (BOOST_START_FRAC = 15%), and the remaining
+    // cells spread evenly up to a full tank. HUD is rendered through the real
+    // uiUpdateHUD path.
     {
+      const BOOST_START_FRAC = 0.15;
       const clearBoostKeys = () => { for (const k of Object.keys(INPUT.keys)) INPUT.keys[k] = false; };
       const freshBoost = (bike) => {
         clearBoostKeys();
@@ -311,54 +337,93 @@ try {
         const hudBikes = [];
         for (let bike = 0; bike < 3; bike++) {
           const p = freshBoost(bike);
-          const start = p.nitroMax * 0.20;
+          const start = p.nitroMax * BOOST_START_FRAC;
           const shape = cells();
           assert(shape.total === 14, 'bike ' + bike + ' unexpected nitro cell count ' + shape.total);
-          if (bike === 0) assert(shape.lit === 0, 'empty tank lit nitro cells: ' + shape.lit);
+          const fracAt = (k) => k === shape.total ? 1 : BOOST_START_FRAC + (k - 1) * (1 - BOOST_START_FRAC) / (shape.total - 1);
+          const resetBoost = () => { clearBoostKeys(); p.boosting = false; p._wasBoost = false; p.alive = true; p.crashTimer = 0; p.overdrive = 0; p.overdriveT = 0; };
 
-          // Exactly 2 lit cells at the start threshold; 1 or fewer just below.
-          p.nitro = start; assert(cells().lit === 2, 'bike ' + bike + ' 2nd cell not lit at threshold: ' + cells().lit);
-          p.nitro = start - Math.max(1e-9, start * 1e-12);
-          const belowBoundary = cells();
-          assert(belowBoundary.lit <= 1, 'bike ' + bike + ' 2 cells lit below threshold: ' + belowBoundary.lit);
-          clearBoostKeys(); p.boosting = false; p._wasBoost = false; INPUT.keys.Space = true; stepFrame();
-          assert(!p.boosting, 'bike ' + bike + ' boosted below threshold from HUD boundary');
-
-          p.nitro = start; assert(cells().lit === 2, 'bike ' + bike + ' 2nd cell off at threshold');
-          clearBoostKeys(); p.boosting = false; p._wasBoost = false; INPUT.keys.Space = true; stepFrame();
-          assert(p.boosting, 'bike ' + bike + ' Space did not start boost with 2 cells lit');
-          clearBoostKeys();
-
-          // Old mismatch interval (2 cells used to light from ~11%): now only <=1
-          // cell and Space stays off until the real 20% start threshold.
-          for (const frac of [0.12, 0.15, 0.195]) {
+          // Below 15% (including empty and tiny values): 0 cells lit and Space cannot start.
+          for (const frac of [0, 1e-6, 0.05, 0.1499]) {
             p.nitro = p.nitroMax * frac;
-            const c = cells();
-            assert(c.lit <= 1, 'bike ' + bike + ' 2 cells lit at ' + frac + ': ' + c.lit);
-            clearBoostKeys(); p.boosting = false; p._wasBoost = false; INPUT.keys.Space = true; stepFrame();
-            assert(!p.boosting, 'bike ' + bike + ' boosted at ' + frac);
+            assert(cells().lit === 0, 'bike ' + bike + ' lit cells below 15% at ' + frac + ': ' + cells().lit);
+            resetBoost(); INPUT.keys.Space = true; stepFrame();
+            assert(!p.boosting, 'bike ' + bike + ' boosted below 15% at ' + frac);
           }
           clearBoostKeys();
 
-          // Dense sweep across 0..nitroMax plus critical float boundaries:
-          // lit >= 2 iff a new burst is allowed, and no sample shows 2 lit cells
-          // while canBoost is false.
-          const probes = [0, p.nitroMax, start - Math.max(1e-9, start * 1e-12), start, start + Math.max(1e-9, start * 1e-12)];
+          // Floats just below/at/above the 15% boundary: cell 1 shares canBoost.
+          const belowBoundary = start - Math.max(1e-9, start * 1e-12);
+          p.nitro = belowBoundary;
+          assert(cells().lit === 0, 'bike ' + bike + ' cell 1 lit below 15%: ' + cells().lit);
+          resetBoost(); INPUT.keys.Space = true; stepFrame();
+          assert(!p.boosting, 'bike ' + bike + ' boosted below threshold from HUD boundary');
+          clearBoostKeys();
+
+          p.nitro = start;
+          assert(cells().lit === 1, 'bike ' + bike + ' cell 1 not lit alone at 15%: ' + cells().lit);
+          resetBoost(); INPUT.keys.Space = true; stepFrame();
+          assert(p.boosting, 'bike ' + bike + ' Space did not start boost with 1 cell lit');
+          clearBoostKeys();
+
+          p.nitro = start + Math.max(1e-9, start * 1e-12);
+          assert(cells().lit === 1, 'bike ' + bike + ' unexpected cells just above 15%: ' + cells().lit);
+          resetBoost(); INPUT.keys.Space = true; stepFrame();
+          assert(p.boosting, 'bike ' + bike + ' Space did not start boost just above 15%');
+          clearBoostKeys();
+
+          // Specific thresholds: cell 1 = 15%, cell 2 = 21.538%, cell 14 = 100%.
+          assert(Math.abs(fracAt(2) - 0.2153846153846154) < 1e-12, 'bike ' + bike + ' cell 2 formula ' + fracAt(2));
+          p.nitro = p.nitroMax * fracAt(2);
+          assert(cells().lit === 2, 'bike ' + bike + ' cell 2 threshold lit ' + cells().lit);
+          p.nitro = p.nitroMax * (fracAt(2) - 1e-9);
+          assert(cells().lit === 1, 'bike ' + bike + ' cell 2 lit below threshold: ' + cells().lit);
+          p.nitro = p.nitroMax;
+          assert(cells().lit === shape.total, 'bike ' + bike + ' full tank not all cells lit: ' + cells().lit);
+
+          // Measure every cell threshold through the real HUD (bisection).
+          const measured = [];
+          for (let k = 1; k <= shape.total; k++) {
+            let lo = 0, hi = p.nitroMax;
+            for (let it = 0; it < 52; it++) {
+              const mid = (lo + hi) / 2;
+              p.nitro = mid;
+              if (cells().lit >= k) hi = mid; else lo = mid;
+            }
+            measured.push(hi / p.nitroMax);
+          }
+          for (let k = 1; k <= shape.total; k++) {
+            const expected = fracAt(k);
+            assert(Math.abs(measured[k - 1] - expected) < 1e-9, 'bike ' + bike + ' cell ' + k + ' threshold ' + measured[k - 1] + ' expected ' + expected);
+          }
+          assert(Math.abs(measured[0] - BOOST_START_FRAC) < 1e-9, 'bike ' + bike + ' cell 1 threshold ' + measured[0]);
+          assert(Math.abs(measured[1] - fracAt(2)) < 1e-9, 'bike ' + bike + ' cell 2 measured threshold ' + measured[1]);
+          assert(measured[shape.total - 1] === 1, 'bike ' + bike + ' cell 14 threshold ' + measured[shape.total - 1]);
+
+          // Dense sweep: lit cells are monotonic, and lit >= 1 iff a new burst
+          // is allowed (no "HUD lit but Space does nothing" interval, including
+          // float boundaries around each cell threshold).
+          const probes = [0, p.nitroMax, belowBoundary, start, start + Math.max(1e-9, start * 1e-12)];
           for (let s = 0; s <= 200; s++) probes.push(p.nitroMax * s / 200);
-          for (let s = 0; s <= 14; s++) probes.push(p.nitroMax * (s + 0.55) / 14);
+          for (let k = 1; k <= shape.total; k++) {
+            const t = p.nitroMax * fracAt(k);
+            probes.push(t - Math.max(1e-9, t * 1e-12), t, t + Math.max(1e-9, t * 1e-12));
+          }
+          probes.sort((a, b) => a - b);
+          let prevLit = -1;
           for (const v of probes) {
             const nitro = Math.min(p.nitroMax, Math.max(0, v));
-            p.nitro = nitro; p.boosting = false; p._wasBoost = false;
-            p.alive = true; p.crashTimer = 0; p.overdrive = 0; p.overdriveT = 0;
+            p.nitro = nitro; resetBoost();
             const lit = cells().lit;
-            const shouldBoost = p.nitro >= start;
-            assert((lit >= 2) === shouldBoost, 'bike ' + bike + ' HUD/boost mismatch at nitro ' + nitro + ' (' + (nitro / p.nitroMax).toFixed(5) + '): lit=' + lit + ' shouldBoost=' + shouldBoost);
+            assert(lit >= prevLit, 'bike ' + bike + ' HUD cells not monotonic at nitro ' + nitro + ': ' + prevLit + ' -> ' + lit);
+            prevLit = lit;
+            const shouldBoost = p.nitro >= p.nitroMax * BOOST_START_FRAC;
+            assert((lit >= 1) === shouldBoost, 'bike ' + bike + ' HUD/boost mismatch at nitro ' + nitro + ' (' + (nitro / p.nitroMax).toFixed(5) + '): lit=' + lit + ' shouldBoost=' + shouldBoost);
             clearBoostKeys(); INPUT.keys.Space = true; stepFrame();
             assert(p.boosting === shouldBoost, 'bike ' + bike + ' Space mismatch at nitro ' + nitro + ': boosting=' + p.boosting + ' expected=' + shouldBoost);
           }
           clearBoostKeys();
-          p.nitro = p.nitroMax; assert(cells().lit === shape.total, 'bike ' + bike + ' full tank not all cells lit');
-          hudBikes.push({ bike, nitroMax: p.nitroMax, threshold: start, cells: shape.total, thresholdCells: 2 });
+          hudBikes.push({ bike, nitroMax: p.nitroMax, threshold: start, cells: shape.total, cellThresholdsPct: measured.map(v => +(v * 100).toFixed(3)), cell1Frac: measured[0], cell2Frac: measured[1], cell14Frac: measured[shape.total - 1] });
         }
         checks.boostHud = hudBikes;
       } finally {

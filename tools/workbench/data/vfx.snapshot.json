@@ -27618,10 +27618,10 @@
         },
         "sources": [
           {
-            "endLine": 1485,
+            "endLine": 1484,
             "file": "src/engine/ui.js",
             "sha256": "c95470e0cc3b49a98697c6736f2ba14462bb2ea72285081096349db302e4dde1",
-            "startLine": 1471
+            "startLine": 1470
           }
         ]
       },
@@ -27713,10 +27713,10 @@
         },
         "sources": [
           {
-            "endLine": 1557,
+            "endLine": 1556,
             "file": "src/engine/ui.js",
             "sha256": "f0a3441b5210c2d69d6b197543c8b11fd48d78c910f1f594c36440021d3e195b",
-            "startLine": 1485
+            "startLine": 1484
           }
         ]
       },
@@ -28590,6 +28590,6 @@
       }
     }
   },
-  "fingerprint": "sha256:0a359500af843696bd3f1dc15cebd8caacb6addcfade524d06626f10bf4bd2ed",
+  "fingerprint": "sha256:a51be5d5556311c32e0c6ffc47bf0fdd142bd6fbd2b7461def52a9b1ad472f46",
   "schemaVersion": 1
 }
