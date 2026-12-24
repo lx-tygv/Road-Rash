@@ -565,3 +565,11 @@ tools/workbench/
 - **锚点单源**：`entities.js` 新增 `BIKE_EXHAUST_X/Y/Z = 0.305/0.832/-1.045`，`buildBikeFrame` 网格与 `bikeExhaustMouth` 共用；`bikeRootBasis` 与 `drawRacer` 共用同一 root（含 bob/lean），玩家与 AI 发射点经 `xform4` 直接变换管口中心。
 - **射流方向与渲染**：`game.js _fxBikeExhaustSetup` 在相机图像平面为左右各取镜像 ±0.07 窄 V 屏幕方向，叠加沿视线指向相机的分量还原世界向后透视；`main.js primeCameraForFx` 在发射前预测本帧相机（还原 `camLat/camDist/camFov` 平滑状态，渲染再算一次结果一致）消除一帧滞后；`render.js` 粒子新增 vec3 `aJetDir` 属性（stride 25，含 distortion 池与 shield/ground 追加实例清零）与 `uCamPos`，kind15 与锚定 kind1/13 头部锚定沿真实射流方向展开，宽度按粒子位置投影垂直展开。
 - **验证**：`tests/features/fx-system.mjs`、`tests/features/workbench.mjs`（`WORKBENCH E2E OK`）、`tests/smoke/map-runtime.mjs`（`MAP RUNTIME TEST OK`）通过；`npm run workbench:check` `189 entries, 189 ok, fresh`；实景 430 km/h 截图弹道投影斜率左 -0.070 / 右 +0.070，喷口起点贴合双橙色管口中心。
+
+## 21. 苍雷符印根部饱满化与双层针状火星丝（2026-12-24）
+
+- **精修闭环**：按固定基准（直行、氮气开启、370 km/h 实景，全屏 1366×933 + 车尾/双喷焰局部放大 634×628）由实现者修改并构建 → 实拍截图 → 独立视觉验收官仅基于截图打分（不传递实现者自述）。第 1 轮无一票否决项，总分 4.35/5.0 `PASS`（根部 1.4/1.5、尾段 1.3/1.5、火星丝 1.2/1.5、整体贴合 0.45/0.5），未触发后续轮次。
+- **kind15 宽度包络**：`FS_PARTICLE` 流幕新增 `bellyRise/bellyFall` bell 包络——`t=0` 完整贴合排气管口径，`t=0.08~0.30` 微鼓（约 +28% 宽度，白核 `cw=0.30` 加厚、青蓝外鞘更饱满），`t=0.35~1.0` 以 `pow(1-smoothstep(0.32,1.0,t),1.7)` 平滑收成极细尖针；白热核心沿针身 `t=0.36~0.90` 渐隐。
+- **预设 5→6 层**：`boost_storm_sigil` 新增双层极细针状青白火星丝——内束 kind1 rate46 spread0.65 sizeY2.5~3.2 speed22~31（锥角略宽于主焰）、外扇宽锥 kind1 rate34 spread1.15 sizeY2.3~3.0 speed18~27；主焰体 rate38、白热丝 rate16、喷口暖光 rate16、Ambient 短余烬 rate8。
+- **锁定项不回退**：保持双排气管口单源锚定、头部锚定、左右对称 ±0.07 射流角度；无地面符印、无 ARC 层、无烟雾层、无骑士背部遮挡。
+- **验证**：`tests/features/fx-system.mjs`（6 层 / 2 条 Secondary 火星丝 / 风暴精修上限 Core≤2.6、Secondary≤2.6、Ambient≤1.1）、`npm run workbench:check` 与 `tests/features/workbench.mjs` 通过；快照与目录同步。截图与评审存档位于已忽略的 `artifacts/nitro-final/`（`refs/`、`round-1/`、`round-1-review.txt`）。

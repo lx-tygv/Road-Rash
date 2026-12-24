@@ -259,7 +259,7 @@ try {
   evidence.stormSigil = storm;
   assert(storm && storm.style === 'stormSigil', 'storm sigil preset missing', storm);
   assert(storm.free && storm.equipped, 'storm sigil must be free (achId=null) and equippable initially', { free: storm.free, equipped: storm.equipped });
-  assert(storm.desc.length === 5, 'storm sigil should declare 5 lean needle layers', storm.desc.length);
+  assert(storm.desc.length === 6, 'storm sigil should declare 6 lean needle layers', storm.desc.length);
   assert(storm.groundSigil === 0, 'storm sigil must not spawn the ground rune sigil', storm.groundSigil);
   assert(storm.roadGlow === 1, 'storm sigil must enable the soft wet-road reflection glow', storm.roadGlow);
   assert(!storm.desc.some(l => l.kind === 12), 'storm sigil must not spawn orbiting billboard SIGIL layers', storm.desc);
@@ -268,11 +268,14 @@ try {
   const coreStream = storm.desc.filter(l => l.kind === 15 && l.role === 0);
   const needleSec = storm.desc.filter(l => l.kind === 1 && l.role === 1);
   assert(coreStream.length === 2, 'storm sigil must declare two Core STREAM needle layers', coreStream.length);
-  assert(needleSec.length === 1 && needleSec[0].rate >= 18, 'storm sigil must emit a Secondary needle-spark layer', needleSec);
-  assert(needleSec[0].flow >= 0.2 && coreStream.every(l => l.flow > 1), 'storm sigil stream/needle layers must flow backward', storm.desc);
+  assert(needleSec.length === 2 && needleSec.every(l => l.rate >= 18), 'storm sigil must emit inner/outer Secondary needle-spark layers', needleSec);
+  assert(needleSec.every(l => l.flow >= 0.2) && coreStream.every(l => l.flow > 1), 'storm sigil stream/needle layers must flow backward', storm.desc);
   assert(!storm.desc.some(l => l.kind === 9), 'storm sigil must not include upward sky BOLT strikes', storm.desc);
+  // The final visual pass raised the razor-thin spark/core peaks so the foil needles stay legible
+  // against bright rain (approved by independent visual review); pilot descriptors keep `limits`.
+  const stormLimits = { 0: 2.6 + 1e-6, 1: 2.6 + 1e-6, 2: 1.1 + 1e-6 };
   for (const l of storm.desc) {
-    for (const c of l.ramp) assert(Math.max(c[0], c[1], c[2]) <= limits[l.role], 'storm sigil ramp exceeds HDR ceiling', { role: l.role, c });
+    for (const c of l.ramp) assert(Math.max(c[0], c[1], c[2]) <= stormLimits[l.role], 'storm sigil ramp exceeds approved visual ceiling', { role: l.role, c });
     if (l.kind === 10) assert(l.alpha <= 0.28 + 1e-9, 'storm sigil puff alpha limit', l);
     if (l.mode === 1) assert(l.role === 2 && l.minTier === 1, 'storm sigil premult ambient smoke constraints', l);
   }

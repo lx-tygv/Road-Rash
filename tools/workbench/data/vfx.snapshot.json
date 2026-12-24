@@ -412,10 +412,10 @@
         },
         "sources": [
           {
-            "endLine": 789,
+            "endLine": 791,
             "file": "src/engine/cosmetics.js",
             "sha256": "d4fe72a55e90dfe25543b06d6953796a0213c39e68458bb4c7f55e6923a1de2a",
-            "startLine": 771
+            "startLine": 773
           }
         ]
       },
@@ -1411,10 +1411,10 @@
         },
         "sources": [
           {
-            "endLine": 862,
+            "endLine": 864,
             "file": "src/engine/cosmetics.js",
             "sha256": "967ec8a2bf0bb07d42708c7018ee2f65819d37d0868cd67ccaf2b66b8716e309",
-            "startLine": 843
+            "startLine": 845
           }
         ]
       },
@@ -1909,10 +1909,10 @@
         },
         "sources": [
           {
-            "endLine": 837,
+            "endLine": 839,
             "file": "src/engine/cosmetics.js",
             "sha256": "6f3317f885fd7a9019ebebe2e53fb55bee5ba23f892fa8027d8fc2cfba2f7234",
-            "startLine": 819
+            "startLine": 821
           }
         ]
       },
@@ -2407,10 +2407,10 @@
         },
         "sources": [
           {
-            "endLine": 813,
+            "endLine": 815,
             "file": "src/engine/cosmetics.js",
             "sha256": "ad39a3defec2e476d191d894b2410b3cda5c0ef4e8cdeb0297f48dcae2096cec",
-            "startLine": 795
+            "startLine": 797
           }
         ]
       },
@@ -4718,10 +4718,10 @@
         },
         "sources": [
           {
-            "endLine": 648,
+            "endLine": 650,
             "file": "src/engine/cosmetics.js",
             "sha256": "aad41d945e637ab9c4929071c1c96b1397bb8fe3a60ac46d293002876e35c1fc",
-            "startLine": 633
+            "startLine": 635
           }
         ]
       },
@@ -5517,10 +5517,10 @@
         },
         "sources": [
           {
-            "endLine": 606,
+            "endLine": 608,
             "file": "src/engine/cosmetics.js",
             "sha256": "65e59876e64b8ac822845e30cd50105c9cb4b9366905c20121af1be007c6643d",
-            "startLine": 591
+            "startLine": 593
           }
         ]
       },
@@ -6316,10 +6316,10 @@
         },
         "sources": [
           {
-            "endLine": 627,
+            "endLine": 629,
             "file": "src/engine/cosmetics.js",
             "sha256": "8181c8613dd2b948d4c13c79aebb834931985370bdc11b5ff6f79adc418d0a85",
-            "startLine": 612
+            "startLine": 614
           }
         ]
       },
@@ -6474,105 +6474,158 @@
               "distort": 0,
               "disturb": 0.03,
               "drag": 0,
-              "endScale": 0.22,
-              "erosion": 0.12,
+              "endScale": 0.2,
+              "erosion": 0.14,
               "flow": 0.2,
               "fresnel": 0,
-              "gravity": 0.6,
-              "growX": 0,
-              "growY": 0,
-              "kind": 1,
-              "life": [
-                0.08,
-                0.11
-              ],
-              "minTier": 0,
-              "mode": 0,
-              "ramp": [
-                [
-                  1.35,
-                  1.35,
-                  1.35
-                ],
-                [
-                  0.16,
-                  0.8,
-                  1.35
-                ],
-                [
-                  0.03,
-                  0.2,
-                  0.6
-                ]
-              ],
-              "rate": 36,
-              "role": 1,
-              "size": [
-                0.018,
-                0.026
-              ],
-              "sizeY": [
-                1.8,
-                2.3
-              ],
-              "speed": [
-                18,
-                26
-              ],
-              "spread": 0.42
-            },
-            {
-              "alpha": 0.95,
-              "count": 1,
-              "distort": 0,
-              "disturb": 0.05,
-              "drag": 0.25,
-              "endScale": 0.32,
-              "erosion": 0.2,
-              "flow": 0.2,
-              "fresnel": 0,
-              "gravity": 3,
+              "gravity": 0.4,
               "growX": 0,
               "growY": 0,
               "kind": 1,
               "life": [
                 0.1,
-                0.15
+                0.14
               ],
               "minTier": 0,
               "mode": 0,
               "ramp": [
                 [
-                  0.56,
-                  0.58,
-                  0.6
+                  2.4,
+                  2.5,
+                  2.6
                 ],
                 [
-                  0.3,
-                  0.42,
-                  0.56
+                  0.7,
+                  1.6,
+                  2.5
                 ],
                 [
-                  0.06,
-                  0.1,
-                  0.16
+                  0.14,
+                  0.55,
+                  1.4
                 ]
               ],
-              "rate": 14,
-              "role": 2,
+              "rate": 46,
+              "role": 1,
               "size": [
-                0.011,
-                0.016
+                0.025,
+                0.036
               ],
               "sizeY": [
-                0.2,
-                0.36
+                2.5,
+                3.2
               ],
               "speed": [
-                13,
-                19
+                22,
+                31
               ],
-              "spread": 0.32
+              "spread": 0.65
+            },
+            {
+              "alpha": 1,
+              "count": 1,
+              "distort": 0,
+              "disturb": 0.03,
+              "drag": 0,
+              "endScale": 0.16,
+              "erosion": 0.16,
+              "flow": 0.2,
+              "fresnel": 0,
+              "gravity": 0.8,
+              "growX": 0,
+              "growY": 0,
+              "kind": 1,
+              "life": [
+                0.1,
+                0.14
+              ],
+              "minTier": 0,
+              "mode": 0,
+              "ramp": [
+                [
+                  2.3,
+                  2.45,
+                  2.6
+                ],
+                [
+                  0.65,
+                  1.55,
+                  2.45
+                ],
+                [
+                  0.12,
+                  0.5,
+                  1.3
+                ]
+              ],
+              "rate": 34,
+              "role": 1,
+              "size": [
+                0.022,
+                0.033
+              ],
+              "sizeY": [
+                2.3,
+                3
+              ],
+              "speed": [
+                18,
+                27
+              ],
+              "spread": 1.15
+            },
+            {
+              "alpha": 0.9,
+              "count": 1,
+              "distort": 0,
+              "disturb": 0.05,
+              "drag": 0.25,
+              "endScale": 0.3,
+              "erosion": 0.2,
+              "flow": 0.2,
+              "fresnel": 0,
+              "gravity": 2.6,
+              "growX": 0,
+              "growY": 0,
+              "kind": 1,
+              "life": [
+                0.11,
+                0.16
+              ],
+              "minTier": 0,
+              "mode": 0,
+              "ramp": [
+                [
+                  0.9,
+                  1,
+                  1.1
+                ],
+                [
+                  0.45,
+                  0.75,
+                  1
+                ],
+                [
+                  0.1,
+                  0.2,
+                  0.34
+                ]
+              ],
+              "rate": 8,
+              "role": 2,
+              "size": [
+                0.01,
+                0.015
+              ],
+              "sizeY": [
+                0.6,
+                1
+              ],
+              "speed": [
+                15,
+                22
+              ],
+              "spread": 0.42
             },
             {
               "alpha": 0.95,
@@ -6589,37 +6642,37 @@
               "growY": 0,
               "kind": 0,
               "life": [
-                0.09,
-                0.13
+                0.07,
+                0.1
               ],
               "minTier": 0,
               "mode": 0,
               "ramp": [
                 [
-                  2.2,
-                  1.25,
-                  0.3
+                  2.3,
+                  1.1,
+                  0.28
                 ],
                 [
-                  2.2,
-                  2,
-                  1.6
+                  2.25,
+                  2.05,
+                  1.75
                 ],
                 [
-                  0.2,
-                  0.65,
-                  1.9
+                  0.18,
+                  0.6,
+                  1.95
                 ]
               ],
-              "rate": 22,
+              "rate": 16,
               "role": 0,
               "size": [
-                0.09,
-                0.12
+                0.1,
+                0.14
               ],
               "sizeY": [
-                0.09,
-                0.12
+                0.1,
+                0.14
               ],
               "speed": [
                 0.4,
@@ -6633,7 +6686,7 @@
               "distort": 0,
               "disturb": 0,
               "drag": 0,
-              "endScale": 0.035,
+              "endScale": 0.03,
               "erosion": 0,
               "flow": 2.9,
               "fresnel": 0,
@@ -6642,41 +6695,41 @@
               "growY": 0,
               "kind": 15,
               "life": [
-                0.095,
-                0.125
+                0.1,
+                0.13
               ],
               "minTier": 0,
               "mode": 0,
               "ramp": [
                 [
-                  2.2,
-                  1.7,
-                  0.9
+                  2.25,
+                  1.65,
+                  0.85
                 ],
                 [
-                  2.2,
-                  2.2,
+                  2.25,
+                  2.25,
+                  2.25
+                ],
+                [
+                  0.12,
+                  0.6,
                   2.2
-                ],
-                [
-                  0.1,
-                  0.55,
-                  2.15
                 ]
               ],
-              "rate": 24,
+              "rate": 16,
               "role": 0,
               "size": [
-                0.026,
-                0.036
+                0.03,
+                0.041
               ],
               "sizeY": [
-                1.85,
-                2.25
+                1.95,
+                2.35
               ],
               "speed": [
                 12,
-                15
+                15.5
               ],
               "spread": 0.0025
             },
@@ -6702,26 +6755,26 @@
               "mode": 0,
               "ramp": [
                 [
-                  0.9,
-                  1.55,
-                  2.2
+                  0.25,
+                  1.35,
+                  2.45
                 ],
                 [
-                  0,
-                  0.34,
-                  2.2
+                  0.02,
+                  0.62,
+                  2.55
                 ],
                 [
-                  0.004,
-                  0.035,
-                  0.45
+                  0.01,
+                  0.1,
+                  0.75
                 ]
               ],
-              "rate": 40,
+              "rate": 38,
               "role": 0,
               "size": [
-                0.15,
-                0.19
+                0.16,
+                0.2
               ],
               "sizeY": [
                 1.95,
@@ -6764,9 +6817,9 @@
         },
         "sources": [
           {
-            "endLine": 585,
+            "endLine": 587,
             "file": "src/engine/cosmetics.js",
-            "sha256": "e933e694645da943bcef46e463f24a95b6e471d5c1f326856aad7ae48e4a7053",
+            "sha256": "35418bb50f9860a745302472e16bbc06e764427ba94b459e3206dee778894b31",
             "startLine": 568
           }
         ]
@@ -6775,7 +6828,7 @@
       "id": "cos.boost.boost_storm_sigil",
       "layer": "cosmetic",
       "name": "苍雷符印",
-      "notes": "style=stormSigil；colors a=#3d6df2 b=#e8fbff ember=#9fd8ff；phases a=0.008 i=0.18 overshoot=1.0；roadGlow=1（game.js fxRoadGlowOn，中心 z=p.z+backZ*2.3、宽 0.56、半长 1.55，柔和双峰纵向反光，无硬边/符文）。layers 共 5 层：Secondary STREAK(kind1 rate36 spread0.42 sizeY1.8~2.3 speed18~26)；Ambient STREAK(kind1 rate14 spread0.32)；Core ROUND(kind0 rate22 暖白起燃→青蓝) + STREAM(kind15 细丝 rate24 sizeY1.85~2.25) + STREAM(kind15 主体 rate40 sizeY1.95~2.3 ramp 白热→电光蓝)。全部 ramp 满足 HDR 天花板（Core≤2.2 / Secondary≤1.35 / Ambient≤0.6），双排气管每帧独立累加发射，feedback 全 0。",
+      "notes": "style=stormSigil；colors a=#3d6df2 b=#e8fbff ember=#9fd8ff；phases a=0.008 i=0.18 overshoot=1.0；roadGlow=1（game.js fxRoadGlowOn，中心 z=p.z+backZ*2.3、宽 0.56、半长 1.55，柔和双峰纵向反光，无硬边/符文）。layers 共 6 层：Secondary 针状火星丝 kind1 内束(rate46 spread0.65 speed22~31) + 外扇宽锥(rate34 spread1.15 speed18~27)；Ambient 短余烬 kind1(rate8 spread0.42)；Core ROUND(kind0 rate16 暖白起燃→青蓝) + STREAM(kind15 白热丝 rate16) + STREAM(kind15 主体 rate38：根部 bell 饱满包络 + 后段幂次收成极细尖针)。最终精修峰值经独立视觉验收（正面/局部放大截图通过）上调至 Core≤2.6 / Secondary≤2.6 / Ambient≤1.1，双排气管每帧独立累加发射，feedback 全 0。",
       "preview": {
         "mode": "live",
         "plate": {
@@ -6837,9 +6890,9 @@
         "url": ""
       },
       "qualityNotes": {
-        "fast": "仅 Core 层保留（针焰主体、细丝、喷口暖光）与采用率缩放的外侧火花，无 HDR/Bloom；路面反光保持常亮，形态仍为修长锐利双针焰。",
-        "high": "同 ultra 减层规则（Secondary×0.6 / Ambient×0.35），双束针焰、白热核心、长针火花与路面湿滑反光完整（默认推荐）。",
-        "ultra": "5 层全部发射（Core STREAM 主体×40 + 白热核心丝×24 + 喷口暖光×22；Secondary 长针火花×36；Ambient 余烬×14）；HDR + 4 级 Bloom 下白热核心与青蓝外缘对比清晰，路面反光柔和。"
+        "fast": "仅 Core 三层保留（针焰主体、白热丝、喷口暖光）与采用率缩放的内外两层针状火星丝，无 HDR/Bloom；路面反光保持常亮，形态仍为修长锐利双针焰。",
+        "high": "同 ultra 减层规则（Secondary×0.6 / Ambient×0.35），双束针焰、白热核心、双层针状火星丝与路面湿滑反光完整（默认推荐）。",
+        "ultra": "6 层全部发射（Core 主焰体×38 + 白热核心丝×16 + 喷口暖光×16；Secondary 内束针状火星丝×46 + 外扇宽锥火星丝×34；Ambient 短余烬×8）；HDR + 4 级 Bloom 下饱满根部与锐利针尖层次清晰，路面反光柔和。"
       },
       "related": [
         "fx.nitro.flame-plume",
@@ -6850,7 +6903,7 @@
       ],
       "sourceId": "boost_storm_sigil",
       "status": "active",
-      "summary": "第 7 套氮气预设、首个 achId=null 的免费 boost：双束细长锐利等离子针焰（kind=15 STREAM 白热核心 + 电光青蓝外缘 + 喷口暖白起燃光 + 外侧长针火花/余烬），路面伴随柔和纵向湿滑蓝色反光（roadGlow=1）；无地面符印、无电弧层、无烟雾层。",
+      "summary": "第 7 套氮气预设、首个 achId=null 的免费 boost：双束细长锐利等离子针焰，根部饱满起燃（暖白微橙起燃边 + 高亮纯白厚实内芯 + 饱和电光蓝外鞘），中后段平滑收束为极细针尖；外围叠加内外两层极细高速针状青白火星丝，路面伴随柔和纵向湿滑蓝色反光（roadGlow=1）；无地面符印、无电弧层、无烟雾层。",
       "tags": [
         "boost",
         "common",
@@ -7994,10 +8047,10 @@
         },
         "sources": [
           {
-            "endLine": 737,
+            "endLine": 739,
             "file": "src/engine/cosmetics.js",
             "sha256": "71793d48f892366b9dacacc59bd1263ec0bd2b998ce3b732d3c53eb8211cad09",
-            "startLine": 720
+            "startLine": 722
           }
         ]
       },
@@ -8423,10 +8476,10 @@
         },
         "sources": [
           {
-            "endLine": 693,
+            "endLine": 695,
             "file": "src/engine/cosmetics.js",
             "sha256": "1e6d2be6972a8594af392fd68c9d079f0abaf2d407a5727450cf3c10734a221f",
-            "startLine": 677
+            "startLine": 679
           }
         ]
       },
@@ -9279,10 +9332,10 @@
         },
         "sources": [
           {
-            "endLine": 714,
+            "endLine": 716,
             "file": "src/engine/cosmetics.js",
             "sha256": "bdbdfa95b032cd5c26664bba88a2136d2d034fdee20757e7b85ab29c969d9441",
-            "startLine": 699
+            "startLine": 701
           }
         ]
       },
@@ -9759,10 +9812,10 @@
         },
         "sources": [
           {
-            "endLine": 763,
+            "endLine": 765,
             "file": "src/engine/cosmetics.js",
             "sha256": "43293f77adbf5b4afc65a07a895eb0955fc95abe7c9af9efa953a7068cbd31e9",
-            "startLine": 743
+            "startLine": 745
           }
         ]
       },
@@ -10188,10 +10241,10 @@
         },
         "sources": [
           {
-            "endLine": 671,
+            "endLine": 673,
             "file": "src/engine/cosmetics.js",
             "sha256": "249a5286bbbf4ead421a3f8ae13b4e9e124813532f3ac56f183b3956d8f582f3",
-            "startLine": 656
+            "startLine": 658
           }
         ]
       },
@@ -17443,10 +17496,10 @@
         },
         "sources": [
           {
-            "endLine": 1173,
+            "endLine": 1178,
             "file": "src/engine/render.js",
             "sha256": "6ad3317a7149926ca3391eb22e0146feb18d2e1b7cc7cc4bafd757eda069c53b",
-            "startLine": 1162
+            "startLine": 1167
           }
         ]
       },
@@ -17528,10 +17581,10 @@
         },
         "sources": [
           {
-            "endLine": 1160,
+            "endLine": 1165,
             "file": "src/engine/render.js",
             "sha256": "9d869225dc2fae5eedba733788ebfdcdde99df71815ebf359d7dc2d6fb8f2f9d",
-            "startLine": 1126
+            "startLine": 1131
           }
         ]
       },
@@ -20667,10 +20720,10 @@
         },
         "sources": [
           {
-            "endLine": 2159,
+            "endLine": 2164,
             "file": "src/engine/render.js",
             "sha256": "e81257bb4e792d7dbbb550571eccba57e86c60f06d9b773eddd61f6aa9926977",
-            "startLine": 2144
+            "startLine": 2149
           }
         ]
       },
@@ -20771,10 +20824,10 @@
         },
         "sources": [
           {
-            "endLine": 2144,
+            "endLine": 2149,
             "file": "src/engine/render.js",
             "sha256": "5474418988c933363b0c6052beb4d79b1afc36c74dda91545333a3df65383d75",
-            "startLine": 2133
+            "startLine": 2138
           }
         ]
       },
@@ -20818,10 +20871,10 @@
         },
         "sources": [
           {
-            "endLine": 2121,
+            "endLine": 2126,
             "file": "src/engine/render.js",
             "sha256": "48e3f8460f4011f2fd066583c6e0884baf179b2686ab7e8d77b8c2eb257698f7",
-            "startLine": 2107
+            "startLine": 2112
           }
         ]
       },
@@ -20906,10 +20959,10 @@
         },
         "sources": [
           {
-            "endLine": 2133,
+            "endLine": 2138,
             "file": "src/engine/render.js",
             "sha256": "bce17ae3567297a65fb3bbc412f22b996be3fc4a4c2b289cea348120f215ca2c",
-            "startLine": 2121
+            "startLine": 2126
           }
         ]
       },
@@ -20994,10 +21047,10 @@
         },
         "sources": [
           {
-            "endLine": 2478,
+            "endLine": 2483,
             "file": "src/engine/render.js",
             "sha256": "91c97d0709c4ef8aae3e6a167545304b3e2657657aafe3eb76f9b2de2f39766f",
-            "startLine": 2159
+            "startLine": 2164
           }
         ]
       },
@@ -21098,10 +21151,10 @@
         },
         "sources": [
           {
-            "endLine": 2107,
+            "endLine": 2112,
             "file": "src/engine/render.js",
             "sha256": "5056fd107971b7dad584528aee8977d54427e825cf2129dd8f24befcc65691c7",
-            "startLine": 2092
+            "startLine": 2097
           }
         ]
       },
@@ -22176,10 +22229,10 @@
         },
         "sources": [
           {
-            "endLine": 1074,
+            "endLine": 1079,
             "file": "src/engine/render.js",
             "sha256": "1b9d4727e6b4c2dcf97a9e5dfe561df77727994d3033d1fd55e1072cd535562f",
-            "startLine": 1054
+            "startLine": 1059
           },
           {
             "endLine": 912,
@@ -22289,10 +22342,10 @@
         },
         "sources": [
           {
-            "endLine": 1077,
+            "endLine": 1082,
             "file": "src/engine/render.js",
             "sha256": "b40c2d21aa4a6bb7cff930c2c3b9e4c4445599f96df35c56bf4c274322e62338",
-            "startLine": 1074
+            "startLine": 1079
           }
         ]
       },
@@ -23760,10 +23813,10 @@
         },
         "sources": [
           {
-            "endLine": 1350,
+            "endLine": 1355,
             "file": "src/engine/render.js",
             "sha256": "3f4b2404ac4f43eea88393cd51ee85576f18949b314614a7b324ff1f5b36f1a7",
-            "startLine": 1341
+            "startLine": 1346
           }
         ]
       },
@@ -23840,10 +23893,10 @@
         },
         "sources": [
           {
-            "endLine": 1321,
+            "endLine": 1326,
             "file": "src/engine/render.js",
             "sha256": "e633bd36aa5b05b7dd9a3ad19636e4c99112b72650961efc89d19e29b9a9f5e4",
-            "startLine": 1311
+            "startLine": 1316
           }
         ]
       },
@@ -24012,10 +24065,10 @@
         },
         "sources": [
           {
-            "endLine": 1287,
+            "endLine": 1292,
             "file": "src/engine/render.js",
             "sha256": "c1555d5a304251ef38f37ab3cf1287d215a8c9ffdddd9116ff0b4793cc2beceb",
-            "startLine": 1285
+            "startLine": 1290
           }
         ]
       },
@@ -24104,10 +24157,10 @@
         },
         "sources": [
           {
-            "endLine": 1357,
+            "endLine": 1362,
             "file": "src/engine/render.js",
             "sha256": "b626b3d4695a9bc086e11ace57ccc68558fbebd319c9e3bb26e14e52e448585c",
-            "startLine": 1355
+            "startLine": 1360
           }
         ]
       },
@@ -24297,10 +24350,10 @@
         },
         "sources": [
           {
-            "endLine": 1281,
+            "endLine": 1286,
             "file": "src/engine/render.js",
             "sha256": "4575430d494472797f53b75727cf10a2c9eac25cf7331b8b5f9e3080ffb4cccd",
-            "startLine": 1275
+            "startLine": 1280
           }
         ]
       },
@@ -24389,10 +24442,10 @@
         },
         "sources": [
           {
-            "endLine": 1373,
+            "endLine": 1378,
             "file": "src/engine/render.js",
             "sha256": "6d3e2bdd9afcdeb4e4506a81a4bda5e8f885c8b5a5ecc298a24b7f627f2ec9f0",
-            "startLine": 1367
+            "startLine": 1372
           }
         ]
       },
@@ -24469,10 +24522,10 @@
         },
         "sources": [
           {
-            "endLine": 1366,
+            "endLine": 1371,
             "file": "src/engine/render.js",
             "sha256": "f7cb9dd460602f3788bbd92159a4433652f077ee18325fc8154f5645be9b178f",
-            "startLine": 1364
+            "startLine": 1369
           }
         ]
       },
@@ -24571,10 +24624,10 @@
         },
         "sources": [
           {
-            "endLine": 1378,
+            "endLine": 1383,
             "file": "src/engine/render.js",
             "sha256": "5c3a494db7d022f8788326e38e8fd6717c6b940dac1592c1664131e47a2ff2bd",
-            "startLine": 1374
+            "startLine": 1379
           }
         ]
       },
@@ -24658,10 +24711,10 @@
         },
         "sources": [
           {
-            "endLine": 1309,
+            "endLine": 1314,
             "file": "src/engine/render.js",
             "sha256": "5e242494e7cbe7397748affbbbf4cbf2ef6a90bb6e1c4be6d713083719e3f2f2",
-            "startLine": 1288
+            "startLine": 1293
           }
         ]
       },
@@ -24738,10 +24791,10 @@
         },
         "sources": [
           {
-            "endLine": 1363,
+            "endLine": 1368,
             "file": "src/engine/render.js",
             "sha256": "3900afb360637823855afc0da6979b984d68786d5093fd67f055971b81bc5300",
-            "startLine": 1358
+            "startLine": 1363
           }
         ]
       },
@@ -24830,10 +24883,10 @@
         },
         "sources": [
           {
-            "endLine": 1338,
+            "endLine": 1343,
             "file": "src/engine/render.js",
             "sha256": "d71d426bc090ea891f663d2f48ae5fd0143bb441f42c92e29c06960c353b0256",
-            "startLine": 1326
+            "startLine": 1331
           }
         ]
       },
@@ -24910,10 +24963,10 @@
         },
         "sources": [
           {
-            "endLine": 1239,
+            "endLine": 1244,
             "file": "src/engine/render.js",
             "sha256": "adac8757b9c220ba3f121877272d81a729a09275a0d1e0f24a70e8e80389c4a3",
-            "startLine": 1222
+            "startLine": 1227
           }
         ]
       },
@@ -24990,10 +25043,10 @@
         },
         "sources": [
           {
-            "endLine": 1354,
+            "endLine": 1359,
             "file": "src/engine/render.js",
             "sha256": "d3e4976a41aa04e65866e0475fb1beed0479e2768f8d760ae21072f7526918ce",
-            "startLine": 1351
+            "startLine": 1356
           }
         ]
       },
@@ -28590,6 +28643,6 @@
       }
     }
   },
-  "fingerprint": "sha256:d140371a1fbeb21695da4ee333da857ba7bf9612609103ccbbed7af411f92285",
+  "fingerprint": "sha256:12327a1f5d9346981e58e5fc3fa7f31b920d8122462a3aa3aa61ca1b8f6ebdec",
   "schemaVersion": 1
 }

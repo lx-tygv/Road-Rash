@@ -4704,7 +4704,7 @@
       "group": "fxBoost",
       "name": "苍雷符印",
       "en": "STORM SIGIL",
-      "summary": "第 7 套氮气预设、首个 achId=null 的免费 boost：双束细长锐利等离子针焰（kind=15 STREAM 白热核心 + 电光青蓝外缘 + 喷口暖白起燃光 + 外侧长针火花/余烬），路面伴随柔和纵向湿滑蓝色反光（roadGlow=1）；无地面符印、无电弧层、无烟雾层。",
+      "summary": "第 7 套氮气预设、首个 achId=null 的免费 boost：双束细长锐利等离子针焰，根部饱满起燃（暖白微橙起燃边 + 高亮纯白厚实内芯 + 饱和电光蓝外鞘），中后段平滑收束为极细针尖；外围叠加内外两层极细高速针状青白火星丝，路面伴随柔和纵向湿滑蓝色反光（roadGlow=1）；无地面符印、无电弧层、无烟雾层。",
       "trigger": "初始可用（achId=null，免费解锁）；装备 slot=fxBoost 后在氮气/暴走/试喷时逐帧发射。",
       "tags": [
         "cosmetic",
@@ -4723,9 +4723,9 @@
         }
       ],
       "qualityNotes": {
-        "ultra": "5 层全部发射（Core STREAM 主体×40 + 白热核心丝×24 + 喷口暖光×22；Secondary 长针火花×36；Ambient 余烬×14）；HDR + 4 级 Bloom 下白热核心与青蓝外缘对比清晰，路面反光柔和。",
-        "high": "同 ultra 减层规则（Secondary×0.6 / Ambient×0.35），双束针焰、白热核心、长针火花与路面湿滑反光完整（默认推荐）。",
-        "fast": "仅 Core 层保留（针焰主体、细丝、喷口暖光）与采用率缩放的外侧火花，无 HDR/Bloom；路面反光保持常亮，形态仍为修长锐利双针焰。"
+        "ultra": "6 层全部发射（Core 主焰体×38 + 白热核心丝×16 + 喷口暖光×16；Secondary 内束针状火星丝×46 + 外扇宽锥火星丝×34；Ambient 短余烬×8）；HDR + 4 级 Bloom 下饱满根部与锐利针尖层次清晰，路面反光柔和。",
+        "high": "同 ultra 减层规则（Secondary×0.6 / Ambient×0.35），双束针焰、白热核心、双层针状火星丝与路面湿滑反光完整（默认推荐）。",
+        "fast": "仅 Core 三层保留（针焰主体、白热丝、喷口暖光）与采用率缩放的内外两层针状火星丝，无 HDR/Bloom；路面反光保持常亮，形态仍为修长锐利双针焰。"
       },
       "preview": {
         "mode": "live",
@@ -4788,7 +4788,7 @@
         }
       },
       "sourceId": "boost_storm_sigil",
-      "notes": "style=stormSigil；colors a=#3d6df2 b=#e8fbff ember=#9fd8ff；phases a=0.008 i=0.18 overshoot=1.0；roadGlow=1（game.js fxRoadGlowOn，中心 z=p.z+backZ*2.3、宽 0.56、半长 1.55，柔和双峰纵向反光，无硬边/符文）。layers 共 5 层：Secondary STREAK(kind1 rate36 spread0.42 sizeY1.8~2.3 speed18~26)；Ambient STREAK(kind1 rate14 spread0.32)；Core ROUND(kind0 rate22 暖白起燃→青蓝) + STREAM(kind15 细丝 rate24 sizeY1.85~2.25) + STREAM(kind15 主体 rate40 sizeY1.95~2.3 ramp 白热→电光蓝)。全部 ramp 满足 HDR 天花板（Core≤2.2 / Secondary≤1.35 / Ambient≤0.6），双排气管每帧独立累加发射，feedback 全 0。",
+      "notes": "style=stormSigil；colors a=#3d6df2 b=#e8fbff ember=#9fd8ff；phases a=0.008 i=0.18 overshoot=1.0；roadGlow=1（game.js fxRoadGlowOn，中心 z=p.z+backZ*2.3、宽 0.56、半长 1.55，柔和双峰纵向反光，无硬边/符文）。layers 共 6 层：Secondary 针状火星丝 kind1 内束(rate46 spread0.65 speed22~31) + 外扇宽锥(rate34 spread1.15 speed18~27)；Ambient 短余烬 kind1(rate8 spread0.42)；Core ROUND(kind0 rate16 暖白起燃→青蓝) + STREAM(kind15 白热丝 rate16) + STREAM(kind15 主体 rate38：根部 bell 饱满包络 + 后段幂次收成极细尖针)。最终精修峰值经独立视觉验收（正面/局部放大截图通过）上调至 Core≤2.6 / Secondary≤2.6 / Ambient≤1.1，双排气管每帧独立累加发射，feedback 全 0。",
       "related": [
         "fx.particle.sigil-ring",
         "fx.particle.arc-fork",

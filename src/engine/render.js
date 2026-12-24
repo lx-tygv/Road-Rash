@@ -1029,7 +1029,12 @@ void main(){
       float rear = smoothstep(0.60, 0.92, vAxis);
       float flowT = uFxTime * (1.0 + max(0.0, vFx2.w) * 1.35);
       float t = clamp(0.5 + 0.5 * y, 0.0, 1.0); // 0 = nozzle root, 1 = needle tip
-      float taper = pow(max(0.0, 1.0 - t * 0.985), mix(1.4, 1.25, rear));
+      // Front-full / back-razor envelope: full pipe caliber at the root (t=0), a slight
+      // belly bulge across t=0.08..0.30, then a fast smooth collapse into a razor tip.
+      float bellyRise = smoothstep(0.0, 0.14, t);
+      float bellyFall = smoothstep(0.20, 0.34, t);
+      float belly = 1.0 + 0.28 * bellyRise * (1.0 - bellyFall);
+      float taper = belly * pow(max(0.0, 1.0 - smoothstep(0.32, 1.0, t)), 1.7);
       float pulse = 1.0 + 0.055 * sin(uFxTime * 29.0 + sd * 8.3) * t;
       float w = taper * pulse;
       float jitter = sin(y * 11.0 + sd * 3.7 - flowT * 3.2) * 0.55
@@ -1039,9 +1044,9 @@ void main(){
       float dx = vUV.x - sway * w;
       float bx = dx / max(w, 0.015);
       float body = exp(-bx * bx * 2.35);
-      float cw = max(w * mix(0.22, 0.18, rear), 0.004);
+      float cw = max(w * mix(0.44, 0.30, rear), 0.004);
       float cx = dx / cw;
-      float coreVis = 1.0 - smoothstep(0.2, 0.86, t);
+      float coreVis = 1.0 - smoothstep(0.36, 0.90, t);
       float core = exp(-cx * cx * 2.8) * coreVis;
       float ripple = mix(0.86 + 0.14 * sin(y * 9.0 + sd * 3.1 - flowT * 4.2),
                          0.78 + 0.22 * sin(y * 10.0 + sd * 3.1 - flowT * 5.4), rear);
@@ -1050,7 +1055,7 @@ void main(){
       float head = smoothstep(-1.0, -0.985, y);
       float tip = 1.0 - smoothstep(0.9, 1.0, y);
       a = clamp((body * mix(0.76, 0.8, rear) * ripple + core * mix(1.0, 0.92, rear) * flicker + streak * 0.22) * head * tip * mix(1.0, 0.97, rear), 0.0, 1.35);
-      hotCore = clamp(core * mix(0.55, 0.74, coreVis), 0.0, 0.92);
+      hotCore = clamp(core * mix(0.80, 0.90, coreVis), 0.0, 0.97);
     } else if (vKind > 12.5 && vKind < 13.5) {
       // forked arc: angular zigzag primary bolt with a branching fork, seeded per particle
       float y = vUV.y;
