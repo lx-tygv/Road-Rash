@@ -573,3 +573,10 @@ tools/workbench/
 - **预设 5→6 层**：`boost_storm_sigil` 新增双层极细针状青白火星丝——内束 kind1 rate46 spread0.65 sizeY2.5~3.2 speed22~31（锥角略宽于主焰）、外扇宽锥 kind1 rate34 spread1.15 sizeY2.3~3.0 speed18~27；主焰体 rate38、白热丝 rate16、喷口暖光 rate16、Ambient 短余烬 rate8。
 - **锁定项不回退**：保持双排气管口单源锚定、头部锚定、左右对称 ±0.07 射流角度；无地面符印、无 ARC 层、无烟雾层、无骑士背部遮挡。
 - **验证**：`tests/features/fx-system.mjs`（6 层 / 2 条 Secondary 火星丝 / 风暴精修上限 Core≤2.6、Secondary≤2.6、Ambient≤1.1）、`npm run workbench:check` 与 `tests/features/workbench.mjs` 通过；快照与目录同步。截图与评审存档位于已忽略的 `artifacts/nitro-final/`（`refs/`、`round-1/`、`round-1-review.txt`）。
+
+## 22. 苍雷符印主焰实时锚定（2026-12-25）
+
+- **根因**：主喷焰 Core 层为世界空间粒子，出生时按载体速度一次性预补偿后停留在旧世界坐标；氮气横移变道时旧帧粒子滞留在旧喷口 X，形成多条平行火焰分身残影。
+- **锚定机制**：`render.js` 新增预分配 `FX_ANCHORS`（64 槽）与 `fxSetExhaustAnchor`，`PARTS` 增加 `anch` 槽位（生成/拷贝/视图同步）；`game.js emitRiderFX`（玩家槽 1..8）与 `emitAIBikeGlow`（AI 槽 9..56）每步登记左右喷口当前位置与射流方向；`fxEmitLayered` 对 `follow:1` 层扣除载体初速并令粒子每步跟随喷口位移 `dx/dy/dz`、刷新 `jetDir`，喷口头部零帧贴合保持不变。
+- **分层**：`boost_storm_sigil` 的 Core 三层（暖光 kind0、白热丝 kind15、主焰体 kind15）设为 `follow:1`；Secondary 双层针状火星丝与 Ambient 保持世界空间拖尾。
+- **验证**：`tests/features/fx-system.mjs` 增加 Core 全层 `follow:1`、Secondary `follow:0` 与预览中锚定 Core 粒子计数断言；实景直行 370 km/h 截图对比无回退，连续左右变道（横向速度约 ±6~8 m/s）无分离残影；`npm run workbench:check` fresh。

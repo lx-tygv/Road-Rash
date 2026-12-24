@@ -1743,7 +1743,33 @@ const PARTS = {
   p3: new Float32Array(MAX_PARTS), prio: new Float32Array(MAX_PARTS),
   jetX: new Float32Array(MAX_PARTS), jetY: new Float32Array(MAX_PARTS), jetZ: new Float32Array(MAX_PARTS),
   owner: new Int16Array(MAX_PARTS),
+  anch: new Int16Array(MAX_PARTS),
 };
+// Live exhaust anchors: anchored flame particles follow the current pipe-mouth world
+// position (X/Y/lean included) instead of staying at stale spawn coordinates during strafing.
+// Anchors are sampled once per simulation step; particles keep their relative jet velocity.
+const FX_ANCHOR_MAX = 64;
+const FX_ANCHORS = {
+  step: 0,
+  tick: new Int32Array(FX_ANCHOR_MAX).fill(-1048576),
+  cx: new Float32Array(FX_ANCHOR_MAX), cy: new Float32Array(FX_ANCHOR_MAX), cz: new Float32Array(FX_ANCHOR_MAX),
+  dx: new Float32Array(FX_ANCHOR_MAX), dy: new Float32Array(FX_ANCHOR_MAX), dz: new Float32Array(FX_ANCHOR_MAX),
+  dirX: new Float32Array(FX_ANCHOR_MAX), dirY: new Float32Array(FX_ANCHOR_MAX), dirZ: new Float32Array(FX_ANCHOR_MAX),
+};
+function fxSetExhaustAnchor(id, x, y, z, dirX, dirY, dirZ) {
+  id = id | 0;
+  if (id <= 0 || id >= FX_ANCHOR_MAX) return;
+  const A = FX_ANCHORS, t = A.step;
+  if (A.tick[id] === t - 1) {
+    A.dx[id] = x - A.cx[id]; A.dy[id] = y - A.cy[id]; A.dz[id] = z - A.cz[id];
+  } else if (A.tick[id] !== t) {
+    A.dx[id] = 0; A.dy[id] = 0; A.dz[id] = 0;
+  }
+  A.cx[id] = x; A.cy[id] = y; A.cz[id] = z;
+  const dl = Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);
+  if (dl > 1e-5) { A.dirX[id] = dirX / dl; A.dirY[id] = dirY / dl; A.dirZ[id] = dirZ / dl; }
+  A.tick[id] = t;
+}
 // Alive-particle count for one rider owner tag (per-rider constant FX budget scan).
 function fxOwnerAlive(owner) {
   if (!PARTS.owner || !owner) return 0;
@@ -1775,6 +1801,7 @@ function _partView(i) {
     rot: p.rot[i], rotVel: p.rvel[i], fadePow: p.fpow[i], endScale: p.escale[i],
     erosion: p.erosion[i], disturb: p.disturb[i], seed: p.seed[i], fresnel: p.fresnel[i],
     distort: p.distort[i], mode: p.mode[i], flow: p.flow[i], prio: p.prio[i], baseA: p.baseA[i],
+    anchor: p.anch[i],
   };
 }
 PARTS.list = typeof Proxy === 'function'
@@ -1851,6 +1878,7 @@ function _pCopySlot(dst, src) {
   p.jetX[dst] = p.jetX[src]; p.jetY[dst] = p.jetY[src]; p.jetZ[dst] = p.jetZ[src];
   p.prio[dst] = p.prio[src];
   if (p.owner) p.owner[dst] = p.owner[src];
+  if (p.anch) p.anch[dst] = p.anch[src];
 }
 function _trimParticlesToCap(cap) {
   cap = Math.max(1, Math.min(MAX_PARTS, cap | 0 || MAX_PARTS));
@@ -1892,6 +1920,7 @@ function _pSpawnRaw(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind, gravity
   PARTS.r1[idx] = r; PARTS.g1[idx] = g; PARTS.b1[idx] = b;
   PARTS.r2[idx] = r; PARTS.g2[idx] = g; PARTS.b2[idx] = b;
   if (PARTS.owner) PARTS.owner[idx] = 0;
+  if (PARTS.anch) PARTS.anch[idx] = 0;
   return idx;
 }
 // Full FX spawn: raw numeric parameters, zero object allocation.
@@ -1918,6 +1947,7 @@ function _pSpawnFxRaw(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind, gravi
   PARTS.r1[idx] = r1; PARTS.g1[idx] = g1; PARTS.b1[idx] = b1;
   PARTS.r2[idx] = r2; PARTS.g2[idx] = g2; PARTS.b2[idx] = b2;
   if (PARTS.owner) PARTS.owner[idx] = owner | 0;
+  if (PARTS.anch) PARTS.anch[idx] = 0;
   return idx;
 }
 function pSpawn(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind = 0, opts = null) {
@@ -1934,6 +1964,8 @@ function pSpawn(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind = 0, opts = 
 function updateParticles(dt) {
   fxGroundSigilTick(dt);
   fxShieldAuraTick(dt);
+  const anch = PARTS.anch, A = FX_ANCHORS;
+  const jetXA = PARTS.jetX, jetYA = PARTS.jetY, jetZA = PARTS.jetZ;
   for (let i = 0; i < PARTS.count; i++) {
     const life = PARTS.life[i] - dt;
     if (life <= 0) {
@@ -1945,10 +1977,23 @@ function updateParticles(dt) {
     PARTS.vy[i] -= PARTS.grav[i] * dt;
     let d = 1 - PARTS.drag[i] * dt; if (d < 0) d = 0;
     PARTS.vx[i] *= d; PARTS.vy[i] *= d; PARTS.vz[i] *= d;
-    PARTS.px[i] += PARTS.vx[i] * dt; PARTS.py[i] += PARTS.vy[i] * dt; PARTS.pz[i] += PARTS.vz[i] * dt;
+    const aid = anch ? (anch[i] | 0) : 0;
+    if (aid > 0 && aid < FX_ANCHOR_MAX) {
+      // Exhaust-anchored plasma: ride the current pipe mouth delta and keep only the
+      // relative jet velocity, so lateral strafing never leaves stale world-X copies.
+      PARTS.px[i] += A.dx[aid] + PARTS.vx[i] * dt;
+      PARTS.py[i] += A.dy[aid] + PARTS.vy[i] * dt;
+      PARTS.pz[i] += A.dz[aid] + PARTS.vz[i] * dt;
+      if (A.dirX[aid] !== 0 || A.dirY[aid] !== 0 || A.dirZ[aid] !== 0) {
+        jetXA[i] = A.dirX[aid]; jetYA[i] = A.dirY[aid]; jetZA[i] = A.dirZ[aid];
+      }
+    } else {
+      PARTS.px[i] += PARTS.vx[i] * dt; PARTS.py[i] += PARTS.vy[i] * dt; PARTS.pz[i] += PARTS.vz[i] * dt;
+    }
     PARTS.sx[i] += PARTS.gx[i] * dt; PARTS.sy[i] += PARTS.gy[i] * dt;
     PARTS.rot[i] += PARTS.rvel[i] * dt;
   }
+  A.step++;
 }
 function prepareParticles(gl) {
   const data = PARTS.data;
@@ -2344,6 +2389,7 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
   const baseVx = opts && Number.isFinite(opts.velX) ? opts.velX : 0;
   const baseVy = opts && Number.isFinite(opts.velY) ? opts.velY : 0;
   const baseVz = opts && Number.isFinite(opts.velZ) ? opts.velZ : 0;
+  const anchorId = opts && Number.isFinite(opts.anchor) ? (opts.anchor | 0) : 0;
   // Emission runs after the carrier already advanced this frame and updateParticles(dt)
   // integrates the new particle with its full velocity in the same frame. Pre-compensate
   // the spawn point by -carrierVel*dt so the carrier velocity does not teleport the
@@ -2435,6 +2481,7 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
     const prio = L.priority !== undefined ? (L.priority | 0) : role;
     const spread = L.spread !== undefined ? L.spread : 0.35;
     const backAxis = !!(L.back || spec.slot === 'fxBoost' || spec.backAxis);
+    const follow = !!(L.follow && anchorId > 0 && anchorId < FX_ANCHOR_MAX && hasDir && FX_ANCHORS.tick[anchorId] === FX_ANCHORS.step);
     for (let i = 0; i < count; i++) {
       if (ownerTag > 0 && ownerRoom <= (role === FX_ROLE.CORE ? ownerReserve : 0)) break;
       const tLife = lifeMin + Math.random() * (lifeMax - lifeMin);
@@ -2444,9 +2491,15 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
       const rx = Math.random() * 2 - 1, ry = Math.random() * 2 - 1, rz = Math.random() * 2 - 1;
       let vx, vy, vz;
       if (hasDir) {
-        vx = baseVx + dirX * sp + rx * sp * spread;
-        vy = baseVy + dirY * sp + ry * sp * spread;
-        vz = baseVz + dirZ * sp + rz * sp * spread;
+        if (follow) {
+          vx = dirX * sp + rx * sp * spread;
+          vy = dirY * sp + ry * sp * spread;
+          vz = dirZ * sp + rz * sp * spread;
+        } else {
+          vx = baseVx + dirX * sp + rx * sp * spread;
+          vy = baseVy + dirY * sp + ry * sp * spread;
+          vz = baseVz + dirZ * sp + rz * sp * spread;
+        }
       } else {
         const ang = Math.random() * TAU, el = (Math.random() - 0.35) * 1.3;
         const ce = Math.cos(el);
@@ -2463,15 +2516,23 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
       const alignJet = hasDir && (kind === 15 || alignBack);
       // Compensate the particle's FULL first-frame velocity (carrier + launch + spread) so the
       // newborn head sits exactly at the exhaust mouth after updateParticles(dt), with no gap.
-      const sx0 = spawnShift > 0 ? wx - vx * spawnShift : spawnX;
-      const sy0 = spawnShift > 0 ? wy - vy * spawnShift : spawnY;
-      const sz0 = spawnShift > 0 ? wz - vz * spawnShift : spawnZ;
+      let sx0, sy0, sz0;
+      if (follow) {
+        sx0 = wx - FX_ANCHORS.dx[anchorId] - vx * spawnShift;
+        sy0 = wy - FX_ANCHORS.dy[anchorId] - vy * spawnShift;
+        sz0 = wz - FX_ANCHORS.dz[anchorId] - vz * spawnShift;
+      } else {
+        sx0 = spawnShift > 0 ? wx - vx * spawnShift : spawnX;
+        sy0 = spawnShift > 0 ? wy - vy * spawnShift : spawnY;
+        sz0 = spawnShift > 0 ? wz - vz * spawnShift : spawnZ;
+      }
       const idx = _pSpawnFxRaw(sx0, sy0, sz0, vx, vy, vz, tLife, tSize, tSizeY,
         r0, g0, b0, alpha, kind, gravity, drag, growX, growY, rot, 0, endScale,
         prio, mode, erosion, disturb, seed, fresnel, distort, flow,
         aEnd, iEnd, overshoot, r0, g0, b0, r1, g1, b1, r2, g2, b2, ownerTag);
       if (idx >= 0) {
         if (alignJet) { PARTS.jetX[idx] = dirX; PARTS.jetY[idx] = dirY; PARTS.jetZ[idx] = dirZ; }
+        if (follow) PARTS.anch[idx] = anchorId;
         emitted++; if (ownerTag > 0) ownerRoom--;
       }
     }
