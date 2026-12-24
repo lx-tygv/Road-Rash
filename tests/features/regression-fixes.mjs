@@ -128,6 +128,161 @@ try {
     }
     checks.nameAndProfile = true;
 
+    // Nitro boost hysteresis: a new burst needs 20% of nitroMax, an active
+    // burst continues until nitro <= 0.5, and holding Space re-fires after refill.
+    {
+      const clearBoostKeys = () => { for (const k of Object.keys(INPUT.keys)) INPUT.keys[k] = false; };
+      const freshBoost = (bike) => {
+        clearBoostKeys();
+        dbg.start(bike); dbg.skipCountdown();
+        G.ais = []; G.traffic = []; G.pickups = []; G.hazards = [];
+        const p = G.player;
+        p.invuln = 0; p.alive = true; p.crashTimer = 0; p.finished = false;
+        p.overdrive = 0; p.overdriveT = 0; p.nearBoostT = 0; p.nearCd = [];
+        p.z = 120; p.lat = 0; p.latVel = 0; p.speed = 0;
+        p.boosting = false; p._wasBoost = false; p.nitro = 0;
+        return p;
+      };
+      const stepFrame = () => dbg.sim(1 / 60);
+      const bikeResults = [];
+      for (let bike = 0; bike < 3; bike++) {
+        const p = freshBoost(bike);
+        const start = p.nitroMax * 0.20;
+        assert(Math.abs(start - [20, 22.4, 18][bike]) < 1e-9, 'bike ' + bike + ' start threshold ' + start);
+        const regenTick = 1.45 * p.spec.regen / 60;
+        p.nitro = start - regenTick * 0.5;
+        INPUT.keys.Space = true;
+        stepFrame();
+        assert(!p.boosting, 'bike ' + bike + ' boosted below 20% threshold');
+        assert(p.nitro >= start, 'bike ' + bike + ' did not cross threshold in one regen tick');
+        stepFrame();
+        assert(p.boosting, 'bike ' + bike + ' did not trigger when 20% reached');
+        let run = 1;
+        while (p.boosting && run < 400) { stepFrame(); if (p.boosting) run++; }
+        const expected = Math.ceil((start - 0.5) / (p.spec.boostDrain / 60));
+        assert(run >= 51, 'bike ' + bike + ' burst shorter than 0.85s: ' + run + ' frames');
+        assert(run === expected || run === expected + 1, 'bike ' + bike + ' burst frames ' + run + ' expected ' + expected);
+        assert(p.nitro <= 0.5, 'bike ' + bike + ' burst did not stop at 0.5: ' + p.nitro);
+        stepFrame();
+        assert(!p.boosting, 'bike ' + bike + ' re-triggered before 20% refill');
+        bikeResults.push({ bike, nitroMax: p.nitroMax, threshold: start, burstFrames: run, burstSec: +(run / 60).toFixed(3) });
+        clearBoostKeys();
+      }
+
+      // From empty, holding Space must wait for 20%, fire a full burst, and
+      // automatically fire a second full burst after refilling.
+      {
+        const p = freshBoost(0);
+        const start = p.nitroMax * 0.20;
+        const regenTick = 1.45 * p.spec.regen / 60;
+        const expectedStartFrame = Math.ceil(start / regenTick);
+        INPUT.keys.Space = true;
+        const runs = [];
+        let runStart = -1;
+        let prevBoost = false, prevNitro = p.nitro;
+        for (let f = 0; f < 6000; f++) {
+          stepFrame();
+          if (!prevBoost && p.boosting) assert(prevNitro >= start - 1e-9, 'started below 20%: ' + prevNitro);
+          if (prevBoost) {
+            if (prevNitro > 0.5) assert(p.boosting, 'dropped above 0.5: ' + prevNitro);
+            else assert(!p.boosting, 'kept boosting at/below 0.5: ' + prevNitro);
+          }
+          if (p.boosting && runStart < 0) runStart = f;
+          if (!p.boosting && runStart >= 0) {
+            runs.push({ start: runStart, len: f - runStart });
+            runStart = -1;
+            if (runs.length === 2) break;
+          }
+          prevBoost = p.boosting; prevNitro = p.nitro;
+        }
+        assert(runs.length === 2, 'hold-to-refire did not produce two bursts: ' + JSON.stringify(runs));
+        assert(runs[0].start === expectedStartFrame, 'first trigger frame ' + runs[0].start + ' expected ' + expectedStartFrame);
+        assert(runs[0].len >= 51 && runs[1].len >= 51, 'short burst in hold cycle: ' + JSON.stringify(runs));
+        const gap = runs[1].start - (runs[0].start + runs[0].len);
+        assert(gap > 10, 'hold-cycle off gap too short (jitter): ' + gap);
+        assert(runs[0].len !== 1 && runs[1].len !== 1, 'one-frame boost pulse');
+        checks.boostHoldCycle = { startFrame: runs[0].start, burstFrames: runs[0].len, offFrames: gap, secondBurstFrames: runs[1].len };
+        clearBoostKeys();
+      }
+
+      // Release / brake / block semantics.
+      {
+        const p = freshBoost(0);
+        p.nitro = p.nitroMax; INPUT.keys.Space = true;
+        stepFrame();
+        assert(p.boosting, 'full nitro did not boost immediately');
+        INPUT.keys.Space = false; stepFrame();
+        assert(!p.boosting, 'releasing Space did not stop immediately');
+        p.nitro = p.nitroMax; INPUT.keys.Space = true; INPUT.keys.KeyS = true;
+        stepFrame(); assert(!p.boosting, 'brake triggered boost');
+        INPUT.keys.KeyS = false; p.nitro = p.nitroMax;
+        stepFrame(); assert(p.boosting, 'clearing brake did not resume boost');
+        INPUT.keys.KeyS = true; stepFrame();
+        assert(!p.boosting, 'brake did not stop active boost');
+        INPUT.keys.KeyS = false; p.nitro = p.nitroMax; INPUT.keys.ShiftLeft = true;
+        stepFrame(); assert(p.blocking && !p.boosting, 'block triggered boost');
+        INPUT.keys.ShiftLeft = false; stepFrame(); assert(p.boosting, 'clearing block did not resume boost');
+        INPUT.keys.ShiftLeft = true; stepFrame();
+        assert(p.blocking && !p.boosting, 'block did not stop active boost');
+        clearBoostKeys();
+        checks.boostReleaseBrakeBlock = true;
+      }
+
+      // Full tank drains continuously and stops at 0.5.
+      {
+        const p = freshBoost(0);
+        p.nitro = p.nitroMax; INPUT.keys.Space = true;
+        stepFrame(); assert(p.boosting, 'full tank did not start boost');
+        let run = 1;
+        while (p.boosting && run < 600) { stepFrame(); if (p.boosting) run++; }
+        const expected = Math.ceil((p.nitroMax - 0.5) / (p.spec.boostDrain / 60));
+        assert(run === expected, 'full-tank burst frames ' + run + ' expected ' + expected);
+        assert(p.nitro <= 0.5, 'full-tank stop nitro ' + p.nitro);
+        for (let i = 0; i < 5; i++) { stepFrame(); assert(!p.boosting, 're-triggered soon after full-tank exhaustion'); }
+        clearBoostKeys();
+        checks.boostFullTank = { frames: run, stopNitro: +p.nitro.toFixed(3) };
+      }
+
+      // Respawn and race reset clear stale boost state and keep threshold semantics.
+      {
+        const p = freshBoost(0);
+        p.nitro = 10; p.boosting = true; p._wasBoost = true; p.alive = false; p.crashTimer = 0.01;
+        INPUT.keys.Space = true;
+        stepFrame();
+        assert(p.alive && p.crashTimer === 0, 'respawn did not complete');
+        assert(!p.boosting && !p._wasBoost, 'respawn kept stale boost state');
+        stepFrame();
+        assert(!p.boosting, 'respawn triggered boost below 20%');
+        p.boosting = true; p._wasBoost = true; p.nitro = 1;
+        clearBoostKeys();
+        dbg.start(0); dbg.skipCountdown();
+        const rp = G.player;
+        assert(!rp.boosting && !rp._wasBoost, 'race reset kept stale boost state');
+        assert(Math.abs(rp.nitro - rp.nitroMax * 0.72) < 1e-6, 'race reset nitro ' + rp.nitro);
+        G.ais = []; G.traffic = []; G.pickups = []; G.hazards = []; rp.invuln = 0;
+        INPUT.keys.Space = true; stepFrame();
+        assert(rp.boosting, 'reset at 72% did not resume boost');
+        clearBoostKeys();
+        checks.boostRespawnReset = true;
+      }
+
+      // Overdrive keeps its halved drain during a hysteresis burst.
+      {
+        const p = freshBoost(0);
+        const start = p.nitroMax * 0.20;
+        p.overdrive = 100; p.overdriveT = 3; p.nitro = start; INPUT.keys.Space = true;
+        stepFrame(); assert(p.boosting, 'overdrive threshold burst did not start');
+        let run = 1;
+        while (p.boosting && run < 300) { stepFrame(); if (p.boosting) run++; }
+        const expected = Math.ceil((start - 0.5) / (p.spec.boostDrain * 0.5 / 60));
+        assert(run === expected, 'overdrive burst frames ' + run + ' expected ' + expected);
+        assert(run > 51, 'overdrive did not keep longer burst');
+        clearBoostKeys();
+        checks.boostOverdrive = { frames: run };
+      }
+      checks.boostBikes = bikeResults;
+    }
+
     // Solo results: retry and garage stay usable.
     dbg.start(0); dbg.skipCountdown(); dbg.finishNow(); dbg.results();
     assert(G.state === 'results', 'solo results state');

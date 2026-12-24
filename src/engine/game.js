@@ -123,6 +123,10 @@ const CAT_THRESH = [[0, 'D'], [28, 'C'], [44, 'B'], [60, 'A'], [74, 'S'], [86, '
 function catLetter(v) { let l = 'D'; for (const [m, g] of CAT_THRESH) if (v >= m) l = g; return l; }
 
 const INPUT = { keys: {} };
+// Manual nitro boost hysteresis: starting a burst needs 20% of nitroMax,
+// while an active burst continues until nitro drains to 0.5.
+const BOOST_START_FRAC = 0.20;
+const BOOST_STOP_NITRO = 0.5;
 const moveToward = (cur, target, maxDelta) => cur < target ? Math.min(cur + maxDelta, target) : Math.max(cur - maxDelta, target);
 const GAME_PICKUP_COLORS = {
   health: [0.3, 1.0, 0.62], nitro: [0.25, 0.8, 1.0], shield: [0.25, 0.9, 1.0],
@@ -3334,7 +3338,8 @@ function updateHuman(p, K, dt) {
 
   // ---- nitro & speed ----
   const overNow = p.overdriveT > 0;
-  const canBoost = !!(K.Space) && p.nitro > 0.5 && !brake && !p.blocking;
+  const canBoost = !!(K.Space) && !brake && !p.blocking &&
+    (p.boosting ? p.nitro > BOOST_STOP_NITRO : p.nitro >= p.nitroMax * BOOST_START_FRAC);
   p.boosting = canBoost;
   if (canBoost) {
     const drain = p.spec.boostDrain * (overNow ? 0.5 : 1.0);
