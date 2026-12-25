@@ -569,6 +569,12 @@ function buildCamera(dtReal) {
       ex = wx + 2.5; ey = wy + 1.45; ez = wz - 6.5;
       lx = wx - 1.25; ly = wy + 0.12; lz = wz + 0.6;
       fov = 44;
+    } else if (PREVIEW.target === 'fx.crash.player-wreck') {
+      // Pull back and look higher so the wrecked bike and flying ragdoll both
+      // fit in frame with the impact sparks instead of clipping at the top.
+      ex = wx + 2.5; ey = wy + 1.85; ez = wz - 6.9;
+      lx = wx; ly = wy + 0.4; lz = wz + 0.9;
+      fov = 42;
     }
   } else if (state === 'title') {
     const t = G.titleT;
@@ -864,6 +870,9 @@ function drawPreviewCarrier(cam, fxU) {
   u3f(p, 'uTint', [1, 1, 1]); u1f(p, 'uEmisBoost', fxU.emisBoost ?? 1.0);
   gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.disable(gl.BLEND); gl.depthMask(true);
   if (stateShowsPlayer()) drawRacer(G.player, p, cam, fxU, G.time);
+  // Wrecked bikes/ragdolls are regular world geometry; crash previews show them
+  // so the real playerCrash() wreck stays readable behind the impact FX.
+  for (let i = 0; i < G.wrecks.length; i++) drawWreck(G.wrecks[i], p, fxU, G.time);
   if (PREVIEW.target === 'fx.ai.exhaust-glow') {
     const ai = PREVIEW._previewAi || _ptAi();
     if (ai && ai.alive) drawRacer(ai, p, cam, fxU, G.time);
@@ -1476,6 +1485,33 @@ function _ptResetPlayer() {
   return p;
 }
 
+// Preview-only readability curation for the discrete impact FX. The real
+// specs stay untouched in gameplay; preview frames shrink the full-screen
+// shock ring / star flare and damp the extra screen flash/glitch so the rider
+// (or wreck) and the signature colours stay legible in a 1440x810 capture.
+function _previewTuneFx(id) {
+  if (!PREVIEW.enabled || PREVIEW.layer !== 'fx') return;
+  const f = G.fx || {};
+  const tune = (kind, sizeMul, growMul) => {
+    for (let i = 0; i < PARTS.count; i++) {
+      if (PARTS.kind[i] !== kind) continue;
+      PARTS.sx[i] *= sizeMul; PARTS.sy[i] *= sizeMul;
+      PARTS.gx[i] *= growMul; PARTS.gy[i] *= growMul;
+    }
+  };
+  if (id === 'fx.crash.player-wreck') {
+    tune(3, 0.40, 1); tune(2, 0.50, 0.28);
+    f.glitch = Math.min(f.glitch, 0.16); f.flash = Math.min(f.flash, 0.12);
+    f.chroma = Math.min(f.chroma, 0.34); f.shake = Math.min(f.shake, 0.32); f.camKick = Math.min(f.camKick, 0.22);
+  } else if (id === 'fx.combat.parry') {
+    tune(3, 0.62, 1); tune(2, 0.55, 0.26);
+    f.flash = Math.min(f.flash, 0.12); f.chroma = Math.min(f.chroma, 0.34);
+  } else if (id === 'fx.shield.break') {
+    tune(3, 0.42, 1); tune(2, 0.35, 0.10);
+    f.flash = Math.min(f.flash, 0.08); f.chroma = Math.min(f.chroma, 0.20);
+  }
+}
+
 function _ptFlare(p) {
   if (typeof fxFlare !== 'function') return;
   const x = centerX(p.z) - p.lat;
@@ -1491,6 +1527,14 @@ const PREVIEW_UI_KEEPALIVE = /^(ui\.hud\.combo-|ui\.hud\.near-gain-|ui\.wardrobe
 // instead of decaying away before the screenshot; continuous emitters keep a
 // fixed pose clock so a control frame (emitters muted) differs only by the FX.
 const PREVIEW_HOLD_FX = /^(fx\.combat\.parry|fx\.combat\.block|fx\.combat\.hurt|fx\.crash\.player-wreck|fx\.shield\.break)$/;
+// Per-target freeze ages: crash holds very early so the wreck/sparks stay
+// legible; parry advances far enough for the cyan slash fan to fan out;
+// shield.break opens into a right-edge shard burst without the giant ring.
+const PREVIEW_HOLD_ADV = {
+  'fx.crash.player-wreck': 0.022,
+  'fx.combat.parry': 0.045,
+  'fx.shield.break': 0.075,
+};
 const PREVIEW_FX_FREEZE_TIME = /^(fx\.ai\.exhaust-glow|fx\.emitter\.flare|fx\.particle\.streamline-ribbon|fx\.streamline\.ribbons)$/;
 
 // Real runtime trigger hooks for the 22 previously image-only catalog entries.
@@ -1525,6 +1569,7 @@ function previewTrigger(action) {
     else { p.blocking = false; p.guard = 0; p.blockT = 0; p.parryLock = 0; }
     if (typeof damageHuman !== 'function') return false;
     damageHuman(p, def, ai, def.hits[0], 1);
+    _previewTuneFx(id);
     return true;
   }
   if (id === 'fx.crash.player-wreck') {
@@ -1532,14 +1577,22 @@ function previewTrigger(action) {
     p.speed = 30;
     if (Array.isArray(G.wrecks)) G.wrecks.length = 0;
     if (typeof playerCrash !== 'function') return false;
-    playerCrash(p, '撞上护栏', false);
+    // Preview-only deterministic seed around spawnWreck()/particle emission so
+    // control and retrigger frames show the same wreck pose and spark pattern.
+    const rng0 = Math.random; let seed = 0x51f15e1d >>> 0;
+    Math.random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+    try { playerCrash(p, '撞上护栏', false); } finally { Math.random = rng0; }
+    _previewTuneFx(id);
     return true;
   }
   if (id === 'fx.shield.break') {
     _ptResetPlayer(); p.shieldT = 1;
-    const x = centerX(p.z) - p.lat, y = roadY(p.z, p.lat) + 1.4, z = p.z + 0.4;
+    // Break at the rider's right shield rim (screen right) so the shard burst
+    // reads as a rim break rather than another centred shock ring.
+    const x = centerX(p.z) - p.lat - 1.45, y = roadY(p.z, p.lat) + 1.3, z = p.z + 0.35;
     if (typeof breakShield !== 'function') return false;
     breakShield(p, '抵挡敌方攻击', x, y, z);
+    _previewTuneFx(id);
     return true;
   }
   if (id === 'fx.emitter.flare') {
@@ -1721,7 +1774,7 @@ function previewUpdateFlow(dt) {
   // hold that frame for the whole capture window (no further decay/re-emit).
   if (PREVIEW.simFrozen && PREVIEW.layer === 'fx' && PREVIEW_HOLD_FX.test(tgt0)) {
     const adv = PREVIEW._holdAdv || 0;
-    const holdAdvMax = 0.05;
+    const holdAdvMax = PREVIEW_HOLD_ADV[tgt0] || 0.05;
     if (adv >= holdAdvMax) return;
     dt = Math.min(dt, holdAdvMax - adv);
     PREVIEW._holdAdv = adv + dt;
