@@ -6331,7 +6331,7 @@
         }
       },
       "sourceId": "wpn_pipe",
-      "notes": "style=pipe、shape=arc、arcWidth=1.18、arcLength=1.06、shockwave=true、ringSize=0.75、sparkCount=16、weight=1.25；achId=career_takedowns_5。；attackSet=pipe_heavy（windup 0.095s / hitAt 0.155s / dur 0.54s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
+      "notes": "style=pipe、shape=arc、arcWidth=1.18、arcLength=1.06、shockwave=true、ringSize=0.75、sparkCount=16、weight=1.25；achId=career_takedowns_5；attackSet=pipe_heavy（windup 0.095s / hitAt 0.155s / dur 0.54s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
       "related": [
         "fx.weapon.slash",
         "fx.weapon.air-swing",
@@ -6428,7 +6428,7 @@
         }
       },
       "sourceId": "wpn_chain",
-      "notes": "style=chain、shape=chainArc、arcs=3、emberCount=6、emberRate=20、shards=5、sparkCount=20；achId=combo_15。；attackSet=chain_whip（windup 0.06s / hitAt 0.11s / dur 0.44s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
+      "notes": "style=chain、shape=chainArc、arcs=3、emberCount=6、emberRate=20、shards=5、sparkCount=20；achId=combo_15；attackSet=chain_whip（windup 0.06s / hitAt 0.11s / dur 0.44s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
       "related": [
         "fx.combat.flair",
         "fx.particle.spark-streak",
@@ -6525,7 +6525,7 @@
         }
       },
       "sourceId": "wpn_dragon_blade",
-      "notes": "style=dragonBlade、shape=crescent、arcs=2、emberCount=14、emberRate=34、shards=6、glowSize=1.5；achId=takedowns_8_run。；attackSet=dragon_slash（windup 0.08s / hitAt 0.14s / dur 0.5s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
+      "notes": "style=dragonBlade、shape=crescent、arcs=2、emberCount=14、emberRate=34、shards=6、glowSize=1.5；achId=takedowns_8_run；attackSet=dragon_slash（windup 0.08s / hitAt 0.14s / dur 0.5s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
       "related": [
         "fx.weapon.slash",
         "fx.weapon.air-swing",
@@ -6621,7 +6621,7 @@
         }
       },
       "sourceId": "wpn_yunque_halberd",
-      "notes": "style=yunqueHalberd、shape=frostArc、shards=8、emberCount=8、shockwave=true、ringSize=0.8；achId=boss_chixiu。；attackSet=halberd_sweep（windup 0.1s / hitAt 0.17s / dur 0.56s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
+      "notes": "style=yunqueHalberd、shape=frostArc、shards=8、emberCount=8、shockwave=true、ringSize=0.8；achId=boss_chixiu；attackSet=halberd_sweep（windup 0.1s / hitAt 0.17s / dur 0.56s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
       "related": [
         "fx.weapon.slash",
         "fx.emitter.smoke",
@@ -6718,7 +6718,7 @@
         }
       },
       "sourceId": "wpn_abyss_scythe",
-      "notes": "style=abyssScythe、shape=tideArc、arcWidth=1.28、arcLength=1.2、arcs=2、shockwave=true、ringSize=0.9、weight=1.35；achId=all_maps_clear。；attackSet=scythe_rend（windup 0.11s / hitAt 0.18s / dur 0.58s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
+      "notes": "style=abyssScythe、shape=tideArc、arcWidth=1.28、arcLength=1.2、arcs=2、shockwave=true、ringSize=0.9、weight=1.35；achId=all_maps_clear；attackSet=scythe_rend（windup 0.11s / hitAt 0.18s / dur 0.58s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
       "related": [
         "fx.weapon.slash",
         "fx.emitter.smoke",
@@ -6815,7 +6815,7 @@
         }
       },
       "sourceId": "wpn_hell_greatsword",
-      "notes": "style=hellGreatsword、shape=hellArc、arcs=2、shards=6、smoke=3、shockwave=true、weight=1.6、flash=0.85；achId=hell_boss_ko。；attackSet=greatsword_ruin（windup 0.13s / hitAt 0.2s / dur 0.62s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
+      "notes": "style=hellGreatsword、shape=hellArc、arcs=2、shards=6、smoke=3、shockwave=true、weight=1.6、flash=0.85；achId=hell_boss_ko；attackSet=greatsword_ruin（windup 0.13s / hitAt 0.2s / dur 0.62s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
       "related": [
         "fx.weapon.slash",
         "fx.emitter.smoke",

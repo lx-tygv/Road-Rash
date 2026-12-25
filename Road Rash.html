@@ -1555,7 +1555,7 @@ button:focus-visible,[tabindex]:focus-visible,input:focus-visible,select:focus-v
           <div class="od-bar"><i id="od-fill"></i><div class="od-segs"></div></div>
         </div>
         <div class="hud-hint" id="hud-hint">
-          <span><kbd>Q</kbd> 左勾拳</span><span><kbd>E</kbd> 右鞭腿</span><span><kbd>SHIFT</kbd> 格挡 / 完美招架</span><span><kbd>SPACE</kbd> 氮气</span><span><kbd>F</kbd> 道具</span>
+          <span id="hint-q"><kbd>Q</kbd> <span id="hint-q-label">左勾拳</span></span><span id="hint-e"><kbd>E</kbd> <span id="hint-e-label">右鞭腿</span></span><span><kbd>SHIFT</kbd> 格挡 / 完美招架</span><span><kbd>SPACE</kbd> 氮气</span><span><kbd>F</kbd> 道具</span>
         </div>
       </div>
     </div>
@@ -16436,7 +16436,7 @@ function previewRiderFx(kind) {
       hitDone: true, upperBodyOnly: true, socket: 'handR', lunge: set.lunge, pose: set.pose,
     };
     fxWeaponSlash(p, 1, 'weapon');
-    if (typeof SFX !== 'undefined' && SFX && typeof SFX.swing === 'function') SFX.swing(wst.cosmeticId ? 'bat' : 'punch');
+    if (typeof SFX !== 'undefined' && SFX && typeof SFX.swing === 'function') SFX.swing('bat');
   } else if (kind === 'boost') {
     p._previewBoostT = 1.6;
     if (typeof SFX !== 'undefined' && SFX && typeof SFX.nitro === 'function') SFX.nitro(true);
@@ -17006,6 +17006,8 @@ function uiCacheEls() {
   el.odPct = $id('od-pct');
   el.odLabel = $id('od-label');
   el.hudHint = $id('hud-hint');
+  el.hintQLabel = $id('hint-q-label');
+  el.hintELabel = $id('hint-e-label');
   el.threatL = $id('threat-left');
   el.threatR = $id('threat-right');
   el.hudStandings = $id('hud-standings');
@@ -17801,7 +17803,19 @@ function uiUpdateHUD() {
     const buffsEl = el.hudBuffs;
     if (buffsEl) buffsEl.innerHTML = buffHtml;
   }
-  // hint
+  // hint: held weapon (gameplay weaponCharges>0) swaps Q/E labels to 左/右挥击;
+  // cached so textContent is only written when the armed state changes.
+  const hintArmed = !!(typeof heldWeaponState === 'function' && heldWeaponState(p).held);
+  const hintQ = hintArmed ? '左挥击' : '左勾拳';
+  const hintE = hintArmed ? '右挥击' : '右鞭腿';
+  if (_hudCache.hintQ !== hintQ) {
+    _hudCache.hintQ = hintQ;
+    if (el.hintQLabel) el.hintQLabel.textContent = hintQ;
+  }
+  if (_hudCache.hintE !== hintE) {
+    _hudCache.hintE = hintE;
+    if (el.hintELabel) el.hintELabel.textContent = hintE;
+  }
   _hudToggle(el.hudHint, 'hintFade', 'fade', state !== 'race' || G.raceTime > 13);
 
   // enemy tags & threats (only touch DOM on race-mode transitions/hidden races)
@@ -21641,6 +21655,7 @@ function exposeDebug() {
     setHP(v) { G.player.health = v; },
     setScore(cat, v) { G.score[cat] = v; G.score.total = G.score.combat + G.score.style + G.score.sector + G.score.finish; },
     attack(side) { playerAttack(G.player, side); },
+    playerAttack: (rider, side) => playerAttack(rider || G.player, side),
     unlockAch(id, opts) { return (typeof achUnlock === 'function') ? achUnlock(id, opts) : false; },
     unlockAllAch() { return (typeof achDebugUnlockAll === 'function') ? achDebugUnlockAll() : 0; },
     resetAch() { if (typeof achReset === 'function') achReset(); },

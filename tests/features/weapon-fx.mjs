@@ -596,6 +596,16 @@ try {
     const H = window.__ev, dbg = H.dbg;
     const out = { assertions: [] };
     const assert = (ok, name, detail) => { out.assertions.push({ name, ok: !!ok, detail }); };
+    const hintLabels = () => {
+      const qEl = document.getElementById('hint-q'), eEl = document.getElementById('hint-e');
+      const qLabelEl = document.getElementById('hint-q-label'), eLabelEl = document.getElementById('hint-e-label');
+      return {
+        q: qEl ? qEl.textContent.replace(/\s+/g, ' ').trim() : '',
+        e: eEl ? eEl.textContent.replace(/\s+/g, ' ').trim() : '',
+        qLabel: qLabelEl ? qLabelEl.textContent.trim() : '',
+        eLabel: eLabelEl ? eLabelEl.textContent.trim() : '',
+      };
+    };
     const runMpPickup = (p) => {
       const saved = { active: dbg.MP.active, role: dbg.MP.role, joined: dbg.MP.joined, seat: dbg.MP.seat, uiOpen: dbg.MP.uiOpen };
       try {
@@ -613,23 +623,33 @@ try {
       const pk = H.findPickup('weapon');
       H.placeAt(p, pk.z, pk.lat); p.speed = 0; p.latVel = 0;
       await H.bringCameraTo(p);
+      dbg.uiUpdateHUD();
+      const beforeHint = hintLabels();
       H.clearFeed(); H.clearPops();
       dbg.sim(1 / 60);
       await H.frames(2);
       dbg.uiUpdateHUD();
-      return p;
+      const afterHint = hintLabels();
+      return { p, beforeHint, afterHint };
     };
     // cosmetic wpn_pipe
     {
-      const p = await grabWeapon('wpn_pipe');
+      const { p, beforeHint, afterHint } = await grabWeapon('wpn_pipe');
       const feeds = H.feedTexts(), pops = H.popTexts();
       const hud = document.querySelector('#hud-buffs .buff-pill.weapon');
       const st = dbg.weaponFxState(p);
-      out.cosmetic = { feeds, pops, hud: hud ? hud.textContent.trim() : null, itemName: st.appearance.itemName };
+      out.cosmetic = { feeds, pops, hud: hud ? hud.textContent.trim() : null, itemName: st.appearance.itemName, hints: { before: beforeHint, after: afterHint } };
       assert(st.appearance.itemName === '电镀重铁管', 'debug itemName uses cosmetic name', st.appearance.itemName);
       assert(feeds.some(t => t === '电镀重铁管 · Q/E 双侧挥击强化 (3次命中)'), 'pickup feed uses cosmetic name', feeds);
       assert(pops.some(t => t === '电镀重铁管 ×3'), 'pickup worldPop uses cosmetic name ×3', pops);
       assert(!!hud && hud.textContent.trim() === '电镀重铁管 ×3', 'HUD buff pill uses cosmetic name ×N', hud ? hud.textContent : null);
+      assert(beforeHint.qLabel === '左勾拳' && beforeHint.eLabel === '右鞭腿' && beforeHint.q.includes('左勾拳') && beforeHint.e.includes('右鞭腿'), 'HUD hint unarmed: 左勾拳 / 右鞭腿', beforeHint);
+      assert(afterHint.qLabel === '左挥击' && afterHint.eLabel === '右挥击' && afterHint.q.includes('左挥击') && afterHint.e.includes('右挥击'), 'HUD hint armed pickup: 左挥击 / 右挥击', afterHint);
+      p.weaponCharges = 0;
+      dbg.uiUpdateHUD();
+      const depletedHint = hintLabels();
+      out.cosmetic.hints.depleted = depletedHint;
+      assert(depletedHint.qLabel === '左勾拳' && depletedHint.eLabel === '右鞭腿' && depletedHint.q.includes('左勾拳') && depletedHint.e.includes('右鞭腿'), 'HUD hint after depletion: 左勾拳 / 右鞭腿', depletedHint);
       H.clearFeed(); H.clearPops();
       runMpPickup(p);
       const mf = H.feedTexts(), mp = H.popTexts();
@@ -638,15 +658,21 @@ try {
     }
     // default wpn_none keeps legacy text
     {
-      const p = await grabWeapon('wpn_none');
+      const { p, beforeHint, afterHint } = await grabWeapon('wpn_none');
       const feeds = H.feedTexts(), pops = H.popTexts();
       const hud = document.querySelector('#hud-buffs .buff-pill.weapon');
       const st = dbg.weaponFxState(p);
-      out.default = { feeds, pops, hud: hud ? hud.textContent.trim() : null, itemName: st.appearance.itemName };
+      out.default = { feeds, pops, hud: hud ? hud.textContent.trim() : null, itemName: st.appearance.itemName, hints: { before: beforeHint, after: afterHint } };
       assert(st.appearance.itemName === '棒球棒', 'debug itemName default bat', st.appearance.itemName);
       assert(feeds.some(t => t === '暴走球棒 · Q/E 双侧挥棒强化 (3次命中)'), 'default pickup feed stays legacy', feeds);
       assert(pops.some(t => t === '棒球棒 ×3'), 'default pickup worldPop stays legacy', pops);
       assert(!!hud && hud.textContent.trim() === '球棒 ×3', 'default HUD buff pill stays 球棒 ×3', hud ? hud.textContent : null);
+      assert(beforeHint.qLabel === '左勾拳' && beforeHint.eLabel === '右鞭腿', 'default HUD hint unarmed: 左勾拳 / 右鞭腿', beforeHint);
+      assert(afterHint.qLabel === '左挥击' && afterHint.eLabel === '右挥击', 'default HUD hint armed: 左挥击 / 右挥击', afterHint);
+      p.weaponCharges = 0;
+      dbg.uiUpdateHUD();
+      const depletedHint = hintLabels();
+      assert(depletedHint.qLabel === '左勾拳' && depletedHint.eLabel === '右鞭腿', 'default HUD hint after depletion restores 左勾拳 / 右鞭腿', depletedHint);
       H.clearFeed(); H.clearPops();
       runMpPickup(p);
       const mf = H.feedTexts(), mp = H.popTexts();
@@ -659,6 +685,163 @@ try {
   const p4fail = p4.assertions.filter(a => !a.ok);
   console.log('[4] assertions:', p4.assertions.length - p4fail.length, '/', p4.assertions.length, 'passed');
   if (p4fail.length) console.log('[4] FAILED:', JSON.stringify(p4fail, null, 2));
+
+  // -------------------------------------------------------------------------
+  // [6] MP clone human gate/attack + light/heavy/weapon numeric & reach regressions
+  // -------------------------------------------------------------------------
+  console.log('[6] probing MP clone human + light/heavy/weapon numeric regressions ...');
+  const p6 = await page.eval(`(() => {
+    const H = window.__ev, dbg = H.dbg;
+    const out = { assertions: [] };
+    const assert = (ok, name, detail) => { out.assertions.push({ name, ok: !!ok, detail }); };
+    const setupBase = (wid) => {
+      H.resetRace(wid); H.parkAIs();
+      const p = dbg.G.player;
+      H.prep(p); H.placeAt(p, 80, 0); p.invuln = 999;
+      H.clearCorridor(20, 300);
+      p.combo = 0; p.comboTime = 0; p.overdrive = 0; p.overdriveT = 0;
+      return p;
+    };
+    // ---- 6a. MP clone human (isHuman, not G.player) ----
+    {
+      const p = setupBase('wpn_chain');
+      const makeClone = (charges) => {
+        const base = dbg.G.player;
+        const h = Object.assign({}, base);
+        h.isPlayer = false; h.isHuman = true; h.seat = 2;
+        h.z = base.z + 5; h.lat = base.lat; h.speed = 0; h.latVel = 0; h.lean = 0; h.steerVis = 0;
+        h.cosmetics = dbg.achGetEffectiveLoadout();
+        h.weaponCharges = charges; h.weaponT = 0;
+        h.alive = true; h.crashTimer = 0; h.finished = false; h.invuln = 999;
+        h.attackAnim = null; h.attackCooldown = 0; h.blocking = false; h.blockT = 0; h.parryLock = 0; h.hitFlinch = 0;
+        h.combo = 0; h.comboTime = 0; h.maxCombo = 0; h.overdrive = 0; h.overdriveT = 0;
+        h.stats = JSON.parse(JSON.stringify(base.stats));
+        h.score = JSON.parse(JSON.stringify(base.score));
+        h.input = {};
+        h.guard = h.guardMax; h.pickedNodes = new Set(); h._ramCd = new Map();
+        return h;
+      };
+      const h0 = makeClone(0);
+      const hs0 = dbg.heldWeaponState(h0);
+      const st0 = dbg.weaponFxState(h0);
+      out.mpClone0 = { armed: st0.armed, held: hs0.held, cosmeticId: hs0.cosmeticId, mesh: st0.appearance.mesh, slash: st0.fx.slash.preset };
+      assert(hs0.armed === false && hs0.held === false && hs0.cosmeticId === 'wpn_chain', 'MP clone 0 charges: heldWeaponState unarmed', out.mpClone0);
+      assert(st0.armed === false && st0.appearance.mesh === 'none' && st0.appearance.usesCosmeticMesh === false && st0.fx.slash.preset === 'fx.weapon.air-swing', 'MP clone 0 charges: mesh none + default FX state', st0.appearance);
+      H.clearParts();
+      dbg.__fxWeaponSlash(1, 'bat', h0); const cs = dbg.PARTS.count;
+      dbg.__fxWeaponHit(1, 0, h0); const ch = dbg.PARTS.count;
+      dbg.__fxWeaponAirSwing(1, 'bat', h0); const ca = dbg.PARTS.count;
+      assert(cs === 0 && ch === 0 && ca === 0, 'MP clone 0 charges: no weapon FX particles', { cs, ch, ca });
+      const h3 = makeClone(3);
+      const st3 = dbg.weaponFxState(h3);
+      assert(st3.armed === true && st3.appearance.mesh === 'wpn_chain' && st3.appearance.usesCosmeticMesh === true, 'MP clone 3 charges: armed cosmetic mesh', st3.appearance);
+      dbg.playerAttack(h3, -1);
+      const q = dbg.weaponFxState(h3);
+      out.mpCloneQ = q.attack;
+      assert(q.attack.animKind === 'weaponSwingLeft' && q.attack.attackClass === 'weapon' && q.attack.socket === 'handL' && q.attack.upperBodyOnly === true && q.attack.legs === 'ride', 'MP clone Q: weaponSwingLeft / handL / upper-body', q.attack);
+      h3.attackAnim = null; h3.attackCooldown = 0;
+      dbg.playerAttack(h3, 1);
+      const e = dbg.weaponFxState(h3);
+      out.mpCloneE = e.attack;
+      assert(e.attack.animKind === 'weaponSwingRight' && e.attack.attackClass === 'weapon' && e.attack.socket === 'handR' && e.upperBodyOnly === true, 'MP clone E: weaponSwingRight / handR', e.attack);
+      // clone hit resolution (temporarily add clone to G.humans so updateRace drives updateHuman)
+      const hHit = makeClone(3);
+      hHit.z = 85; hHit.lat = 0; hHit.attackAnim = null; hHit.attackCooldown = 0;
+      const ai = dbg.G.ais[0];
+      H.setupTarget(ai, hHit, 2.6);
+      ai.lat = hHit.lat; ai.health = 100; ai.healthMax = 100;
+      const savedHumans = dbg.G.humans, savedStatP = dbg.G.statP, savedStats = dbg.G.stats, savedScore = dbg.G.score;
+      dbg.G.humans = [p, hHit];
+      try {
+        dbg.playerAttack(hHit, 1);
+        const hitAt = hHit.attackAnim.hitAt;
+        let guard = 0;
+        const tick = () => {
+          hHit.speed = 0; hHit.latVel = 0; hHit.lat = 0; p.speed = 0; p.latVel = 0;
+          ai.alive = true; ai.finished = false; ai.invuln = 0; ai.crashTimer = 0; ai.stunT = 2; ai.blockChance = 0; ai.atk = null;
+          ai.z = hHit.z + 2.6; ai.lat = hHit.lat; ai.speed = 0; ai.latVel = 0;
+          dbg.sim(1 / 60);
+        };
+        while (hHit.attackAnim && !hHit.attackAnim.hitDone && guard++ < 90) tick();
+        const hitOut = { hitAt, charges: hHit.weaponCharges, dmg: +(100 - ai.health).toFixed(2), hitDone: !!(hHit.attackAnim && hHit.attackAnim.hitDone), combo: hHit.combo };
+        out.mpCloneHit = hitOut;
+        assert(hHit.weaponCharges === 2 && Math.abs((100 - ai.health) - 27.9) < 0.5 && hitOut.hitDone && hHit.combo === 1, 'MP clone hit: resolves 27.9 dmg + consumes 1 charge', hitOut);
+      } finally {
+        dbg.G.humans = savedHumans; dbg.G.statP = savedStatP; dbg.G.stats = savedStats; dbg.G.score = savedScore;
+      }
+    }
+    // ---- 6b. light / heavy / weapon numeric + reach/zReach boundaries ----
+    {
+      const runHit = (wid, charges, side, dx, dz) => {
+        const p = setupBase(wid);
+        p.weaponCharges = charges; p.combo = 0; p.comboTime = 0; p.overdrive = 0; p.overdriveT = 0;
+        const ai = dbg.G.ais[0];
+        H.setupTarget(ai, p, dz);
+        ai.lat = p.lat + dx; ai.health = 100; ai.healthMax = 100;
+        const scoreBefore = p.score.combat, hitsBefore = p.stats.hits;
+        p.attackCooldown = 0; p.attackAnim = null;
+        dbg.attack(side);
+        const anim = p.attackAnim;
+        const meta = { hitAt: anim.hitAt, attackClass: anim.attackClass, animKind: anim.animKind };
+        let guard = 0;
+        const tick = () => {
+          p.speed = 0; p.latVel = 0; p.lat = 0;
+          ai.alive = true; ai.finished = false; ai.invuln = 0; ai.crashTimer = 0; ai.stunT = 2; ai.blockChance = 0; ai.atk = null;
+          ai.z = p.z + dz; ai.lat = p.lat + dx; ai.speed = 0; ai.latVel = 0;
+          dbg.sim(1 / 60);
+        };
+        while (p.attackAnim && !p.attackAnim.hitDone && guard++ < 90) tick();
+        return Object.assign(meta, {
+          hit: ai.health < 100,
+          dmg: +(100 - ai.health).toFixed(2),
+          scoreDelta: p.score.combat - scoreBefore,
+          hitsDelta: p.stats.hits - hitsBefore,
+          chargesBefore: charges, chargesAfter: p.weaponCharges,
+          combo: p.combo,
+          hitDone: !!(p.attackAnim && p.attackAnim.hitDone),
+        });
+      };
+      const expectScore = { light: Math.round(115 * 1.11), heavy: Math.round(165 * 1.11), weapon: Math.round(165 * 1.11) };
+      out.expectedScore = expectScore;
+      const lHit = runHit('wpn_none', 0, -1, -2.95, 2.70);
+      out.lightHit = lHit;
+      assert(lHit.hit && Math.abs(lHit.dmg - 9.6) < 0.01 && lHit.attackClass === 'light' && lHit.animKind === 'punch' && lHit.combo === 1, 'light Q hit: 9.6 dmg + light/punch/class', lHit);
+      assert(lHit.scoreDelta === expectScore.light && lHit.hitsDelta === 1, 'light Q hit: combo score round(115*1.11) + hits 1', { scoreDelta: lHit.scoreDelta, expected: expectScore.light, hitsDelta: lHit.hitsDelta });
+      const hHit = runHit('wpn_none', 0, 1, 3.20, 2.90);
+      out.heavyHit = hHit;
+      assert(hHit.hit && Math.abs(hHit.dmg - 15.5) < 0.01 && hHit.attackClass === 'heavy' && hHit.animKind === 'kick' && hHit.combo === 1, 'heavy E hit: 15.5 dmg + heavy/kick/class', hHit);
+      assert(hHit.scoreDelta === expectScore.heavy && hHit.hitsDelta === 1, 'heavy E hit: combo score round(165*1.11) + hits 1', { scoreDelta: hHit.scoreDelta, expected: expectScore.heavy, hitsDelta: hHit.hitsDelta });
+      const wHit = runHit('wpn_chain', 3, 1, 3.95, 3.45);
+      out.weaponHit = wHit;
+      assert(wHit.hit && Math.abs(wHit.dmg - 27.9) < 0.5 && wHit.attackClass === 'weapon' && wHit.animKind === 'weaponSwingRight' && wHit.combo === 1 && wHit.chargesAfter === 2, 'weapon hit: 15.5*1.8=27.9 dmg + weapon class + charge -1', wHit);
+      assert(wHit.scoreDelta === expectScore.weapon && wHit.hitsDelta === 1, 'weapon hit: combo score round(165*1.11) + hits 1', { scoreDelta: wHit.scoreDelta, expected: expectScore.weapon, hitsDelta: wHit.hitsDelta });
+      const missCases = [
+        ['light-missX', 'wpn_none', 0, -1, -3.10, 1.50],
+        ['light-missZ', 'wpn_none', 0, -1, -0.50, 2.85],
+        ['light-missSide', 'wpn_none', 0, -1, 1.00, 1.50],
+        ['heavy-missX', 'wpn_none', 0, 1, 3.35, 1.50],
+        ['heavy-missZ', 'wpn_none', 0, 1, 0.50, 3.05],
+        ['heavy-missSide', 'wpn_none', 0, 1, -1.00, 1.50],
+        ['weapon-missX', 'wpn_chain', 3, 1, 4.10, 1.50],
+        ['weapon-missZ', 'wpn_chain', 3, 1, 0.50, 3.60],
+        ['weapon-missSide', 'wpn_chain', 3, -1, 1.00, 1.50],
+      ];
+      out.misses = {};
+      for (const [label, wid, charges, side, dx, dz] of missCases) {
+        const r = runHit(wid, charges, side, dx, dz);
+        out.misses[label] = r;
+        assert(!r.hit && r.dmg === 0 && r.scoreDelta === 0 && r.hitsDelta === 0 && r.chargesAfter === charges && r.combo === 0, 'boundary/side miss: ' + label, r);
+      }
+      const wDefHit = runHit('wpn_none', 3, -1, -3.95, 3.45);
+      out.weaponDefaultHit = wDefHit;
+      assert(wDefHit.hit && Math.abs(wDefHit.dmg - 27.9) < 0.5 && wDefHit.attackClass === 'weapon' && wDefHit.chargesAfter === 2, 'default armed hit: 27.9 dmg + weapon window', wDefHit);
+    }
+    return out;
+  })()`);
+  state.problem6 = p6;
+  const p6fail = p6.assertions.filter(a => !a.ok);
+  console.log('[6] assertions:', p6.assertions.length - p6fail.length, '/', p6.assertions.length, 'passed');
+  if (p6fail.length) console.log('[6] FAILED:', JSON.stringify(p6fail, null, 2));
 
   // -------------------------------------------------------------------------
   // [5] title / wardrobe preview: cosmetic visible at 0 charges + new swing move
@@ -678,23 +861,38 @@ try {
     out.titleCosmeticBefore = { appearance: { mesh: before.appearance.mesh, usesCosmeticMesh: before.appearance.usesCosmeticMesh }, armed: before.armed, preview: before.preview, preset: before.fx.slash.preset };
     assert(before.preview === true && before.armed === true && before.appearance.mesh === 'wpn_pipe' && before.appearance.usesCosmeticMesh === true && before.fx.slash.preset === 'weapon:wpn_pipe', 'title preview: cosmetic weapon visible with 0 charges', before);
     H.clearParts();
-    dbg.previewRiderFx('weapon');
+    const origSwing = dbg.SFX.swing;
+    const swings = [];
+    dbg.SFX.swing = (k) => { swings.push(k); };
+    try {
+      dbg.previewRiderFx('weapon');
+    } finally {
+      dbg.SFX.swing = origSwing;
+    }
     dbg.renderOnce();
     const after = dbg.weaponFxState(p);
-    out.titleCosmeticAfter = { attack: after.attack, particles: dbg.PARTS.count, mesh: after.appearance.mesh };
+    out.titleCosmeticAfter = { attack: after.attack, particles: dbg.PARTS.count, mesh: after.appearance.mesh, swings };
     assert(after.attack.animKind === 'weaponSwingRight' && after.attack.attackClass === 'weapon' && after.attack.side === 1 && after.attack.socket === 'handR' && after.attack.profile === 'pipe_heavy' && after.attack.label === '电镀重铁管 横扫', 'title preview swing: new weapon swing move (not punch)', after.attack);
     assert(dbg.PARTS.count > 0, 'title preview swing emits weapon slash FX', dbg.PARTS.count);
     assert(after.appearance.mesh === 'wpn_pipe' && after.appearance.usesCosmeticMesh === true, 'title preview keeps weapon mesh during swing', after.appearance);
-    // wpn_none default: no weapon mesh / no weapon FX, but still uses weapon swing move
+    assert(swings.length === 1 && swings[0] === 'bat', 'title preview cosmetic swing SFX uses bat', swings);
+    // wpn_none default: no weapon mesh / no weapon FX, but still uses weapon swing move + bat SFX
     H.equip('wpn_none');
     p.attackAnim = null; p.weaponCharges = 0;
     const beforeD = dbg.weaponFxState(p);
     H.clearParts();
-    dbg.previewRiderFx('weapon');
+    const swingsD = [];
+    dbg.SFX.swing = (k) => { swingsD.push(k); };
+    try {
+      dbg.previewRiderFx('weapon');
+    } finally {
+      dbg.SFX.swing = origSwing;
+    }
     const afterD = dbg.weaponFxState(p);
-    out.titleDefault = { before: { mesh: beforeD.appearance.mesh, armed: beforeD.armed, preview: beforeD.preview }, after: afterD.attack, particles: dbg.PARTS.count };
+    out.titleDefault = { before: { mesh: beforeD.appearance.mesh, armed: beforeD.armed, preview: beforeD.preview }, after: afterD.attack, particles: dbg.PARTS.count, swings: swingsD };
     assert(beforeD.preview === true && beforeD.armed === false && beforeD.appearance.mesh === 'none', 'title preview wpn_none: no weapon mesh', beforeD.appearance);
     assert(afterD.attack.animKind === 'weaponSwingRight' && afterD.attack.attackClass === 'weapon' && afterD.attack.profile === 'bat_default' && dbg.PARTS.count === 0, 'title preview wpn_none: default weapon swing anim, no weapon FX', { attack: afterD.attack, particles: dbg.PARTS.count });
+    assert(swingsD.length === 1 && swingsD[0] === 'bat', 'title preview wpn_none swing SFX uses bat (consistent with weapon swing)', swingsD);
     return out;
   })()`);
   state.problem5 = p5;
@@ -702,7 +900,7 @@ try {
   console.log('[5] assertions:', p5.assertions.length - p5fail.length, '/', p5.assertions.length, 'passed');
   if (p5fail.length) console.log('[5] FAILED:', JSON.stringify(p5fail, null, 2));
 
-  if (p1fail.length || p2fail.length || p3fail.length || p4fail.length || p5fail.length) failed = true;
+  if (p1fail.length || p2fail.length || p3fail.length || p4fail.length || p5fail.length || p6fail.length) failed = true;
 } catch (err) {
   failed = true;
   state.failure = String(err && err.stack || err);

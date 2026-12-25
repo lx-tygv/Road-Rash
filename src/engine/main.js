@@ -1695,6 +1695,7 @@ function exposeDebug() {
     setHP(v) { G.player.health = v; },
     setScore(cat, v) { G.score[cat] = v; G.score.total = G.score.combat + G.score.style + G.score.sector + G.score.finish; },
     attack(side) { playerAttack(G.player, side); },
+    playerAttack: (rider, side) => playerAttack(rider || G.player, side),
     unlockAch(id, opts) { return (typeof achUnlock === 'function') ? achUnlock(id, opts) : false; },
     unlockAllAch() { return (typeof achDebugUnlockAll === 'function') ? achDebugUnlockAll() : 0; },
     resetAch() { if (typeof achReset === 'function') achReset(); },

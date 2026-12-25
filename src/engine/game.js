@@ -3975,7 +3975,7 @@ function previewRiderFx(kind) {
       hitDone: true, upperBodyOnly: true, socket: 'handR', lunge: set.lunge, pose: set.pose,
     };
     fxWeaponSlash(p, 1, 'weapon');
-    if (typeof SFX !== 'undefined' && SFX && typeof SFX.swing === 'function') SFX.swing(wst.cosmeticId ? 'bat' : 'punch');
+    if (typeof SFX !== 'undefined' && SFX && typeof SFX.swing === 'function') SFX.swing('bat');
   } else if (kind === 'boost') {
     p._previewBoostT = 1.6;
     if (typeof SFX !== 'undefined' && SFX && typeof SFX.nitro === 'function') SFX.nitro(true);

@@ -10702,7 +10702,7 @@
       "id": "cos.weapon.wpn_abyss_scythe",
       "layer": "cosmetic",
       "name": "幽潮断浪镰",
-      "notes": "style=abyssScythe、shape=tideArc、arcWidth=1.28、arcLength=1.2、arcs=2、shockwave=true、ringSize=0.9、weight=1.35；achId=all_maps_clear。；attackSet=scythe_rend（windup 0.11s / hitAt 0.18s / dur 0.58s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
+      "notes": "style=abyssScythe、shape=tideArc、arcWidth=1.28、arcLength=1.2、arcs=2、shockwave=true、ringSize=0.9、weight=1.35；achId=all_maps_clear；attackSet=scythe_rend（windup 0.11s / hitAt 0.18s / dur 0.58s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
       "preview": {
         "mode": "live",
         "plate": {
@@ -11118,7 +11118,7 @@
       "id": "cos.weapon.wpn_chain",
       "layer": "cosmetic",
       "name": "电弧等离子链",
-      "notes": "style=chain、shape=chainArc、arcs=3、emberCount=6、emberRate=20、shards=5、sparkCount=20；achId=combo_15。；attackSet=chain_whip（windup 0.06s / hitAt 0.11s / dur 0.44s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
+      "notes": "style=chain、shape=chainArc、arcs=3、emberCount=6、emberRate=20、shards=5、sparkCount=20；achId=combo_15；attackSet=chain_whip（windup 0.06s / hitAt 0.11s / dur 0.44s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
       "preview": {
         "mode": "live",
         "plate": {
@@ -11483,7 +11483,7 @@
       "id": "cos.weapon.wpn_dragon_blade",
       "layer": "cosmetic",
       "name": "赤龙炎刃",
-      "notes": "style=dragonBlade、shape=crescent、arcs=2、emberCount=14、emberRate=34、shards=6、glowSize=1.5；achId=takedowns_8_run。；attackSet=dragon_slash（windup 0.08s / hitAt 0.14s / dur 0.5s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
+      "notes": "style=dragonBlade、shape=crescent、arcs=2、emberCount=14、emberRate=34、shards=6、glowSize=1.5；achId=takedowns_8_run；attackSet=dragon_slash（windup 0.08s / hitAt 0.14s / dur 0.5s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
       "preview": {
         "mode": "live",
         "plate": {
@@ -11988,7 +11988,7 @@
       "id": "cos.weapon.wpn_hell_greatsword",
       "layer": "cosmetic",
       "name": "焚世魔剑",
-      "notes": "style=hellGreatsword、shape=hellArc、arcs=2、shards=6、smoke=3、shockwave=true、weight=1.6、flash=0.85；achId=hell_boss_ko。；attackSet=greatsword_ruin（windup 0.13s / hitAt 0.2s / dur 0.62s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
+      "notes": "style=hellGreatsword、shape=hellArc、arcs=2、shards=6、smoke=3、shockwave=true、weight=1.6、flash=0.85；achId=hell_boss_ko；attackSet=greatsword_ruin（windup 0.13s / hitAt 0.2s / dur 0.62s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
       "preview": {
         "mode": "live",
         "plate": {
@@ -12716,7 +12716,7 @@
       "id": "cos.weapon.wpn_pipe",
       "layer": "cosmetic",
       "name": "电镀重铁管",
-      "notes": "style=pipe、shape=arc、arcWidth=1.18、arcLength=1.06、shockwave=true、ringSize=0.75、sparkCount=16、weight=1.25；achId=career_takedowns_5。；attackSet=pipe_heavy（windup 0.095s / hitAt 0.155s / dur 0.54s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
+      "notes": "style=pipe、shape=arc、arcWidth=1.18、arcLength=1.06、shockwave=true、ringSize=0.75、sparkCount=16、weight=1.25；achId=career_takedowns_5；attackSet=pipe_heavy（windup 0.095s / hitAt 0.155s / dur 0.54s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
       "preview": {
         "mode": "live",
         "plate": {
@@ -13127,7 +13127,7 @@
       "id": "cos.weapon.wpn_yunque_halberd",
       "layer": "cosmetic",
       "name": "玄冥霜戟",
-      "notes": "style=yunqueHalberd、shape=frostArc、shards=8、emberCount=8、shockwave=true、ringSize=0.8；achId=boss_chixiu。；attackSet=halberd_sweep（windup 0.1s / hitAt 0.17s / dur 0.56s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
+      "notes": "style=yunqueHalberd、shape=frostArc、shards=8、emberCount=8、shockwave=true、ringSize=0.8；achId=boss_chixiu；attackSet=halberd_sweep（windup 0.1s / hitAt 0.17s / dur 0.56s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
       "preview": {
         "mode": "live",
         "plate": {
@@ -25422,10 +25422,10 @@
         },
         "sources": [
           {
-            "endLine": 747,
+            "endLine": 749,
             "file": "src/engine/ui.js",
             "sha256": "e26f05a0db1d8ae8ba08757c062f28ebd1eeaab875030e521e09def21783d789",
-            "startLine": 729
+            "startLine": 731
           }
         ]
       },
@@ -25767,10 +25767,10 @@
         },
         "sources": [
           {
-            "endLine": 758,
+            "endLine": 760,
             "file": "src/engine/ui.js",
             "sha256": "1d8afa9aac61f59ea388529ce07a3dde5701cbe75aabaddf95e65919498c77f1",
-            "startLine": 747
+            "startLine": 749
           }
         ]
       },
@@ -25937,10 +25937,10 @@
         },
         "sources": [
           {
-            "endLine": 729,
+            "endLine": 731,
             "file": "src/engine/ui.js",
             "sha256": "9771236f449b1a2ddd4a85815597ae4c50d8d7d73e9bd5b778d93d63d9a9742d",
-            "startLine": 709
+            "startLine": 711
           }
         ]
       },
@@ -26409,10 +26409,10 @@
         },
         "sources": [
           {
-            "endLine": 782,
+            "endLine": 784,
             "file": "src/engine/ui.js",
             "sha256": "f8d2605f57efffbe46d07376fdcbbbec3c89ff710ce269c153ec2d3604c0a522",
-            "startLine": 771
+            "startLine": 773
           }
         ]
       },
@@ -26684,10 +26684,10 @@
         },
         "sources": [
           {
-            "endLine": 797,
+            "endLine": 799,
             "file": "src/engine/ui.js",
             "sha256": "0a8c3ebcc13073b9feab463fb11edff2efce2d8ef2fab590c4f8973f6d48ee16",
-            "startLine": 782
+            "startLine": 784
           }
         ]
       },
@@ -26998,10 +26998,10 @@
         },
         "sources": [
           {
-            "endLine": 771,
+            "endLine": 773,
             "file": "src/engine/ui.js",
             "sha256": "f0c3783924ba182054e14feffb170779d2e4440683fe4e80ad02849ee6a3f128",
-            "startLine": 758
+            "startLine": 760
           }
         ]
       },
@@ -27710,10 +27710,10 @@
         },
         "sources": [
           {
-            "endLine": 1485,
+            "endLine": 1499,
             "file": "src/engine/ui.js",
             "sha256": "c95470e0cc3b49a98697c6736f2ba14462bb2ea72285081096349db302e4dde1",
-            "startLine": 1471
+            "startLine": 1485
           }
         ]
       },
@@ -27805,10 +27805,10 @@
         },
         "sources": [
           {
-            "endLine": 1557,
+            "endLine": 1571,
             "file": "src/engine/ui.js",
             "sha256": "f0a3441b5210c2d69d6b197543c8b11fd48d78c910f1f594c36440021d3e195b",
-            "startLine": 1485
+            "startLine": 1499
           }
         ]
       },
@@ -28682,6 +28682,6 @@
       }
     }
   },
-  "fingerprint": "sha256:60df8b6edb10e52b111aeeda486fcf71854f72f664d9e0dac2c651ec3af2d5b4",
+  "fingerprint": "sha256:2c2b6cda75f749b1cd0211031c6900aed9c05f598820741d76d4eedae7d6b227",
   "schemaVersion": 1
 }
