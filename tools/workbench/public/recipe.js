@@ -23,12 +23,21 @@ export const STAGE_ENV_COMPONENTS = [
 export const STAGE_UI_CONTEXTS = [
   'world-pop', 'banner', 'feed', 'hud', 'title', 'countdown', 'finish', 'results', 'toast', 'wardrobe',
 ];
+export const PREVIEW_TRIGGER_ACTIONS = [
+  'fx.ai.exhaust-glow', 'fx.combat.parry', 'fx.combat.block', 'fx.combat.hurt',
+  'fx.crash.player-wreck', 'fx.emitter.flare', 'fx.particle.streamline-ribbon',
+  'fx.shield.break', 'fx.streamline.ribbons',
+  'ui.hud.combo-pulse', 'ui.hud.combo-bump', 'ui.hud.near-gain-pulse', 'ui.hud.near-gain-flash',
+  'ui.hud.item-slot-ram', 'ui.hud.item-slot-emp', 'ui.hud.threat-arrow', 'ui.hud.progress-down',
+  'ui.radio.off-screen-callout', 'ui.world.speech-bubble', 'ui.world.windup-alert',
+  'ui.wardrobe.fx-fire', 'ui.wardrobe.cheat-pulse',
+];
 const STAGE_FIELDS = ['kind', 'target', 'carrier', 'components', 'context', 'targetSelector', 'contextSelector', 'loopMs', 'retrigger'];
 const STAGE_SELECTOR_RE = /^[#.A-Za-z0-9_\-\s,>\[\]="':]+$/;
 export const RECIPE_OPS = [
   'waitReady', 'wait', 'setQuality', 'start', 'skipCountdown', 'warp', 'unlockAll', 'equip',
   'previewRiderFx', 'lightning', 'finishNow', 'results', 'keys', 'setFx', 'setPlayer', 'waitState',
-  'openWardrobe', 'closeWardrobe', 'unlockAch', 'resetAch', 'clearAchToasts',
+  'openWardrobe', 'closeWardrobe', 'unlockAch', 'resetAch', 'clearAchToasts', 'previewTrigger',
 ];
 
 export class RecipeError extends Error {
@@ -81,6 +90,7 @@ const OP_PARAMS = {
   },
   resetAch: {},
   clearAchToasts: {},
+  previewTrigger: { action: { kind: 'enum', values: PREVIEW_TRIGGER_ACTIONS, required: true } },
 };
 
 function isPlainObject(value) {
@@ -579,6 +589,12 @@ async function executeStep(iframe, step, signal) {
       requireFn(game, 'previewRiderFx', step.op);
       game.previewRiderFx(step.kind);
       return;
+    case 'previewTrigger': {
+      requireFn(game, 'previewTrigger', step.op);
+      const ok = game.previewTrigger(step.action);
+      if (ok === false) throw new Error(`previewTrigger(${JSON.stringify(step.action)}) returned false`);
+      return;
+    }
     case 'lightning':
       requireFn(game, 'triggerPurpleLightning', step.op);
       game.triggerPurpleLightning(game.G.player);

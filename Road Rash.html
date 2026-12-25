@@ -21662,6 +21662,7 @@ function previewSetMuted(v) {
 }
 
 function previewResetEffect(opts) {
+  PREVIEW._keepT = 0; PREVIEW._emitT = 0;
   if (typeof PARTS !== 'undefined' && PARTS) PARTS.count = 0;
   if (typeof fxResetFrameStats === 'function') fxResetFrameStats();
   if (typeof fxResetRateAcc === 'function') fxResetRateAcc();
@@ -21686,9 +21687,203 @@ function previewResetEffect(opts) {
   return previewStageState();
 }
 
+function _ptAi() {
+  const ais = G && G.ais ? G.ais : [];
+  for (let i = 0; i < ais.length; i++) if (ais[i] && !ais[i].boss) return ais[i];
+  return ais[0] || null;
+}
+
+function _ptResetAi(ai) {
+  if (!ai) return;
+  if (ai.atk && typeof clearAIAttack === 'function') clearAIAttack(ai);
+  ai.alive = true; ai.finished = false; ai.crashTimer = 0; ai.eliminated = false;
+  ai.invuln = 0; ai.stunT = 0; ai.hitFlinch = 0; ai.attackAnim = null;
+  ai.boosting = false; ai.latVel = 0; ai.nitroT = 0; ai.nitroCd = 99; ai.nitroKind = '';
+  ai.speed = Math.max(ai.speed || 0, 34);
+  ai.healthMax = Math.max(ai.healthMax || 100, 100);
+  ai.maxHealth = Math.max(ai.maxHealth || 0, ai.healthMax);
+  ai.health = ai.healthMax;
+  ai.dmgMult = 1;
+  ai.bubbleText = ''; ai.bubbleT = 0; ai.bubbleTone = ''; ai.bubbleMaxT = 0;
+}
+
+function _ptResetPlayer() {
+  const p = G && G.player;
+  if (!p) return null;
+  p.alive = true; p.crashTimer = 0; p.invuln = 0; p.shieldT = 0;
+  p.blocking = false; p.blockT = 0; p.parryLock = 0;
+  p.guard = p.guardMax || 100;
+  p.health = p.maxHealth || p.health || 100;
+  p.attackAnim = null; p.attackCooldown = 0;
+  p.boosting = false; p.drafting = false; p.draftT = 1.35; p.draftCharge = 0;
+  p.speed = Math.max(p.speed || 0, 42);
+  return p;
+}
+
+function _ptFlare(p) {
+  if (typeof fxFlare !== 'function') return;
+  const x = centerX(p.z) - p.lat;
+  const y = roadY(p.z, p.lat) + 1.55;
+  const z = p.z + 1.3;
+  fxFlare(x, y, z, 0.95, [0.58, 0.9, 1.0], 0.95, 0.34, { kind: 3, rot: 0.4, rotVel: 2.6, endScale: 0.35 });
+  fxFlare(x - 0.35, y + 0.15, z - 0.2, 0.55, [0.85, 0.95, 1.0], 0.85, 0.28, { kind: 3, rot: 1.3, rotVel: -3.1, endScale: 0.3 });
+  fxFlare(x + 0.4, y - 0.1, z, 0.45, [0.35, 0.75, 1.0], 0.8, 0.26, { kind: 3, rot: 2.2, rotVel: 3.6, endScale: 0.3 });
+}
+
+const PREVIEW_UI_KEEPALIVE = /^(ui\.hud\.combo-|ui\.hud\.near-gain-|ui\.wardrobe\.fx-fire)/;
+
+// Real runtime trigger hooks for the 22 previously image-only catalog entries.
+// Each branch drives the genuine gameplay / HUD / wardrobe code paths with real
+// state instead of painting a static placeholder; preview-only and unused during
+// normal play.
+function previewTrigger(action) {
+  const p = G && G.player;
+  if (!p) return false;
+  const id = String(action || '');
+
+  if (id === 'fx.ai.exhaust-glow') {
+    const ai = _ptAi(); if (!ai) return false;
+    _ptResetPlayer(); p.speed = 48; p.alive = true;
+    _ptResetAi(ai);
+    ai.z = p.z + 7.2; ai.lat = Math.max(-5.8, Math.min(5.8, p.lat + 1.7));
+    ai.speed = 46; ai.boss = false;
+    ai.nitroT = 4; ai.nitroCd = 0; ai.nitroKind = 'nitro'; ai.boosting = true;
+    PREVIEW._previewAi = ai;
+    if (typeof emitAIBikeGlow === 'function') emitAIBikeGlow(ai, 0.09);
+    return true;
+  }
+  if (id === 'fx.combat.parry' || id === 'fx.combat.block' || id === 'fx.combat.hurt') {
+    const ai = _ptAi(); if (!ai) return false;
+    _ptResetPlayer();
+    _ptResetAi(ai);
+    ai.z = p.z + 2.4; ai.lat = Math.max(-5.8, Math.min(5.8, p.lat - 1.6));
+    const def = (typeof ATTACK_DEFS !== 'undefined' && ATTACK_DEFS && ATTACK_DEFS.jab) ? ATTACK_DEFS.jab : null;
+    if (!def || !def.hits || !def.hits.length) return false;
+    if (id === 'fx.combat.parry') { p.blocking = true; p.guard = p.guardMax || 100; p.blockT = 0.1; p.parryLock = 0; }
+    else if (id === 'fx.combat.block') { p.blocking = true; p.guard = p.guardMax || 100; p.blockT = 0.45; p.parryLock = 0; }
+    else { p.blocking = false; p.guard = 0; p.blockT = 0; p.parryLock = 0; }
+    if (typeof damageHuman !== 'function') return false;
+    damageHuman(p, def, ai, def.hits[0], 1);
+    return true;
+  }
+  if (id === 'fx.crash.player-wreck') {
+    _ptResetPlayer();
+    p.speed = 30;
+    if (Array.isArray(G.wrecks)) G.wrecks.length = 0;
+    if (typeof playerCrash !== 'function') return false;
+    playerCrash(p, '撞上护栏', false);
+    return true;
+  }
+  if (id === 'fx.shield.break') {
+    _ptResetPlayer(); p.shieldT = 1;
+    const x = centerX(p.z) - p.lat, y = roadY(p.z, p.lat) + 1.4, z = p.z + 0.4;
+    if (typeof breakShield !== 'function') return false;
+    breakShield(p, '抵挡敌方攻击', x, y, z);
+    return true;
+  }
+  if (id === 'fx.emitter.flare') {
+    _ptResetPlayer(); p.speed = 55;
+    _ptFlare(p);
+    return true;
+  }
+  if (id === 'fx.particle.streamline-ribbon' || id === 'fx.streamline.ribbons') {
+    _ptResetPlayer(); p.speed = 63; p.drafting = true; p.draftT = 1.35; p.draftCharge = 1;
+    if (id === 'fx.streamline.ribbons') {
+      const ai = _ptAi();
+      if (ai) { _ptResetAi(ai); ai.z = p.z + 11; ai.lat = p.lat; ai.speed = 49; }
+    }
+    if (typeof fxStreamlineAt !== 'function') return false;
+    fxStreamlineAt(p);
+    return true;
+  }
+  if (id === 'ui.hud.combo-pulse' || id === 'ui.hud.combo-bump') {
+    p.combo = Math.max(3, p.combo || 0); p.comboTime = 3.2;
+    if (typeof uiUpdateHUD === 'function') uiUpdateHUD();
+    if (typeof uiPulseCombo === 'function') uiPulseCombo();
+    return true;
+  }
+  if (id === 'ui.hud.near-gain-pulse' || id === 'ui.hud.near-gain-flash') {
+    p.nitro = Math.max(p.nitro || 0, (p.nitroMax || 100) * 0.72);
+    p.overdrive = Math.max(p.overdrive || 0, 62);
+    if (typeof uiUpdateHUD === 'function') uiUpdateHUD();
+    if (typeof uiPulseNearGain === 'function') uiPulseNearGain(true, true);
+    return true;
+  }
+  if (id === 'ui.hud.item-slot-ram' || id === 'ui.hud.item-slot-emp') {
+    p.itemSlot = id.endsWith('ram') ? 'ram' : 'emp';
+    if (typeof uiUpdateHUD === 'function') uiUpdateHUD();
+    return true;
+  }
+  if (id === 'ui.hud.progress-down') {
+    const ai = _ptAi(); if (!ai) return false;
+    _ptResetAi(ai);
+    if (!(ai.z > p.z + 6)) ai.z = p.z + 12;
+    if (typeof knockOffAI === 'function') knockOffAI(ai, '撞击路障', 1, false);
+    else { ai.alive = false; ai.crashTimer = 2.4; }
+    if (typeof uiUpdateHUD === 'function') uiUpdateHUD();
+    return true;
+  }
+  if (id === 'ui.world.windup-alert' || id === 'ui.hud.threat-arrow') {
+    const ai = _ptAi(); if (!ai) return false;
+    _ptResetAi(ai);
+    ai.z = p.z + 8.5; ai.lat = Math.max(-5.8, Math.min(5.8, p.lat + 2.2));
+    ai.speed = 40;
+    if (typeof setAIAttack !== 'function') return false;
+    setAIAttack(ai, id === 'ui.world.windup-alert' ? 'pipe' : 'jab', p);
+    if (typeof uiUpdateHUD === 'function') uiUpdateHUD();
+    return true;
+  }
+  if (id === 'ui.radio.off-screen-callout') {
+    const ai = _ptAi(); if (!ai) return false;
+    _ptResetAi(ai);
+    ai.z = p.z + 78; ai.lat = Math.max(-5.8, Math.min(5.8, p.lat - 2.4)); ai.speed = 36;
+    if (typeof setAIBubble !== 'function') return false;
+    setAIBubble(ai, '别挡我的路！', 'angry', 5.0, true, false);
+    if (typeof uiUpdateHUD === 'function') uiUpdateHUD();
+    return true;
+  }
+  if (id === 'ui.world.speech-bubble') {
+    const ai = _ptAi(); if (!ai) return false;
+    _ptResetAi(ai);
+    ai.z = p.z + 9.0; ai.lat = Math.max(-5.8, Math.min(5.8, p.lat + 1.5)); ai.speed = 40;
+    if (typeof setAIBubble !== 'function') return false;
+    setAIBubble(ai, '这就送你上墙！', 'angry', 5.0, true, false);
+    if (typeof uiUpdateHUD === 'function') uiUpdateHUD();
+    return true;
+  }
+  if (id === 'ui.wardrobe.fx-fire') {
+    if (typeof UI === 'undefined' || !UI) return false;
+    if (!UI.wardrobeOpen && typeof uiOpenWardrobe === 'function') uiOpenWardrobe('cos');
+    const bar = $id('wd-fx-bar');
+    const btn = bar && bar.querySelector('.wd-fx-btn');
+    if (!btn) return false;
+    btn.click();
+    return true;
+  }
+  if (id === 'ui.wardrobe.cheat-pulse') {
+    if (typeof achActivateCheatUnlockAll === 'function') achActivateCheatUnlockAll();
+    if (typeof UI !== 'undefined' && UI && (!UI.wardrobeOpen || UI.wdTab !== 'ach')) {
+      if (typeof uiOpenWardrobe === 'function') uiOpenWardrobe('ach');
+    } else if (typeof uiRefreshWardrobe === 'function') {
+      uiRefreshWardrobe();
+    }
+    const summary = $id('wd-ach-summary');
+    return !!(summary && summary.querySelector('.wd-cheat-badge'));
+  }
+  return false;
+}
+
 function previewRetriggerStage(stage) {
   const id = (stage && (stage.target || stage.id)) || PREVIEW.target || '';
   if (PREVIEW.layer !== 'ui') return previewStageState();
+  if (PREVIEW_UI_KEEPALIVE.test(id) || id === 'ui.radio.off-screen-callout' || id === 'ui.world.speech-bubble' || id === 'ui.world.windup-alert' || id === 'ui.hud.thumb-arrow' || id === 'ui.hud.threat-arrow' || id === 'ui.hud.item-slot-ram' || id === 'ui.hud.item-slot-emp' || id === 'ui.hud.progress-down' || id === 'ui.wardrobe.cheat-pulse') {
+    previewTrigger(id);
+    if (id === 'ui.wardrobe.fx-fire') {
+      const sel = stage && stage.targetSelector ? stage.targetSelector : null;
+      if (sel) { try { for (const el of document.querySelectorAll(sel)) { if (!el || !el.style) continue; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; } } catch (e) { /* ignore */ } }
+    }
+    return previewStageState();
+  }
   const restartSel = (sel) => {
     if (!sel) return;
     let els = [];
@@ -21802,6 +21997,26 @@ function previewUpdateFlow(dt) {
     if (/^(cos\.boost\.|fx\.nitro\.flame-plume|fx\.particle\.flame-blob)/.test(tgt)) p._previewBoostT = Math.max(p._previewBoostT, 0.8);
     if (/^(cos\.aura\.|fx\.particle\.shard-diamond)/.test(tgt)) p._previewAuraT = Math.max(p._previewAuraT, 0.8);
     if (p.alive) emitRiderFX(p, dt, true);
+    if (tgt === 'fx.ai.exhaust-glow') {
+      const ai = PREVIEW._previewAi || _ptAi();
+      if (ai && ai.alive && !ai.finished) {
+        if (!ai.boosting) { ai.nitroT = 4; ai.nitroKind = 'nitro'; ai.boosting = true; }
+        if (typeof emitAIBikeGlow === 'function') emitAIBikeGlow(ai, dt);
+      }
+    } else if (tgt === 'fx.emitter.flare') {
+      PREVIEW._emitT = (PREVIEW._emitT || 0) + dt;
+      if (PREVIEW._emitT >= 0.085) { PREVIEW._emitT = 0; _ptFlare(p); }
+    } else if (tgt === 'fx.particle.streamline-ribbon' || tgt === 'fx.streamline.ribbons') {
+      PREVIEW._emitT = (PREVIEW._emitT || 0) + dt;
+      if (PREVIEW._emitT >= 0.12) { PREVIEW._emitT = 0; if (typeof fxStreamlineAt === 'function') fxStreamlineAt(p); }
+    }
+  }
+  if (PREVIEW.layer === 'ui') {
+    const tgt = PREVIEW.target || '';
+    if (PREVIEW_UI_KEEPALIVE.test(tgt)) {
+      PREVIEW._keepT = (PREVIEW._keepT || 0) + dt;
+      if (PREVIEW._keepT >= 0.26) { PREVIEW._keepT = 0; previewTrigger(tgt); }
+    }
   }
   updateParticles(dt);
 }
@@ -22060,6 +22275,7 @@ function exposeDebug() {
       _emitWeaponHitFx(centerX(z) - p.lat, roadY(z, p.lat) + 1.5, z, side ?? 1, p, targetSpeed ?? p.speed ?? 0);
       return true;
     },
+    previewTrigger,
     previewRetriggerStage,
     perfStats: () => ({ fps: G._fps || 0, ft: G._ft || 0, jsMs: G._jsMs || 0, calls: R.stats.calls || 0, parts: PARTS.count ?? PARTS.list.length, chunksBuilt: WORLD.builtCount ?? WORLD.chunks.length, chunksTotal: WORLD.chunks.length, quality: typeof getQualityId === 'function' ? getQualityId() : 'high', renderScale: R.renderScale, msaa: R.msaaSamples, useMSAA: R.useMSAA }),
     resetAdaptiveScale: () => {
