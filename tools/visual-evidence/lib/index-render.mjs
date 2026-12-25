@@ -442,7 +442,7 @@ function renderSequences(rel) {
   for (const [id, byKey] of Object.entries(items)) {
     if (!byKey || (!byKey.before && !byKey.after)) continue;
     const spec = seqMap.get(id) || { title: id, phaseNote: '' };
-    blocks.push(`<article class="seq-card">
+    blocks.push(`<article class="seq-card" data-seq-card="${escapeHtml(id)}" data-seq-search="${escapeHtml([id, spec.title, spec.phaseNote].filter(Boolean).join(' '))}">
       <div class="seq-card-head">
         <div>
           <div class="seq-title">${escapeHtml(spec.title)} <span class="tag-badge mono" style="margin-left:6px">${escapeHtml(id)}</span></div>
@@ -594,15 +594,40 @@ function renderStageOutlinePane(rel, isLatest, stageEntries) {
   </div>`;
 }
 
+function renderSeqOutlinePane(rel, isLatest) {
+  const items = (rel.sequences && rel.sequences.items) || {};
+  const seqMap = new Map(SEQ_SPECS.map(s => [s.id, s]));
+  const rows = [];
+  for (const [id, byKey] of Object.entries(items)) {
+    if (!byKey || (!byKey.before && !byKey.after)) continue;
+    const spec = seqMap.get(id) || { title: id };
+    rows.push(`<a class="nav-item-link mono" href="#top" data-jump-seq="${escapeHtml(id)}" data-outline-seq="${escapeHtml(id)}" data-seq-search="${escapeHtml([id, spec.title].filter(Boolean).join(' '))}" title="${escapeHtml(spec.title)}"><span class="lbl">${escapeHtml(id)}</span></a>`);
+  }
+  return `<div class="nav-outline-pane" data-seq-outline-pane="${escapeHtml(rel.id)}"${isLatest ? '' : ' hidden'}>
+    ${rows.length ? `<div class="nav-sublist">${rows.join('')}</div>` : ''}
+  </div>`;
+}
+
 function renderMapOutlinePane(rel, isLatest, mapEntries) {
   if (!mapEntries.length) {
     return `<div class="nav-outline-pane" data-map-outline-pane="${escapeHtml(rel.id)}"${isLatest ? '' : ' hidden'}></div>`;
   }
-  const startCollapsed = mapEntries.length > 5;
   const links = mapEntries.map(m => `<a class="nav-item-link mono" href="#top" data-jump-card="${escapeHtml(m.id)}" data-outline-card="${escapeHtml(m.id)}" title="${escapeHtml(m.id)}"><span class="lbl">${escapeHtml(m.id)}</span><span class="status-dot"></span></a>`).join('');
   return `<div class="nav-outline-pane" data-map-outline-pane="${escapeHtml(rel.id)}"${isLatest ? '' : ' hidden'}>
-    <div class="nav-sublist"><div class="nav-subgroup${startCollapsed ? ' collapsed' : ''}"><button type="button" class="nav-subgroup-btn"><span class="sg-title">实机场景速览 (${mapEntries.length})</span><span class="sg-chev">▾</span></button><div class="nav-subgroup-items">${links}</div></div></div>
+    <div class="nav-sublist">${links}</div>
   </div>`;
+}
+
+function renderReviewOutlineItems(orderedReviews) {
+  if (!orderedReviews.length) return '';
+  const links = orderedReviews.map((r, i) => {
+    const res = String(r.result || '').toUpperCase();
+    const isPass = res === 'PASS';
+    const roundLabel = r.round != null ? `Round ${r.round}` : (r.out ? path.basename(r.out) : `Review ${i + 1}`);
+    const badge = res ? `<span class="nav-review-badge mono ${isPass ? 'pass' : 'fix'}">${escapeHtml(res.replace(/_/g, ' '))}</span>` : '';
+    return `<a class="nav-item-link" href="#reviews-global" data-jump-review="rv-${i}" title="${escapeHtml(r.out || roundLabel)}"><span class="lbl">${escapeHtml(roundLabel)}</span>${badge}</a>`;
+  }).join('');
+  return `<div class="nav-sublist">${links}</div>`;
 }
 
 function readReviewText(outRoot, relPath) {
@@ -825,13 +850,20 @@ export function renderIndexHtml(manifest, options = {}) {
   const stageOutlinePanes = releaseData.map(({ r, stageEntries }) =>
     renderStageOutlinePane(r, r.id === latestId, stageEntries)
   ).join('');
+  const seqOutlinePanes = releaseData.map(({ r }) =>
+    renderSeqOutlinePane(r, r.id === latestId)
+  ).join('');
   const mapOutlinePanes = releaseData.map(({ r, mapEntries }) =>
     renderMapOutlinePane(r, r.id === latestId, mapEntries)
   ).join('');
 
   const latestData = releaseData.at(-1) || { stageEntries: [], mapEntries: [], seqCount: 0 };
-  const reviewCount = ((manifest.reviews && Array.isArray(manifest.reviews.items)) ? manifest.reviews.items : []).length;
+  const rawReviews = (manifest.reviews && Array.isArray(manifest.reviews.items)) ? manifest.reviews.items : [];
+  const orderedReviews = [...rawReviews].sort((a, b) => (Number(b.round || 0) - Number(a.round || 0)));
+  const reviewCount = orderedReviews.length;
+  const reviewOutlineHtml = renderReviewOutlineItems(orderedReviews);
   const baselineText = `${manifest.baselineCommit || '—'} → ${manifest.currentCommit || '—'}`;
+  const catChevSvg = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>';
 
   return `<!doctype html>
 <html lang="zh-CN">
@@ -913,25 +945,50 @@ export function renderIndexHtml(manifest, options = {}) {
       </div>
 
       <div class="sidebar-scroll">
-        <nav class="nav-group">
-          <a class="nav-section-link active" href="#top" data-jump="stages">
-            <span>① 工作台独立舞台</span>
-            <span class="nav-count mono" id="navStagesCount">${latestData.stageEntries.length}</span>
-          </a>
-          ${stageOutlinePanes}
-          <a class="nav-section-link" href="#top" data-jump="sequences">
-            <span>② 试点三段节奏</span>
-            <span class="nav-count mono" id="navSeqCount">${latestData.seqCount}</span>
-          </a>
-          <a class="nav-section-link" href="#top" data-jump="maps">
-            <span>③ 实机 / 对应地图</span>
-            <span class="nav-count mono" id="navMapsCount">${latestData.mapEntries.length}</span>
-          </a>
-          ${mapOutlinePanes}
-          <a class="nav-section-link" href="#reviews-global" data-jump="reviews">
-            <span>④ 原始独立评审存档</span>
-            <span class="nav-count mono">${reviewCount}</span>
-          </a>
+        <nav class="nav-group" aria-label="四大分类目录">
+          <div class="nav-cat${latestData.stageEntries.length ? '' : ' collapsed is-empty'}" data-nav-cat="stages">
+            <div class="nav-cat-row active">
+              <button type="button" class="nav-cat-toggle" aria-expanded="${latestData.stageEntries.length ? 'true' : 'false'}"${latestData.stageEntries.length ? '' : ' disabled aria-disabled="true"'} aria-label="折叠或展开工作台独立舞台目录">${catChevSvg}</button>
+              <a class="nav-section-link active" href="#top" data-jump="stages">
+                <span class="nav-cat-label">① 工作台独立舞台</span>
+                <span class="nav-count mono" id="navStagesCount">${latestData.stageEntries.length}</span>
+              </a>
+            </div>
+            <div class="nav-cat-children">${stageOutlinePanes}</div>
+          </div>
+
+          <div class="nav-cat collapsed${latestData.seqCount ? '' : ' is-empty'}" data-nav-cat="sequences">
+            <div class="nav-cat-row">
+              <button type="button" class="nav-cat-toggle" aria-expanded="false"${latestData.seqCount ? '' : ' disabled aria-disabled="true"'} aria-label="折叠或展开试点三段节奏目录">${catChevSvg}</button>
+              <a class="nav-section-link" href="#top" data-jump="sequences">
+                <span class="nav-cat-label">② 试点三段节奏</span>
+                <span class="nav-count mono" id="navSeqCount">${latestData.seqCount}</span>
+              </a>
+            </div>
+            <div class="nav-cat-children">${seqOutlinePanes}</div>
+          </div>
+
+          <div class="nav-cat collapsed${latestData.mapEntries.length ? '' : ' is-empty'}" data-nav-cat="maps">
+            <div class="nav-cat-row">
+              <button type="button" class="nav-cat-toggle" aria-expanded="false"${latestData.mapEntries.length ? '' : ' disabled aria-disabled="true"'} aria-label="折叠或展开实机对应地图目录">${catChevSvg}</button>
+              <a class="nav-section-link" href="#top" data-jump="maps">
+                <span class="nav-cat-label">③ 实机 / 对应地图</span>
+                <span class="nav-count mono" id="navMapsCount">${latestData.mapEntries.length}</span>
+              </a>
+            </div>
+            <div class="nav-cat-children">${mapOutlinePanes}</div>
+          </div>
+
+          <div class="nav-cat${reviewCount ? '' : ' collapsed is-empty'}" data-nav-cat="reviews">
+            <div class="nav-cat-row">
+              <button type="button" class="nav-cat-toggle" aria-expanded="${reviewCount ? 'true' : 'false'}"${reviewCount ? '' : ' disabled aria-disabled="true"'} aria-label="折叠或展开原始独立评审存档目录">${catChevSvg}</button>
+              <a class="nav-section-link" href="#reviews-global" data-jump="reviews">
+                <span class="nav-cat-label">④ 原始独立评审存档</span>
+                <span class="nav-count mono">${reviewCount}</span>
+              </a>
+            </div>
+            <div class="nav-cat-children">${reviewOutlineHtml}</div>
+          </div>
         </nav>
       </div>
 
