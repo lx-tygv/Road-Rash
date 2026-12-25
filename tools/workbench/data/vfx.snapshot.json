@@ -412,10 +412,10 @@
         },
         "sources": [
           {
-            "endLine": 791,
+            "endLine": 821,
             "file": "src/engine/cosmetics.js",
             "sha256": "d4fe72a55e90dfe25543b06d6953796a0213c39e68458bb4c7f55e6923a1de2a",
-            "startLine": 773
+            "startLine": 803
           }
         ]
       },
@@ -1411,10 +1411,10 @@
         },
         "sources": [
           {
-            "endLine": 864,
+            "endLine": 894,
             "file": "src/engine/cosmetics.js",
             "sha256": "967ec8a2bf0bb07d42708c7018ee2f65819d37d0868cd67ccaf2b66b8716e309",
-            "startLine": 845
+            "startLine": 875
           }
         ]
       },
@@ -1909,10 +1909,10 @@
         },
         "sources": [
           {
-            "endLine": 839,
+            "endLine": 869,
             "file": "src/engine/cosmetics.js",
             "sha256": "6f3317f885fd7a9019ebebe2e53fb55bee5ba23f892fa8027d8fc2cfba2f7234",
-            "startLine": 821
+            "startLine": 851
           }
         ]
       },
@@ -2407,10 +2407,10 @@
         },
         "sources": [
           {
-            "endLine": 815,
+            "endLine": 845,
             "file": "src/engine/cosmetics.js",
             "sha256": "ad39a3defec2e476d191d894b2410b3cda5c0ef4e8cdeb0297f48dcae2096cec",
-            "startLine": 797
+            "startLine": 827
           }
         ]
       },
@@ -3931,10 +3931,10 @@
         },
         "sources": [
           {
-            "endLine": 542,
+            "endLine": 572,
             "file": "src/engine/cosmetics.js",
             "sha256": "3a2e715b6a0dfc144d5dd26fcf13ba2ff374891975cac72abeaed9d520fc1b2a",
-            "startLine": 528
+            "startLine": 558
           }
         ]
       },
@@ -4736,10 +4736,10 @@
         },
         "sources": [
           {
-            "endLine": 650,
+            "endLine": 680,
             "file": "src/engine/cosmetics.js",
             "sha256": "aad41d945e637ab9c4929071c1c96b1397bb8fe3a60ac46d293002876e35c1fc",
-            "startLine": 635
+            "startLine": 665
           }
         ]
       },
@@ -5541,10 +5541,10 @@
         },
         "sources": [
           {
-            "endLine": 608,
+            "endLine": 638,
             "file": "src/engine/cosmetics.js",
             "sha256": "65e59876e64b8ac822845e30cd50105c9cb4b9366905c20121af1be007c6643d",
-            "startLine": 593
+            "startLine": 623
           }
         ]
       },
@@ -6346,10 +6346,10 @@
         },
         "sources": [
           {
-            "endLine": 629,
+            "endLine": 659,
             "file": "src/engine/cosmetics.js",
             "sha256": "8181c8613dd2b948d4c13c79aebb834931985370bdc11b5ff6f79adc418d0a85",
-            "startLine": 614
+            "startLine": 644
           }
         ]
       },
@@ -6850,10 +6850,10 @@
         },
         "sources": [
           {
-            "endLine": 587,
+            "endLine": 617,
             "file": "src/engine/cosmetics.js",
             "sha256": "6ffcbdef36ad50bfb8191254a64c93cec68c80eb8d97a627e91dc0e4bf3ae4f7",
-            "startLine": 568
+            "startLine": 598
           }
         ]
       },
@@ -7658,10 +7658,10 @@
         },
         "sources": [
           {
-            "endLine": 562,
+            "endLine": 592,
             "file": "src/engine/cosmetics.js",
             "sha256": "123a2844226d20a905ae4f2c15448ca60ed26a35e95a31d46a6e1fb09c748d43",
-            "startLine": 548
+            "startLine": 578
           }
         ]
       },
@@ -8086,10 +8086,10 @@
         },
         "sources": [
           {
-            "endLine": 739,
+            "endLine": 769,
             "file": "src/engine/cosmetics.js",
             "sha256": "71793d48f892366b9dacacc59bd1263ec0bd2b998ce3b732d3c53eb8211cad09",
-            "startLine": 722
+            "startLine": 752
           }
         ]
       },
@@ -8515,10 +8515,10 @@
         },
         "sources": [
           {
-            "endLine": 695,
+            "endLine": 725,
             "file": "src/engine/cosmetics.js",
             "sha256": "1e6d2be6972a8594af392fd68c9d079f0abaf2d407a5727450cf3c10734a221f",
-            "startLine": 679
+            "startLine": 709
           }
         ]
       },
@@ -9371,10 +9371,10 @@
         },
         "sources": [
           {
-            "endLine": 716,
+            "endLine": 746,
             "file": "src/engine/cosmetics.js",
             "sha256": "bdbdfa95b032cd5c26664bba88a2136d2d034fdee20757e7b85ab29c969d9441",
-            "startLine": 701
+            "startLine": 731
           }
         ]
       },
@@ -9851,10 +9851,10 @@
         },
         "sources": [
           {
-            "endLine": 765,
+            "endLine": 795,
             "file": "src/engine/cosmetics.js",
             "sha256": "43293f77adbf5b4afc65a07a895eb0955fc95abe7c9af9efa953a7068cbd31e9",
-            "startLine": 745
+            "startLine": 775
           }
         ]
       },
@@ -10280,10 +10280,10 @@
         },
         "sources": [
           {
-            "endLine": 673,
+            "endLine": 703,
             "file": "src/engine/cosmetics.js",
             "sha256": "249a5286bbbf4ead421a3f8ae13b4e9e124813532f3ac56f183b3956d8f582f3",
-            "startLine": 658
+            "startLine": 688
           }
         ]
       },
@@ -10691,10 +10691,10 @@
         },
         "sources": [
           {
-            "endLine": 494,
+            "endLine": 519,
             "file": "src/engine/cosmetics.js",
             "sha256": "1c4801662dbc94eb4b0957df991fe02b76a1f14f1751d49a7c96f6fd55bd5a80",
-            "startLine": 478
+            "startLine": 503
           }
         ]
       },
@@ -10702,7 +10702,7 @@
       "id": "cos.weapon.wpn_abyss_scythe",
       "layer": "cosmetic",
       "name": "幽潮断浪镰",
-      "notes": "style=abyssScythe、shape=tideArc、arcWidth=1.28、arcLength=1.2、arcs=2、shockwave=true、ringSize=0.9、weight=1.35；achId=all_maps_clear。",
+      "notes": "style=abyssScythe、shape=tideArc、arcWidth=1.28、arcLength=1.2、arcs=2、shockwave=true、ringSize=0.9、weight=1.35；achId=all_maps_clear。；attackSet=scythe_rend（windup 0.11s / hitAt 0.18s / dur 0.58s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
       "preview": {
         "mode": "live",
         "plate": {
@@ -10784,7 +10784,7 @@
         "tide",
         "weapon"
       ],
-      "trigger": "解锁成就 all_maps_clear 后装备 slot=weapon；攻击或试挥时触发 fxWeaponSlash。",
+      "trigger": "解锁成就 all_maps_clear 后装备 slot=weapon；持械（weaponCharges>0）或标题/工作台预览态触发 fxWeaponSlash；空手不触发。",
       "validation": {
         "ok": true,
         "warnings": []
@@ -11107,10 +11107,10 @@
         },
         "sources": [
           {
-            "endLine": 427,
+            "endLine": 437,
             "file": "src/engine/cosmetics.js",
             "sha256": "fb8628995adca4803815386891bfe319459285d9ed0ad920c283d8fd6ae989b2",
-            "startLine": 412
+            "startLine": 422
           }
         ]
       },
@@ -11118,7 +11118,7 @@
       "id": "cos.weapon.wpn_chain",
       "layer": "cosmetic",
       "name": "电弧等离子链",
-      "notes": "style=chain、shape=chainArc、arcs=3、emberCount=6、emberRate=20、shards=5、sparkCount=20；achId=combo_15。",
+      "notes": "style=chain、shape=chainArc、arcs=3、emberCount=6、emberRate=20、shards=5、sparkCount=20；achId=combo_15。；attackSet=chain_whip（windup 0.06s / hitAt 0.11s / dur 0.44s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
       "preview": {
         "mode": "live",
         "plate": {
@@ -11200,7 +11200,7 @@
         "lightning",
         "weapon"
       ],
-      "trigger": "解锁成就 combo_15 后装备 slot=weapon；攻击或试挥时触发 fxWeaponSlash。",
+      "trigger": "解锁成就 combo_15 后装备 slot=weapon；持械（weaponCharges>0）或标题/工作台预览态触发 fxWeaponSlash；空手不触发。",
       "validation": {
         "ok": true,
         "warnings": []
@@ -11472,10 +11472,10 @@
         },
         "sources": [
           {
-            "endLine": 448,
+            "endLine": 463,
             "file": "src/engine/cosmetics.js",
             "sha256": "37f3e99334d74008c37f74f82bb458f2377d7af97379e660886945b61f7eb923",
-            "startLine": 434
+            "startLine": 449
           }
         ]
       },
@@ -11483,7 +11483,7 @@
       "id": "cos.weapon.wpn_dragon_blade",
       "layer": "cosmetic",
       "name": "赤龙炎刃",
-      "notes": "style=dragonBlade、shape=crescent、arcs=2、emberCount=14、emberRate=34、shards=6、glowSize=1.5；achId=takedowns_8_run。",
+      "notes": "style=dragonBlade、shape=crescent、arcs=2、emberCount=14、emberRate=34、shards=6、glowSize=1.5；achId=takedowns_8_run。；attackSet=dragon_slash（windup 0.08s / hitAt 0.14s / dur 0.5s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
       "preview": {
         "mode": "live",
         "plate": {
@@ -11564,7 +11564,7 @@
         "fire",
         "weapon"
       ],
-      "trigger": "解锁成就 takedowns_8_run 后装备 slot=weapon；攻击或试挥时触发 fxWeaponSlash。",
+      "trigger": "解锁成就 takedowns_8_run 后装备 slot=weapon；持械（weaponCharges>0）或标题/工作台预览态触发 fxWeaponSlash；空手不触发。",
       "validation": {
         "ok": true,
         "warnings": []
@@ -11977,10 +11977,10 @@
         },
         "sources": [
           {
-            "endLine": 520,
+            "endLine": 550,
             "file": "src/engine/cosmetics.js",
             "sha256": "5a454a1a5fadd6e7f403c5cf73e7fa8ee8176fe99c9f869558ade7ce1d1df3db",
-            "startLine": 501
+            "startLine": 531
           }
         ]
       },
@@ -11988,7 +11988,7 @@
       "id": "cos.weapon.wpn_hell_greatsword",
       "layer": "cosmetic",
       "name": "焚世魔剑",
-      "notes": "style=hellGreatsword、shape=hellArc、arcs=2、shards=6、smoke=3、shockwave=true、weight=1.6、flash=0.85；achId=hell_boss_ko。",
+      "notes": "style=hellGreatsword、shape=hellArc、arcs=2、shards=6、smoke=3、shockwave=true、weight=1.6、flash=0.85；achId=hell_boss_ko。；attackSet=greatsword_ruin（windup 0.13s / hitAt 0.2s / dur 0.62s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
       "preview": {
         "mode": "live",
         "plate": {
@@ -12070,7 +12070,7 @@
         "mythic",
         "weapon"
       ],
-      "trigger": "地狱暴走解锁 hell_boss_ko 后装备 slot=weapon；攻击或试挥时触发 fxWeaponSlash。",
+      "trigger": "地狱暴走解锁 hell_boss_ko 后装备 slot=weapon；持械（weaponCharges>0）或标题/工作台预览态触发 fxWeaponSlash；空手不触发。",
       "validation": {
         "ok": true,
         "warnings": []
@@ -12353,7 +12353,7 @@
       "id": "cos.weapon.wpn_none",
       "layer": "cosmetic",
       "name": "徒手铁拳",
-      "notes": "achId=null 默认解锁；fxWeaponSlash 检测 weapon===\"wpn_none\" 时直接返回；预设仍保留 fist 配色用于未来扩展。",
+      "notes": "achId=null 默认解锁；fxWeaponSlash 检测 heldWeaponState 未持械或 weapon===\"wpn_none\" 时直接返回；预设仍保留 fist 配色用于未来扩展。",
       "preview": {
         "mode": "live",
         "plate": {
@@ -12433,7 +12433,7 @@
         "fist",
         "weapon"
       ],
-      "trigger": "默认装备 slot=weapon；攻击时无武器弧光，但 attackAnim 与拳/腿命中特效照常。",
+      "trigger": "默认装备 slot=weapon；空手（weaponCharges=0）不绘制武器网格也不触发武器斩击/命中/常驻武器 FX，拳/腿攻击特效照常；已拾取持械时按默认 bat_default 动作集走默认球棒网格/特效。",
       "validation": {
         "ok": true,
         "warnings": []
@@ -12705,10 +12705,10 @@
         },
         "sources": [
           {
-            "endLine": 405,
+            "endLine": 410,
             "file": "src/engine/cosmetics.js",
             "sha256": "8199bfca033988277dc4a8e5a51346f338d079385489d87108c27126bba99371",
-            "startLine": 391
+            "startLine": 396
           }
         ]
       },
@@ -12716,7 +12716,7 @@
       "id": "cos.weapon.wpn_pipe",
       "layer": "cosmetic",
       "name": "电镀重铁管",
-      "notes": "style=pipe、shape=arc、arcWidth=1.18、arcLength=1.06、shockwave=true、ringSize=0.75、sparkCount=16、weight=1.25；achId=career_takedowns_5。",
+      "notes": "style=pipe、shape=arc、arcWidth=1.18、arcLength=1.06、shockwave=true、ringSize=0.75、sparkCount=16、weight=1.25；achId=career_takedowns_5。；attackSet=pipe_heavy（windup 0.095s / hitAt 0.155s / dur 0.54s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
       "preview": {
         "mode": "live",
         "plate": {
@@ -13116,10 +13116,10 @@
         },
         "sources": [
           {
-            "endLine": 471,
+            "endLine": 491,
             "file": "src/engine/cosmetics.js",
             "sha256": "4ab8df38a7d6b675e63593ff5b20c0c3a7ec8e05cfd37fc9ff4867d3931fdabf",
-            "startLine": 455
+            "startLine": 475
           }
         ]
       },
@@ -13127,7 +13127,7 @@
       "id": "cos.weapon.wpn_yunque_halberd",
       "layer": "cosmetic",
       "name": "玄冥霜戟",
-      "notes": "style=yunqueHalberd、shape=frostArc、shards=8、emberCount=8、shockwave=true、ringSize=0.8；achId=boss_chixiu。",
+      "notes": "style=yunqueHalberd、shape=frostArc、shards=8、emberCount=8、shockwave=true、ringSize=0.8；achId=boss_chixiu。；attackSet=halberd_sweep（windup 0.1s / hitAt 0.17s / dur 0.56s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
       "preview": {
         "mode": "live",
         "plate": {
@@ -13209,7 +13209,7 @@
         "halberd",
         "weapon"
       ],
-      "trigger": "解锁成就 boss_chixiu 后装备 slot=weapon；攻击或试挥时触发 fxWeaponSlash。",
+      "trigger": "解锁成就 boss_chixiu 后装备 slot=weapon；持械（weaponCharges>0）或标题/工作台预览态触发 fxWeaponSlash；空手不触发。",
       "validation": {
         "ok": true,
         "warnings": []
@@ -20202,10 +20202,10 @@
         },
         "sources": [
           {
-            "endLine": 3410,
+            "endLine": 3608,
             "file": "src/engine/game.js",
             "sha256": "1c786c5cbb4b82974c71602ea2b0ccf510eb3f5fd3a1803fde7ddfc8a04c2379",
-            "startLine": 3355
+            "startLine": 3553
           }
         ]
       },
@@ -20249,10 +20249,10 @@
         },
         "sources": [
           {
-            "endLine": 1631,
+            "endLine": 1751,
             "file": "src/engine/game.js",
             "sha256": "a8ca96ab37a52e725d12e65cbd455e78fc7272abfa489394e132ec92c9c13d24",
-            "startLine": 1622
+            "startLine": 1742
           }
         ]
       },
@@ -20355,10 +20355,10 @@
         },
         "sources": [
           {
-            "endLine": 1604,
+            "endLine": 1724,
             "file": "src/engine/game.js",
             "sha256": "602fc0dc7b4033b021fce6cf7494096fb651d46034fde9a470346cc9a16092bd",
-            "startLine": 1595
+            "startLine": 1715
           }
         ]
       },
@@ -20401,10 +20401,10 @@
         },
         "sources": [
           {
-            "endLine": 1542,
+            "endLine": 1660,
             "file": "src/engine/game.js",
             "sha256": "505e95af8115ea9861161f79f9c0fc504b2ac59a26e95967a2e75754df8001ba",
-            "startLine": 1423
+            "startLine": 1541
           }
         ]
       },
@@ -20504,14 +20504,14 @@
       "en": "COMBAT HIT BURST",
       "extracted": {
         "params": {
-          "$text": "function _emitCombatParticles(wx, wy, wz, side, kind, over, cfg) {\n  const isHeavy = kind === 'kick' || kind === 'bat';\n  const spec = (cfg && cfg.layers) ? cfg : (isHeavy ? FX_HIT_HEAVY_SPEC : FX_HIT_LIGHT_SPEC);\n  _fxOpts.heavy = isHeavy ? 1 : 0; _fxOpts.dt = 0; _fxOpts.scale = 1; _fxOpts.tierScale = 1;\n  _fxOpts.dirX = side; _fxOpts.dirY = 0.25; _fxOpts.dirZ = 0.1;\n  _fxOpts.personal = 0; _fxOpts.emit = 1;\n  fxEmitLayered(spec, wx, wy, wz, _fxOpts);\n}"
+          "$text": "function _emitCombatParticles(wx, wy, wz, side, kind, over, cfg) {\n  const cls = _normalizeAttackClass(kind);\n  const isHeavy = cls === 'heavy' || cls === 'weapon';\n  const spec = (cfg && cfg.layers) ? cfg : (isHeavy ? FX_HIT_HEAVY_SPEC : FX_HIT_LIGHT_SPEC);\n  _fxOpts.heavy = isHeavy ? 1 : 0; _fxOpts.dt = 0; _fxOpts.scale = 1; _fxOpts.tierScale = 1;\n  _fxOpts.dirX = side; _fxOpts.dirY = 0.25; _fxOpts.dirZ = 0.1;\n  _fxOpts.personal = 0; _fxOpts.emit = 1;\n  fxEmitLayered(spec, wx, wy, wz, _fxOpts);\n}"
         },
         "sources": [
           {
-            "endLine": 1550,
+            "endLine": 1669,
             "file": "src/engine/game.js",
-            "sha256": "92ac0959edcd8a8e2bc69a258b98c2ae38c55b05bc1bfc1a2e944b291ed482ab",
-            "startLine": 1542
+            "sha256": "907677c6e0ada0bb00624084daebb137055d93ae0db65369fc78a4629ff57a01",
+            "startLine": 1660
           }
         ]
       },
@@ -20614,10 +20614,10 @@
         },
         "sources": [
           {
-            "endLine": 1595,
+            "endLine": 1715,
             "file": "src/engine/game.js",
             "sha256": "6f790aebc88a8e3785632acf52b6034e0ad0d32288b7225bd643d8fe9772a253",
-            "startLine": 1584
+            "startLine": 1704
           }
         ]
       },
@@ -20662,10 +20662,10 @@
         },
         "sources": [
           {
-            "endLine": 1557,
+            "endLine": 1676,
             "file": "src/engine/game.js",
             "sha256": "2e6aa3e7d55bf48f50a498bf296eba92190b9a61b98738f1980389d2d621e009",
-            "startLine": 1550
+            "startLine": 1669
           }
         ]
       },
@@ -20710,10 +20710,10 @@
         },
         "sources": [
           {
-            "endLine": 1755,
+            "endLine": 1875,
             "file": "src/engine/game.js",
             "sha256": "e1d943e4d4f356e1d73bcb4f00a65590a7edc4f34d34f7de7a7c6b4b7c9776eb",
-            "startLine": 1727
+            "startLine": 1847
           }
         ]
       },
@@ -21294,10 +21294,10 @@
         },
         "sources": [
           {
-            "endLine": 3742,
+            "endLine": 3942,
             "file": "src/engine/game.js",
             "sha256": "96144b0001f1120ab9559c6e0503f6aab10754d96d068679a9b681c4e235646a",
-            "startLine": 3733
+            "startLine": 3933
           }
         ]
       },
@@ -21382,10 +21382,10 @@
         },
         "sources": [
           {
-            "endLine": 2891,
+            "endLine": 3084,
             "file": "src/engine/game.js",
             "sha256": "cb0885af41cd1072101352545215ee06e9ff65e65a44a9214cce94bdcba22091",
-            "startLine": 2854
+            "startLine": 3047
           }
         ]
       },
@@ -21470,10 +21470,10 @@
         },
         "sources": [
           {
-            "endLine": 2915,
+            "endLine": 3108,
             "file": "src/engine/game.js",
             "sha256": "ed5705e62926430ef5f072ddf8e16889f4cb7052d3b53102e1988680ddfed2eb",
-            "startLine": 2897
+            "startLine": 3090
           }
         ]
       },
@@ -21559,10 +21559,10 @@
         },
         "sources": [
           {
-            "endLine": 3311,
+            "endLine": 3508,
             "file": "src/engine/game.js",
             "sha256": "6e17db58a6a89bf4e5ac15e5b72bb004c91d4748b29805a7599e6f75d74e2b3a",
-            "startLine": 3217
+            "startLine": 3414
           }
         ]
       },
@@ -21646,10 +21646,10 @@
         },
         "sources": [
           {
-            "endLine": 1319,
+            "endLine": 1345,
             "file": "src/engine/game.js",
             "sha256": "04657f33e6fac0d2309e12d95ac0a96d931bbb9ef0d39cdb75db951df4208550",
-            "startLine": 1296
+            "startLine": 1322
           }
         ]
       },
@@ -21739,10 +21739,10 @@
         },
         "sources": [
           {
-            "endLine": 1568,
+            "endLine": 1687,
             "file": "src/engine/game.js",
             "sha256": "ae0c30fce45ac2159c2d1859c4325e85365065344b13849b544ee7b6ea9adf48",
-            "startLine": 1557
+            "startLine": 1676
           }
         ]
       },
@@ -21844,10 +21844,10 @@
         },
         "sources": [
           {
-            "endLine": 3322,
+            "endLine": 3519,
             "file": "src/engine/game.js",
             "sha256": "aeef0e33bd85c77a58118eee91ff3c5654309c96cbc7e5719e5d2820767b7e92",
-            "startLine": 3311
+            "startLine": 3508
           }
         ]
       },
@@ -21947,10 +21947,10 @@
         },
         "sources": [
           {
-            "endLine": 1564,
+            "endLine": 1683,
             "file": "src/engine/game.js",
             "sha256": "eeeca60a188da15210e5e64cf0747027986afd3474e1b8cd764a703b48e984ce",
-            "startLine": 1563
+            "startLine": 1682
           }
         ]
       },
@@ -22052,10 +22052,10 @@
         },
         "sources": [
           {
-            "endLine": 1567,
+            "endLine": 1686,
             "file": "src/engine/game.js",
             "sha256": "96ee407ee8db726d5db637be317697024da135c45ead44f22e1bb2500d67522b",
-            "startLine": 1564
+            "startLine": 1683
           }
         ]
       },
@@ -22157,10 +22157,10 @@
         },
         "sources": [
           {
-            "endLine": 1563,
+            "endLine": 1682,
             "file": "src/engine/game.js",
             "sha256": "8edbd5fbd3a9bdac97206718ff3a3908662fd1808076c2a6766841d794e2522a",
-            "startLine": 1557
+            "startLine": 1676
           }
         ]
       },
@@ -23107,10 +23107,10 @@
         },
         "sources": [
           {
-            "endLine": 3338,
+            "endLine": 3535,
             "file": "src/engine/game.js",
             "sha256": "afc50fd6a01f61a818a643f60bdb5928b19bff9f75543b497484349f46883df8",
-            "startLine": 3328
+            "startLine": 3525
           }
         ]
       },
@@ -23280,10 +23280,10 @@
         },
         "sources": [
           {
-            "endLine": 1806,
+            "endLine": 1926,
             "file": "src/engine/game.js",
             "sha256": "f3e60f9ad10ed700519831a3676048b3406395875916993de1d9c15a154f4f9b",
-            "startLine": 1779
+            "startLine": 1899
           }
         ]
       },
@@ -23327,10 +23327,10 @@
         },
         "sources": [
           {
-            "endLine": 3328,
+            "endLine": 3525,
             "file": "src/engine/game.js",
             "sha256": "040fd84121b9fc41c20dc85cde6a0d804c21a0314055656e43116d427b2cfbc8",
-            "startLine": 3322
+            "startLine": 3519
           }
         ]
       },
@@ -23419,10 +23419,10 @@
         },
         "sources": [
           {
-            "endLine": 1351,
+            "endLine": 1377,
             "file": "src/engine/game.js",
             "sha256": "4eade1133ec59e942e6814bb82c0f48557544c71fcce195b5a8c5236898162f1",
-            "startLine": 1328
+            "startLine": 1354
           }
         ]
       },
@@ -23467,10 +23467,10 @@
         },
         "sources": [
           {
-            "endLine": 3217,
+            "endLine": 3414,
             "file": "src/engine/game.js",
             "sha256": "8f490ea62b329e08ad392d50ea04e2076e3a033173f8cd56725c243e2e062c92",
-            "startLine": 3203
+            "startLine": 3400
           }
         ]
       },
@@ -23544,14 +23544,14 @@
       "en": "AIR SWING FLOURISH",
       "extracted": {
         "params": {
-          "$text": "function emitPlayerSlashFx(side, kind, p, target) {\n  const s = side < 0 ? -1 : 1;\n  const isBat = kind === 'bat';\n  const z = p.z + (isBat ? 0.65 : 0.35), lat = p.lat + s * (isBat ? 1.45 : 1.15);\n  const x = centerX(z) - lat, y = roadY(z, lat) + 1.45;\n  // Equipped cosmetic weapons replace the generic air-swing flourish with their own preset.\n  const wFx = isBat ? _weaponFxPreset(p) : null;\n  const spec = wFx || FX_AIR_SWING_SPEC;\n  const frozenPreview = typeof PREVIEW !== 'undefined' && PREVIEW.enabled && PREVIEW.simFrozen;\n  const carrySpeed = frozenPreview ? 0 : (p.speed || 0);\n  _riderCarryVel(p.z, carrySpeed, _riderCarry);\n  _fxSlashOpts.heavy = 0; _fxSlashOpts.dt = 0;\n  _fxSlashOpts.scale = isBat ? 1.15 : 0.85; _fxSlashOpts.tierScale = 1;\n  _fxSlashOpts.dirX = s * 0.85; _fxSlashOpts.dirY = 0.25; _fxSlashOpts.dirZ = isBat ? -0.3 : 0.35;\n  _fxSlashOpts.velX = _riderCarry[0]; _fxSlashOpts.velY = 0; _fxSlashOpts.velZ = _riderCarry[1];\n  _fxSlashOpts.personal = 0; _fxSlashOpts.emit = 1;\n  fxEmitLayered(spec, x, y, z, _fxSlashOpts);\n}"
+          "$text": "function emitPlayerSlashFx(side, kind, p, target) {\n  if (!p) return;\n  const cls = _normalizeAttackClass(kind);\n  const wst = heldWeaponState(p);\n  const wantsWeapon = cls === 'weapon';\n  // Unarmed: a weapon air-swing request emits nothing (ordinary punch/kick air swings\n  // still emit the generic FX_AIR_SWING_SPEC path below).\n  if (wantsWeapon && !wst.armed) return;\n  const s = side < 0 ? -1 : 1;\n  const isBat = wantsWeapon;\n  const z = p.z + (isBat ? 0.65 : 0.35), lat = p.lat + s * (isBat ? 1.45 : 1.15);\n  const x = centerX(z) - lat, y = roadY(z, lat) + 1.45;\n  // Equipped cosmetic weapons replace the generic air-swing flourish with their own preset.\n  const wFx = (wantsWeapon && wst.cosmeticId && wst.cosmeticFx && wst.cosmeticFx.layers) ? wst.cosmeticFx : null;\n  const spec = wFx || FX_AIR_SWING_SPEC;\n  const frozenPreview = typeof PREVIEW !== 'undefined' && PREVIEW.enabled && PREVIEW.simFrozen;\n  const carrySpeed = frozenPreview ? 0 : (p.speed || 0);\n  _riderCarryVel(p.z, carrySpeed, _riderCarry);\n  _fxSlashOpts.heavy = 0; _fxSlashOpts.dt = 0;\n  _fxSlashOpts.scale = isBat ? 1.15 : 0.85; _fxSlashOpts.tierScale = 1;\n  _fxSlashOpts.dirX = s * 0.85; _fxSlashOpts.dirY = 0.25; _fxSlashOpts.dirZ = isBat ? -0.3 : 0.35;\n  _fxSlashOpts.velX = _riderCarry[0]; _fxSlashOpts.velY = 0; _fxSlashOpts.velZ = _riderCarry[1];\n  _fxSlashOpts.personal = 0; _fxSlashOpts.emit = 1;\n  fxEmitLayered(spec, x, y, z, _fxSlashOpts);\n}"
         },
         "sources": [
           {
-            "endLine": 2114,
+            "endLine": 2246,
             "file": "src/engine/game.js",
-            "sha256": "53dbc5ebda56b85a8f6659a1136e0228fa39decf2d95738093ca0c52dd14ccda",
-            "startLine": 2095
+            "sha256": "9a99b0467fa5905f4808a5261f026186c4cd399bdaa28fd55e6a727fb990c23b",
+            "startLine": 2220
           }
         ]
       },
@@ -23559,7 +23559,7 @@
       "id": "fx.weapon.air-swing",
       "layer": "fx",
       "name": "空挥弧光",
-      "notes": "raceUrl 将玩家置于 z=300 且不移动 AI，按 Q 攻击必为空挥，可稳定触发球棒 7 段弧光。",
+      "notes": "raceUrl 将玩家置于 z=300 且不移动 AI，按 Q 攻击必为空挥；默认持械（未拾装扮）保持 bat_default 0.075/0.13/0.48 命中帧与 +0.55 lunge。",
       "preview": {
         "mode": "live",
         "plate": {
@@ -23634,13 +23634,13 @@
       ],
       "sourceId": "",
       "status": "active",
-      "summary": "攻击未命中时补一条侧向弧光与光斑（球棒为 7 段弧形 streak），让挥击始终具备物理反馈。",
+      "summary": "持械空挥/命中帧的普通或装扮空气斩击：未装扮走默认 fx.weapon.air-swing 弧光，装扮走 weapon:<id> 预设（空手不触发武器空挥 Cue）。",
       "tags": [
         "attack",
         "fx",
         "weapon"
       ],
-      "trigger": "resolvePlayerAttack 未找到目标时调用 emitPlayerSlashFx；拳/腿为 glow+3 火花，球棒为 7 段弧线。",
+      "trigger": "emitPlayerSlashFx 读取 heldWeaponState：攻击类 weapon 且 armed 时按装扮预设或默认 FX_AIR_SWING_SPEC 发射；空手拳/腿（light/heavy）仍发射普通 air-swing；空手 weapon 请求直接抑制。",
       "validation": {
         "ok": true,
         "warnings": []
@@ -23650,14 +23650,14 @@
       "en": "WEAPON INFUSE SPARKS",
       "extracted": {
         "params": {
-          "$text": "  // berserk weapon: subtle magenta electric sparks (equipped weapon palette), inheriting\n  // the rider's forward speed so the aura streams with the bike instead of trailing behind it\n  if ((p.weaponCharges || 0) > 0) {\n    const frozenPreview = typeof PREVIEW !== 'undefined' && PREVIEW.enabled && PREVIEW.simFrozen;\n    const carrySpeed = frozenPreview ? 0 : (p.speed || 0);\n    const wSpec = _weaponInfuseSpec(p);\n    _fxWeaponOpts.heavy = 0; _fxWeaponOpts.dt = dt; _fxWeaponOpts.accSlot = seatBase + 4;\n    _fxWeaponOpts.scale = 1; _fxWeaponOpts.scaleY = 1; _fxWeaponOpts.tierScale = 1;\n    _fxWeaponOpts.rateScale = 1; _fxWeaponOpts.noSmoke = 0; _fxWeaponOpts.rot = 0;\n    _fxWeaponOpts.dirX = 0; _fxWeaponOpts.dirY = 0.4; _fxWeaponOpts.dirZ = backZ;\n    _fxWeaponOpts.velX = -backX * carrySpeed; _fxWeaponOpts.velY = 0; _fxWeaponOpts.velZ = -backZ * carrySpeed;\n    _fxWeaponOpts.personal = 0; _fxWeaponOpts.emit = 1;\n    _fxWeaponOpts.owner = fxOwnerTag; _fxWeaponOpts.ownerRoom = fxOwnerRoom;\n    fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(wSpec, fx0, fy0 + 0.7, p.z + 0.2, _fxWeaponOpts));\n  }\n}"
+          "$text": "  // berserk weapon: subtle magenta electric sparks (equipped weapon palette), inheriting\n  // the rider's forward speed so the aura streams with the bike instead of trailing behind it\n  const wState = heldWeaponState(p);\n  if (wState.held) {\n    const frozenPreview = typeof PREVIEW !== 'undefined' && PREVIEW.enabled && PREVIEW.simFrozen;\n    const carrySpeed = frozenPreview ? 0 : (p.speed || 0);\n    const wSpec = _weaponInfuseSpecById(wState.cosmeticId || '');\n    _fxWeaponOpts.heavy = 0; _fxWeaponOpts.dt = dt; _fxWeaponOpts.accSlot = seatBase + 4;\n    _fxWeaponOpts.scale = 1; _fxWeaponOpts.scaleY = 1; _fxWeaponOpts.tierScale = 1;\n    _fxWeaponOpts.rateScale = 1; _fxWeaponOpts.noSmoke = 0; _fxWeaponOpts.rot = 0;\n    _fxWeaponOpts.dirX = 0; _fxWeaponOpts.dirY = 0.4; _fxWeaponOpts.dirZ = backZ;\n    _fxWeaponOpts.velX = -backX * carrySpeed; _fxWeaponOpts.velY = 0; _fxWeaponOpts.velZ = -backZ * carrySpeed;\n    _fxWeaponOpts.personal = 0; _fxWeaponOpts.emit = 1;\n    _fxWeaponOpts.owner = fxOwnerTag; _fxWeaponOpts.ownerRoom = fxOwnerRoom;\n    fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(wSpec, fx0, fy0 + 0.7, p.z + 0.2, _fxWeaponOpts));\n  }\n}"
         },
         "sources": [
           {
-            "endLine": 3355,
+            "endLine": 3553,
             "file": "src/engine/game.js",
-            "sha256": "5158c75eedda686b5e34fa5f0fcdc5841e41c8639d6eb8f1837096a290bf4605",
-            "startLine": 3338
+            "sha256": "ea51aeb74685f770a88c9c3a6a520f41af7a2b0d5192fc60d1ff16b692438c91",
+            "startLine": 3535
           }
         ]
       },
@@ -23665,7 +23665,7 @@
       "id": "fx.weapon.infuse",
       "layer": "fx",
       "name": "武器附能紫电火花",
-      "notes": "命中消耗 1 层充能并触发额外洋红命中爆裂；HUD 显示“球棒 ×N”胶囊。",
+      "notes": "命中消耗 1 层充能并触发额外命中爆裂；HUD 胶囊对装扮武器显示「<装扮名> ×N」，默认保持「球棒 ×N」。",
       "preview": {
         "mode": "live",
         "plate": {
@@ -23726,13 +23726,13 @@
       ],
       "sourceId": "",
       "status": "active",
-      "summary": "持有球棒充能（weaponCharges>0）期间，车体周围持续冒出洋红电火花与青色光斑。",
+      "summary": "持械（weaponCharges>0）期间，车体周围持续冒出洋红/武器配色电火花与光斑；空手与充能耗尽后不触发。",
       "tags": [
         "buff",
         "fx",
         "weapon"
       ],
-      "trigger": "p.weaponCharges>0；每 0.07s 生成洋红火花（_FX_WEAPON），35% 概率追加青色 glow（_FX_WEAPON_GLOW）。",
+      "trigger": "heldWeaponState(p).held（weaponCharges>0）且每 0.07s 生成火花；装扮武器按自身色板重映射（_weaponInfuseSpecById），未装扮/空手走默认。预览态仅标题/工作台按预览规则放行，race 空手不发射。",
       "validation": {
         "ok": true,
         "warnings": []
@@ -23742,14 +23742,14 @@
       "en": "COSMETIC WEAPON SLASH",
       "extracted": {
         "params": {
-          "$text": "function fxWeaponSlash(rider, side, kind) {\n  if (!rider) return;\n  const cos = _riderCos(rider);\n  if (!cos || !cos.weapon || cos.weapon === 'wpn_none') return;\n  const slashFx = (typeof getCosmeticFx === 'function') ? getCosmeticFx('weapon', cos.weapon) : null;\n  const spec = (slashFx && slashFx.layers) ? slashFx : FX_SLASH_FALLBACK_SPEC;\n  const s = side < 0 ? -1 : 1;\n  const arcLen = slashFx && Number.isFinite(slashFx.arcLength) ? slashFx.arcLength : 1.0;\n  const arcW = slashFx && Number.isFinite(slashFx.arcWidth) ? slashFx.arcWidth : 1.0;\n  const midZ = rider.z + 1.0;\n  const midLat = rider.lat + s * (0.85 + 1.9 * arcLen * 0.35);\n  const mx = centerX(midZ) - midLat, my = roadY(midZ, midLat) + 1.55, mz = midZ;\n  const frozenPreview = typeof PREVIEW !== 'undefined' && PREVIEW.enabled && PREVIEW.simFrozen;\n  const carrySpeed = frozenPreview ? 0 : (rider.speed || 0);\n  _riderCarryVel(rider.z, carrySpeed, _riderCarry);\n  _fxSlashOpts.heavy = 0; _fxSlashOpts.dt = 0;\n  _fxSlashOpts.scale = Math.max(0.85, Math.min(1.35, (arcLen + arcW) * 0.5));\n  _fxSlashOpts.tierScale = 1;\n  _fxSlashOpts.dirX = s * 0.85; _fxSlashOpts.dirY = 0.25; _fxSlashOpts.dirZ = -0.35;\n  _fxSlashOpts.velX = _riderCarry[0]; _fxSlashOpts.velY = 0; _fxSlashOpts.velZ = _riderCarry[1];\n  _fxSlashOpts.personal = 0; _fxSlashOpts.emit = 1;\n  fxEmitLayered(spec, mx, my, mz, _fxSlashOpts);\n}\n\n// Machine-readable weapon look + FX state for previews & regression probes.\nfunction debugWeaponFxState(rider) {\n  if (!rider) return null;\n  const cos = _riderCos(rider);\n  const wid = (cos && cos.weapon && cos.weapon !== 'wpn_none') ? cos.weapon : null;\n  const wFx = wid ? _weaponFxPreset(rider) : null;\n  const item = (wid && typeof getCosmetic === 'function') ? getCosmetic(wid) : null;\n  const hasBat = (rider.weaponCharges || 0) > 0;\n  const hitA = (wFx && wFx.rgb) ? wFx.rgb.a : _FX_WEAPON_HIT_A;\n  const hitB = (wFx && wFx.rgb) ? wFx.rgb.b : _FX_WEAPON_HIT_B;\n  const infuseSpec = _weaponInfuseSpec(rider);\n  return {\n    weaponId: wid || 'wpn_none',\n    equipped: !!wid,\n    hasPickupWeapon: hasBat,\n    weaponCharges: rider.weaponCharges || 0,\n    weaponT: rider.weaponT || 0,\n    appearance: {\n      mesh: wid ? wid : (hasBat ? 'bat_default' : 'none'),\n      usesCosmeticMesh: !!wid,\n      legacyBatTransform: !!(hasBat && !wid),\n      itemName: item ? item.name : (hasBat ? '棒球棒' : '徒手'),\n      materialSwatch: (item && item.swatch) ? item.swatch.slice() : null,\n      meshScale: (item && Number.isFinite(item.meshScale)) ? item.meshScale : null,\n      meshEmis: (item && Number.isFinite(item.meshEmis)) ? item.meshEmis : (hasBat ? 1.1 : 1.0),\n    },\n    fx: {\n      slash: {\n        preset: wFx ? 'weapon:' + wid : 'fx.weapon.air-swing',\n        id: wFx ? wFx.id : 'fx.weapon.air-swing',\n        style: wFx ? wFx.style : 'default',\n        shape: wFx ? wFx.shape : 'sharp',\n        colors: wFx ? wFx.colors : null,\n      },\n      infuse: {\n        preset: wFx ? infuseSpec.infuseId : 'fx.weapon.infuse',\n        id: wFx ? infuseSpec.infuseId : 'fx.weapon.infuse',\n        style: wFx ? infuseSpec.infuseStyle : 'default',\n        colors: wFx ? wFx.colors : { a: '#ff47db', b: '#ff47db', c: '#ff47db' },\n      },\n      hit: {\n        preset: wFx ? 'weapon-hit:' + wid : 'weapon-hit:default',\n        style: wFx ? wFx.style : 'default',\n        primary: [hitA[0], hitA[1], hitA[2]],\n        secondary: [hitB[0], hitB[1], hitB[2]],\n      },\n    },\n  };\n}"
+          "$text": "function fxWeaponSlash(rider, side, kind) {\n  if (!rider) return;\n  const st = heldWeaponState(rider);\n  if (!st.armed || !st.cosmeticId) return;\n  const slashFx = st.cosmeticFx || ((typeof getCosmeticFx === 'function') ? getCosmeticFx('weapon', st.cosmeticId) : null);\n  const spec = (slashFx && slashFx.layers) ? slashFx : FX_SLASH_FALLBACK_SPEC;\n  const s = side < 0 ? -1 : 1;\n  const arcLen = slashFx && Number.isFinite(slashFx.arcLength) ? slashFx.arcLength : 1.0;\n  const arcW = slashFx && Number.isFinite(slashFx.arcWidth) ? slashFx.arcWidth : 1.0;\n  const midZ = rider.z + 1.0;\n  const midLat = rider.lat + s * (0.85 + 1.9 * arcLen * 0.35);\n  const mx = centerX(midZ) - midLat, my = roadY(midZ, midLat) + 1.55, mz = midZ;\n  const frozenPreview = typeof PREVIEW !== 'undefined' && PREVIEW.enabled && PREVIEW.simFrozen;\n  const carrySpeed = frozenPreview ? 0 : (rider.speed || 0);\n  _riderCarryVel(rider.z, carrySpeed, _riderCarry);\n  _fxSlashOpts.heavy = 0; _fxSlashOpts.dt = 0;\n  _fxSlashOpts.scale = Math.max(0.85, Math.min(1.35, (arcLen + arcW) * 0.5));\n  _fxSlashOpts.tierScale = 1;\n  _fxSlashOpts.dirX = s * 0.85; _fxSlashOpts.dirY = 0.25; _fxSlashOpts.dirZ = -0.35;\n  _fxSlashOpts.velX = _riderCarry[0]; _fxSlashOpts.velY = 0; _fxSlashOpts.velZ = _riderCarry[1];\n  _fxSlashOpts.personal = 0; _fxSlashOpts.emit = 1;\n  fxEmitLayered(spec, mx, my, mz, _fxSlashOpts);\n}\n\n// Machine-readable weapon look + FX + animation/socket state for previews & probes.\nfunction debugWeaponFxState(rider) {\n  if (!rider) return null;\n  const st = heldWeaponState(rider);\n  const armed = st.armed;\n  const wid = armed ? st.cosmeticId : null;\n  const wFx = (armed && wid && st.cosmeticFx && st.cosmeticFx.layers) ? st.cosmeticFx : null;\n  const item = (wid && typeof getCosmetic === 'function') ? getCosmetic(wid) : null;\n  const equippedItem = (st.cosmeticId && typeof getCosmetic === 'function') ? getCosmetic(st.cosmeticId) : null;\n  const hasBat = st.held;\n  const hitA = (wFx && wFx.rgb) ? wFx.rgb.a : _FX_WEAPON_HIT_A;\n  const hitB = (wFx && wFx.rgb) ? wFx.rgb.b : _FX_WEAPON_HIT_B;\n  const infuseSpec = (armed && wid) ? _weaponInfuseSpecById(wid) : FX_WEAPON_INFUSE_SPEC;\n  const anim = rider.attackAnim || null;\n  const animKind = anim ? (anim.animKind || anim.kind) : (armed ? 'weaponHold' : 'idle');\n  const atkCls = anim ? _normalizeAttackClass(anim.attackClass || anim.kind) : (armed ? 'weapon' : 'unarmed');\n  const atkSet = (typeof getWeaponAttackSet === 'function') ? getWeaponAttackSet(st.cosmeticId) : null;\n  const profile = (anim && anim.profile) ? anim.profile : ((armed && atkSet) ? (atkSet.profile || atkSet.id) : 'unarmed');\n  const style = (anim && anim.style) ? anim.style : ((armed && atkSet) ? atkSet.style : 'unarmed');\n  const socketName = armed ? ((anim && anim.socket) || ((typeof gripSocketForWeaponState === 'function') ? gripSocketForWeaponState(st, anim) : 'handR')) : null;\n  const upperBodyOnly = anim ? !!(anim.upperBodyOnly || atkCls === 'weapon') : armed;\n  const phase = anim ? (anim.phase || _attackPhaseOfAnim(anim)) : 'idle';\n  const swingState = anim ? (anim.swingState || _weaponSwingStateOfAnim(anim)) : (armed ? 'hold' : 'idle');\n  const legMode = (!upperBodyOnly && animKind === 'kick') ? 'kick' : 'ride';\n  const sockL = (typeof GRIP_SOCKETS !== 'undefined') ? GRIP_SOCKETS.handL : null;\n  const sockR = (typeof GRIP_SOCKETS !== 'undefined') ? GRIP_SOCKETS.handR : null;\n  const sockState = (s) => s ? {\n    name: s.name, arm: s.arm, side: s.side,\n    pos: s.pos.slice(), meshShift: s.meshShift.slice(), batPos: s.batPos.slice(),\n    active: socketName === s.name,\n  } : null;\n  return {\n    weaponId: st.cosmeticId || 'wpn_none',\n    equipped: !!st.cosmeticId,\n    hasPickupWeapon: hasBat,\n    weaponCharges: rider.weaponCharges || 0,\n    weaponT: rider.weaponT || 0,\n    held: st.held,\n    preview: st.preview,\n    armed,\n    hasWeaponMesh: armed,\n    attackClass: atkCls,\n    animKind,\n    upperBodyOnly: !!upperBodyOnly,\n    appearance: {\n      mesh: armed ? (wid || 'bat_default') : 'none',\n      usesCosmeticMesh: !!(armed && wid),\n      legacyBatTransform: !!(armed && !wid),\n      itemName: armed ? (item ? item.name : '棒球棒') : '徒手',\n      equippedItemName: equippedItem ? equippedItem.name : null,\n      materialSwatch: (item && item.swatch) ? item.swatch.slice() : null,\n      meshScale: (item && Number.isFinite(item.meshScale)) ? item.meshScale : null,\n      meshEmis: (item && Number.isFinite(item.meshEmis)) ? item.meshEmis : (armed ? 1.1 : 1.0),\n    },\n    fx: {\n      slash: {\n        preset: wFx ? 'weapon:' + wid : 'fx.weapon.air-swing',\n        id: wFx ? wFx.id : 'fx.weapon.air-swing',\n        style: wFx ? wFx.style : 'default',\n        shape: wFx ? wFx.shape : 'sharp',\n        colors: wFx ? wFx.colors : null,\n      },\n      infuse: {\n        preset: wFx ? infuseSpec.infuseId : 'fx.weapon.infuse',\n        id: wFx ? infuseSpec.infuseId : 'fx.weapon.infuse',\n        style: wFx ? infuseSpec.infuseStyle : 'default',\n        colors: wFx ? wFx.colors : { a: '#ff47db', b: '#ff47db', c: '#ff47db' },\n      },\n      hit: {\n        preset: wFx ? 'weapon-hit:' + wid : 'weapon-hit:default',\n        style: wFx ? wFx.style : 'default',\n        primary: [hitA[0], hitA[1], hitA[2]],\n        secondary: [hitB[0], hitB[1], hitB[2]],\n      },\n    },\n    attack: {\n      profile,\n      profileId: (armed && atkSet) ? (atkSet.profile || atkSet.id) : ((anim && anim.profile) || 'unarmed'),\n      setId: (anim && anim.setId) || ((armed && atkSet) ? atkSet.id : null),\n      style,\n      animKind,\n      attackClass: atkCls,\n      side: anim ? anim.side : 0,\n      state: swingState,\n      phase,\n      socket: socketName,\n      upperBodyOnly: !!upperBodyOnly,\n      legs: legMode,\n      windup: anim ? anim.windup : ((armed && atkSet) ? atkSet.windup : null),\n      hitAt: anim ? anim.hitAt : ((armed && atkSet) ? atkSet.hitAt : null),\n      dur: anim ? anim.dur : ((armed && atkSet) ? atkSet.dur : null),\n      lunge: (anim && Number.isFinite(anim.lunge)) ? anim.lunge : ((armed && atkSet) ? atkSet.lunge : null),\n      hitDone: anim ? !!anim.hitDone : false,\n      label: anim ? _playerAttackLabel(rider, atkCls) : null,\n      pose: (anim && anim.pose) ? Object.assign({}, anim.pose) : ((armed && atkSet && atkSet.pose) ? Object.assign({}, atkSet.pose) : null),\n    },\n    attackSet: (armed && atkSet) ? {\n      id: atkSet.id, profile: atkSet.profile || atkSet.id, style: atkSet.style,\n      windup: atkSet.windup, hitAt: atkSet.hitAt, dur: atkSet.dur, lunge: atkSet.lunge,\n      upperBodyOnly: !!atkSet.upperBodyOnly, pose: Object.assign({}, atkSet.pose || {}),\n    } : null,\n    sockets: {\n      left: sockState(sockL),\n      right: sockState(sockR),\n      active: socketName,\n    },\n  };\n}"
         },
         "sources": [
           {
-            "endLine": 2222,
+            "endLine": 2415,
             "file": "src/engine/game.js",
-            "sha256": "554ebd6fe4f7e018135288168b3bb87868ce2022ee42dd61a904c6d74a34b51e",
-            "startLine": 2148
+            "sha256": "803f441fe72856337af08eec3c6e5793c4298e1bcbb82182d41e4b7d8edb196d",
+            "startLine": 2282
           }
         ]
       },
@@ -23757,7 +23757,7 @@
       "id": "fx.weapon.slash",
       "layer": "fx",
       "name": "外观武器斩击弧光",
-      "notes": "arcLength/arcWidth/arcs/trailLife/glowSize/emberCount/shards/shockwave 均来自 weapon 预设；纯视觉不影响判定。",
+      "notes": "arcLength/arcWidth/arcs/trailLife/glowSize/emberCount/shards/shockwave 均来自 weapon 预设；纯视觉不影响判定。预览挥击使用对应武器 attackSet 的 weaponSwingRight 动作，空手不再触发武器斩击 Cue。",
       "preview": {
         "mode": "live",
         "plate": {
@@ -23831,14 +23831,14 @@
       ],
       "sourceId": "",
       "status": "active",
-      "summary": "按所装备 weapon 外观预设绘制弧形火花轨迹、发光核心与冲击环，并叠加各武器的专属笔触（龙焰、电弧、霜晶、潮浪、狱火）。",
+      "summary": "按所装备 weapon 外观预设绘制弧形火花轨迹、发光核心与冲击环，并叠加各武器的专属笔触（龙焰、电弧、霜晶、潮浪、狱火）；空手不发射。",
       "tags": [
         "cosmetic-driven",
         "fx",
         "slash",
         "weapon"
       ],
-      "trigger": "攻击时若 cos.weapon 非 wpn_none 调用 fxWeaponSlash；工坊试挥武器（previewRiderFx weapon）可直接预览。",
+      "trigger": "fxWeaponSlash 读取 heldWeaponState：race/countdown/results 仅 weaponCharges>0 且装扮非 wpn_none 时触发；标题/衣柜 try-on/preview 预览态在 weaponCharges=0 时也可试挥。工坊试挥走 previewRiderFx('weapon')。",
       "validation": {
         "ok": true,
         "warnings": []
@@ -27710,10 +27710,10 @@
         },
         "sources": [
           {
-            "endLine": 1484,
+            "endLine": 1485,
             "file": "src/engine/ui.js",
             "sha256": "c95470e0cc3b49a98697c6736f2ba14462bb2ea72285081096349db302e4dde1",
-            "startLine": 1470
+            "startLine": 1471
           }
         ]
       },
@@ -27805,10 +27805,10 @@
         },
         "sources": [
           {
-            "endLine": 1556,
+            "endLine": 1557,
             "file": "src/engine/ui.js",
             "sha256": "f0a3441b5210c2d69d6b197543c8b11fd48d78c910f1f594c36440021d3e195b",
-            "startLine": 1484
+            "startLine": 1485
           }
         ]
       },
@@ -28682,6 +28682,6 @@
       }
     }
   },
-  "fingerprint": "sha256:21c4634b7e688ddb7c34c1dd83cdef3020a52ddcabc738e788149526ebf3e4db",
+  "fingerprint": "sha256:60df8b6edb10e52b111aeeda486fcf71854f72f664d9e0dac2c651ec3af2d5b4",
   "schemaVersion": 1
 }

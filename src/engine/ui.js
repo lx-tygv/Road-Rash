@@ -1136,7 +1136,8 @@ function uiUpdateHUD() {
   if ((p.shieldT || 0) > 0) buffs.push(`<span class="buff-pill shield">护盾 ${Math.ceil(p.shieldT)}s</span>`);
   if ((p.weaponCharges || 0) > 0) {
     const charges = Math.max(0, Math.round(Number(p.weaponCharges) || 0));
-    buffs.push(`<span class="buff-pill weapon">球棒 ×${charges}</span>`);
+    const wpnName = (typeof _weaponEquippedName === 'function') ? _weaponEquippedName(p) : null;
+    buffs.push(`<span class="buff-pill weapon">${wpnName || '球棒'} ×${charges}</span>`);
   }
   if ((p.ramT || 0) > 0) buffs.push(`<span class="buff-pill ram">冲撞 ${Number(p.ramT).toFixed(1)}s</span>`);
   if ((p.empSlowT || 0) > 0) buffs.push(`<span class="buff-pill emp">EMP减速 ${Number(p.empSlowT).toFixed(1)}s</span>`);

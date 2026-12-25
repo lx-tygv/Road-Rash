@@ -3250,6 +3250,11 @@ const COSMETICS = {
     desc: '电镀铬钢打造的重型铁管，接头处缠绕高压电弧——纯外观武器。',
     swatch: ['#cfd8e6', '#24f0ff'], achId: 'career_takedowns_5',
     meshScale: 0.86, meshPivot: [0.095, -0.39, 0.38],
+    attackSet: {
+      id: 'pipe_heavy', profile: 'pipe_heavy', style: 'pipe',
+      windup: 0.095, hitAt: 0.155, dur: 0.54, lunge: 0.55, upperBodyOnly: true,
+      pose: { ampY: 1.05, ampZ: 1.10, ampX: 0.95, twist: 1.00, lean: 1.00, roll: 1.00 },
+    },
     fx: _makeSlashFx('wpn_pipe', {
       style: 'pipe', kind: 'weapon', shape: 'sharp',
       colors: { a: '#b8ccff', b: '#ffffff', c: '#5a8cff' },
@@ -3271,6 +3276,11 @@ const COSMETICS = {
     desc: '以等离子电弧串起的锯齿链鞭，链环明灭、末端电浆涌动。',
     swatch: ['#22e5ff', '#b8f7ff'], achId: 'combo_15',
     meshScale: 0.86, meshPivot: [0.105, -0.36, 0.5], meshEmis: 0.85,
+    attackSet: {
+      id: 'chain_whip', profile: 'chain_whip', style: 'chain',
+      windup: 0.06, hitAt: 0.11, dur: 0.44, lunge: 0.55, upperBodyOnly: true,
+      pose: { ampY: 1.15, ampZ: 0.85, ampX: 0.90, twist: 0.85, lean: 0.85, roll: 0.90 },
+    },
     fx: _makeSlashFx('wpn_chain', {
       style: 'chain', kind: 'weapon', shape: 'sharp',
       colors: { a: '#22e5ff', b: '#e8fbff', c: '#6f7dff' },
@@ -3293,6 +3303,11 @@ const COSMETICS = {
     desc: '赤龙会秘藏的炎纹长刃，刃脊熔金、焰齿如龙。',
     swatch: ['#ff4a1a', '#ffd66b'], achId: 'takedowns_8_run',
     meshScale: 0.85, meshPivot: [0.095, -0.4, 0.4], meshEmis: 0.82,
+    attackSet: {
+      id: 'dragon_slash', profile: 'dragon_slash', style: 'dragonBlade',
+      windup: 0.08, hitAt: 0.14, dur: 0.50, lunge: 0.55, upperBodyOnly: true,
+      pose: { ampY: 1.10, ampZ: 1.15, ampX: 1.05, twist: 1.10, lean: 1.05, roll: 1.05 },
+    },
     fx: _makeSlashFx('wpn_dragon_blade', {
       style: 'dragonBlade', kind: 'weapon', shape: 'sharp',
       colors: { a: '#ff4a1a', b: '#ffd66b', c: '#ff9a3c' },
@@ -3314,6 +3329,11 @@ const COSMETICS = {
     desc: '玄冥寒铁铸就的霜戟，冰晶月牙与流苏随风轻鸣。',
     swatch: ['#8fe9ff', '#2fbfae'], achId: 'boss_chixiu',
     meshScale: 0.82, meshPivot: [0.096, -0.4, 0.38], meshEmis: 0.82,
+    attackSet: {
+      id: 'halberd_sweep', profile: 'halberd_sweep', style: 'yunqueHalberd',
+      windup: 0.10, hitAt: 0.17, dur: 0.56, lunge: 0.55, upperBodyOnly: true,
+      pose: { ampY: 1.20, ampZ: 1.20, ampX: 1.10, twist: 1.15, lean: 1.10, roll: 1.10 },
+    },
     fx: _makeSlashFx('wpn_yunque_halberd', {
       style: 'yunqueHalberd', kind: 'weapon', shape: 'fluid',
       colors: { a: '#8fe9ff', b: '#f4feff', c: '#3dffc0' },
@@ -3337,6 +3357,11 @@ const COSMETICS = {
     desc: '幽潮深处捞起的断浪巨镰，磷绿刃光划出潮汐弧线。',
     swatch: ['#33ffc8', '#2f5cff'], achId: 'all_maps_clear',
     meshScale: 0.84, meshPivot: [0.096, -0.4, 0.38], meshEmis: 0.82,
+    attackSet: {
+      id: 'scythe_rend', profile: 'scythe_rend', style: 'abyssScythe',
+      windup: 0.11, hitAt: 0.18, dur: 0.58, lunge: 0.55, upperBodyOnly: true,
+      pose: { ampY: 1.25, ampZ: 1.30, ampX: 1.05, twist: 1.20, lean: 1.10, roll: 1.15 },
+    },
     fx: _makeSlashFx('wpn_abyss_scythe', {
       style: 'abyssScythe', kind: 'weapon', shape: 'fluid',
       colors: { a: '#33ffc8', b: '#d4fff4', c: '#2f5cff' },
@@ -3360,6 +3385,11 @@ const COSMETICS = {
     desc: '地狱限定 · 焚世黑金巨剑，黑曜剑身遍布熔岩裂痕，黄金剑格如魔角张开——纯外观武器。',
     swatch: ['#ff3a1f', '#ffc23d'], achId: 'hell_boss_ko', hellOnly: true,
     meshScale: 0.76, meshPivot: [0.098, -0.38, 0.45], meshEmis: 0.62,
+    attackSet: {
+      id: 'greatsword_ruin', profile: 'greatsword_ruin', style: 'hellGreatsword',
+      windup: 0.13, hitAt: 0.20, dur: 0.62, lunge: 0.55, upperBodyOnly: true,
+      pose: { ampY: 1.35, ampZ: 1.25, ampX: 1.20, twist: 1.25, lean: 1.20, roll: 1.20 },
+    },
     fx: _makeSlashFx('wpn_hell_greatsword', {
       style: 'hellGreatsword', kind: 'weapon', shape: 'broken',
       colors: { a: '#ff2a1f', b: '#ffc23d', c: '#3a0709' },
@@ -3727,6 +3757,14 @@ const COSMETICS = {
   },
 };
 
+// Default bat moveset used whenever a rider is armed without a cosmetic weapon
+// (wpn_none / default pickup). Keeps the original 0.48 / 0.075 / 0.13 feel.
+const DEFAULT_WEAPON_ATTACK_SET = {
+  id: 'bat_default', profile: 'bat_default', style: 'bat',
+  windup: 0.075, hitAt: 0.13, dur: 0.48, lunge: 0.55, upperBodyOnly: true,
+  pose: { ampY: 1.00, ampZ: 1.00, ampX: 1.00, twist: 1.00, lean: 1.00, roll: 1.00 },
+};
+
 // ---------------------------------------------------------------------------
 // Derived tables
 // ---------------------------------------------------------------------------
@@ -3755,6 +3793,17 @@ for (let _fi = 0; _fi < COSMETIC_LIST.length; _fi++) {
 function getCosmetic(id) {
   if (typeof id !== 'string') return null;
   return Object.prototype.hasOwnProperty.call(COSMETICS, id) ? COSMETICS[id] : null;
+}
+
+// Per-weapon moveset (Animator Override equivalent): its own profile/style and
+// windup/hitAt/dur/pose amplitudes. Default armed (no cosmetic / wpn_none) falls
+// back to the classic bat set.
+function getWeaponAttackSet(itemId) {
+  if (typeof itemId === 'string' && itemId !== 'wpn_none') {
+    const item = getCosmetic(itemId);
+    if (item && item.slot === 'weapon' && item.attackSet) return item.attackSet;
+  }
+  return DEFAULT_WEAPON_ATTACK_SET;
 }
 
 function getCosmeticsBySlot(slotId) {
@@ -11896,6 +11945,24 @@ function getRiderLoadout(r) {
 // ---------------------------------------------------------------------------
 const _rmRoot = m4.create(), _rmL1 = m4.create(), _rmL2 = m4.create(), _rmL3 = m4.create(), _rmOut = m4.create(), _rmOut2 = m4.create(), _rmOut3 = m4.create();
 const _rmCos1 = m4.create(), _rmCos2 = m4.create(), _rmCos3 = m4.create(), _rmCosOut = m4.create();
+// Named hand grip sockets in arm-local space (shoulder pivot). Cosmetic weapon
+// meshes are authored around the right hand origin (0.09, -0.40, 0.40); mounting
+// through a socket shifts them to the active hand (Q = handL, E / idle = handR).
+// The legacy bat mesh is centered at origin and uses batPos + hold rotation.
+const GRIP_SOCKETS = {
+  handR: { name: 'handR', arm: 'right', side: 1, pos: [0.09, -0.40, 0.40], meshShift: [0, 0, 0], batPos: [0.09, -0.39, 0.40] },
+  handL: { name: 'handL', arm: 'left', side: -1, pos: [-0.09, -0.40, 0.40], meshShift: [-0.18, 0, 0], batPos: [-0.09, -0.39, 0.40] },
+};
+function gripSocketForWeaponState(st, anim) {
+  if (!st || !st.armed) return null;
+  if (anim) {
+    const ak = anim.animKind || anim.kind;
+    if (ak === 'weaponSwingLeft') return 'handL';
+    if (ak === 'weaponSwingRight') return 'handR';
+  }
+  return 'handR';
+}
+const _heldDrawScratch = {};
 const _COS_HEAD_PIVOT = [0, 1.05, 0.42];
 const _COS_BACK_SPIN_PIVOT = [0, 0.48, -0.22];
 const _COS_BACK_WINGS_ANCHOR = [0, 0.45, -0.10];
@@ -11903,11 +11970,27 @@ const _COS_TINT_WHITE = _WHITE3;
 const _PICK_DIM = [0.45, 0.45, 0.5];
 const _armRotOut = [0, 0, 0];
 // Module-level arm pose helper reuses _armRotOut to avoid allocating per-arm arrays each frame.
-function computeArmRot(isLeft, time, seedPhase, block, kind, side, wind, strike, hasBat, batOnLeft, anim, flinch) {
+// Human armed swings use animKind weaponSwingLeft / weaponSwingRight with explicit
+// left / right pose families (per-weapon amplitudes from the moveset). AI attack
+// kinds (weapon / boss / slam / kick / punch / ram) are kept untouched.
+function computeArmRot(isLeft, time, seedPhase, block, kind, side, wind, strike, armed, batOnLeft, anim, flinch, pose) {
   const sx = isLeft ? -1 : 1;
+  const pY = (pose && Number.isFinite(pose.ampY)) ? pose.ampY : 1;
+  const pZ = (pose && Number.isFinite(pose.ampZ)) ? pose.ampZ : 1;
+  const pX = (pose && Number.isFinite(pose.ampX)) ? pose.ampX : 1;
   let rY = 0, rZ = 0, rX = 0;
   if (block) {
     rY = isLeft ? 1.15 : -1.15; rZ = isLeft ? 0.45 : -0.45; rX = -0.25;
+  } else if (kind === 'weaponSwingLeft' && isLeft) {
+    // Left-hand (Q) sweep: lower horizontal arc across the body.
+    rY = (0.18 * wind + 1.15 * strike) * pY;
+    rZ = -(0.42 * wind + 0.95 * strike) * pZ;
+    rX = -(0.22 * wind - 0.18 * strike) * pX;
+  } else if (kind === 'weaponSwingRight' && !isLeft) {
+    // Right-hand (E) diagonal overhand strike.
+    rY = -(0.12 * wind + 0.62 * strike) * pY;
+    rZ = (0.58 * wind + 1.32 * strike) * pZ;
+    rX = -(0.28 * wind - 0.30 * strike) * pX;
   } else if (kind === 'bat' && side === sx) {
     rY = sx * (-0.10 * wind - 0.40 * strike);
     rZ = sx * (0.50 * wind + 1.10 * strike);
@@ -11930,7 +12013,8 @@ function computeArmRot(isLeft, time, seedPhase, block, kind, side, wind, strike,
     rY = 1.1 * wind - 2.65 * strike;
     rZ = 1.0 * wind + 0.35 * strike;
     rX = -0.4 * wind - 0.25 * strike;
-  } else if (hasBat && !isLeft && !batOnLeft && !anim) {
+  } else if (armed && !isLeft && (kind === 'weaponSwingLeft' || (!anim && !batOnLeft))) {
+    // Off-hand / idle hold pose: weapon rests in the right hand.
     rY = -0.15; rZ = 0.35; rX = -0.12;
   }
   rY += Math.sin(time * 3.1 + (isLeft ? 0.5 : 2.1) + seedPhase) * 0.035 + (flinch ? sx * 0.55 * flinch : 0);
@@ -11954,6 +12038,7 @@ function drawRacer(r, p, cam, fx, time) {
   if (!parts || !r.alive) return;
   const gl = R.gl;
   const loadout = getRiderLoadout(r);
+  const wst = r.isHuman ? heldWeaponState(r, _heldDrawScratch) : null;
   const tint = r.tint || _WHITE3;
   const emisBoost = fx.emisBoost ?? 1.0;
   // Distant racer LOD: far AI bikes keep frame/wheels/torso and drop small limbs.
@@ -11996,17 +12081,22 @@ function drawRacer(r, p, cam, fx, time) {
   const flinch = r.hitFlinch || 0;
   const block = r.blocking ? 1 : 0;
   const side = anim ? anim.side : 0;
-  const kind = anim ? anim.kind : 'punch';
+  const kind = anim ? (anim.animKind || anim.kind) : 'punch';
+  const armPose = anim && anim.pose ? anim.pose : null;
+  const twistAmp = (armPose && Number.isFinite(armPose.twist)) ? armPose.twist : 1;
+  const leanAmp = (armPose && Number.isFinite(armPose.lean)) ? armPose.lean : 1;
+  const rollAmp = (armPose && Number.isFinite(armPose.roll)) ? armPose.roll : 1;
   const bob = Math.sin(time * 10.0 + r.seedPhase) * 0.012;
   const speedT = clamp((r.speed || 0) / 60, 0, 1);
+  const weaponSwing = kind === 'weaponSwingLeft' || kind === 'weaponSwingRight' || kind === 'bat';
 
   // ---- rider upper ----
   // hip pivot in bike space
   m4.translation(_rmL1, 0, 1.16, -0.28);
   // hip rot: Y twist, X forward lean/bob, Z counter lean
-  const twistY = (kind === 'bat' ? side * (-0.34 * wind + 0.62 * strike) : (kind === 'weapon' ? (0.34 * wind - 0.62 * strike) : (kind === 'punch' ? side * (0.22 * wind - 0.36 * strike) : side * (-0.10 * wind + 0.24 * strike))));
-  const leanX = 0.03 * speedT + bob - (kind === 'ram' ? 0.42 * strike : 0) + (kind === 'punch' || kind === 'bat' ? 0.10 * strike : 0) + (block ? -0.10 : 0) + flinch * 0.22;
-  const rollZ = -lean * 0.55 + (side * (kind === 'kick' ? -0.25 * strike : 0.18 * strike)) + Math.sin(time * 7.0 + r.seedPhase * 2.0) * 0.015 * speedT + (flinch ? Math.sin(time * 42.0) * 0.2 * flinch : 0);
+  const twistY = (weaponSwing ? side * (-0.34 * wind + 0.62 * strike) * twistAmp : (kind === 'weapon' ? (0.34 * wind - 0.62 * strike) : (kind === 'punch' ? side * (0.22 * wind - 0.36 * strike) : side * (-0.10 * wind + 0.24 * strike))));
+  const leanX = 0.03 * speedT + bob - (kind === 'ram' ? 0.42 * strike : 0) + (kind === 'punch' ? 0.10 * strike : (weaponSwing ? 0.10 * strike * leanAmp : 0)) + (block ? -0.10 : 0) + flinch * 0.22;
+  const rollZ = -lean * 0.55 + (side * (kind === 'kick' ? -0.25 * strike : (weaponSwing ? 0.18 * strike * rollAmp : 0.18 * strike))) + Math.sin(time * 7.0 + r.seedPhase * 2.0) * 0.015 * speedT + (flinch ? Math.sin(time * 42.0) * 0.2 * flinch : 0);
   m4.rotY(_rmL2, twistY); m4.mul(_rmL1, _rmL1, _rmL2);
   m4.rotX(_rmL2, leanX); m4.mul(_rmL1, _rmL1, _rmL2);
   m4.rotZ(_rmL2, rollZ); m4.mul(_rmL1, _rmL1, _rmL2);
@@ -12113,41 +12203,43 @@ function drawRacer(r, p, cam, fx, time) {
       // so one merged mesh draw replaces 4 limb draws (exact same geometry & pose).
       drawMesh(p, parts.limbs, _rmRoot, tint, emisBoost);
     } else {
-    const hasBat = !!(r.isHuman && (r.weaponCharges || 0) > 0 && typeof WORLD !== 'undefined' && WORLD.batMesh);
-    const batOnLeft = hasBat && !!(anim && kind === 'bat' && side < 0);
-    // Equipped cosmetic weapon: replaces both the unarmed right-arm weapon and the default
-    // pickup bat mesh (drawn in arm-local grip space so it follows the arm's swing pose).
-    const weaponId = (loadout && loadout.weapon && loadout.weapon !== 'wpn_none' && typeof getCosmeticMesh === 'function') ? loadout.weapon : null;
-    const weaponMesh = weaponId ? getCosmeticMesh(gl, weaponId) : null;
-    const weaponItem = (weaponMesh && typeof getCosmetic === 'function') ? getCosmetic(weaponId) : null;
+    // Single source of truth: draw a weapon only when the rider is armed (gameplay
+    // weaponCharges > 0, or cosmetic equipped in title / workbench preview). Unarmed
+    // riders draw neither the cosmetic mesh nor the default bat mesh.
+    const armed = !!(wst && wst.armed);
+    const weaponId = armed ? wst.cosmeticId : null;
+    const weaponMesh = (weaponId && typeof getCosmeticMesh === 'function') ? getCosmeticMesh(gl, weaponId) : null;
+    const weaponItem = (weaponId && typeof getCosmetic === 'function') ? (wst.item || getCosmetic(weaponId)) : null;
     const weaponEmisScale = (weaponItem && Number.isFinite(weaponItem.meshEmis)) ? weaponItem.meshEmis : 1.0;
     const weaponEmis = emisBoost * ((r.attackAnim || r.overdriveT > 0 || r._previewAuraT > 0) ? 1.35 : 1.05) * weaponEmisScale;
+    const activeSocketName = armed ? gripSocketForWeaponState(wst, anim) : null;
+    const activeSocket = activeSocketName ? GRIP_SOCKETS[activeSocketName] : null;
+    const batOnLeft = activeSocketName === 'handL';
     for (let sIdx = 0; sIdx < 2; sIdx++) {
       const isLeft = sIdx === 0;
       const sx = isLeft ? -1 : 1;
-      computeArmRot(isLeft, time, r.seedPhase, block, kind, side, wind, strike, hasBat, batOnLeft, anim, flinch);
+      computeArmRot(isLeft, time, r.seedPhase, block, kind, side, wind, strike, armed, batOnLeft, anim, flinch, armPose);
       m4.translation(_rmL1, sx * 0.27, 1.70, 0.06);
       m4.rotY(_rmL2, _armRotOut[1]); m4.mul(_rmL1, _rmL1, _rmL2);
       m4.rotZ(_rmL2, _armRotOut[2]); m4.mul(_rmL1, _rmL1, _rmL2);
       m4.rotX(_rmL2, _armRotOut[0]); m4.mul(_rmL1, _rmL1, _rmL2);
       m4.mul(_rmOut, _rmRoot, _rmL1);
       drawMesh(p, isLeft ? parts.armL : parts.armR, _rmOut, tint, emisBoost);
-      if (hasBat && (isLeft === batOnLeft)) {
-        if (weaponMesh) {
-          drawMesh(p, weaponMesh, _rmOut, tint, weaponEmis);
-        } else {
-          const swinging = !!(anim && kind === 'bat' && side === sx);
-          m4.translation(_rmL1, sx * 0.09, -0.39, 0.40);
+      if (armed && activeSocket && activeSocket.side === sx) {
+        if (weaponId && weaponMesh) {
+          // Cosmetic weapon mounts to the socket in arm-local space.
+          m4.translation(_rmL1, activeSocket.meshShift[0], activeSocket.meshShift[1], activeSocket.meshShift[2]);
+          m4.mul(_rmOut3, _rmOut, _rmL1);
+          drawMesh(p, weaponMesh, _rmOut3, tint, weaponEmis);
+        } else if (!weaponId && typeof WORLD !== 'undefined' && WORLD.batMesh) {
+          // Default pickup bat mounts to the same socket with its legacy hold tilt.
+          const swinging = !!(anim && (kind === 'weaponSwingLeft' || kind === 'weaponSwingRight') && side === sx);
+          m4.translation(_rmL1, activeSocket.batPos[0], activeSocket.batPos[1], activeSocket.batPos[2]);
           m4.rotX(_rmL2, swinging ? (-0.20 - 0.30 * strike) : 0.05); m4.mul(_rmL1, _rmL1, _rmL2);
           m4.rotZ(_rmL2, sx * (swinging ? (-0.80 - 1.30 * strike) : -1.00)); m4.mul(_rmL1, _rmL1, _rmL2);
           m4.mul(_rmOut3, _rmOut, _rmL1);
           drawMesh(p, WORLD.batMesh, _rmOut3, tint, emisBoost * 1.1);
         }
-      }
-      // weapon cosmetic while unarmed (right-arm local space, same shoulder pivot as armR);
-      // while carrying a pickup weapon it is drawn on the carrying arm above instead
-      if (!hasBat && !isLeft && weaponMesh) {
-        drawMesh(p, weaponMesh, _rmOut, tint, weaponEmis);
       }
     }
     // ---- legs ----
@@ -12155,7 +12247,8 @@ function drawRacer(r, p, cam, fx, time) {
       const isLeft = sIdx === 0;
       const sx = isLeft ? -1 : 1;
       let rX = 0, rY = 0, rZ = 0;
-      if (!block && kind === 'kick' && side === sx) {
+      // Upper-body layer: armed weapon swings never move the legs (ride pose kept).
+      if (!block && !armed && kind === 'kick' && side === sx) {
         rZ = sx * (0.32 * wind + 0.95 * strike);
         rY = sx * (0.15 * wind + 0.82 * strike);
         rX = -0.35 * wind - 0.55 * strike;
@@ -13465,28 +13558,50 @@ function playerAttack(p, side) {
   if (G.state !== 'race' || !p.alive || p.crashTimer > 0 || p.attackAnim || p.blocking) return;
   if (p.attackCooldown > 0) return;
   const isLeft = side < 0;
-  const hasBat = (p.weaponCharges || 0) > 0;
-  const kind = hasBat ? 'bat' : (isLeft ? 'punch' : 'kick');
-  p.attackAnim = {
-    kind, side, t: 0,
-    dur: hasBat ? 0.48 : (isLeft ? 0.42 : 0.60),
-    windup: hasBat ? 0.075 : (isLeft ? 0.055 : 0.10),
-    hitAt: hasBat ? 0.13 : (isLeft ? 0.105 : 0.16),
-    hitDone: false,
-  };
+  // Gameplay class (weapon/light/heavy) and presentation kind (weaponSwingLeft/Right,
+  // punch/kick) are carried separately. Legacy kind stays 'bat' for armed swings.
+  const wst = heldWeaponState(p);
+  const isArmed = wst.armed;
+  if (isArmed) {
+    const atkSet = wst.attackSet || ((typeof getWeaponAttackSet === 'function') ? getWeaponAttackSet(wst.cosmeticId) : null);
+    const animKind = isLeft ? 'weaponSwingLeft' : 'weaponSwingRight';
+    p.attackAnim = {
+      kind: 'bat', attackClass: 'weapon', animKind,
+      swingState: isLeft ? 'swingLeft' : 'swingRight',
+      phase: 'windup', profile: atkSet.profile || atkSet.id, setId: atkSet.id, style: atkSet.style || 'bat',
+      side, t: 0,
+      dur: atkSet.dur, windup: atkSet.windup, hitAt: atkSet.hitAt,
+      hitDone: false, upperBodyOnly: true,
+      socket: isLeft ? 'handL' : 'handR', lunge: atkSet.lunge,
+      pose: atkSet.pose,
+    };
+  } else {
+    const attackClass = isLeft ? 'light' : 'heavy';
+    const animKind = isLeft ? 'punch' : 'kick';
+    p.attackAnim = {
+      kind: animKind, attackClass, animKind,
+      phase: 'windup', profile: isLeft ? 'fist_light' : 'kick_heavy',
+      side, t: 0,
+      dur: isLeft ? 0.42 : 0.60,
+      windup: isLeft ? 0.055 : 0.10,
+      hitAt: isLeft ? 0.105 : 0.16,
+      hitDone: false, upperBodyOnly: false, socket: null,
+    };
+  }
   p.attackCooldown = 0.05;
-  fxWeaponSlash(p, side, kind);
-  if (p === G.player) SFX.swing(kind);
-  // small forward lunge feel for kick / bat
-  if (!isLeft || hasBat) p.speed = Math.min(p.speed + (hasBat ? 0.55 : 0.8), 100);
+  fxWeaponSlash(p, side, p.attackAnim.kind);
+  if (p === G.player) SFX.swing(p.attackAnim.kind);
+  // small forward lunge feel for kick / armed swing (armed stays +0.55)
+  if (!isLeft || isArmed) p.speed = Math.min(p.speed + (isArmed ? 0.55 : 0.8), 100);
 }
 
-function resolvePlayerAttack(p, side, kind) {
+function resolvePlayerAttack(p, side, attackClass) {
   if (!p.alive || G.state !== 'race') return;
   bindStats(p);
+  const cls = _normalizeAttackClass(attackClass);
   const over = p.overdriveT > 0;
   const wpn = (p.weaponCharges || 0) > 0;
-  const heavyKind = kind === 'kick' || kind === 'bat';
+  const heavyKind = cls === 'heavy' || cls === 'weapon';
   const reach = (heavyKind ? 3.25 : 3.0) + (over ? 0.45 : 0) + (wpn ? 0.75 : 0);
   const zReach = (heavyKind ? 2.95 : 2.75) + (over ? 0.25 : 0) + (wpn ? 0.55 : 0);
   let best = null, bestScore = 1e9;
@@ -13510,18 +13625,19 @@ function resolvePlayerAttack(p, side, kind) {
     if (s < bestScore) { bestScore = s; best = h; }
   }
   if (!best) {
-    // Air swing: emit flourish
-    emitPlayerSlashFx(side, kind, p, null);
+    // Air swing: emit flourish (weapon preset only when armed)
+    emitPlayerSlashFx(side, cls, p, null);
     return;
   }
-  if (best.isHuman) hitHuman(p, best, side, kind, 1.0);
-  else hitEnemy(p, best, side, kind, 1.0);
+  if (best.isHuman) hitHuman(p, best, side, cls, 1.0);
+  else hitEnemy(p, best, side, cls, 1.0);
 }
 
-function hitHuman(attacker, target, side, kind, mult) {
+function hitHuman(attacker, target, side, attackClass, mult) {
+  const cls = _normalizeAttackClass(attackClass);
   const over = attacker.overdriveT > 0;
   const weaponActive = attacker.isHuman && (attacker.weaponCharges || 0) > 0;
-  const heavyKind = kind === 'kick' || kind === 'bat';
+  const heavyKind = cls === 'heavy' || cls === 'weapon';
   let dmg = heavyKind ? 15.5 : 9.6;
   if (over) dmg *= 1.62;
   if (attacker.bikeIdx === 2) dmg *= 1.06;
@@ -13529,13 +13645,14 @@ function hitHuman(attacker, target, side, kind, mult) {
   dmg *= mult;
   const kbBase = heavyKind ? 5.2 : 2.4;
   const pushBase = heavyKind ? 7.2 : 3.4;
-  const def = { dmg, kb: weaponActive ? kbBase * 1.45 : kbBase, push: weaponActive ? pushBase * 1.45 : pushBase, label: kind === 'bat' ? '棒球棒横扫' : (kind === 'kick' ? '右鞭腿' : '左勾拳') };
+  const legacyKind = _legacyKindOfClass(cls);
+  const def = { dmg, kb: weaponActive ? kbBase * 1.45 : kbBase, push: weaponActive ? pushBase * 1.45 : pushBase, label: _playerAttackLabel(attacker, cls) };
   bindStats(attacker);
   const res = damageHuman(target, def, attacker, { dmg, kb: def.kb }, side);
   bindStats(attacker);
   if (res !== 'hit') {
     if (res === 'block' || res === 'parry') {
-      mpHostEvent(attacker.seat, { e: 'blocked', who: attacker.seat, tgt: target.seat, kind, over, side, dmg: 0, z: target.z, lat: target.lat });
+      mpHostEvent(attacker.seat, { e: 'blocked', who: attacker.seat, tgt: target.seat, kind: legacyKind, attackClass: cls, over, side, dmg: 0, z: target.z, lat: target.lat });
       if (attacker === G.player) { fxHitStop(0.03); fxShake(0.16); SFX.block(); }
     }
     return;
@@ -13544,7 +13661,7 @@ function hitHuman(attacker, target, side, kind, mult) {
     attacker.weaponCharges = Math.max(0, attacker.weaponCharges - 1);
     if (attacker.weaponCharges <= 0) { attacker.weaponCharges = 0; attacker.weaponT = 0; }
     const wpx = centerX(target.z) - target.lat, wpy = roadY(target.z, target.lat) + 1.5, wpz = target.z + 0.5;
-    _emitWeaponHitFx(wpx, wpy, wpz, side, attacker, target.speed);
+    _emitWeaponHitFx(wpx, wpy, wpz, side, attacker, target.speed, true);
   }
   attacker.combo = Math.min(99, attacker.combo + 1);
   attacker.comboTime = 3.3;
@@ -13556,19 +13673,21 @@ function hitHuman(attacker, target, side, kind, mult) {
   addScore('combat', pts);
   addNitro(heavyKind ? 4.8 : 3.6);
   addOverdrive(heavyKind ? 7.5 : 5.5);
-  mpHostEvent(attacker.seat, { e: 'hit', who: attacker.seat, tgt: target.seat, kind, over, side, combo: attacker.combo, pts, dmg: Math.round(dmg), z: target.z, lat: target.lat });
+  mpHostEvent(attacker.seat, { e: 'hit', who: attacker.seat, tgt: target.seat, kind: legacyKind, attackClass: cls, over, side, combo: attacker.combo, pts, dmg: Math.round(dmg), z: target.z, lat: target.lat });
   if (attacker === G.player) {
-    combatHitFxAt(side, kind, over, target.z, target.lat, dmg, true, attacker);
+    combatHitFxAt(side, cls, over, target.z, target.lat, dmg, true, attacker);
     if (typeof achSyncRunStats === 'function') achSyncRunStats(G.player);
     comboMilestone(attacker.combo);
     uiPulseCombo();
   }
 }
 
-function hitEnemy(attacker, ai, side, kind, mult) {
+function hitEnemy(attacker, ai, side, attackClass, mult) {
   const p = attacker;
   if (ai.invuln > 0 || !ai.alive || ai.finished) return;
   bindStats(p);
+  const cls = _normalizeAttackClass(attackClass);
+  const legacyKind = _legacyKindOfClass(cls);
   const over = p.overdriveT > 0;
   // AI passive block
   const canBlock = ai.stunT <= 0 && !ai.atk && !ai.blockingBlockLock;
@@ -13582,10 +13701,10 @@ function hitEnemy(attacker, ai, side, kind, mult) {
     if (p === G.player) { fxHitFlash(0.16); fxShake(0.25); fxHitStop(0.03); SFX.block(); }
     addScore('combat', 25);
     worldPop('格挡', wx, wy + 1.6, wz, 'block');
-    mpHostEvent(p.seat, { e: 'blocked', who: p.seat, tgt: -1, kind, over, side, dmg: 0, z: ai.z, lat: ai.lat });
+    mpHostEvent(p.seat, { e: 'blocked', who: p.seat, tgt: -1, kind: legacyKind, attackClass: cls, over, side, dmg: 0, z: ai.z, lat: ai.lat });
     return;
   }
-  const heavyKind = kind === 'kick' || kind === 'bat';
+  const heavyKind = cls === 'heavy' || cls === 'weapon';
   let baseDmg = heavyKind ? 15.5 : 9.6;
   if (over) baseDmg *= 1.62;
   if (attacker.bikeIdx === 2) baseDmg *= 1.06; // titan hits a little harder
@@ -13620,7 +13739,7 @@ function hitEnemy(attacker, ai, side, kind, mult) {
   addScore('combat', pts);
   addNitro(heavyKind ? 4.8 : 3.6);
   addOverdrive(heavyKind ? 7.5 : 5.5);
-  mpHostEvent(p.seat, { e: 'hit', who: p.seat, tgt: -1, kind, over, side, combo: p.combo, pts, dmg: Math.round(dmg), z: ai.z, lat: ai.lat });
+  mpHostEvent(p.seat, { e: 'hit', who: p.seat, tgt: -1, kind: legacyKind, attackClass: cls, over, side, combo: p.combo, pts, dmg: Math.round(dmg), z: ai.z, lat: ai.lat });
   // FX (cosmetic combat preset modulates colours + adds flair; pure visual)
   const zMid = p.z + 0.8, latMid = p.lat + side * 1.2;
   const wx = centerX(zMid) - latMid, wy = roadY(zMid, latMid) + 1.5, wz = zMid;
@@ -13633,13 +13752,13 @@ function hitEnemy(attacker, ai, side, kind, mult) {
   if (weaponActive) {
     p.weaponCharges = Math.max(0, p.weaponCharges - 1);
     if (p.weaponCharges <= 0) { p.weaponCharges = 0; p.weaponT = 0; }
-    _emitWeaponHitFx(wx, wy, wz, side, p, ai.speed);
+    _emitWeaponHitFx(wx, wy, wz, side, p, ai.speed, true);
   }
   if (p === G.player) {
     _fxOpts.personal = 1; _fxOpts.emit = 0;
     fxImpactEvent(hitSpec, wx, wy, wz, _fxOpts);
     _fxOpts.emit = 1;
-    SFX.hit(kind === 'bat' ? 'bat' : (kind === 'kick' ? 'kick' : 'punch'), over);
+    SFX.hit(legacyKind, over);
     if (typeof achSyncRunStats === 'function') achSyncRunStats(G.player);
   }
   worldPop(String(Math.round(dmg)), wx, wy + 1.1, wz, 'dmg' + (heavyKind ? ' kick' : ''));
@@ -13726,6 +13845,89 @@ function _riderCos(r) {
   }
   return r.cosmetics || null;
 }
+
+// ---------------------------------------------------------------------------
+// Single source of truth for the armed-weapon state.
+// Gameplay gate is weaponCharges > 0. Only title / wardrobe try-on and the
+// workbench PREVIEW stage are preview states where an equipped cosmetic weapon
+// may be shown / test-swung with 0 charges. MP humans follow the same rule via
+// their own weaponCharges / cosmetics loadout.
+// ---------------------------------------------------------------------------
+function heldWeaponState(r, out) {
+  const st = out || {};
+  const human = !!(r && r.isHuman);
+  if (!human) {
+    st.human = false; st.loadout = null; st.cosmeticId = null; st.item = null; st.itemName = null;
+    st.preview = false; st.held = false; st.armed = false; st.meshKind = 'none';
+    st.weaponId = 'wpn_none'; st.cosmeticFx = null; st.attackSet = null;
+    return st;
+  }
+  const loadout = (typeof getRiderLoadout === 'function') ? getRiderLoadout(r) : (r.cosmetics || null);
+  const wid = (loadout && loadout.weapon && loadout.weapon !== 'wpn_none') ? loadout.weapon : null;
+  const item = (wid && typeof getCosmetic === 'function') ? getCosmetic(wid) : null;
+  const preview = !!(typeof G !== 'undefined' && G && G.state === 'title') || !!(typeof PREVIEW !== 'undefined' && PREVIEW && PREVIEW.enabled);
+  const held = (r.weaponCharges || 0) > 0;
+  const armed = held || (preview && !!wid);
+  st.human = true;
+  st.loadout = loadout;
+  st.cosmeticId = wid;
+  st.item = item;
+  st.itemName = item ? item.name : null;
+  st.preview = preview;
+  st.held = held;
+  st.armed = armed;
+  st.weaponId = wid || 'wpn_none';
+  st.meshKind = armed ? (wid || 'bat_default') : 'none';
+  st.cosmeticFx = (armed && wid && typeof getCosmeticFx === 'function') ? getCosmeticFx('weapon', wid) : null;
+  st.attackSet = (typeof getWeaponAttackSet === 'function') ? getWeaponAttackSet(wid) : null;
+  return st;
+}
+
+// Display name for the equipped weapon cosmetic (null for default / wpn_none).
+function _weaponEquippedName(rider) {
+  if (!rider) return null;
+  const cos = _riderCos(rider);
+  const wid = (cos && cos.weapon && cos.weapon !== 'wpn_none') ? cos.weapon : null;
+  if (!wid) return null;
+  const item = (typeof getCosmetic === 'function') ? getCosmetic(wid) : null;
+  return item ? item.name : null;
+}
+
+// Decouple gameplay class from presentation pose kind. Legacy kind tags stay
+// accepted (and are still written to attackAnim.kind for old probes / MP).
+function _normalizeAttackClass(v) {
+  if (v === 'weapon' || v === 'light' || v === 'heavy') return v;
+  if (v === 'bat') return 'weapon';
+  if (v === 'kick') return 'heavy';
+  return 'light';
+}
+function _legacyKindOfClass(cls) {
+  return cls === 'weapon' ? 'bat' : (cls === 'heavy' ? 'kick' : 'punch');
+}
+function _playerAttackLabel(attacker, attackClass) {
+  const cls = _normalizeAttackClass(attackClass);
+  if (cls === 'weapon') {
+    const name = _weaponEquippedName(attacker);
+    return (name || '棒球棒') + (name ? ' 横扫' : '横扫');
+  }
+  return cls === 'heavy' ? '右鞭腿' : '左勾拳';
+}
+function _attackPhaseOfAnim(a) {
+  if (!a) return 'idle';
+  const t = a.t || 0;
+  if (t < (a.windup || 0)) return 'windup';
+  const hitAt = a.hitAt != null ? a.hitAt : (a.dur || 0);
+  if (t < hitAt) return 'active';
+  if (t < (a.dur || 0)) return 'recovery';
+  return 'idle';
+}
+function _weaponSwingStateOfAnim(a) {
+  if (!a) return 'hold';
+  const ak = a.animKind || a.kind;
+  if (ak === 'weaponSwingLeft') return 'swingLeft';
+  if (ak === 'weaponSwingRight') return 'swingRight';
+  return ak || 'hold';
+}
 function _customCombatFx(riderOpt) {
   const cos = _riderCos(riderOpt);
   if (!cos || !cos.fxCombat || cos.fxCombat === 'combat_default') return null;
@@ -13738,20 +13940,24 @@ function _customAuraFx(riderOpt) {
   const fx = (typeof getCosmeticFx === 'function') ? getCosmeticFx('fxAura', cos.fxAura) : null;
   return fx || null;
 }
-// Equipped cosmetic weapon slash preset (null for bare fists / default weapon).
+// Equipped cosmetic weapon slash preset (null for bare fists / default weapon /
+// unarmed riders). Gated by the single armed state.
 function _weaponFxPreset(rider) {
-  const cos = _riderCos(rider);
-  if (!cos || !cos.weapon || cos.weapon === 'wpn_none') return null;
-  const fx = (typeof getCosmeticFx === 'function') ? getCosmeticFx('weapon', cos.weapon) : null;
+  const st = heldWeaponState(rider);
+  if (!st.armed || !st.cosmeticId) return null;
+  const fx = st.cosmeticFx || ((typeof getCosmeticFx === 'function') ? getCosmeticFx('weapon', st.cosmeticId) : null);
+  return (fx && fx.layers) ? fx : null;
+}
+function _weaponFxPresetById(wid) {
+  if (!wid || wid === 'wpn_none') return null;
+  const fx = (typeof getCosmeticFx === 'function') ? getCosmeticFx('weapon', wid) : null;
   return (fx && fx.layers) ? fx : null;
 }
 // Continuous weapon-hold infuse spec tinted with the equipped weapon's own palette; built once
 // per weapon id so the per-frame emission stays allocation-free.
 const _weaponInfuseSpecs = new Map();
-function _weaponInfuseSpec(rider) {
-  const cos = _riderCos(rider);
-  const wid = (cos && cos.weapon && cos.weapon !== 'wpn_none') ? cos.weapon : '';
-  if (!wid) return FX_WEAPON_INFUSE_SPEC;
+function _weaponInfuseSpecById(wid) {
+  if (!wid || wid === 'wpn_none') return FX_WEAPON_INFUSE_SPEC;
   const cached = _weaponInfuseSpecs.get(wid);
   if (cached) return cached;
   const fx = (typeof getCosmeticFx === 'function') ? getCosmeticFx('weapon', wid) : null;
@@ -13786,6 +13992,11 @@ function _weaponInfuseSpec(rider) {
   };
   _weaponInfuseSpecs.set(wid, spec);
   return spec;
+}
+function _weaponInfuseSpec(rider) {
+  const st = heldWeaponState(rider);
+  const wid = (st.armed && st.cosmeticId) ? st.cosmeticId : '';
+  return _weaponInfuseSpecById(wid);
 }
 // Signature style flourishes shared by hits, parries, wreck wrecks and previews.
 function _emitCombatFlair(wx, wy, wz, side, cfg, scale) {
@@ -13908,7 +14119,8 @@ function _emitCombatFlair(wx, wy, wz, side, cfg, scale) {
   }
 }
 function _emitCombatParticles(wx, wy, wz, side, kind, over, cfg) {
-  const isHeavy = kind === 'kick' || kind === 'bat';
+  const cls = _normalizeAttackClass(kind);
+  const isHeavy = cls === 'heavy' || cls === 'weapon';
   const spec = (cfg && cfg.layers) ? cfg : (isHeavy ? FX_HIT_HEAVY_SPEC : FX_HIT_LIGHT_SPEC);
   _fxOpts.heavy = isHeavy ? 1 : 0; _fxOpts.dt = 0; _fxOpts.scale = 1; _fxOpts.tierScale = 1;
   _fxOpts.dirX = side; _fxOpts.dirY = 0.25; _fxOpts.dirZ = 0.1;
@@ -13935,7 +14147,8 @@ function _overdriveBurstFx(z, lat, riderOpt) {
 // Presentation-only hit feedback shared by the authority (local hits) and guest event handlers.
 function combatHitFxAt(side, kind, over, z, lat, dmg, personal, riderOpt) {
   side = side < 0 ? -1 : 1;
-  const heavyKind = kind === 'kick' || kind === 'bat';
+  const cls = _normalizeAttackClass(kind);
+  const heavyKind = cls === 'heavy' || cls === 'weapon';
   const zMid = z + 0.5, latMid = lat + side * 0.9;
   const wx = centerX(zMid) - latMid, wy = roadY(zMid, latMid) + 1.5, wz = zMid;
   const cfg = _customCombatFx(riderOpt);
@@ -13945,7 +14158,7 @@ function combatHitFxAt(side, kind, over, z, lat, dmg, personal, riderOpt) {
   _fxOpts.personal = personal ? 1 : 0; _fxOpts.emit = 1;
   fxImpactEvent(spec, wx, wy, wz, _fxOpts);
   if (personal) {
-    SFX.hit(kind === 'bat' ? 'bat' : (kind === 'kick' ? 'kick' : 'punch'), !!over);
+    SFX.hit(_legacyKindOfClass(cls), !!over);
     worldPop(String(Math.max(1, Math.round(dmg || 0))), wx, wy + 1.1, wz, 'dmg' + (heavyKind ? ' kick' : ''));
   }
 }
@@ -14447,8 +14660,13 @@ const _riderCarry = [0, 0];
 
 // Weapon-hit flare (sparks + glow + ring): palette follows the equipped cosmetic weapon and
 // every element inherits the struck target's forward speed so the burst stays with the hit.
-function _emitWeaponHitFx(wx, wy, wz, side, attacker, targetSpeed) {
-  const wFx = _weaponFxPreset(attacker);
+// Unarmed riders emit nothing; hit path passes forceArmed because the final blow decrements
+// weaponCharges to 0 before this call.
+function _emitWeaponHitFx(wx, wy, wz, side, attacker, targetSpeed, forceArmed) {
+  const st = heldWeaponState(attacker);
+  if (!forceArmed && !st.armed) return;
+  const wid = st.cosmeticId || null;
+  const wFx = wid ? _weaponFxPresetById(wid) : null;
   const cA = (wFx && wFx.rgb) ? wFx.rgb.a : _FX_WEAPON_HIT_A;
   const cB = (wFx && wFx.rgb) ? wFx.rgb.b : _FX_WEAPON_HIT_B;
   const cGlow = (wFx && wFx.rgb) ? wFx.rgb.a : _FX_WEAPON_HIT_GLOW;
@@ -14461,12 +14679,19 @@ function _emitWeaponHitFx(wx, wy, wz, side, attacker, targetSpeed) {
 }
 
 function emitPlayerSlashFx(side, kind, p, target) {
+  if (!p) return;
+  const cls = _normalizeAttackClass(kind);
+  const wst = heldWeaponState(p);
+  const wantsWeapon = cls === 'weapon';
+  // Unarmed: a weapon air-swing request emits nothing (ordinary punch/kick air swings
+  // still emit the generic FX_AIR_SWING_SPEC path below).
+  if (wantsWeapon && !wst.armed) return;
   const s = side < 0 ? -1 : 1;
-  const isBat = kind === 'bat';
+  const isBat = wantsWeapon;
   const z = p.z + (isBat ? 0.65 : 0.35), lat = p.lat + s * (isBat ? 1.45 : 1.15);
   const x = centerX(z) - lat, y = roadY(z, lat) + 1.45;
   // Equipped cosmetic weapons replace the generic air-swing flourish with their own preset.
-  const wFx = isBat ? _weaponFxPreset(p) : null;
+  const wFx = (wantsWeapon && wst.cosmeticId && wst.cosmeticFx && wst.cosmeticFx.layers) ? wst.cosmeticFx : null;
   const spec = wFx || FX_AIR_SWING_SPEC;
   const frozenPreview = typeof PREVIEW !== 'undefined' && PREVIEW.enabled && PREVIEW.simFrozen;
   const carrySpeed = frozenPreview ? 0 : (p.speed || 0);
@@ -14513,11 +14738,13 @@ function emitAISlashFx(ai, def, side) {
 }
 
 // Vivid cosmetic weapon slash arc (pure visual — never affects hitboxes/damage).
+// Gated by heldWeaponState: unarmed riders emit no weapon cue; title / workbench
+// preview may emit with weaponCharges === 0 when a cosmetic weapon is equipped.
 function fxWeaponSlash(rider, side, kind) {
   if (!rider) return;
-  const cos = _riderCos(rider);
-  if (!cos || !cos.weapon || cos.weapon === 'wpn_none') return;
-  const slashFx = (typeof getCosmeticFx === 'function') ? getCosmeticFx('weapon', cos.weapon) : null;
+  const st = heldWeaponState(rider);
+  if (!st.armed || !st.cosmeticId) return;
+  const slashFx = st.cosmeticFx || ((typeof getCosmeticFx === 'function') ? getCosmeticFx('weapon', st.cosmeticId) : null);
   const spec = (slashFx && slashFx.layers) ? slashFx : FX_SLASH_FALLBACK_SPEC;
   const s = side < 0 ? -1 : 1;
   const arcLen = slashFx && Number.isFinite(slashFx.arcLength) ? slashFx.arcLength : 1.0;
@@ -14537,31 +14764,59 @@ function fxWeaponSlash(rider, side, kind) {
   fxEmitLayered(spec, mx, my, mz, _fxSlashOpts);
 }
 
-// Machine-readable weapon look + FX state for previews & regression probes.
+// Machine-readable weapon look + FX + animation/socket state for previews & probes.
 function debugWeaponFxState(rider) {
   if (!rider) return null;
-  const cos = _riderCos(rider);
-  const wid = (cos && cos.weapon && cos.weapon !== 'wpn_none') ? cos.weapon : null;
-  const wFx = wid ? _weaponFxPreset(rider) : null;
+  const st = heldWeaponState(rider);
+  const armed = st.armed;
+  const wid = armed ? st.cosmeticId : null;
+  const wFx = (armed && wid && st.cosmeticFx && st.cosmeticFx.layers) ? st.cosmeticFx : null;
   const item = (wid && typeof getCosmetic === 'function') ? getCosmetic(wid) : null;
-  const hasBat = (rider.weaponCharges || 0) > 0;
+  const equippedItem = (st.cosmeticId && typeof getCosmetic === 'function') ? getCosmetic(st.cosmeticId) : null;
+  const hasBat = st.held;
   const hitA = (wFx && wFx.rgb) ? wFx.rgb.a : _FX_WEAPON_HIT_A;
   const hitB = (wFx && wFx.rgb) ? wFx.rgb.b : _FX_WEAPON_HIT_B;
-  const infuseSpec = _weaponInfuseSpec(rider);
+  const infuseSpec = (armed && wid) ? _weaponInfuseSpecById(wid) : FX_WEAPON_INFUSE_SPEC;
+  const anim = rider.attackAnim || null;
+  const animKind = anim ? (anim.animKind || anim.kind) : (armed ? 'weaponHold' : 'idle');
+  const atkCls = anim ? _normalizeAttackClass(anim.attackClass || anim.kind) : (armed ? 'weapon' : 'unarmed');
+  const atkSet = (typeof getWeaponAttackSet === 'function') ? getWeaponAttackSet(st.cosmeticId) : null;
+  const profile = (anim && anim.profile) ? anim.profile : ((armed && atkSet) ? (atkSet.profile || atkSet.id) : 'unarmed');
+  const style = (anim && anim.style) ? anim.style : ((armed && atkSet) ? atkSet.style : 'unarmed');
+  const socketName = armed ? ((anim && anim.socket) || ((typeof gripSocketForWeaponState === 'function') ? gripSocketForWeaponState(st, anim) : 'handR')) : null;
+  const upperBodyOnly = anim ? !!(anim.upperBodyOnly || atkCls === 'weapon') : armed;
+  const phase = anim ? (anim.phase || _attackPhaseOfAnim(anim)) : 'idle';
+  const swingState = anim ? (anim.swingState || _weaponSwingStateOfAnim(anim)) : (armed ? 'hold' : 'idle');
+  const legMode = (!upperBodyOnly && animKind === 'kick') ? 'kick' : 'ride';
+  const sockL = (typeof GRIP_SOCKETS !== 'undefined') ? GRIP_SOCKETS.handL : null;
+  const sockR = (typeof GRIP_SOCKETS !== 'undefined') ? GRIP_SOCKETS.handR : null;
+  const sockState = (s) => s ? {
+    name: s.name, arm: s.arm, side: s.side,
+    pos: s.pos.slice(), meshShift: s.meshShift.slice(), batPos: s.batPos.slice(),
+    active: socketName === s.name,
+  } : null;
   return {
-    weaponId: wid || 'wpn_none',
-    equipped: !!wid,
+    weaponId: st.cosmeticId || 'wpn_none',
+    equipped: !!st.cosmeticId,
     hasPickupWeapon: hasBat,
     weaponCharges: rider.weaponCharges || 0,
     weaponT: rider.weaponT || 0,
+    held: st.held,
+    preview: st.preview,
+    armed,
+    hasWeaponMesh: armed,
+    attackClass: atkCls,
+    animKind,
+    upperBodyOnly: !!upperBodyOnly,
     appearance: {
-      mesh: wid ? wid : (hasBat ? 'bat_default' : 'none'),
-      usesCosmeticMesh: !!wid,
-      legacyBatTransform: !!(hasBat && !wid),
-      itemName: item ? item.name : (hasBat ? '棒球棒' : '徒手'),
+      mesh: armed ? (wid || 'bat_default') : 'none',
+      usesCosmeticMesh: !!(armed && wid),
+      legacyBatTransform: !!(armed && !wid),
+      itemName: armed ? (item ? item.name : '棒球棒') : '徒手',
+      equippedItemName: equippedItem ? equippedItem.name : null,
       materialSwatch: (item && item.swatch) ? item.swatch.slice() : null,
       meshScale: (item && Number.isFinite(item.meshScale)) ? item.meshScale : null,
-      meshEmis: (item && Number.isFinite(item.meshEmis)) ? item.meshEmis : (hasBat ? 1.1 : 1.0),
+      meshEmis: (item && Number.isFinite(item.meshEmis)) ? item.meshEmis : (armed ? 1.1 : 1.0),
     },
     fx: {
       slash: {
@@ -14583,6 +14838,37 @@ function debugWeaponFxState(rider) {
         primary: [hitA[0], hitA[1], hitA[2]],
         secondary: [hitB[0], hitB[1], hitB[2]],
       },
+    },
+    attack: {
+      profile,
+      profileId: (armed && atkSet) ? (atkSet.profile || atkSet.id) : ((anim && anim.profile) || 'unarmed'),
+      setId: (anim && anim.setId) || ((armed && atkSet) ? atkSet.id : null),
+      style,
+      animKind,
+      attackClass: atkCls,
+      side: anim ? anim.side : 0,
+      state: swingState,
+      phase,
+      socket: socketName,
+      upperBodyOnly: !!upperBodyOnly,
+      legs: legMode,
+      windup: anim ? anim.windup : ((armed && atkSet) ? atkSet.windup : null),
+      hitAt: anim ? anim.hitAt : ((armed && atkSet) ? atkSet.hitAt : null),
+      dur: anim ? anim.dur : ((armed && atkSet) ? atkSet.dur : null),
+      lunge: (anim && Number.isFinite(anim.lunge)) ? anim.lunge : ((armed && atkSet) ? atkSet.lunge : null),
+      hitDone: anim ? !!anim.hitDone : false,
+      label: anim ? _playerAttackLabel(rider, atkCls) : null,
+      pose: (anim && anim.pose) ? Object.assign({}, anim.pose) : ((armed && atkSet && atkSet.pose) ? Object.assign({}, atkSet.pose) : null),
+    },
+    attackSet: (armed && atkSet) ? {
+      id: atkSet.id, profile: atkSet.profile || atkSet.id, style: atkSet.style,
+      windup: atkSet.windup, hitAt: atkSet.hitAt, dur: atkSet.dur, lunge: atkSet.lunge,
+      upperBodyOnly: !!atkSet.upperBodyOnly, pose: Object.assign({}, atkSet.pose || {}),
+    } : null,
+    sockets: {
+      left: sockState(sockL),
+      right: sockState(sockR),
+      active: socketName,
     },
   };
 }
@@ -15375,8 +15661,12 @@ function checkHumanWorld(p, dt) {
         addScore('style', 80); addOverdrive(6);
         fxBurst(gx, gy, gz, 18, [1.0, 0.3, 0.85], 10, { life: 0.55 });
         fxRing(gx, gy, gz, 0.8, [1.0, 0.3, 0.85], 0.9, 0.35, 26);
-        worldPop('棒球棒 ×3', gx, gy + 1.1, gz, 'weapon');
-        if (p === G.player) { addFeed('暴走球棒 · Q/E 双侧挥棒强化 (3次命中)', 'magenta'); SFX.pickup('weapon'); }
+        const wpnName = _weaponEquippedName(p);
+        worldPop(wpnName ? (wpnName + ' ×3') : '棒球棒 ×3', gx, gy + 1.1, gz, 'weapon');
+        if (p === G.player) {
+          addFeed(wpnName ? (wpnName + ' · Q/E 双侧挥击强化 (3次命中)') : '暴走球棒 · Q/E 双侧挥棒强化 (3次命中)', 'magenta');
+          SFX.pickup('weapon');
+        }
       } else if (pk.type === 'ram') {
         p.itemSlot = 'ram';
         addScore('style', 70); addOverdrive(5);
@@ -15705,10 +15995,11 @@ function emitRiderFX(p, dt, isPlayer) {
   }
   // berserk weapon: subtle magenta electric sparks (equipped weapon palette), inheriting
   // the rider's forward speed so the aura streams with the bike instead of trailing behind it
-  if ((p.weaponCharges || 0) > 0) {
+  const wState = heldWeaponState(p);
+  if (wState.held) {
     const frozenPreview = typeof PREVIEW !== 'undefined' && PREVIEW.enabled && PREVIEW.simFrozen;
     const carrySpeed = frozenPreview ? 0 : (p.speed || 0);
-    const wSpec = _weaponInfuseSpec(p);
+    const wSpec = _weaponInfuseSpecById(wState.cosmeticId || '');
     _fxWeaponOpts.heavy = 0; _fxWeaponOpts.dt = dt; _fxWeaponOpts.accSlot = seatBase + 4;
     _fxWeaponOpts.scale = 1; _fxWeaponOpts.scaleY = 1; _fxWeaponOpts.tierScale = 1;
     _fxWeaponOpts.rateScale = 1; _fxWeaponOpts.noSmoke = 0; _fxWeaponOpts.rot = 0;
@@ -15880,9 +16171,11 @@ function updateHuman(p, K, dt) {
   if (p.attackAnim) {
     const a = p.attackAnim;
     a.t += dt;
+    // Explicit swing state machine: windup -> active(strike) -> recovery -> idle.
+    a.phase = _attackPhaseOfAnim(a);
     if (!a.hitDone && a.t >= a.hitAt) {
       a.hitDone = true;
-      resolvePlayerAttack(p, a.side, a.kind);
+      resolvePlayerAttack(p, a.side, a.attackClass || a.kind);
       if (G.state !== 'race' || !p.alive) return;
     }
     if (a.t >= a.dur) p.attackAnim = null;
@@ -16129,9 +16422,21 @@ function previewRiderFx(kind) {
   const p = G.player;
   if (!p) return;
   if (kind === 'weapon') {
-    p.attackAnim = { kind: 'punch', side: 1, t: 0, dur: 0.48, windup: 0.12, hitAt: 0.16, hitDone: true };
-    fxWeaponSlash(p, 1, 'punch');
-    if (typeof SFX !== 'undefined' && SFX && typeof SFX.swing === 'function') SFX.swing('punch');
+    // Preview / wardrobe / workbench test swing: uses the new armed weapon-swing
+    // moveset (not punch). Title preview state allows the cosmetic mesh to show
+    // even with weaponCharges === 0.
+    const wst = heldWeaponState(p);
+    const atkSet = (typeof getWeaponAttackSet === 'function') ? getWeaponAttackSet(wst.cosmeticId) : null;
+    const set = atkSet || { id: 'bat_default', profile: 'bat_default', style: 'bat', windup: 0.075, hitAt: 0.13, dur: 0.48, lunge: 0.55, upperBodyOnly: true, pose: null };
+    p.attackAnim = {
+      kind: 'bat', attackClass: 'weapon', animKind: 'weaponSwingRight',
+      swingState: 'swingRight', phase: 'windup',
+      profile: set.profile || set.id, setId: set.id, style: set.style || 'bat',
+      side: 1, t: 0, dur: set.dur, windup: set.windup, hitAt: set.hitAt,
+      hitDone: true, upperBodyOnly: true, socket: 'handR', lunge: set.lunge, pose: set.pose,
+    };
+    fxWeaponSlash(p, 1, 'weapon');
+    if (typeof SFX !== 'undefined' && SFX && typeof SFX.swing === 'function') SFX.swing(wst.cosmeticId ? 'bat' : 'punch');
   } else if (kind === 'boost') {
     p._previewBoostT = 1.6;
     if (typeof SFX !== 'undefined' && SFX && typeof SFX.nitro === 'function') SFX.nitro(true);
@@ -16160,6 +16465,7 @@ function updateTitle(dtReal) {
   if (p) {
     if (p.attackAnim) {
       p.attackAnim.t += dtReal;
+      p.attackAnim.phase = _attackPhaseOfAnim(p.attackAnim);
       if (p.attackAnim.t >= p.attackAnim.dur) p.attackAnim = null;
     }
     if (p._previewBoostT > 0) p._previewBoostT = Math.max(0, p._previewBoostT - dtReal);
@@ -17482,7 +17788,8 @@ function uiUpdateHUD() {
   if ((p.shieldT || 0) > 0) buffs.push(`<span class="buff-pill shield">护盾 ${Math.ceil(p.shieldT)}s</span>`);
   if ((p.weaponCharges || 0) > 0) {
     const charges = Math.max(0, Math.round(Number(p.weaponCharges) || 0));
-    buffs.push(`<span class="buff-pill weapon">球棒 ×${charges}</span>`);
+    const wpnName = (typeof _weaponEquippedName === 'function') ? _weaponEquippedName(p) : null;
+    buffs.push(`<span class="buff-pill weapon">${wpnName || '球棒'} ×${charges}</span>`);
   }
   if ((p.ramT || 0) > 0) buffs.push(`<span class="buff-pill ram">冲撞 ${Number(p.ramT).toFixed(1)}s</span>`);
   if ((p.empSlowT || 0) > 0) buffs.push(`<span class="buff-pill emp">EMP减速 ${Number(p.empSlowT).toFixed(1)}s</span>`);
@@ -21157,6 +21464,7 @@ function previewUpdateFlow(dt) {
     const tgt = PREVIEW.target || '';
     if (p.attackAnim) {
       p.attackAnim.t += dt;
+      if (typeof _attackPhaseOfAnim === 'function') p.attackAnim.phase = _attackPhaseOfAnim(p.attackAnim);
       if (p.attackAnim.t >= p.attackAnim.dur) p.attackAnim = null;
     }
     if (p._previewBoostT > 0) p._previewBoostT = Math.max(0, p._previewBoostT - dt);
@@ -21368,6 +21676,9 @@ function exposeDebug() {
     aiDialogue: AI_DIALOGUE,
     mpPackHuman,
     mpPackAI,
+    mpPackAnim,
+    mpUnpackAnim,
+    heldWeaponState: (r) => (typeof heldWeaponState === 'function' ? heldWeaponState(r || G.player) : null),
     mpBuildSnap,
     mpGuestApplyMeta,
     mpGuestHandleEvent,
@@ -22132,12 +22443,42 @@ function mpHostEvent(seat, ev) {
 function mpPackAnim(a) {
   if (!a) return null;
   const hitAt = a.hitAt != null ? a.hitAt : a.dur;
-  return [a.kind, a.side, +(a.t || 0).toFixed(3), +(a.dur || 0).toFixed(3), +(a.windup || 0).toFixed(3), +hitAt.toFixed(3)];
+  const pose = a.pose ? [
+    a.pose.ampY || 0, a.pose.ampZ || 0, a.pose.ampX || 0,
+    a.pose.twist || 0, a.pose.lean || 0, a.pose.roll || 0,
+  ] : null;
+  return [
+    a.kind, a.side, +(a.t || 0).toFixed(3), +(a.dur || 0).toFixed(3), +(a.windup || 0).toFixed(3), +hitAt.toFixed(3),
+    a.animKind || a.kind || '', a.attackClass || '', a.profile || '', a.setId || '', a.style || '',
+    a.swingState || '', a.socket || '', a.upperBodyOnly ? 1 : 0,
+    pose, Number.isFinite(a.lunge) ? a.lunge : 0.55, a.phase || '',
+  ];
 }
 function mpUnpackAnim(rider, aa) {
   if (!aa) return null;
   const hitAt = aa[5] != null ? aa[5] : aa[3];
-  return { kind: aa[0], side: aa[1], t: aa[2], dur: aa[3], windup: aa[4], hitAt, hitDone: aa[2] >= hitAt };
+  const out = { kind: aa[0], side: aa[1], t: aa[2], dur: aa[3], windup: aa[4], hitAt, hitDone: aa[2] >= hitAt };
+  if (aa[6] != null && aa[6] !== '') out.animKind = aa[6];
+  if (aa[7]) out.attackClass = aa[7];
+  if (aa[8]) out.profile = aa[8];
+  if (aa[9]) out.setId = aa[9];
+  if (aa[10]) out.style = aa[10];
+  if (aa[11]) out.swingState = aa[11];
+  if (aa[12]) out.socket = aa[12];
+  if (aa[13]) out.upperBodyOnly = true;
+  if (Array.isArray(aa[14]) && aa[14].length >= 6) {
+    out.pose = { ampY: aa[14][0], ampZ: aa[14][1], ampX: aa[14][2], twist: aa[14][3], lean: aa[14][4], roll: aa[14][5] };
+  }
+  if (Number.isFinite(aa[15])) out.lunge = aa[15];
+  if (aa[16]) out.phase = aa[16];
+  if (out.animKind && out.animKind.indexOf('weaponSwing') === 0) {
+    out.upperBodyOnly = true;
+    out.swingState = out.swingState || (out.animKind === 'weaponSwingLeft' ? 'swingLeft' : 'swingRight');
+    out.socket = out.socket || (out.animKind === 'weaponSwingLeft' ? 'handL' : 'handR');
+    if (!out.attackClass) out.attackClass = 'weapon';
+  }
+  if (!out.animKind && out.kind) out.animKind = out.kind;
+  return out;
 }
 function mpPackHuman(h) {
   return [
@@ -22425,13 +22766,13 @@ function mpGuestHandleEvent(ev) {
   switch (ev.e) {
     case 'hit':
       if (actorLocal) {
-        combatHitFxAt(side, ev.kind, !!ev.over, ez, elat, ev.dmg || 0, true, actorH);
-        if (actorH && typeof fxWeaponSlash === 'function') fxWeaponSlash(actorH, side, ev.kind || 'punch');
+        combatHitFxAt(side, ev.attackClass || ev.kind, !!ev.over, ez, elat, ev.dmg || 0, true, actorH);
+        if (actorH && typeof fxWeaponSlash === 'function') fxWeaponSlash(actorH, side, ev.attackClass || ev.kind || 'punch');
         comboMilestone(ev.combo || 0);
         uiPulseCombo();
       } else if (near) {
-        combatHitFxAt(side, ev.kind, !!ev.over, ez, elat, ev.dmg || 0, false, actorH);
-        if (actorH && typeof fxWeaponSlash === 'function') fxWeaponSlash(actorH, side, ev.kind || 'punch');
+        combatHitFxAt(side, ev.attackClass || ev.kind, !!ev.over, ez, elat, ev.dmg || 0, false, actorH);
+        if (actorH && typeof fxWeaponSlash === 'function') fxWeaponSlash(actorH, side, ev.attackClass || ev.kind || 'punch');
       }
       break;
     case 'hurt':
@@ -22549,6 +22890,16 @@ function mpGuestHandleEvent(ev) {
     case 'pickup': {
       const ptype = MP_PICKUP_FX[ev.type] ? ev.type : 'nitro';
       const pfx = MP_PICKUP_FX[ptype];
+      let popText = pfx.pop, feedText = pfx.feed;
+      if (ptype === 'weapon') {
+        // Cosmetic weapon equipped by the local player replaces the default bat text.
+        const localP = G.player;
+        const wpnName = (localP && typeof _weaponEquippedName === 'function') ? _weaponEquippedName(localP) : null;
+        if (wpnName) {
+          popText = wpnName + ' ×3';
+          feedText = wpnName + ' · Q/E 双侧挥击强化 (3次命中)';
+        }
+      }
       if (targetLocal || near) {
         const x = centerX(ez) - elat, y = roadY(ez, elat) + 1.2, wz = ez;
         fxBurst(x, y, wz, 14, pfx.rgb, 9, { life: 0.5 });
@@ -22556,8 +22907,8 @@ function mpGuestHandleEvent(ev) {
         fxRing(x, y, wz, 0.6, pfx.rgb, 0.9, 0.32, 22);
         if (targetLocal) {
           SFX.pickup(ev.type);
-          worldPop(pfx.pop, x, y + 1.1, wz, pfx.cls);
-          addFeed(pfx.feed, pfx.kind);
+          worldPop(popText, x, y + 1.1, wz, pfx.cls);
+          addFeed(feedText, pfx.kind);
           const p = G.player;
           if (p) {
             if (!p.pickedNodes) p.pickedNodes = new Set();
