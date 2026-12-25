@@ -18,6 +18,7 @@ const proc = spawn(chrome, [
   '--no-first-run', '--no-default-browser-check', '--disable-background-timer-throttling',
   '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding',
   '--autoplay-policy=no-user-gesture-required', '--window-size=390,844', fileUrl,
+  '--mute-audio',
 ], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const overlap = (a, b) => a.x < b.right - 0.5 && b.x < a.right - 0.5 && a.y < b.bottom - 0.5 && b.y < a.bottom - 0.5;

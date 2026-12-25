@@ -28,6 +28,7 @@ function launchChrome(port, windowSize = '1280,720') {
     '--no-first-run', '--no-default-browser-check',
     '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows',
     '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required',
+    '--mute-audio',
     `--window-size=${windowSize}`, fileUrl,
   ], { stdio: 'ignore' });
   procs.push(proc);

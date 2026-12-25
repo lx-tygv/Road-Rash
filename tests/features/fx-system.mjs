@@ -23,6 +23,7 @@ const proc = spawn(chrome, [
   '--no-first-run', '--no-default-browser-check',
   '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows',
   '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required',
+  '--mute-audio',
   '--window-size=1440,900', fileUrl,
 ], { stdio: 'ignore' });
 

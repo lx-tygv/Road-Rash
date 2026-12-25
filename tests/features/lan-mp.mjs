@@ -16,6 +16,7 @@ function launch(port) {
     '--no-first-run', '--no-default-browser-check',
     '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows',
     '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required',
+    '--mute-audio',
     '--window-size=480,320',
     fileUrl,
   ], { stdio: 'ignore' });

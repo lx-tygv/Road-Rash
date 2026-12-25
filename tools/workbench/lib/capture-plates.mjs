@@ -167,6 +167,7 @@ async function main() {
       '--no-first-run', '--no-default-browser-check', '--hide-scrollbars',
       '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows',
       '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required',
+      '--mute-audio',
       `--window-size=${VIEWPORT.width},${VIEWPORT.height}`, 'about:blank',
     ], { stdio: 'ignore' });
     await waitFor(async () => {

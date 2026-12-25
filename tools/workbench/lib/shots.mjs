@@ -594,6 +594,7 @@ export async function main(argv = process.argv.slice(2)) {
       '--disable-backgrounding-occluded-windows',
       '--disable-renderer-backgrounding',
       '--autoplay-policy=no-user-gesture-required',
+      '--mute-audio',
       `--window-size=${VIEWPORT.width},${VIEWPORT.height}`,
       'about:blank',
     ], { stdio: 'ignore' });
