@@ -1392,6 +1392,7 @@ function previewResetEffect(opts) {
   if (typeof fxResetRateAcc === 'function') fxResetRateAcc();
   if (typeof fxGroundSigilReset === 'function') fxGroundSigilReset();
   if (typeof fxShieldAuraReset === 'function') fxShieldAuraReset();
+  if (typeof fxArcaneSigilReset === 'function') fxArcaneSigilReset();
   const f = G.fx;
   if (f) {
     f.shake = 0; f.hitFlash = 0; f.flash = 0; f.glitch = 0; f.chroma = 0; f.camKick = 0;
@@ -1765,6 +1766,8 @@ function exposeDebug() {
     __fxUpdateParticles: (typeof updateParticles === 'function' ? updateParticles : null),
     __fxGroundSigils: () => (typeof _fxGroundSigils !== 'undefined' ? _fxGroundSigils : []),
     __fxShieldAuras: () => (typeof _fxShieldAuras !== 'undefined' ? _fxShieldAuras : []),
+    __fxArcaneSigils: () => (typeof _fxArcaneSigils !== 'undefined' ? _fxArcaneSigils : []),
+    __fxArcaneRays: () => (typeof _fxArcaneRays !== 'undefined' ? Array.from(_fxArcaneRays) : []),
     __fxSpecs: (typeof FX_SPECS !== 'undefined' ? FX_SPECS : null),
     weaponFxState: (r) => (typeof debugWeaponFxState === 'function' ? debugWeaponFxState(r || G.player) : null),
     __fxWeaponSlash: (side, kind, r) => { if (typeof fxWeaponSlash === 'function') fxWeaponSlash(r || G.player, side ?? 1, kind || 'bat'); return true; },

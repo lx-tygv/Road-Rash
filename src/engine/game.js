@@ -687,6 +687,7 @@ const _fxOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, tierScale: 1, dirX: 0, 
 const _FX_DEFAULT_LIGHT_COLOR = [1, 0.8, 0.5];
 // Dedicated scratch option objects for vehicle emitters (avoid cross-talk and per-frame GC).
 const _fxBoostOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, velX: 0, velY: 0, velZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0, rearView: 0, anchor: 0 };
+const _fxBoostBurstOpts = { heavy: 1, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, velX: 0, velY: 0, velZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxTireOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxStreamOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxAiOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, velX: 0, velY: 0, velZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0, rearView: 0, anchor: 0 };
@@ -1054,6 +1055,7 @@ function resetFX() {
   if (typeof fxResetRateAcc === 'function') fxResetRateAcc();
   if (typeof fxGroundSigilReset === 'function') fxGroundSigilReset();
   if (typeof fxShieldAuraReset === 'function') fxShieldAuraReset();
+  if (typeof fxArcaneSigilReset === 'function') fxArcaneSigilReset();
 }
 
 function setupTitleScene() {
@@ -3389,6 +3391,7 @@ function emitRiderFX(p, dt, isPlayer) {
   const fxOwnerTag = 1 + ((p.seat | 0) & 3);
   if (!p.alive) {
     if (typeof fxShieldAuraOff === 'function') fxShieldAuraOff(fxOwnerTag);
+    if (typeof fxArcaneSigilOff === 'function') fxArcaneSigilOff(fxOwnerTag);
     return;
   }
   if (p === G.player && dt > 0 && typeof primeCameraForFx === 'function') primeCameraForFx(dt);
@@ -3415,7 +3418,9 @@ function emitRiderFX(p, dt, isPlayer) {
   // Boost envelope: 80ms preheat (scale 0.6->0.9, rate 0.6->0.9), 120ms burst
   // (rate x1.6, length x1.2), steady, then 180ms easeOutCubic release to zero.
   let boostEnvMode = 0, boostEnvRate = 1, boostEnvScale = 1, boostEnvLen = 1;
+  let boostIgnite = false;
   if (boosting) {
+    if (!((p._plumeOnT || 0) > 0)) boostIgnite = true;
     p._plumeOnT = Math.min(1, (p._plumeOnT || 0) + dt);
     p._plumeOffT = 0;
     const envT = p._plumeOnT;
@@ -3457,6 +3462,18 @@ function emitRiderFX(p, dt, isPlayer) {
       const frozenPreview = typeof PREVIEW !== 'undefined' && PREVIEW.enabled && PREVIEW.simFrozen;
       const carrySpeed = frozenPreview ? 0 : (p.speed || 0);
       _fxBoostOpts.heavy = 0; _fxBoostOpts.dt = dt;
+      // twin-exhaust midpoint in bike-local space (±0.305, 0.832, -1.04)
+      const bx = fx0 + backX * 1.04, by = fy0 + 0.82, bz = p.z + backZ * 1.04;
+      if (boostIgnite && dt > 0) {
+        _fxBoostBurstOpts.heavy = 1; _fxBoostBurstOpts.dt = 0; _fxBoostBurstOpts.accSlot = seatBase + 5;
+        _fxBoostBurstOpts.scale = 1; _fxBoostBurstOpts.scaleY = 1; _fxBoostBurstOpts.tierScale = 1;
+        _fxBoostBurstOpts.rateScale = 1; _fxBoostBurstOpts.noSmoke = 0; _fxBoostBurstOpts.rot = 0;
+        _fxBoostBurstOpts.dirX = 0; _fxBoostBurstOpts.dirY = 0; _fxBoostBurstOpts.dirZ = 0;
+        _fxBoostBurstOpts.velX = 0; _fxBoostBurstOpts.velY = 0; _fxBoostBurstOpts.velZ = 0;
+        _fxBoostBurstOpts.personal = 0; _fxBoostBurstOpts.emit = 1;
+        _fxBoostBurstOpts.owner = fxOwnerTag; _fxBoostBurstOpts.ownerRoom = fxOwnerRoom;
+        fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, bx, by, bz, _fxBoostBurstOpts));
+      }
       _fxBoostOpts.scale = boostEnvScale; _fxBoostOpts.scaleY = boostEnvLen; _fxBoostOpts.tierScale = 1;
       _fxBoostOpts.rateScale = boostEnvRate; _fxBoostOpts.noSmoke = 0; _fxBoostOpts.rot = 0;
       _fxBoostOpts.dirX = backX; _fxBoostOpts.dirY = -0.03; _fxBoostOpts.dirZ = backZ;
@@ -3483,6 +3500,15 @@ function emitRiderFX(p, dt, isPlayer) {
       _fxBoostOpts.dirX = _fxJetDirL[0]; _fxBoostOpts.dirY = _fxJetDirL[1]; _fxBoostOpts.dirZ = _fxJetDirL[2];
       fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, _fxJetMouthL[0], _fxJetMouthL[1], _fxJetMouthL[2], _fxBoostOpts));
       _fxBoostOpts.anchor = 0;
+      if (bSpec.arcaneCircle) {
+        // Astral Thunder Circle overlay: carrier-locked magic circle + 6 anchored ribbons at the twin-exhaust midpoint.
+        if (boostEnvMode === 1) {
+          if (typeof fxArcaneSigilOn === 'function') fxArcaneSigilOn(fxOwnerTag, bx, by, bz, 0.90);
+        } else {
+          if (typeof fxArcaneSigilTrack === 'function') fxArcaneSigilTrack(fxOwnerTag, bx, by, bz, 0.90);
+          if (typeof fxArcaneSigilOff === 'function') fxArcaneSigilOff(fxOwnerTag);
+        }
+      }
       if (bSpec.roadGlow || bSpec.groundSigil) {
         if (boostEnvMode === 1) {
           if (bSpec.roadGlow && typeof fxRoadGlowOn === 'function') {
@@ -4007,9 +4033,10 @@ function updateTitle(dtReal) {
       p.attackAnim.phase = _attackPhaseOfAnim(p.attackAnim);
       if (p.attackAnim.t >= p.attackAnim.dur) p.attackAnim = null;
     }
+    const wasPreviewFx = p._previewBoostT > 0 || p._previewAuraT > 0;
     if (p._previewBoostT > 0) p._previewBoostT = Math.max(0, p._previewBoostT - dtReal);
     if (p._previewAuraT > 0) p._previewAuraT = Math.max(0, p._previewAuraT - dtReal);
-    if (p._previewBoostT > 0 || p._previewAuraT > 0) emitRiderFX(p, dtReal, true);
+    if (wasPreviewFx || p._previewBoostT > 0 || p._previewAuraT > 0) emitRiderFX(p, dtReal, true);
   }
   // sparkles around parked bike
   G._titleFxT = (G._titleFxT || 0) - dtReal;
