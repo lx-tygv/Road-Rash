@@ -493,6 +493,24 @@ function getRiderLoadout(r) {
 // ---------------------------------------------------------------------------
 const _rmRoot = m4.create(), _rmL1 = m4.create(), _rmL2 = m4.create(), _rmL3 = m4.create(), _rmOut = m4.create(), _rmOut2 = m4.create(), _rmOut3 = m4.create();
 const _rmCos1 = m4.create(), _rmCos2 = m4.create(), _rmCos3 = m4.create(), _rmCosOut = m4.create();
+// Named hand grip sockets in arm-local space (shoulder pivot). Cosmetic weapon
+// meshes are authored around the right hand origin (0.09, -0.40, 0.40); mounting
+// through a socket shifts them to the active hand (Q = handL, E / idle = handR).
+// The legacy bat mesh is centered at origin and uses batPos + hold rotation.
+const GRIP_SOCKETS = {
+  handR: { name: 'handR', arm: 'right', side: 1, pos: [0.09, -0.40, 0.40], meshShift: [0, 0, 0], batPos: [0.09, -0.39, 0.40] },
+  handL: { name: 'handL', arm: 'left', side: -1, pos: [-0.09, -0.40, 0.40], meshShift: [-0.18, 0, 0], batPos: [-0.09, -0.39, 0.40] },
+};
+function gripSocketForWeaponState(st, anim) {
+  if (!st || !st.armed) return null;
+  if (anim) {
+    const ak = anim.animKind || anim.kind;
+    if (ak === 'weaponSwingLeft') return 'handL';
+    if (ak === 'weaponSwingRight') return 'handR';
+  }
+  return 'handR';
+}
+const _heldDrawScratch = {};
 const _COS_HEAD_PIVOT = [0, 1.05, 0.42];
 const _COS_BACK_SPIN_PIVOT = [0, 0.48, -0.22];
 const _COS_BACK_WINGS_ANCHOR = [0, 0.45, -0.10];
@@ -500,11 +518,27 @@ const _COS_TINT_WHITE = _WHITE3;
 const _PICK_DIM = [0.45, 0.45, 0.5];
 const _armRotOut = [0, 0, 0];
 // Module-level arm pose helper reuses _armRotOut to avoid allocating per-arm arrays each frame.
-function computeArmRot(isLeft, time, seedPhase, block, kind, side, wind, strike, hasBat, batOnLeft, anim, flinch) {
+// Human armed swings use animKind weaponSwingLeft / weaponSwingRight with explicit
+// left / right pose families (per-weapon amplitudes from the moveset). AI attack
+// kinds (weapon / boss / slam / kick / punch / ram) are kept untouched.
+function computeArmRot(isLeft, time, seedPhase, block, kind, side, wind, strike, armed, batOnLeft, anim, flinch, pose) {
   const sx = isLeft ? -1 : 1;
+  const pY = (pose && Number.isFinite(pose.ampY)) ? pose.ampY : 1;
+  const pZ = (pose && Number.isFinite(pose.ampZ)) ? pose.ampZ : 1;
+  const pX = (pose && Number.isFinite(pose.ampX)) ? pose.ampX : 1;
   let rY = 0, rZ = 0, rX = 0;
   if (block) {
     rY = isLeft ? 1.15 : -1.15; rZ = isLeft ? 0.45 : -0.45; rX = -0.25;
+  } else if (kind === 'weaponSwingLeft' && isLeft) {
+    // Left-hand (Q) sweep: lower horizontal arc across the body.
+    rY = (0.18 * wind + 1.15 * strike) * pY;
+    rZ = -(0.42 * wind + 0.95 * strike) * pZ;
+    rX = -(0.22 * wind - 0.18 * strike) * pX;
+  } else if (kind === 'weaponSwingRight' && !isLeft) {
+    // Right-hand (E) diagonal overhand strike.
+    rY = -(0.12 * wind + 0.62 * strike) * pY;
+    rZ = (0.58 * wind + 1.32 * strike) * pZ;
+    rX = -(0.28 * wind - 0.30 * strike) * pX;
   } else if (kind === 'bat' && side === sx) {
     rY = sx * (-0.10 * wind - 0.40 * strike);
     rZ = sx * (0.50 * wind + 1.10 * strike);
@@ -527,7 +561,8 @@ function computeArmRot(isLeft, time, seedPhase, block, kind, side, wind, strike,
     rY = 1.1 * wind - 2.65 * strike;
     rZ = 1.0 * wind + 0.35 * strike;
     rX = -0.4 * wind - 0.25 * strike;
-  } else if (hasBat && !isLeft && !batOnLeft && !anim) {
+  } else if (armed && !isLeft && (kind === 'weaponSwingLeft' || (!anim && !batOnLeft))) {
+    // Off-hand / idle hold pose: weapon rests in the right hand.
     rY = -0.15; rZ = 0.35; rX = -0.12;
   }
   rY += Math.sin(time * 3.1 + (isLeft ? 0.5 : 2.1) + seedPhase) * 0.035 + (flinch ? sx * 0.55 * flinch : 0);
@@ -551,6 +586,7 @@ function drawRacer(r, p, cam, fx, time) {
   if (!parts || !r.alive) return;
   const gl = R.gl;
   const loadout = getRiderLoadout(r);
+  const wst = r.isHuman ? heldWeaponState(r, _heldDrawScratch) : null;
   const tint = r.tint || _WHITE3;
   const emisBoost = fx.emisBoost ?? 1.0;
   // Distant racer LOD: far AI bikes keep frame/wheels/torso and drop small limbs.
@@ -593,17 +629,22 @@ function drawRacer(r, p, cam, fx, time) {
   const flinch = r.hitFlinch || 0;
   const block = r.blocking ? 1 : 0;
   const side = anim ? anim.side : 0;
-  const kind = anim ? anim.kind : 'punch';
+  const kind = anim ? (anim.animKind || anim.kind) : 'punch';
+  const armPose = anim && anim.pose ? anim.pose : null;
+  const twistAmp = (armPose && Number.isFinite(armPose.twist)) ? armPose.twist : 1;
+  const leanAmp = (armPose && Number.isFinite(armPose.lean)) ? armPose.lean : 1;
+  const rollAmp = (armPose && Number.isFinite(armPose.roll)) ? armPose.roll : 1;
   const bob = Math.sin(time * 10.0 + r.seedPhase) * 0.012;
   const speedT = clamp((r.speed || 0) / 60, 0, 1);
+  const weaponSwing = kind === 'weaponSwingLeft' || kind === 'weaponSwingRight' || kind === 'bat';
 
   // ---- rider upper ----
   // hip pivot in bike space
   m4.translation(_rmL1, 0, 1.16, -0.28);
   // hip rot: Y twist, X forward lean/bob, Z counter lean
-  const twistY = (kind === 'bat' ? side * (-0.34 * wind + 0.62 * strike) : (kind === 'weapon' ? (0.34 * wind - 0.62 * strike) : (kind === 'punch' ? side * (0.22 * wind - 0.36 * strike) : side * (-0.10 * wind + 0.24 * strike))));
-  const leanX = 0.03 * speedT + bob - (kind === 'ram' ? 0.42 * strike : 0) + (kind === 'punch' || kind === 'bat' ? 0.10 * strike : 0) + (block ? -0.10 : 0) + flinch * 0.22;
-  const rollZ = -lean * 0.55 + (side * (kind === 'kick' ? -0.25 * strike : 0.18 * strike)) + Math.sin(time * 7.0 + r.seedPhase * 2.0) * 0.015 * speedT + (flinch ? Math.sin(time * 42.0) * 0.2 * flinch : 0);
+  const twistY = (weaponSwing ? side * (-0.34 * wind + 0.62 * strike) * twistAmp : (kind === 'weapon' ? (0.34 * wind - 0.62 * strike) : (kind === 'punch' ? side * (0.22 * wind - 0.36 * strike) : side * (-0.10 * wind + 0.24 * strike))));
+  const leanX = 0.03 * speedT + bob - (kind === 'ram' ? 0.42 * strike : 0) + (kind === 'punch' ? 0.10 * strike : (weaponSwing ? 0.10 * strike * leanAmp : 0)) + (block ? -0.10 : 0) + flinch * 0.22;
+  const rollZ = -lean * 0.55 + (side * (kind === 'kick' ? -0.25 * strike : (weaponSwing ? 0.18 * strike * rollAmp : 0.18 * strike))) + Math.sin(time * 7.0 + r.seedPhase * 2.0) * 0.015 * speedT + (flinch ? Math.sin(time * 42.0) * 0.2 * flinch : 0);
   m4.rotY(_rmL2, twistY); m4.mul(_rmL1, _rmL1, _rmL2);
   m4.rotX(_rmL2, leanX); m4.mul(_rmL1, _rmL1, _rmL2);
   m4.rotZ(_rmL2, rollZ); m4.mul(_rmL1, _rmL1, _rmL2);
@@ -710,41 +751,43 @@ function drawRacer(r, p, cam, fx, time) {
       // so one merged mesh draw replaces 4 limb draws (exact same geometry & pose).
       drawMesh(p, parts.limbs, _rmRoot, tint, emisBoost);
     } else {
-    const hasBat = !!(r.isHuman && (r.weaponCharges || 0) > 0 && typeof WORLD !== 'undefined' && WORLD.batMesh);
-    const batOnLeft = hasBat && !!(anim && kind === 'bat' && side < 0);
-    // Equipped cosmetic weapon: replaces both the unarmed right-arm weapon and the default
-    // pickup bat mesh (drawn in arm-local grip space so it follows the arm's swing pose).
-    const weaponId = (loadout && loadout.weapon && loadout.weapon !== 'wpn_none' && typeof getCosmeticMesh === 'function') ? loadout.weapon : null;
-    const weaponMesh = weaponId ? getCosmeticMesh(gl, weaponId) : null;
-    const weaponItem = (weaponMesh && typeof getCosmetic === 'function') ? getCosmetic(weaponId) : null;
+    // Single source of truth: draw a weapon only when the rider is armed (gameplay
+    // weaponCharges > 0, or cosmetic equipped in title / workbench preview). Unarmed
+    // riders draw neither the cosmetic mesh nor the default bat mesh.
+    const armed = !!(wst && wst.armed);
+    const weaponId = armed ? wst.cosmeticId : null;
+    const weaponMesh = (weaponId && typeof getCosmeticMesh === 'function') ? getCosmeticMesh(gl, weaponId) : null;
+    const weaponItem = (weaponId && typeof getCosmetic === 'function') ? (wst.item || getCosmetic(weaponId)) : null;
     const weaponEmisScale = (weaponItem && Number.isFinite(weaponItem.meshEmis)) ? weaponItem.meshEmis : 1.0;
     const weaponEmis = emisBoost * ((r.attackAnim || r.overdriveT > 0 || r._previewAuraT > 0) ? 1.35 : 1.05) * weaponEmisScale;
+    const activeSocketName = armed ? gripSocketForWeaponState(wst, anim) : null;
+    const activeSocket = activeSocketName ? GRIP_SOCKETS[activeSocketName] : null;
+    const batOnLeft = activeSocketName === 'handL';
     for (let sIdx = 0; sIdx < 2; sIdx++) {
       const isLeft = sIdx === 0;
       const sx = isLeft ? -1 : 1;
-      computeArmRot(isLeft, time, r.seedPhase, block, kind, side, wind, strike, hasBat, batOnLeft, anim, flinch);
+      computeArmRot(isLeft, time, r.seedPhase, block, kind, side, wind, strike, armed, batOnLeft, anim, flinch, armPose);
       m4.translation(_rmL1, sx * 0.27, 1.70, 0.06);
       m4.rotY(_rmL2, _armRotOut[1]); m4.mul(_rmL1, _rmL1, _rmL2);
       m4.rotZ(_rmL2, _armRotOut[2]); m4.mul(_rmL1, _rmL1, _rmL2);
       m4.rotX(_rmL2, _armRotOut[0]); m4.mul(_rmL1, _rmL1, _rmL2);
       m4.mul(_rmOut, _rmRoot, _rmL1);
       drawMesh(p, isLeft ? parts.armL : parts.armR, _rmOut, tint, emisBoost);
-      if (hasBat && (isLeft === batOnLeft)) {
-        if (weaponMesh) {
-          drawMesh(p, weaponMesh, _rmOut, tint, weaponEmis);
-        } else {
-          const swinging = !!(anim && kind === 'bat' && side === sx);
-          m4.translation(_rmL1, sx * 0.09, -0.39, 0.40);
+      if (armed && activeSocket && activeSocket.side === sx) {
+        if (weaponId && weaponMesh) {
+          // Cosmetic weapon mounts to the socket in arm-local space.
+          m4.translation(_rmL1, activeSocket.meshShift[0], activeSocket.meshShift[1], activeSocket.meshShift[2]);
+          m4.mul(_rmOut3, _rmOut, _rmL1);
+          drawMesh(p, weaponMesh, _rmOut3, tint, weaponEmis);
+        } else if (!weaponId && typeof WORLD !== 'undefined' && WORLD.batMesh) {
+          // Default pickup bat mounts to the same socket with its legacy hold tilt.
+          const swinging = !!(anim && (kind === 'weaponSwingLeft' || kind === 'weaponSwingRight') && side === sx);
+          m4.translation(_rmL1, activeSocket.batPos[0], activeSocket.batPos[1], activeSocket.batPos[2]);
           m4.rotX(_rmL2, swinging ? (-0.20 - 0.30 * strike) : 0.05); m4.mul(_rmL1, _rmL1, _rmL2);
           m4.rotZ(_rmL2, sx * (swinging ? (-0.80 - 1.30 * strike) : -1.00)); m4.mul(_rmL1, _rmL1, _rmL2);
           m4.mul(_rmOut3, _rmOut, _rmL1);
           drawMesh(p, WORLD.batMesh, _rmOut3, tint, emisBoost * 1.1);
         }
-      }
-      // weapon cosmetic while unarmed (right-arm local space, same shoulder pivot as armR);
-      // while carrying a pickup weapon it is drawn on the carrying arm above instead
-      if (!hasBat && !isLeft && weaponMesh) {
-        drawMesh(p, weaponMesh, _rmOut, tint, weaponEmis);
       }
     }
     // ---- legs ----
@@ -752,7 +795,8 @@ function drawRacer(r, p, cam, fx, time) {
       const isLeft = sIdx === 0;
       const sx = isLeft ? -1 : 1;
       let rX = 0, rY = 0, rZ = 0;
-      if (!block && kind === 'kick' && side === sx) {
+      // Upper-body layer: armed weapon swings never move the legs (ride pose kept).
+      if (!block && !armed && kind === 'kick' && side === sx) {
         rZ = sx * (0.32 * wind + 0.95 * strike);
         rY = sx * (0.15 * wind + 0.82 * strike);
         rX = -0.35 * wind - 0.55 * strike;

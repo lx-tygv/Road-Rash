@@ -3235,8 +3235,8 @@
       "group": "weapon",
       "name": "武器附能紫电火花",
       "en": "WEAPON INFUSE SPARKS",
-      "summary": "持有球棒充能（weaponCharges>0）期间，车体周围持续冒出洋红电火花与青色光斑。",
-      "trigger": "p.weaponCharges>0；每 0.07s 生成洋红火花（_FX_WEAPON），35% 概率追加青色 glow（_FX_WEAPON_GLOW）。",
+      "summary": "持械（weaponCharges>0）期间，车体周围持续冒出洋红/武器配色电火花与光斑；空手与充能耗尽后不触发。",
+      "trigger": "heldWeaponState(p).held（weaponCharges>0）且每 0.07s 生成火花；装扮武器按自身色板重映射（_weaponInfuseSpecById），未装扮/空手走默认。预览态仅标题/工作台按预览规则放行，race 空手不发射。",
       "tags": [
         "fx",
         "weapon",
@@ -3305,7 +3305,7 @@
           ]
         }
       },
-      "notes": "命中消耗 1 层充能并触发额外洋红命中爆裂；HUD 显示“球棒 ×N”胶囊。",
+      "notes": "命中消耗 1 层充能并触发额外命中爆裂；HUD 胶囊对装扮武器显示「<装扮名> ×N」，默认保持「球棒 ×N」。",
       "related": [
         "fx.weapon.slash",
         "fx.weapon.air-swing",
@@ -3318,8 +3318,8 @@
       "group": "weapon",
       "name": "外观武器斩击弧光",
       "en": "COSMETIC WEAPON SLASH",
-      "summary": "按所装备 weapon 外观预设绘制弧形火花轨迹、发光核心与冲击环，并叠加各武器的专属笔触（龙焰、电弧、霜晶、潮浪、狱火）。",
-      "trigger": "攻击时若 cos.weapon 非 wpn_none 调用 fxWeaponSlash；工坊试挥武器（previewRiderFx weapon）可直接预览。",
+      "summary": "按所装备 weapon 外观预设绘制弧形火花轨迹、发光核心与冲击环，并叠加各武器的专属笔触（龙焰、电弧、霜晶、潮浪、狱火）；空手不发射。",
+      "trigger": "fxWeaponSlash 读取 heldWeaponState：race/countdown/results 仅 weaponCharges>0 且装扮非 wpn_none 时触发；标题/衣柜 try-on/preview 预览态在 weaponCharges=0 时也可试挥。工坊试挥走 previewRiderFx('weapon')。",
       "tags": [
         "fx",
         "weapon",
@@ -3401,7 +3401,7 @@
           ]
         }
       },
-      "notes": "arcLength/arcWidth/arcs/trailLife/glowSize/emberCount/shards/shockwave 均来自 weapon 预设；纯视觉不影响判定。",
+      "notes": "arcLength/arcWidth/arcs/trailLife/glowSize/emberCount/shards/shockwave 均来自 weapon 预设；纯视觉不影响判定。预览挥击使用对应武器 attackSet 的 weaponSwingRight 动作，空手不再触发武器斩击 Cue。",
       "related": [
         "cos.weapon.wpn_hell_greatsword",
         "cos.weapon.wpn_chain",
@@ -3415,8 +3415,8 @@
       "group": "weapon",
       "name": "空挥弧光",
       "en": "AIR SWING FLOURISH",
-      "summary": "攻击未命中时补一条侧向弧光与光斑（球棒为 7 段弧形 streak），让挥击始终具备物理反馈。",
-      "trigger": "resolvePlayerAttack 未找到目标时调用 emitPlayerSlashFx；拳/腿为 glow+3 火花，球棒为 7 段弧线。",
+      "summary": "持械空挥/命中帧的普通或装扮空气斩击：未装扮走默认 fx.weapon.air-swing 弧光，装扮走 weapon:<id> 预设（空手不触发武器空挥 Cue）。",
+      "trigger": "emitPlayerSlashFx 读取 heldWeaponState：攻击类 weapon 且 armed 时按装扮预设或默认 FX_AIR_SWING_SPEC 发射；空手拳/腿（light/heavy）仍发射普通 air-swing；空手 weapon 请求直接抑制。",
       "tags": [
         "fx",
         "weapon",
@@ -3499,7 +3499,7 @@
           ]
         }
       },
-      "notes": "raceUrl 将玩家置于 z=300 且不移动 AI，按 Q 攻击必为空挥，可稳定触发球棒 7 段弧光。",
+      "notes": "raceUrl 将玩家置于 z=300 且不移动 AI，按 Q 攻击必为空挥；默认持械（未拾装扮）保持 bat_default 0.075/0.13/0.48 命中帧与 +0.55 lunge。",
       "related": [
         "fx.weapon.slash",
         "fx.weapon.infuse",
@@ -6155,7 +6155,7 @@
       "name": "徒手铁拳",
       "en": "BARE FISTS",
       "summary": "默认徒手格斗：不附加外观武器模型，斩击特效仅触发动作姿态（无 fxWeaponSlash 弧光）；命中仍用普通拳脚战斗特效。",
-      "trigger": "默认装备 slot=weapon；攻击时无武器弧光，但 attackAnim 与拳/腿命中特效照常。",
+      "trigger": "默认装备 slot=weapon；空手（weaponCharges=0）不绘制武器网格也不触发武器斩击/命中/常驻武器 FX，拳/腿攻击特效照常；已拾取持械时按默认 bat_default 动作集走默认球棒网格/特效。",
       "tags": [
         "cosmetic",
         "weapon",
@@ -6236,7 +6236,7 @@
         }
       },
       "sourceId": "wpn_none",
-      "notes": "achId=null 默认解锁；fxWeaponSlash 检测 weapon===\"wpn_none\" 时直接返回；预设仍保留 fist 配色用于未来扩展。",
+      "notes": "achId=null 默认解锁；fxWeaponSlash 检测 heldWeaponState 未持械或 weapon===\"wpn_none\" 时直接返回；预设仍保留 fist 配色用于未来扩展。",
       "related": [
         "fx.weapon.air-swing",
         "fx.combat.hit",
@@ -6331,7 +6331,7 @@
         }
       },
       "sourceId": "wpn_pipe",
-      "notes": "style=pipe、shape=arc、arcWidth=1.18、arcLength=1.06、shockwave=true、ringSize=0.75、sparkCount=16、weight=1.25；achId=career_takedowns_5。",
+      "notes": "style=pipe、shape=arc、arcWidth=1.18、arcLength=1.06、shockwave=true、ringSize=0.75、sparkCount=16、weight=1.25；achId=career_takedowns_5；attackSet=pipe_heavy（windup 0.095s / hitAt 0.155s / dur 0.54s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
       "related": [
         "fx.weapon.slash",
         "fx.weapon.air-swing",
@@ -6346,7 +6346,7 @@
       "name": "电弧等离子链",
       "en": "ARC PLASMA CHAIN",
       "summary": "等离子链鞭外观武器：3 条并列弧光 + 青蓝/冷白/紫蓝配色，18 火花 + 6 余烬 + 5 碎晶，并叠加 3 条锯齿电弧（chain 专属）。",
-      "trigger": "解锁成就 combo_15 后装备 slot=weapon；攻击或试挥时触发 fxWeaponSlash。",
+      "trigger": "解锁成就 combo_15 后装备 slot=weapon；持械（weaponCharges>0）或标题/工作台预览态触发 fxWeaponSlash；空手不触发。",
       "tags": [
         "cosmetic",
         "weapon",
@@ -6428,7 +6428,7 @@
         }
       },
       "sourceId": "wpn_chain",
-      "notes": "style=chain、shape=chainArc、arcs=3、emberCount=6、emberRate=20、shards=5、sparkCount=20；achId=combo_15。",
+      "notes": "style=chain、shape=chainArc、arcs=3、emberCount=6、emberRate=20、shards=5、sparkCount=20；achId=combo_15；attackSet=chain_whip（windup 0.06s / hitAt 0.11s / dur 0.44s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
       "related": [
         "fx.combat.flair",
         "fx.particle.spark-streak",
@@ -6443,7 +6443,7 @@
       "name": "赤龙炎刃",
       "en": "CRIMSON DRAGON BLADE",
       "summary": "赤龙炎刃外观武器：2 条赤红/熔金新月弧光，20 火花 + 14 余烬 + 6 碎晶与额外星芒光斑（dragonBlade/pipe 共享尾部 glow）。",
-      "trigger": "解锁成就 takedowns_8_run 后装备 slot=weapon；攻击或试挥时触发 fxWeaponSlash。",
+      "trigger": "解锁成就 takedowns_8_run 后装备 slot=weapon；持械（weaponCharges>0）或标题/工作台预览态触发 fxWeaponSlash；空手不触发。",
       "tags": [
         "cosmetic",
         "weapon",
@@ -6525,7 +6525,7 @@
         }
       },
       "sourceId": "wpn_dragon_blade",
-      "notes": "style=dragonBlade、shape=crescent、arcs=2、emberCount=14、emberRate=34、shards=6、glowSize=1.5；achId=takedowns_8_run。",
+      "notes": "style=dragonBlade、shape=crescent、arcs=2、emberCount=14、emberRate=34、shards=6、glowSize=1.5；achId=takedowns_8_run；attackSet=dragon_slash（windup 0.08s / hitAt 0.14s / dur 0.5s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
       "related": [
         "fx.weapon.slash",
         "fx.weapon.air-swing",
@@ -6539,7 +6539,7 @@
       "name": "玄冥霜戟",
       "en": "FROST HALBERD",
       "summary": "玄冥霜戟外观武器：冰蓝/冷白/青绿霜弧，shockwave 环 + 8 片旋转冰晶（yunqueHalberd 专属）+ 冷雾烟团。",
-      "trigger": "解锁成就 boss_chixiu 后装备 slot=weapon；攻击或试挥时触发 fxWeaponSlash。",
+      "trigger": "解锁成就 boss_chixiu 后装备 slot=weapon；持械（weaponCharges>0）或标题/工作台预览态触发 fxWeaponSlash；空手不触发。",
       "tags": [
         "cosmetic",
         "weapon",
@@ -6621,7 +6621,7 @@
         }
       },
       "sourceId": "wpn_yunque_halberd",
-      "notes": "style=yunqueHalberd、shape=frostArc、shards=8、emberCount=8、shockwave=true、ringSize=0.8；achId=boss_chixiu。",
+      "notes": "style=yunqueHalberd、shape=frostArc、shards=8、emberCount=8、shockwave=true、ringSize=0.8；achId=boss_chixiu；attackSet=halberd_sweep（windup 0.1s / hitAt 0.17s / dur 0.56s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
       "related": [
         "fx.weapon.slash",
         "fx.emitter.smoke",
@@ -6636,7 +6636,7 @@
       "name": "幽潮断浪镰",
       "en": "ABYSS TIDE SCYTHE",
       "summary": "幽潮断浪镰外观武器：最宽的 2 条青绿/靛蓝潮汐弧（arcWidth 1.28），附带 wide tide wave 笔触、双反向冲击环与青蓝烟团。",
-      "trigger": "解锁成就 all_maps_clear 后装备 slot=weapon；攻击或试挥时触发 fxWeaponSlash。",
+      "trigger": "解锁成就 all_maps_clear 后装备 slot=weapon；持械（weaponCharges>0）或标题/工作台预览态触发 fxWeaponSlash；空手不触发。",
       "tags": [
         "cosmetic",
         "weapon",
@@ -6718,7 +6718,7 @@
         }
       },
       "sourceId": "wpn_abyss_scythe",
-      "notes": "style=abyssScythe、shape=tideArc、arcWidth=1.28、arcLength=1.2、arcs=2、shockwave=true、ringSize=0.9、weight=1.35；achId=all_maps_clear。",
+      "notes": "style=abyssScythe、shape=tideArc、arcWidth=1.28、arcLength=1.2、arcs=2、shockwave=true、ringSize=0.9、weight=1.35；achId=all_maps_clear；attackSet=scythe_rend（windup 0.11s / hitAt 0.18s / dur 0.58s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
       "related": [
         "fx.weapon.slash",
         "fx.emitter.smoke",
@@ -6733,7 +6733,7 @@
       "name": "焚世魔剑",
       "en": "WORLD-BURNER GREATSWORD",
       "summary": "地狱限定黑金巨剑外观：赤红/赤金/黑焰配色，2 条主弧 + 5 段熔金副弧 + 余烬/暗烟/小冲击环，flash 与 screenKick 压到 0.85 显沉重。",
-      "trigger": "地狱暴走解锁 hell_boss_ko 后装备 slot=weapon；攻击或试挥时触发 fxWeaponSlash。",
+      "trigger": "地狱暴走解锁 hell_boss_ko 后装备 slot=weapon；持械（weaponCharges>0）或标题/工作台预览态触发 fxWeaponSlash；空手不触发。",
       "tags": [
         "cosmetic",
         "weapon",
@@ -6815,7 +6815,7 @@
         }
       },
       "sourceId": "wpn_hell_greatsword",
-      "notes": "style=hellGreatsword、shape=hellArc、arcs=2、shards=6、smoke=3、shockwave=true、weight=1.6、flash=0.85；achId=hell_boss_ko。",
+      "notes": "style=hellGreatsword、shape=hellArc、arcs=2、shards=6、smoke=3、shockwave=true、weight=1.6、flash=0.85；achId=hell_boss_ko；attackSet=greatsword_ruin（windup 0.13s / hitAt 0.2s / dur 0.62s，Q/E 左/右手 grip socket 挥击，上半身层 legs=ride）",
       "related": [
         "fx.weapon.slash",
         "fx.emitter.smoke",

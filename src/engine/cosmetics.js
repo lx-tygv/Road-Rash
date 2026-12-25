@@ -388,6 +388,11 @@ const COSMETICS = {
     desc: '电镀铬钢打造的重型铁管，接头处缠绕高压电弧——纯外观武器。',
     swatch: ['#cfd8e6', '#24f0ff'], achId: 'career_takedowns_5',
     meshScale: 0.86, meshPivot: [0.095, -0.39, 0.38],
+    attackSet: {
+      id: 'pipe_heavy', profile: 'pipe_heavy', style: 'pipe',
+      windup: 0.095, hitAt: 0.155, dur: 0.54, lunge: 0.55, upperBodyOnly: true,
+      pose: { ampY: 1.05, ampZ: 1.10, ampX: 0.95, twist: 1.00, lean: 1.00, roll: 1.00 },
+    },
     fx: _makeSlashFx('wpn_pipe', {
       style: 'pipe', kind: 'weapon', shape: 'sharp',
       colors: { a: '#b8ccff', b: '#ffffff', c: '#5a8cff' },
@@ -409,6 +414,11 @@ const COSMETICS = {
     desc: '以等离子电弧串起的锯齿链鞭，链环明灭、末端电浆涌动。',
     swatch: ['#22e5ff', '#b8f7ff'], achId: 'combo_15',
     meshScale: 0.86, meshPivot: [0.105, -0.36, 0.5], meshEmis: 0.85,
+    attackSet: {
+      id: 'chain_whip', profile: 'chain_whip', style: 'chain',
+      windup: 0.06, hitAt: 0.11, dur: 0.44, lunge: 0.55, upperBodyOnly: true,
+      pose: { ampY: 1.15, ampZ: 0.85, ampX: 0.90, twist: 0.85, lean: 0.85, roll: 0.90 },
+    },
     fx: _makeSlashFx('wpn_chain', {
       style: 'chain', kind: 'weapon', shape: 'sharp',
       colors: { a: '#22e5ff', b: '#e8fbff', c: '#6f7dff' },
@@ -431,6 +441,11 @@ const COSMETICS = {
     desc: '赤龙会秘藏的炎纹长刃，刃脊熔金、焰齿如龙。',
     swatch: ['#ff4a1a', '#ffd66b'], achId: 'takedowns_8_run',
     meshScale: 0.85, meshPivot: [0.095, -0.4, 0.4], meshEmis: 0.82,
+    attackSet: {
+      id: 'dragon_slash', profile: 'dragon_slash', style: 'dragonBlade',
+      windup: 0.08, hitAt: 0.14, dur: 0.50, lunge: 0.55, upperBodyOnly: true,
+      pose: { ampY: 1.10, ampZ: 1.15, ampX: 1.05, twist: 1.10, lean: 1.05, roll: 1.05 },
+    },
     fx: _makeSlashFx('wpn_dragon_blade', {
       style: 'dragonBlade', kind: 'weapon', shape: 'sharp',
       colors: { a: '#ff4a1a', b: '#ffd66b', c: '#ff9a3c' },
@@ -452,6 +467,11 @@ const COSMETICS = {
     desc: '玄冥寒铁铸就的霜戟，冰晶月牙与流苏随风轻鸣。',
     swatch: ['#8fe9ff', '#2fbfae'], achId: 'boss_chixiu',
     meshScale: 0.82, meshPivot: [0.096, -0.4, 0.38], meshEmis: 0.82,
+    attackSet: {
+      id: 'halberd_sweep', profile: 'halberd_sweep', style: 'yunqueHalberd',
+      windup: 0.10, hitAt: 0.17, dur: 0.56, lunge: 0.55, upperBodyOnly: true,
+      pose: { ampY: 1.20, ampZ: 1.20, ampX: 1.10, twist: 1.15, lean: 1.10, roll: 1.10 },
+    },
     fx: _makeSlashFx('wpn_yunque_halberd', {
       style: 'yunqueHalberd', kind: 'weapon', shape: 'fluid',
       colors: { a: '#8fe9ff', b: '#f4feff', c: '#3dffc0' },
@@ -475,6 +495,11 @@ const COSMETICS = {
     desc: '幽潮深处捞起的断浪巨镰，磷绿刃光划出潮汐弧线。',
     swatch: ['#33ffc8', '#2f5cff'], achId: 'all_maps_clear',
     meshScale: 0.84, meshPivot: [0.096, -0.4, 0.38], meshEmis: 0.82,
+    attackSet: {
+      id: 'scythe_rend', profile: 'scythe_rend', style: 'abyssScythe',
+      windup: 0.11, hitAt: 0.18, dur: 0.58, lunge: 0.55, upperBodyOnly: true,
+      pose: { ampY: 1.25, ampZ: 1.30, ampX: 1.05, twist: 1.20, lean: 1.10, roll: 1.15 },
+    },
     fx: _makeSlashFx('wpn_abyss_scythe', {
       style: 'abyssScythe', kind: 'weapon', shape: 'fluid',
       colors: { a: '#33ffc8', b: '#d4fff4', c: '#2f5cff' },
@@ -498,6 +523,11 @@ const COSMETICS = {
     desc: '地狱限定 · 焚世黑金巨剑，黑曜剑身遍布熔岩裂痕，黄金剑格如魔角张开——纯外观武器。',
     swatch: ['#ff3a1f', '#ffc23d'], achId: 'hell_boss_ko', hellOnly: true,
     meshScale: 0.76, meshPivot: [0.098, -0.38, 0.45], meshEmis: 0.62,
+    attackSet: {
+      id: 'greatsword_ruin', profile: 'greatsword_ruin', style: 'hellGreatsword',
+      windup: 0.13, hitAt: 0.20, dur: 0.62, lunge: 0.55, upperBodyOnly: true,
+      pose: { ampY: 1.35, ampZ: 1.25, ampX: 1.20, twist: 1.25, lean: 1.20, roll: 1.20 },
+    },
     fx: _makeSlashFx('wpn_hell_greatsword', {
       style: 'hellGreatsword', kind: 'weapon', shape: 'broken',
       colors: { a: '#ff2a1f', b: '#ffc23d', c: '#3a0709' },
@@ -865,6 +895,14 @@ const COSMETICS = {
   },
 };
 
+// Default bat moveset used whenever a rider is armed without a cosmetic weapon
+// (wpn_none / default pickup). Keeps the original 0.48 / 0.075 / 0.13 feel.
+const DEFAULT_WEAPON_ATTACK_SET = {
+  id: 'bat_default', profile: 'bat_default', style: 'bat',
+  windup: 0.075, hitAt: 0.13, dur: 0.48, lunge: 0.55, upperBodyOnly: true,
+  pose: { ampY: 1.00, ampZ: 1.00, ampX: 1.00, twist: 1.00, lean: 1.00, roll: 1.00 },
+};
+
 // ---------------------------------------------------------------------------
 // Derived tables
 // ---------------------------------------------------------------------------
@@ -893,6 +931,17 @@ for (let _fi = 0; _fi < COSMETIC_LIST.length; _fi++) {
 function getCosmetic(id) {
   if (typeof id !== 'string') return null;
   return Object.prototype.hasOwnProperty.call(COSMETICS, id) ? COSMETICS[id] : null;
+}
+
+// Per-weapon moveset (Animator Override equivalent): its own profile/style and
+// windup/hitAt/dur/pose amplitudes. Default armed (no cosmetic / wpn_none) falls
+// back to the classic bat set.
+function getWeaponAttackSet(itemId) {
+  if (typeof itemId === 'string' && itemId !== 'wpn_none') {
+    const item = getCosmetic(itemId);
+    if (item && item.slot === 'weapon' && item.attackSet) return item.attackSet;
+  }
+  return DEFAULT_WEAPON_ATTACK_SET;
 }
 
 function getCosmeticsBySlot(slotId) {

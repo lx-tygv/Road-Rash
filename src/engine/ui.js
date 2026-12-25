@@ -354,6 +354,8 @@ function uiCacheEls() {
   el.odPct = $id('od-pct');
   el.odLabel = $id('od-label');
   el.hudHint = $id('hud-hint');
+  el.hintQLabel = $id('hint-q-label');
+  el.hintELabel = $id('hint-e-label');
   el.threatL = $id('threat-left');
   el.threatR = $id('threat-right');
   el.hudStandings = $id('hud-standings');
@@ -1136,7 +1138,8 @@ function uiUpdateHUD() {
   if ((p.shieldT || 0) > 0) buffs.push(`<span class="buff-pill shield">护盾 ${Math.ceil(p.shieldT)}s</span>`);
   if ((p.weaponCharges || 0) > 0) {
     const charges = Math.max(0, Math.round(Number(p.weaponCharges) || 0));
-    buffs.push(`<span class="buff-pill weapon">球棒 ×${charges}</span>`);
+    const wpnName = (typeof _weaponEquippedName === 'function') ? _weaponEquippedName(p) : null;
+    buffs.push(`<span class="buff-pill weapon">${wpnName || '球棒'} ×${charges}</span>`);
   }
   if ((p.ramT || 0) > 0) buffs.push(`<span class="buff-pill ram">冲撞 ${Number(p.ramT).toFixed(1)}s</span>`);
   if ((p.empSlowT || 0) > 0) buffs.push(`<span class="buff-pill emp">EMP减速 ${Number(p.empSlowT).toFixed(1)}s</span>`);
@@ -1148,7 +1151,19 @@ function uiUpdateHUD() {
     const buffsEl = el.hudBuffs;
     if (buffsEl) buffsEl.innerHTML = buffHtml;
   }
-  // hint
+  // hint: held weapon (gameplay weaponCharges>0) swaps Q/E labels to 左/右挥击;
+  // cached so textContent is only written when the armed state changes.
+  const hintArmed = !!(typeof heldWeaponState === 'function' && heldWeaponState(p).held);
+  const hintQ = hintArmed ? '左挥击' : '左勾拳';
+  const hintE = hintArmed ? '右挥击' : '右鞭腿';
+  if (_hudCache.hintQ !== hintQ) {
+    _hudCache.hintQ = hintQ;
+    if (el.hintQLabel) el.hintQLabel.textContent = hintQ;
+  }
+  if (_hudCache.hintE !== hintE) {
+    _hudCache.hintE = hintE;
+    if (el.hintELabel) el.hintELabel.textContent = hintE;
+  }
   _hudToggle(el.hudHint, 'hintFade', 'fade', state !== 'race' || G.raceTime > 13);
 
   // enemy tags & threats (only touch DOM on race-mode transitions/hidden races)

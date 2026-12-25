@@ -1518,6 +1518,7 @@ function previewUpdateFlow(dt) {
     const tgt = PREVIEW.target || '';
     if (p.attackAnim) {
       p.attackAnim.t += dt;
+      if (typeof _attackPhaseOfAnim === 'function') p.attackAnim.phase = _attackPhaseOfAnim(p.attackAnim);
       if (p.attackAnim.t >= p.attackAnim.dur) p.attackAnim = null;
     }
     if (p._previewBoostT > 0) p._previewBoostT = Math.max(0, p._previewBoostT - dt);
@@ -1694,6 +1695,7 @@ function exposeDebug() {
     setHP(v) { G.player.health = v; },
     setScore(cat, v) { G.score[cat] = v; G.score.total = G.score.combat + G.score.style + G.score.sector + G.score.finish; },
     attack(side) { playerAttack(G.player, side); },
+    playerAttack: (rider, side) => playerAttack(rider || G.player, side),
     unlockAch(id, opts) { return (typeof achUnlock === 'function') ? achUnlock(id, opts) : false; },
     unlockAllAch() { return (typeof achDebugUnlockAll === 'function') ? achDebugUnlockAll() : 0; },
     resetAch() { if (typeof achReset === 'function') achReset(); },
@@ -1729,6 +1731,9 @@ function exposeDebug() {
     aiDialogue: AI_DIALOGUE,
     mpPackHuman,
     mpPackAI,
+    mpPackAnim,
+    mpUnpackAnim,
+    heldWeaponState: (r) => (typeof heldWeaponState === 'function' ? heldWeaponState(r || G.player) : null),
     mpBuildSnap,
     mpGuestApplyMeta,
     mpGuestHandleEvent,
@@ -2493,12 +2498,42 @@ function mpHostEvent(seat, ev) {
 function mpPackAnim(a) {
   if (!a) return null;
   const hitAt = a.hitAt != null ? a.hitAt : a.dur;
-  return [a.kind, a.side, +(a.t || 0).toFixed(3), +(a.dur || 0).toFixed(3), +(a.windup || 0).toFixed(3), +hitAt.toFixed(3)];
+  const pose = a.pose ? [
+    a.pose.ampY || 0, a.pose.ampZ || 0, a.pose.ampX || 0,
+    a.pose.twist || 0, a.pose.lean || 0, a.pose.roll || 0,
+  ] : null;
+  return [
+    a.kind, a.side, +(a.t || 0).toFixed(3), +(a.dur || 0).toFixed(3), +(a.windup || 0).toFixed(3), +hitAt.toFixed(3),
+    a.animKind || a.kind || '', a.attackClass || '', a.profile || '', a.setId || '', a.style || '',
+    a.swingState || '', a.socket || '', a.upperBodyOnly ? 1 : 0,
+    pose, Number.isFinite(a.lunge) ? a.lunge : 0.55, a.phase || '',
+  ];
 }
 function mpUnpackAnim(rider, aa) {
   if (!aa) return null;
   const hitAt = aa[5] != null ? aa[5] : aa[3];
-  return { kind: aa[0], side: aa[1], t: aa[2], dur: aa[3], windup: aa[4], hitAt, hitDone: aa[2] >= hitAt };
+  const out = { kind: aa[0], side: aa[1], t: aa[2], dur: aa[3], windup: aa[4], hitAt, hitDone: aa[2] >= hitAt };
+  if (aa[6] != null && aa[6] !== '') out.animKind = aa[6];
+  if (aa[7]) out.attackClass = aa[7];
+  if (aa[8]) out.profile = aa[8];
+  if (aa[9]) out.setId = aa[9];
+  if (aa[10]) out.style = aa[10];
+  if (aa[11]) out.swingState = aa[11];
+  if (aa[12]) out.socket = aa[12];
+  if (aa[13]) out.upperBodyOnly = true;
+  if (Array.isArray(aa[14]) && aa[14].length >= 6) {
+    out.pose = { ampY: aa[14][0], ampZ: aa[14][1], ampX: aa[14][2], twist: aa[14][3], lean: aa[14][4], roll: aa[14][5] };
+  }
+  if (Number.isFinite(aa[15])) out.lunge = aa[15];
+  if (aa[16]) out.phase = aa[16];
+  if (out.animKind && out.animKind.indexOf('weaponSwing') === 0) {
+    out.upperBodyOnly = true;
+    out.swingState = out.swingState || (out.animKind === 'weaponSwingLeft' ? 'swingLeft' : 'swingRight');
+    out.socket = out.socket || (out.animKind === 'weaponSwingLeft' ? 'handL' : 'handR');
+    if (!out.attackClass) out.attackClass = 'weapon';
+  }
+  if (!out.animKind && out.kind) out.animKind = out.kind;
+  return out;
 }
 function mpPackHuman(h) {
   return [
@@ -2786,13 +2821,13 @@ function mpGuestHandleEvent(ev) {
   switch (ev.e) {
     case 'hit':
       if (actorLocal) {
-        combatHitFxAt(side, ev.kind, !!ev.over, ez, elat, ev.dmg || 0, true, actorH);
-        if (actorH && typeof fxWeaponSlash === 'function') fxWeaponSlash(actorH, side, ev.kind || 'punch');
+        combatHitFxAt(side, ev.attackClass || ev.kind, !!ev.over, ez, elat, ev.dmg || 0, true, actorH);
+        if (actorH && typeof fxWeaponSlash === 'function') fxWeaponSlash(actorH, side, ev.attackClass || ev.kind || 'punch');
         comboMilestone(ev.combo || 0);
         uiPulseCombo();
       } else if (near) {
-        combatHitFxAt(side, ev.kind, !!ev.over, ez, elat, ev.dmg || 0, false, actorH);
-        if (actorH && typeof fxWeaponSlash === 'function') fxWeaponSlash(actorH, side, ev.kind || 'punch');
+        combatHitFxAt(side, ev.attackClass || ev.kind, !!ev.over, ez, elat, ev.dmg || 0, false, actorH);
+        if (actorH && typeof fxWeaponSlash === 'function') fxWeaponSlash(actorH, side, ev.attackClass || ev.kind || 'punch');
       }
       break;
     case 'hurt':
@@ -2910,6 +2945,16 @@ function mpGuestHandleEvent(ev) {
     case 'pickup': {
       const ptype = MP_PICKUP_FX[ev.type] ? ev.type : 'nitro';
       const pfx = MP_PICKUP_FX[ptype];
+      let popText = pfx.pop, feedText = pfx.feed;
+      if (ptype === 'weapon') {
+        // Cosmetic weapon equipped by the local player replaces the default bat text.
+        const localP = G.player;
+        const wpnName = (localP && typeof _weaponEquippedName === 'function') ? _weaponEquippedName(localP) : null;
+        if (wpnName) {
+          popText = wpnName + ' ×3';
+          feedText = wpnName + ' · Q/E 双侧挥击强化 (3次命中)';
+        }
+      }
       if (targetLocal || near) {
         const x = centerX(ez) - elat, y = roadY(ez, elat) + 1.2, wz = ez;
         fxBurst(x, y, wz, 14, pfx.rgb, 9, { life: 0.5 });
@@ -2917,8 +2962,8 @@ function mpGuestHandleEvent(ev) {
         fxRing(x, y, wz, 0.6, pfx.rgb, 0.9, 0.32, 22);
         if (targetLocal) {
           SFX.pickup(ev.type);
-          worldPop(pfx.pop, x, y + 1.1, wz, pfx.cls);
-          addFeed(pfx.feed, pfx.kind);
+          worldPop(popText, x, y + 1.1, wz, pfx.cls);
+          addFeed(feedText, pfx.kind);
           const p = G.player;
           if (p) {
             if (!p.pickedNodes) p.pickedNodes = new Set();
