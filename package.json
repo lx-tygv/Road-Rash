@@ -5,9 +5,10 @@
   "scripts": {
     "build": "node build.mjs",
     "test:smoke": "node tests/smoke/map-runtime.mjs && node tests/smoke/yunque-smoke.mjs && node tests/smoke/map-chixiu.mjs && node tests/smoke/map-youchao.mjs && node tests/smoke/map-ashen.mjs",
-    "test:features": "node tests/features/near-miss.mjs && node tests/features/regression-fixes.mjs && node tests/features/achievements.mjs && node tests/features/ai-pacing.mjs && node tests/features/items-density.mjs && node tests/features/lan-mp.mjs && node tests/features/mobile-layout.mjs && node tests/features/workbench.mjs && node tests/features/visual-evidence-tool.mjs && node tests/features/fx-system.mjs",
+    "test:features": "node tests/features/near-miss.mjs && node tests/features/regression-fixes.mjs && node tests/features/achievements.mjs && node tests/features/ai-pacing.mjs && node tests/features/items-density.mjs && node tests/features/lan-mp.mjs && node tests/features/mobile-layout.mjs && node tests/features/workbench.mjs && node tests/features/visual-evidence-tool.mjs && node tests/features/fx-system.mjs && node tests/features/weapon-fx.mjs",
     "test:perf": "node tests/perf/perf-bench.mjs",
     "test:fx": "node tests/features/fx-system.mjs",
+    "test:weapon-fx": "node tests/features/weapon-fx.mjs",
     "workbench": "node tools/workbench/server.mjs",
     "workbench:shots": "node tools/workbench/lib/shots.mjs",
     "workbench:check": "node tools/workbench/lib/check.mjs",

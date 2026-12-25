@@ -1754,9 +1754,29 @@ function exposeDebug() {
     previewPostParams,
     previewResetEffect,
     __fxStats: () => (typeof fxGetStats === 'function' ? fxGetStats() : null),
+    __fxAnchors: () => (typeof FX_ANCHORS !== 'undefined' ? FX_ANCHORS : null),
+    __fxExhaustRig: (typeof _fxBikeExhaustSetup === 'function') ? (r, time, sym) => { _fxBikeExhaustSetup(r, time, sym); return { ml: _fxJetMouthL.slice(), mr: _fxJetMouthR.slice(), dl: _fxJetDirL.slice(), dr: _fxJetDirR.slice() }; } : null,
+    __fxSetExhaustAnchor: (typeof fxSetExhaustAnchor === 'function' ? fxSetExhaustAnchor : null),
+    __fxUpdateParticles: (typeof updateParticles === 'function' ? updateParticles : null),
     __fxGroundSigils: () => (typeof _fxGroundSigils !== 'undefined' ? _fxGroundSigils : []),
     __fxShieldAuras: () => (typeof _fxShieldAuras !== 'undefined' ? _fxShieldAuras : []),
     __fxSpecs: (typeof FX_SPECS !== 'undefined' ? FX_SPECS : null),
+    weaponFxState: (r) => (typeof debugWeaponFxState === 'function' ? debugWeaponFxState(r || G.player) : null),
+    __fxWeaponSlash: (side, kind, r) => { if (typeof fxWeaponSlash === 'function') fxWeaponSlash(r || G.player, side ?? 1, kind || 'bat'); return true; },
+    __fxWeaponAirSwing: (side, kind, r) => { if (typeof emitPlayerSlashFx === 'function') emitPlayerSlashFx(side ?? 1, kind || 'bat', r || G.player, null); return true; },
+    __fxAISlash: (aiIndex, side, hyper) => {
+      const ai = G.ais[aiIndex | 0];
+      if (!ai || typeof emitAISlashFx !== 'function') return false;
+      emitAISlashFx(ai, { kind: 'weapon', range: 3.2, color: [1.0, 0.5, 0.2], hyper: !!hyper }, side | 0 || 1);
+      return true;
+    },
+    __fxWeaponHit: (side, targetSpeed, r) => {
+      const p = r || G.player;
+      if (!p || typeof _emitWeaponHitFx !== 'function') return false;
+      const z = p.z + 0.5;
+      _emitWeaponHitFx(centerX(z) - p.lat, roadY(z, p.lat) + 1.5, z, side ?? 1, p, targetSpeed ?? p.speed ?? 0);
+      return true;
+    },
     previewRetriggerStage,
     perfStats: () => ({ fps: G._fps || 0, ft: G._ft || 0, jsMs: G._jsMs || 0, calls: R.stats.calls || 0, parts: PARTS.count ?? PARTS.list.length, chunksBuilt: WORLD.builtCount ?? WORLD.chunks.length, chunksTotal: WORLD.chunks.length, quality: typeof getQualityId === 'function' ? getQualityId() : 'high', renderScale: R.renderScale, msaa: R.msaaSamples, useMSAA: R.useMSAA }),
     resetAdaptiveScale: () => {

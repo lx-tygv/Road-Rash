@@ -2276,17 +2276,17 @@ const FX_NITRO_PLUME_SPEC = {
   layers: [
     // Secondary outer streaked wake (emitted first so the owner cap never starves it).
     { role: 1, kind: 1, count: 1, rate: 16, spread: 0.06, life: [0.09,0.15], size: [0.022,0.034], sizeY: [0.55,0.9], speed: [24,34], ramp: FX_NITRO_RAMP_SECONDARY, alpha: 0.55, erosion: 0.45, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 0.8, growX: 0, growY: 0, endScale: 0.28, minTier: 0 },
-    { role: 1, kind: 15, count: 1, rate: 8, spread: 0.045, life: [0.09,0.15], size: [0.075,0.11], sizeY: [0.7,1.05], speed: [8,11], ramp: FX_NITRO_RAMP_SECONDARY, alpha: 0.34, erosion: 0.25, disturb: 0.18, fresnel: 0, distort: 0, mode: 0, flow: 1.8, gravity: 0, drag: 0.24, growX: 0, growY: 0, endScale: 0.4, minTier: 0 },
+    { role: 1, kind: 15, count: 1, rate: 8, spread: 0.045, life: [0.09,0.15], size: [0.075,0.11], sizeY: [0.7,1.05], speed: [8,11], ramp: FX_NITRO_RAMP_SECONDARY, alpha: 0.34, erosion: 0.25, disturb: 0.18, fresnel: 0, distort: 0, mode: 0, flow: 1.8, gravity: 0, drag: 0.24, growX: 0, growY: 0, endScale: 0.4, follow: 1, minTier: 0 },
     { role: 1, kind: 1, count: 1, rate: 10.5, spread: 0.085, life: [0.1,0.16], size: [0.026,0.04], sizeY: [0.5,0.85], speed: [20,28], ramp: FX_NITRO_RAMP_SECONDARY, alpha: 0.42, erosion: 0.5, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 0.85, growX: 0, growY: 0, endScale: 0.26, minTier: 0 },
     // Ambient embers + fast-eroding smoke (kept before Core so the reserve stays available).
     { role: 2, kind: 1, count: 1, rate: 18, spread: 0.14, life: [0.2,0.3], size: [0.012,0.02], sizeY: [0.28,0.5], speed: [20,28], ramp: FX_NITRO_RAMP_SPARK, alpha: 0.75, erosion: 0.3, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.2, gravity: 1.6, drag: 0.5, growX: 0, growY: 0, endScale: 0.45, minTier: 0 },
     { role: 2, kind: 10, count: 1, rate: 0.35, spread: 0.06, life: [0.12,0.2], size: [0.08,0.14], sizeY: [0.08,0.14], speed: [10,16], ramp: FX_NITRO_RAMP_SMOKE, alpha: 0.06, erosion: 0.65, disturb: 0.25, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.2, drag: 1.8, growX: 0, growY: 0, endScale: 0.45, minTier: 1 },
     // Core inner nozzle cone: outer sheath, body cone, white-hot filament, nozzle bloom, streak.
-    { role: 0, kind: 15, count: 1, rate: 22, spread: 0.03, life: [0.075,0.12], size: [0.1,0.14], sizeY: [0.85,1.25], speed: [8,11], ramp: FX_NITRO_RAMP_SECONDARY, alpha: 0.45, erosion: 0.15, disturb: 0.16, fresnel: 0, distort: 0, mode: 0, flow: 1.9, gravity: 0, drag: 0.22, growX: 0, growY: 0, endScale: 0.42, minTier: 0 },
-    { role: 0, kind: 15, count: 1, rate: 42, spread: 0.012, life: [0.06,0.1], size: [0.085,0.12], sizeY: [0.7,1.05], speed: [10,14], ramp: FX_NITRO_RAMP_CORE, alpha: 0.9, erosion: 0.05, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 2.8, gravity: 0, drag: 0.18, growX: 0, growY: 0, endScale: 0.42, minTier: 0 },
-    { role: 0, kind: 15, count: 1, rate: 28, spread: 0.006, life: [0.04,0.065], size: [0.035,0.05], sizeY: [0.5,0.75], speed: [12,16], ramp: FX_NITRO_RAMP_CORE, alpha: 1.0, erosion: 0, disturb: 0.04, fresnel: 0, distort: 0, mode: 0, flow: 3.6, gravity: 0, drag: 0.14, growX: 0, growY: 0, endScale: 0.4, minTier: 0 },
-    { role: 0, kind: 0, count: 1, rate: 22, spread: 0.008, life: [0.03,0.055], size: [0.1,0.15], sizeY: [0.1,0.15], speed: [1.8,3], ramp: FX_NITRO_RAMP_CORE, alpha: 0.8, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 0, drag: 0.4, growX: 0, growY: 0, endScale: 0.55, minTier: 0 },
-    { role: 0, kind: 1, count: 1, rate: 28, spread: 0.05, life: [0.075,0.12], size: [0.022,0.034], sizeY: [0.6,1.0], speed: [28,40], ramp: FX_NITRO_RAMP_STREAK, alpha: 0.8, erosion: 0.35, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: 0, drag: 0.8, growX: 0, growY: 0, endScale: 0.25, minTier: 0 },
+    { role: 0, kind: 15, count: 1, rate: 22, spread: 0.03, life: [0.075,0.12], size: [0.1,0.14], sizeY: [0.85,1.25], speed: [8,11], ramp: FX_NITRO_RAMP_SECONDARY, alpha: 0.45, erosion: 0.15, disturb: 0.16, fresnel: 0, distort: 0, mode: 0, flow: 1.9, gravity: 0, drag: 0.22, growX: 0, growY: 0, endScale: 0.42, follow: 1, minTier: 0 },
+    { role: 0, kind: 15, count: 1, rate: 42, spread: 0.012, life: [0.06,0.1], size: [0.085,0.12], sizeY: [0.7,1.05], speed: [10,14], ramp: FX_NITRO_RAMP_CORE, alpha: 0.9, erosion: 0.05, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 2.8, gravity: 0, drag: 0.18, growX: 0, growY: 0, endScale: 0.42, follow: 1, minTier: 0 },
+    { role: 0, kind: 15, count: 1, rate: 28, spread: 0.006, life: [0.04,0.065], size: [0.035,0.05], sizeY: [0.5,0.75], speed: [12,16], ramp: FX_NITRO_RAMP_CORE, alpha: 1.0, erosion: 0, disturb: 0.04, fresnel: 0, distort: 0, mode: 0, flow: 3.6, gravity: 0, drag: 0.14, growX: 0, growY: 0, endScale: 0.4, follow: 1, minTier: 0 },
+    { role: 0, kind: 0, count: 1, rate: 22, spread: 0.008, life: [0.03,0.055], size: [0.1,0.15], sizeY: [0.1,0.15], speed: [1.8,3], ramp: FX_NITRO_RAMP_CORE, alpha: 0.8, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 0, drag: 0.4, growX: 0, growY: 0, endScale: 0.55, follow: 1, minTier: 0 },
+    { role: 0, kind: 1, count: 1, rate: 28, spread: 0.05, life: [0.075,0.12], size: [0.022,0.034], sizeY: [0.6,1.0], speed: [28,40], ramp: FX_NITRO_RAMP_STREAK, alpha: 0.8, erosion: 0.35, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: 0, drag: 0.8, growX: 0, growY: 0, endScale: 0.25, follow: 1, minTier: 0 },
   ],
   feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
 };
@@ -2555,15 +2555,15 @@ const FX_AI_EXHAUST_CYAN_SPEC = {
   phases: { a: 0.01, i: 0.03, overshoot: 1.0 },
   layers: [
     { role: 1, kind: 1, count: 1, rate: 8, spread: 0.06, life: [0.075,0.125], size: [0.015,0.024], sizeY: [0.85,1.4], speed: [26,34], ramp: FX_AI_CYAN_SEC_RAMP, alpha: 0.5, erosion: 0.45, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 0.65, growX: 0, growY: 0, endScale: 0.3, minTier: 0 },
-    { role: 1, kind: 15, count: 1, rate: 4, spread: 0.05, life: [0.1,0.16], size: [0.04,0.06], sizeY: [0.45,0.7], speed: [8,11], ramp: FX_AI_CYAN_SEC_RAMP, alpha: 0.24, erosion: 0.25, disturb: 0.16, fresnel: 0, distort: 0, mode: 0, flow: 1.4, gravity: 0, drag: 0.2, growX: 0, growY: 0, endScale: 0.42, minTier: 0 },
+    { role: 1, kind: 15, count: 1, rate: 4, spread: 0.05, life: [0.1,0.16], size: [0.04,0.06], sizeY: [0.45,0.7], speed: [8,11], ramp: FX_AI_CYAN_SEC_RAMP, alpha: 0.24, erosion: 0.25, disturb: 0.16, fresnel: 0, distort: 0, mode: 0, flow: 1.4, gravity: 0, drag: 0.2, growX: 0, growY: 0, endScale: 0.42, follow: 1, minTier: 0 },
     { role: 1, kind: 1, count: 1, rate: 4, spread: 0.085, life: [0.09,0.15], size: [0.018,0.028], sizeY: [0.65,1.0], speed: [22,30], ramp: FX_AI_CYAN_SEC_RAMP, alpha: 0.4, erosion: 0.5, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 0.68, growX: 0, growY: 0, endScale: 0.28, minTier: 0 },
     { role: 2, kind: 1, count: 1, rate: 4, spread: 0.14, life: [0.16,0.24], size: [0.011,0.018], sizeY: [0.24,0.42], speed: [18,26], ramp: FX_AI_CYAN_AMB_RAMP, alpha: 0.7, erosion: 0.3, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.2, gravity: 2, drag: 0.5, growX: 0, growY: 0, endScale: 0.45, minTier: 0 },
     { role: 2, kind: 10, count: 1, rate: 0.3, spread: 0.06, life: [0.12,0.18], size: [0.07,0.12], sizeY: [0.07,0.12], speed: [10,15], ramp: FX_AI_CYAN_SMOKE_RAMP, alpha: 0.05, erosion: 0.65, disturb: 0.25, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.2, drag: 1.8, growX: 0, growY: 0, endScale: 0.45, minTier: 1 },
-    { role: 0, kind: 15, count: 1, rate: 8, spread: 0.025, life: [0.08,0.12], size: [0.055,0.08], sizeY: [0.5,0.75], speed: [9,12], ramp: FX_AI_CYAN_SEC_RAMP, alpha: 0.3, erosion: 0.15, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 1.7, gravity: 0, drag: 0.22, growX: 0, growY: 0, endScale: 0.45, minTier: 0 },
-    { role: 0, kind: 15, count: 1, rate: 10, spread: 0.012, life: [0.05,0.085], size: [0.05,0.078], sizeY: [0.38,0.6], speed: [11,14], ramp: FX_AI_CYAN_CORE_RAMP, alpha: 0.7, erosion: 0.05, disturb: 0.09, fresnel: 0, distort: 0, mode: 0, flow: 2.4, gravity: 0, drag: 0.18, growX: 0, growY: 0, endScale: 0.5, minTier: 0 },
-    { role: 0, kind: 15, count: 1, rate: 8, spread: 0.006, life: [0.03,0.055], size: [0.02,0.03], sizeY: [0.26,0.42], speed: [13,17], ramp: FX_AI_CYAN_CORE_RAMP, alpha: 0.85, erosion: 0, disturb: 0.04, fresnel: 0, distort: 0, mode: 0, flow: 3.2, gravity: 0, drag: 0.14, growX: 0, growY: 0, endScale: 0.45, minTier: 0 },
-    { role: 0, kind: 0, count: 1, rate: 12, spread: 0.008, life: [0.035,0.06], size: [0.055,0.08], sizeY: [0.055,0.08], speed: [1.4,2.4], ramp: FX_AI_CYAN_CORE_RAMP, alpha: 0.55, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 0, drag: 0.4, growX: 0, growY: 0, endScale: 0.55, minTier: 0 },
-    { role: 0, kind: 1, count: 1, rate: 14, spread: 0.045, life: [0.07,0.11], size: [0.013,0.02], sizeY: [1.0,1.7], speed: [30,40], ramp: FX_AI_CYAN_STREAK_RAMP, alpha: 0.8, erosion: 0.35, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: 0, drag: 0.6, growX: 0, growY: 0, endScale: 0.32, minTier: 0 },
+    { role: 0, kind: 15, count: 1, rate: 8, spread: 0.025, life: [0.08,0.12], size: [0.055,0.08], sizeY: [0.5,0.75], speed: [9,12], ramp: FX_AI_CYAN_SEC_RAMP, alpha: 0.3, erosion: 0.15, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 1.7, gravity: 0, drag: 0.22, growX: 0, growY: 0, endScale: 0.45, follow: 1, minTier: 0 },
+    { role: 0, kind: 15, count: 1, rate: 10, spread: 0.012, life: [0.05,0.085], size: [0.05,0.078], sizeY: [0.38,0.6], speed: [11,14], ramp: FX_AI_CYAN_CORE_RAMP, alpha: 0.7, erosion: 0.05, disturb: 0.09, fresnel: 0, distort: 0, mode: 0, flow: 2.4, gravity: 0, drag: 0.18, growX: 0, growY: 0, endScale: 0.5, follow: 1, minTier: 0 },
+    { role: 0, kind: 15, count: 1, rate: 8, spread: 0.006, life: [0.03,0.055], size: [0.02,0.03], sizeY: [0.26,0.42], speed: [13,17], ramp: FX_AI_CYAN_CORE_RAMP, alpha: 0.85, erosion: 0, disturb: 0.04, fresnel: 0, distort: 0, mode: 0, flow: 3.2, gravity: 0, drag: 0.14, growX: 0, growY: 0, endScale: 0.45, follow: 1, minTier: 0 },
+    { role: 0, kind: 0, count: 1, rate: 12, spread: 0.008, life: [0.035,0.06], size: [0.055,0.08], sizeY: [0.055,0.08], speed: [1.4,2.4], ramp: FX_AI_CYAN_CORE_RAMP, alpha: 0.55, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 0, drag: 0.4, growX: 0, growY: 0, endScale: 0.55, follow: 1, minTier: 0 },
+    { role: 0, kind: 1, count: 1, rate: 14, spread: 0.045, life: [0.07,0.11], size: [0.013,0.02], sizeY: [1.0,1.7], speed: [30,40], ramp: FX_AI_CYAN_STREAK_RAMP, alpha: 0.8, erosion: 0.35, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: 0, drag: 0.6, growX: 0, growY: 0, endScale: 0.32, follow: 1, minTier: 0 },
   ],
   feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
 };
@@ -2573,15 +2573,15 @@ const FX_AI_EXHAUST_FIERY_SPEC = {
   phases: { a: 0.01, i: 0.03, overshoot: 1.0 },
   layers: [
     { role: 1, kind: 1, count: 1, rate: 8, spread: 0.06, life: [0.075,0.125], size: [0.015,0.024], sizeY: [0.85,1.4], speed: [26,34], ramp: FX_AI_FIERY_SEC_RAMP, alpha: 0.5, erosion: 0.45, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 0.65, growX: 0, growY: 0, endScale: 0.3, minTier: 0 },
-    { role: 1, kind: 15, count: 1, rate: 4, spread: 0.05, life: [0.1,0.16], size: [0.04,0.06], sizeY: [0.45,0.7], speed: [8,11], ramp: FX_AI_FIERY_SEC_RAMP, alpha: 0.24, erosion: 0.25, disturb: 0.16, fresnel: 0, distort: 0, mode: 0, flow: 1.4, gravity: 0, drag: 0.2, growX: 0, growY: 0, endScale: 0.42, minTier: 0 },
+    { role: 1, kind: 15, count: 1, rate: 4, spread: 0.05, life: [0.1,0.16], size: [0.04,0.06], sizeY: [0.45,0.7], speed: [8,11], ramp: FX_AI_FIERY_SEC_RAMP, alpha: 0.24, erosion: 0.25, disturb: 0.16, fresnel: 0, distort: 0, mode: 0, flow: 1.4, gravity: 0, drag: 0.2, growX: 0, growY: 0, endScale: 0.42, follow: 1, minTier: 0 },
     { role: 1, kind: 1, count: 1, rate: 4, spread: 0.085, life: [0.09,0.15], size: [0.018,0.028], sizeY: [0.65,1.0], speed: [22,30], ramp: FX_AI_FIERY_SEC_RAMP, alpha: 0.4, erosion: 0.5, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 0.68, growX: 0, growY: 0, endScale: 0.28, minTier: 0 },
     { role: 2, kind: 1, count: 1, rate: 4, spread: 0.14, life: [0.16,0.24], size: [0.011,0.018], sizeY: [0.24,0.42], speed: [18,26], ramp: FX_AI_FIERY_AMB_RAMP, alpha: 0.7, erosion: 0.3, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.2, gravity: 2, drag: 0.5, growX: 0, growY: 0, endScale: 0.45, minTier: 0 },
     { role: 2, kind: 10, count: 1, rate: 0.3, spread: 0.06, life: [0.12,0.18], size: [0.07,0.12], sizeY: [0.07,0.12], speed: [10,15], ramp: FX_AI_FIERY_SMOKE_RAMP, alpha: 0.05, erosion: 0.65, disturb: 0.25, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.2, drag: 1.8, growX: 0, growY: 0, endScale: 0.45, minTier: 1 },
-    { role: 0, kind: 15, count: 1, rate: 8, spread: 0.025, life: [0.08,0.12], size: [0.055,0.08], sizeY: [0.5,0.75], speed: [9,12], ramp: FX_AI_FIERY_SEC_RAMP, alpha: 0.3, erosion: 0.15, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 1.7, gravity: 0, drag: 0.22, growX: 0, growY: 0, endScale: 0.45, minTier: 0 },
-    { role: 0, kind: 15, count: 1, rate: 10, spread: 0.012, life: [0.05,0.085], size: [0.05,0.078], sizeY: [0.38,0.6], speed: [11,14], ramp: FX_AI_FIERY_CORE_RAMP, alpha: 0.7, erosion: 0.05, disturb: 0.09, fresnel: 0, distort: 0, mode: 0, flow: 2.4, gravity: 0, drag: 0.18, growX: 0, growY: 0, endScale: 0.5, minTier: 0 },
-    { role: 0, kind: 15, count: 1, rate: 8, spread: 0.006, life: [0.03,0.055], size: [0.02,0.03], sizeY: [0.26,0.42], speed: [13,17], ramp: FX_AI_FIERY_CORE_RAMP, alpha: 0.85, erosion: 0, disturb: 0.04, fresnel: 0, distort: 0, mode: 0, flow: 3.2, gravity: 0, drag: 0.14, growX: 0, growY: 0, endScale: 0.45, minTier: 0 },
-    { role: 0, kind: 0, count: 1, rate: 12, spread: 0.008, life: [0.035,0.06], size: [0.055,0.08], sizeY: [0.055,0.08], speed: [1.4,2.4], ramp: FX_AI_FIERY_CORE_RAMP, alpha: 0.55, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 0, drag: 0.4, growX: 0, growY: 0, endScale: 0.55, minTier: 0 },
-    { role: 0, kind: 1, count: 1, rate: 14, spread: 0.045, life: [0.07,0.11], size: [0.013,0.02], sizeY: [1.0,1.7], speed: [30,40], ramp: FX_AI_FIERY_STREAK_RAMP, alpha: 0.8, erosion: 0.35, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: 0, drag: 0.6, growX: 0, growY: 0, endScale: 0.32, minTier: 0 },
+    { role: 0, kind: 15, count: 1, rate: 8, spread: 0.025, life: [0.08,0.12], size: [0.055,0.08], sizeY: [0.5,0.75], speed: [9,12], ramp: FX_AI_FIERY_SEC_RAMP, alpha: 0.3, erosion: 0.15, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 1.7, gravity: 0, drag: 0.22, growX: 0, growY: 0, endScale: 0.45, follow: 1, minTier: 0 },
+    { role: 0, kind: 15, count: 1, rate: 10, spread: 0.012, life: [0.05,0.085], size: [0.05,0.078], sizeY: [0.38,0.6], speed: [11,14], ramp: FX_AI_FIERY_CORE_RAMP, alpha: 0.7, erosion: 0.05, disturb: 0.09, fresnel: 0, distort: 0, mode: 0, flow: 2.4, gravity: 0, drag: 0.18, growX: 0, growY: 0, endScale: 0.5, follow: 1, minTier: 0 },
+    { role: 0, kind: 15, count: 1, rate: 8, spread: 0.006, life: [0.03,0.055], size: [0.02,0.03], sizeY: [0.26,0.42], speed: [13,17], ramp: FX_AI_FIERY_CORE_RAMP, alpha: 0.85, erosion: 0, disturb: 0.04, fresnel: 0, distort: 0, mode: 0, flow: 3.2, gravity: 0, drag: 0.14, growX: 0, growY: 0, endScale: 0.45, follow: 1, minTier: 0 },
+    { role: 0, kind: 0, count: 1, rate: 12, spread: 0.008, life: [0.035,0.06], size: [0.055,0.08], sizeY: [0.055,0.08], speed: [1.4,2.4], ramp: FX_AI_FIERY_CORE_RAMP, alpha: 0.55, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 0, drag: 0.4, growX: 0, growY: 0, endScale: 0.55, follow: 1, minTier: 0 },
+    { role: 0, kind: 1, count: 1, rate: 14, spread: 0.045, life: [0.07,0.11], size: [0.013,0.02], sizeY: [1.0,1.7], speed: [30,40], ramp: FX_AI_FIERY_STREAK_RAMP, alpha: 0.8, erosion: 0.35, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: 0, drag: 0.6, growX: 0, growY: 0, endScale: 0.32, follow: 1, minTier: 0 },
   ],
   feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
 };
@@ -2959,17 +2959,17 @@ function _makeBoostFx(id, cfg) {
     layers: [
         // Secondary outer streak needles (emitted first so the owner cap never starves them).
         { role: 1, kind: 1, count: 1, rate: 24, spread: 0.12, life: [0.12,0.18], size: [0.018,0.026], sizeY: [1.2,1.6], speed: [18,24], ramp: [[0.35,1.0,1.35],[0.02,0.42,1.35],[0.01,0.06,0.28]], alpha: 0.8, erosion: 0.25, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.25, minTier: 0 },
-        { role: 1, kind: 15, count: 1, rate: 12, spread: 0.045, life: [0.13,0.19], size: [0.12,0.16], sizeY: [1.0,1.4], speed: [10,13], ramp: [[0.35,1.0,1.35],[0.02,0.42,1.35],[0.01,0.06,0.28]], alpha: 0.25, erosion: 0.2, disturb: 0.14, fresnel: 0, distort: 0, mode: 0, flow: 1.8, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.28, minTier: 0 },
+        { role: 1, kind: 15, count: 1, rate: 12, spread: 0.045, life: [0.13,0.19], size: [0.12,0.16], sizeY: [1.0,1.4], speed: [10,13], ramp: [[0.35,1.0,1.35],[0.02,0.42,1.35],[0.01,0.06,0.28]], alpha: 0.25, erosion: 0.2, disturb: 0.14, fresnel: 0, distort: 0, mode: 0, flow: 1.8, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.28, minTier: 0, follow: 1 },
         { role: 1, kind: 1, count: 1, rate: 24, spread: 0.16, life: [0.12,0.18], size: [0.02,0.03], sizeY: [1.0,1.4], speed: [16,22], ramp: [[0.35,1.0,1.35],[0.02,0.42,1.35],[0.01,0.06,0.28]], alpha: 0.7, erosion: 0.3, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.25, minTier: 0 },
         // Ambient embers + fast-eroding smoke.
         { role: 2, kind: 1, count: 1, rate: 18, spread: 0.2, life: [0.12,0.18], size: [0.01,0.016], sizeY: [0.22,0.38], speed: [14,20], ramp: [[0.52,0.6,0.6],[0.3,0.48,0.56],[0.08,0.12,0.16]], alpha: 0.8, erosion: 0.25, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 0.2, gravity: 2.5, drag: 0.25, growX: 0, growY: 0, endScale: 0.35, minTier: 0 },
         { role: 2, kind: 10, count: 1, rate: 0.35, spread: 0.06, life: [0.12,0.2], size: [0.08,0.14], sizeY: [0.08,0.14], speed: [10,16], ramp: [[0.3,0.34,0.36],[0.15,0.17,0.18],[0.04,0.05,0.06]], alpha: 0.05, erosion: 0.65, disturb: 0.25, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.2, drag: 1.8, growX: 0, growY: 0, endScale: 0.45, minTier: 1 },
         // Core nozzle cone: outer sheath, body cone, white-hot filament, nozzle bloom, streak.
-        { role: 0, kind: 15, count: 1, rate: 22, spread: 0.03, life: [0.09,0.13], size: [0.14,0.18], sizeY: [1.1,1.5], speed: [11,14], ramp: [[0.35,1.0,1.35],[0.02,0.42,1.35],[0.01,0.06,0.28]], alpha: 0.35, erosion: 0.12, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 1.9, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.25, minTier: 0 },
-        { role: 0, kind: 15, count: 1, rate: 42, spread: 0.012, life: [0.085,0.12], size: [0.12,0.16], sizeY: [1.25,1.7], speed: [12,16], ramp: [[2.1,2.2,2.2],[0.02,0.6,2.15],[0.01,0.08,0.35]], alpha: 0.95, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 2.8, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.22, minTier: 0 },
-        { role: 0, kind: 15, count: 1, rate: 28, spread: 0.006, life: [0.08,0.11], size: [0.026,0.036], sizeY: [1.15,1.55], speed: [14,18], ramp: [[2.1,2.2,2.2],[0.02,0.6,2.15],[0.01,0.08,0.35]], alpha: 1.0, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 3.6, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.18, minTier: 0 },
-        { role: 0, kind: 0, count: 1, rate: 22, spread: 0.008, life: [0.06,0.09], size: [0.07,0.1], sizeY: [0.07,0.1], speed: [1.0,1.8], ramp: [[2.1,2.2,2.2],[0.02,0.6,2.15],[0.01,0.08,0.35]], alpha: 0.8, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 0, drag: 0.3, growX: 0, growY: 0, endScale: 0.5, minTier: 0 },
-        { role: 0, kind: 1, count: 1, rate: 28, spread: 0.08, life: [0.07,0.1], size: [0.02,0.028], sizeY: [1.0,1.4], speed: [20,28], ramp: [[1.4,1.9,2.1],[0.05,0.55,1.9],[0.02,0.1,0.4]], alpha: 0.85, erosion: 0.2, disturb: 0.04, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.22, minTier: 0 },
+        { role: 0, kind: 15, count: 1, rate: 22, spread: 0.03, life: [0.09,0.13], size: [0.14,0.18], sizeY: [1.1,1.5], speed: [11,14], ramp: [[0.35,1.0,1.35],[0.02,0.42,1.35],[0.01,0.06,0.28]], alpha: 0.35, erosion: 0.12, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 1.9, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.25, minTier: 0, follow: 1 },
+        { role: 0, kind: 15, count: 1, rate: 42, spread: 0.012, life: [0.085,0.12], size: [0.12,0.16], sizeY: [1.25,1.7], speed: [12,16], ramp: [[2.1,2.2,2.2],[0.02,0.6,2.15],[0.01,0.08,0.35]], alpha: 0.95, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 2.8, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.22, minTier: 0, follow: 1 },
+        { role: 0, kind: 15, count: 1, rate: 28, spread: 0.006, life: [0.08,0.11], size: [0.026,0.036], sizeY: [1.15,1.55], speed: [14,18], ramp: [[2.1,2.2,2.2],[0.02,0.6,2.15],[0.01,0.08,0.35]], alpha: 1.0, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 3.6, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.18, minTier: 0, follow: 1 },
+        { role: 0, kind: 0, count: 1, rate: 22, spread: 0.008, life: [0.06,0.09], size: [0.07,0.1], sizeY: [0.07,0.1], speed: [1.0,1.8], ramp: [[2.1,2.2,2.2],[0.02,0.6,2.15],[0.01,0.08,0.35]], alpha: 0.8, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.5, gravity: 0, drag: 0.3, growX: 0, growY: 0, endScale: 0.5, minTier: 0, follow: 1 },
+        { role: 0, kind: 1, count: 1, rate: 28, spread: 0.08, life: [0.07,0.1], size: [0.02,0.028], sizeY: [1.0,1.4], speed: [20,28], ramp: [[1.4,1.9,2.1],[0.05,0.55,1.9],[0.02,0.1,0.4]], alpha: 0.85, erosion: 0.2, disturb: 0.04, fresnel: 0, distort: 0, mode: 0, flow: 0.3, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.22, minTier: 0, follow: 1 },
     ],
     feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
   };
@@ -2996,7 +2996,7 @@ function _makeBoostFx(id, cfg) {
         role: 0, kind: 13, count: 1, rate: 8, spread: 0.06, life: [0.09, 0.15], size: [0.045, 0.065],
         sizeY: [0.4, 0.64], speed: [10, 14], ramp: rp.core || base.layers[6].ramp, alpha: 0.42,
         erosion: 0.1, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.8, gravity: 0, drag: 0.18,
-        growX: 0, growY: 0, endScale: 0.8, minTier: 0,
+        growX: 0, growY: 0, endScale: 0.8, minTier: 0, follow: 1,
       });
     }
   }
@@ -3432,16 +3432,18 @@ const COSMETICS = {
       colors: { a: '#3d6df2', b: '#e8fbff', ember: '#9fd8ff' },
       phases: { a: 0.008, i: 0.18, overshoot: 1.0 },
       layers: [
-        // Secondary: razor needle sparks spraying outside the twin jets (emitted first for owner cap).
-        { role: 1, kind: 1, count: 1, rate: 36, spread: 0.42, life: [0.08,0.11], size: [0.018,0.026], sizeY: [1.8,2.3], speed: [18,26], ramp: [[1.35,1.35,1.35],[0.16,0.8,1.35],[0.03,0.2,0.6]], alpha: 1.0, erosion: 0.12, disturb: 0.03, fresnel: 0, distort: 0, mode: 0, flow: 0.2, gravity: 0.6, drag: 0, growX: 0, growY: 0, endScale: 0.22, minTier: 0 },
-        // Ambient: fine ember grains trailing just outside the needles.
-        { role: 2, kind: 1, count: 1, rate: 14, spread: 0.32, life: [0.1,0.15], size: [0.011,0.016], sizeY: [0.2,0.36], speed: [13,19], ramp: [[0.56,0.58,0.6],[0.3,0.42,0.56],[0.06,0.1,0.16]], alpha: 0.95, erosion: 0.2, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 0.2, gravity: 3.0, drag: 0.25, growX: 0, growY: 0, endScale: 0.32, minTier: 0 },
+        // Secondary: inner high-speed cyan-white needle sparks fanning just outside each jet.
+        { role: 1, kind: 1, count: 1, rate: 46, spread: 0.65, life: [0.10,0.14], size: [0.025,0.036], sizeY: [2.5,3.2], speed: [22,31], ramp: [[2.4,2.5,2.6],[0.7,1.6,2.5],[0.14,0.55,1.4]], alpha: 1.0, erosion: 0.14, disturb: 0.03, fresnel: 0, distort: 0, mode: 0, flow: 0.2, gravity: 0.4, drag: 0, growX: 0, growY: 0, endScale: 0.2, minTier: 0 },
+        // Secondary: outer razor needle fans with a slightly wider cone for side flare.
+        { role: 1, kind: 1, count: 1, rate: 34, spread: 1.15, life: [0.10,0.14], size: [0.022,0.033], sizeY: [2.3,3.0], speed: [18,27], ramp: [[2.3,2.45,2.6],[0.65,1.55,2.45],[0.12,0.5,1.3]], alpha: 1.0, erosion: 0.16, disturb: 0.03, fresnel: 0, distort: 0, mode: 0, flow: 0.2, gravity: 0.8, drag: 0, growX: 0, growY: 0, endScale: 0.16, minTier: 0 },
+        // Ambient: short fine streak flecks trailing just outside the needle fans.
+        { role: 2, kind: 1, count: 1, rate: 8, spread: 0.42, life: [0.11,0.16], size: [0.010,0.015], sizeY: [0.6,1.0], speed: [15,22], ramp: [[0.9,1.0,1.1],[0.45,0.75,1.0],[0.1,0.2,0.34]], alpha: 0.9, erosion: 0.2, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 0.2, gravity: 2.6, drag: 0.25, growX: 0, growY: 0, endScale: 0.3, minTier: 0 },
         // Core: short warm-white ignition glow at the exhaust mouth (bridges pipe -> white core).
-        { role: 0, kind: 0, count: 1, rate: 22, spread: 0.004, life: [0.09,0.13], size: [0.09,0.12], sizeY: [0.09,0.12], speed: [0.4,0.8], ramp: [[2.2,1.25,0.3],[2.2,2.0,1.6],[0.2,0.65,1.9]], alpha: 0.95, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 0, drag: 0.35, growX: 0, growY: 0, endScale: 0.45, minTier: 0 },
+        { role: 0, kind: 0, count: 1, rate: 16, spread: 0.004, life: [0.07,0.10], size: [0.10,0.14], sizeY: [0.10,0.14], speed: [0.4,0.8], ramp: [[2.3,1.1,0.28],[2.25,2.05,1.75],[0.18,0.6,1.95]], alpha: 0.95, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 0, drag: 0.35, growX: 0, growY: 0, endScale: 0.45, minTier: 0, follow: 1 },
         // Core: pure white-hot needle filament.
-        { role: 0, kind: 15, count: 1, rate: 24, spread: 0.0025, life: [0.095,0.125], size: [0.026,0.036], sizeY: [1.85,2.25], speed: [12,15], ramp: [[2.2,1.7,0.9],[2.2,2.2,2.2],[0.1,0.55,2.15]], alpha: 1.0, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 2.9, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.035, minTier: 0 },
-        // Core: main plasma needle body — white-hot radial core inside electric cyan/blue edge.
-        { role: 0, kind: 15, count: 1, rate: 40, spread: 0.006, life: [0.105,0.14], size: [0.15,0.19], sizeY: [1.95,2.3], speed: [11.5,14.5], ramp: [[0.9,1.55,2.2],[0.0,0.34,2.2],[0.004,0.035,0.45]], alpha: 0.95, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 2.2, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.06, minTier: 0 },
+        { role: 0, kind: 15, count: 1, rate: 16, spread: 0.0025, life: [0.10,0.13], size: [0.030,0.041], sizeY: [1.95,2.35], speed: [12,15.5], ramp: [[2.25,1.65,0.85],[2.25,2.25,2.25],[0.12,0.6,2.2]], alpha: 1.0, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 2.9, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.03, minTier: 0, follow: 1 },
+        // Core: main plasma needle body — white-hot radial core inside saturated electric-blue sheath.
+        { role: 0, kind: 15, count: 1, rate: 38, spread: 0.006, life: [0.105,0.14], size: [0.16,0.20], sizeY: [1.95,2.3], speed: [11.5,14.5], ramp: [[0.25,1.35,2.45],[0.02,0.62,2.55],[0.01,0.10,0.75]], alpha: 0.95, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 2.2, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.06, minTier: 0, follow: 1 },
       ],
       feedback: { hitstop: 0, slowMo: 0, shake: 0, camKick: 0, flash: 0, chroma: 0, light: [0, 0, 0], lightColor: [0, 0, 0] },
     }),
@@ -9126,7 +9128,12 @@ void main(){
       float rear = smoothstep(0.60, 0.92, vAxis);
       float flowT = uFxTime * (1.0 + max(0.0, vFx2.w) * 1.35);
       float t = clamp(0.5 + 0.5 * y, 0.0, 1.0); // 0 = nozzle root, 1 = needle tip
-      float taper = pow(max(0.0, 1.0 - t * 0.985), mix(1.4, 1.25, rear));
+      // Front-full / back-razor envelope: full pipe caliber at the root (t=0), a slight
+      // belly bulge across t=0.08..0.30, then a fast smooth collapse into a razor tip.
+      float bellyRise = smoothstep(0.0, 0.14, t);
+      float bellyFall = smoothstep(0.20, 0.34, t);
+      float belly = 1.0 + 0.28 * bellyRise * (1.0 - bellyFall);
+      float taper = belly * pow(max(0.0, 1.0 - smoothstep(0.32, 1.0, t)), 1.7);
       float pulse = 1.0 + 0.055 * sin(uFxTime * 29.0 + sd * 8.3) * t;
       float w = taper * pulse;
       float jitter = sin(y * 11.0 + sd * 3.7 - flowT * 3.2) * 0.55
@@ -9136,9 +9143,9 @@ void main(){
       float dx = vUV.x - sway * w;
       float bx = dx / max(w, 0.015);
       float body = exp(-bx * bx * 2.35);
-      float cw = max(w * mix(0.22, 0.18, rear), 0.004);
+      float cw = max(w * mix(0.44, 0.30, rear), 0.004);
       float cx = dx / cw;
-      float coreVis = 1.0 - smoothstep(0.2, 0.86, t);
+      float coreVis = 1.0 - smoothstep(0.36, 0.90, t);
       float core = exp(-cx * cx * 2.8) * coreVis;
       float ripple = mix(0.86 + 0.14 * sin(y * 9.0 + sd * 3.1 - flowT * 4.2),
                          0.78 + 0.22 * sin(y * 10.0 + sd * 3.1 - flowT * 5.4), rear);
@@ -9147,7 +9154,7 @@ void main(){
       float head = smoothstep(-1.0, -0.985, y);
       float tip = 1.0 - smoothstep(0.9, 1.0, y);
       a = clamp((body * mix(0.76, 0.8, rear) * ripple + core * mix(1.0, 0.92, rear) * flicker + streak * 0.22) * head * tip * mix(1.0, 0.97, rear), 0.0, 1.35);
-      hotCore = clamp(core * mix(0.55, 0.74, coreVis), 0.0, 0.92);
+      hotCore = clamp(core * mix(0.80, 0.90, coreVis), 0.0, 0.97);
     } else if (vKind > 12.5 && vKind < 13.5) {
       // forked arc: angular zigzag primary bolt with a branching fork, seeded per particle
       float y = vUV.y;
@@ -9835,7 +9842,33 @@ const PARTS = {
   p3: new Float32Array(MAX_PARTS), prio: new Float32Array(MAX_PARTS),
   jetX: new Float32Array(MAX_PARTS), jetY: new Float32Array(MAX_PARTS), jetZ: new Float32Array(MAX_PARTS),
   owner: new Int16Array(MAX_PARTS),
+  anch: new Int16Array(MAX_PARTS),
 };
+// Live exhaust anchors: anchored flame particles follow the current pipe-mouth world
+// position (X/Y/lean included) instead of staying at stale spawn coordinates during strafing.
+// Anchors are sampled once per simulation step; particles keep their relative jet velocity.
+const FX_ANCHOR_MAX = 64;
+const FX_ANCHORS = {
+  step: 0,
+  tick: new Int32Array(FX_ANCHOR_MAX).fill(-1048576),
+  cx: new Float32Array(FX_ANCHOR_MAX), cy: new Float32Array(FX_ANCHOR_MAX), cz: new Float32Array(FX_ANCHOR_MAX),
+  dx: new Float32Array(FX_ANCHOR_MAX), dy: new Float32Array(FX_ANCHOR_MAX), dz: new Float32Array(FX_ANCHOR_MAX),
+  dirX: new Float32Array(FX_ANCHOR_MAX), dirY: new Float32Array(FX_ANCHOR_MAX), dirZ: new Float32Array(FX_ANCHOR_MAX),
+};
+function fxSetExhaustAnchor(id, x, y, z, dirX, dirY, dirZ) {
+  id = id | 0;
+  if (id <= 0 || id >= FX_ANCHOR_MAX) return;
+  const A = FX_ANCHORS, t = A.step;
+  if (A.tick[id] === t - 1) {
+    A.dx[id] = x - A.cx[id]; A.dy[id] = y - A.cy[id]; A.dz[id] = z - A.cz[id];
+  } else if (A.tick[id] !== t) {
+    A.dx[id] = 0; A.dy[id] = 0; A.dz[id] = 0;
+  }
+  A.cx[id] = x; A.cy[id] = y; A.cz[id] = z;
+  const dl = Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);
+  if (dl > 1e-5) { A.dirX[id] = dirX / dl; A.dirY[id] = dirY / dl; A.dirZ[id] = dirZ / dl; }
+  A.tick[id] = t;
+}
 // Alive-particle count for one rider owner tag (per-rider constant FX budget scan).
 function fxOwnerAlive(owner) {
   if (!PARTS.owner || !owner) return 0;
@@ -9867,6 +9900,7 @@ function _partView(i) {
     rot: p.rot[i], rotVel: p.rvel[i], fadePow: p.fpow[i], endScale: p.escale[i],
     erosion: p.erosion[i], disturb: p.disturb[i], seed: p.seed[i], fresnel: p.fresnel[i],
     distort: p.distort[i], mode: p.mode[i], flow: p.flow[i], prio: p.prio[i], baseA: p.baseA[i],
+    anchor: p.anch[i],
   };
 }
 PARTS.list = typeof Proxy === 'function'
@@ -9943,6 +9977,7 @@ function _pCopySlot(dst, src) {
   p.jetX[dst] = p.jetX[src]; p.jetY[dst] = p.jetY[src]; p.jetZ[dst] = p.jetZ[src];
   p.prio[dst] = p.prio[src];
   if (p.owner) p.owner[dst] = p.owner[src];
+  if (p.anch) p.anch[dst] = p.anch[src];
 }
 function _trimParticlesToCap(cap) {
   cap = Math.max(1, Math.min(MAX_PARTS, cap | 0 || MAX_PARTS));
@@ -9984,6 +10019,7 @@ function _pSpawnRaw(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind, gravity
   PARTS.r1[idx] = r; PARTS.g1[idx] = g; PARTS.b1[idx] = b;
   PARTS.r2[idx] = r; PARTS.g2[idx] = g; PARTS.b2[idx] = b;
   if (PARTS.owner) PARTS.owner[idx] = 0;
+  if (PARTS.anch) PARTS.anch[idx] = 0;
   return idx;
 }
 // Full FX spawn: raw numeric parameters, zero object allocation.
@@ -10010,6 +10046,7 @@ function _pSpawnFxRaw(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind, gravi
   PARTS.r1[idx] = r1; PARTS.g1[idx] = g1; PARTS.b1[idx] = b1;
   PARTS.r2[idx] = r2; PARTS.g2[idx] = g2; PARTS.b2[idx] = b2;
   if (PARTS.owner) PARTS.owner[idx] = owner | 0;
+  if (PARTS.anch) PARTS.anch[idx] = 0;
   return idx;
 }
 function pSpawn(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind = 0, opts = null) {
@@ -10026,6 +10063,8 @@ function pSpawn(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind = 0, opts = 
 function updateParticles(dt) {
   fxGroundSigilTick(dt);
   fxShieldAuraTick(dt);
+  const anch = PARTS.anch, A = FX_ANCHORS;
+  const jetXA = PARTS.jetX, jetYA = PARTS.jetY, jetZA = PARTS.jetZ;
   for (let i = 0; i < PARTS.count; i++) {
     const life = PARTS.life[i] - dt;
     if (life <= 0) {
@@ -10037,10 +10076,26 @@ function updateParticles(dt) {
     PARTS.vy[i] -= PARTS.grav[i] * dt;
     let d = 1 - PARTS.drag[i] * dt; if (d < 0) d = 0;
     PARTS.vx[i] *= d; PARTS.vy[i] *= d; PARTS.vz[i] *= d;
-    PARTS.px[i] += PARTS.vx[i] * dt; PARTS.py[i] += PARTS.vy[i] * dt; PARTS.pz[i] += PARTS.vz[i] * dt;
+    const aid = anch ? (anch[i] | 0) : 0;
+    if (aid > 0 && aid < FX_ANCHOR_MAX) {
+      // Exhaust-anchored plasma: ride the pipe mouth delta only on steps where the
+      // anchor was refreshed (emitter active); stale anchors must not keep applying
+      // the last strafe delta to residual particles after boost ends or AI leaves LOD.
+      const liveAnchor = A.tick[aid] === A.step;
+      const adx = liveAnchor ? A.dx[aid] : 0, ady = liveAnchor ? A.dy[aid] : 0, adz = liveAnchor ? A.dz[aid] : 0;
+      PARTS.px[i] += adx + PARTS.vx[i] * dt;
+      PARTS.py[i] += ady + PARTS.vy[i] * dt;
+      PARTS.pz[i] += adz + PARTS.vz[i] * dt;
+      if (liveAnchor && (A.dirX[aid] !== 0 || A.dirY[aid] !== 0 || A.dirZ[aid] !== 0)) {
+        jetXA[i] = A.dirX[aid]; jetYA[i] = A.dirY[aid]; jetZA[i] = A.dirZ[aid];
+      }
+    } else {
+      PARTS.px[i] += PARTS.vx[i] * dt; PARTS.py[i] += PARTS.vy[i] * dt; PARTS.pz[i] += PARTS.vz[i] * dt;
+    }
     PARTS.sx[i] += PARTS.gx[i] * dt; PARTS.sy[i] += PARTS.gy[i] * dt;
     PARTS.rot[i] += PARTS.rvel[i] * dt;
   }
+  A.step++;
 }
 function prepareParticles(gl) {
   const data = PARTS.data;
@@ -10191,11 +10246,14 @@ function fxSparks(x, y, z, nx, ny, nz, count, color, speed = 12, opts = null) {
   const width = opts ? (opts.width ?? 0.06) : 0.06;
   const len = opts ? (opts.len ?? 1.0) : 1.0;
   const gravity = opts ? (opts.gravity ?? 16) : 16;
+  const bvx = opts ? (opts.vx ?? 0) : 0;
+  const bvy = opts ? (opts.vy ?? 0) : 0;
+  const bvz = opts ? (opts.vz ?? 0) : 0;
   const cr = color[0] * 1.65, cg = color[1] * 1.65, cb = color[2] * 1.65;
   for (let i = 0; i < count; i++) {
     const rx = (Math.random() - 0.5) * 2, ry = (Math.random() - 0.5) * 2, rz = (Math.random() - 0.5) * 2;
     const sp = speed * (0.35 + Math.random() * 0.9);
-    const vx = nx * sp * 0.55 + rx * sp * 0.75, vy = ny * sp * 0.4 + Math.abs(ry) * sp * 0.5 + up, vz = nz * sp * 0.55 + rz * sp * 0.65;
+    const vx = bvx + nx * sp * 0.55 + rx * sp * 0.75, vy = bvy + ny * sp * 0.4 + Math.abs(ry) * sp * 0.5 + up, vz = bvz + nz * sp * 0.55 + rz * sp * 0.65;
     _pSpawnRaw(x + rx * 0.15, y + ry * 0.15, z + rz * 0.15, vx, vy, vz,
       0.28 + Math.random() * 0.42, width, (0.35 + Math.random() * 0.65) * len,
       cr, cg, cb, 1, 1, gravity, 1.6, 0, 0, 0, 0, 1.2, 1.0);
@@ -10244,11 +10302,14 @@ function fxBurst(x, y, z, count, color, speed = 14, opts = null) {
   const len = opts ? (opts.len ?? 0.5) : 0.5;
   const gravity = opts ? (opts.gravity ?? 10) : 10;
   const drag = opts ? (opts.drag ?? 1.4) : 1.4;
+  const bvx = opts ? (opts.vx ?? 0) : 0;
+  const bvy = opts ? (opts.vy ?? 0) : 0;
+  const bvz = opts ? (opts.vz ?? 0) : 0;
   const cr = color[0] * 1.6, cg = color[1] * 1.6, cb = color[2] * 1.6;
   for (let i = 0; i < count; i++) {
     const a = Math.random() * TAU, el = (Math.random() - 0.35) * 1.3;
     const sp = speed * (0.3 + Math.random() * 0.9);
-    _pSpawnRaw(x, y, z, Math.cos(a) * Math.cos(el) * sp, Math.sin(el) * sp + up, Math.sin(a) * Math.cos(el) * sp,
+    _pSpawnRaw(x, y, z, bvx + Math.cos(a) * Math.cos(el) * sp, bvy + Math.sin(el) * sp + up, bvz + Math.sin(a) * Math.cos(el) * sp,
       life0 * (0.6 + Math.random() * 0.7), 0.075, len * (0.5 + Math.random()),
       cr, cg, cb, 1, 1, gravity, drag, 0, 0, 0, 0, 1.2, 1.0);
   }
@@ -10424,7 +10485,6 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
   const rateScale = opts && Number.isFinite(opts.rateScale) ? opts.rateScale : 1;
   const noSmoke = opts && Number.isFinite(opts.noSmoke) ? opts.noSmoke : 0;
   const fixedRot = opts && Number.isFinite(opts.rot) ? opts.rot : NaN;
-  const rearView = opts && Number.isFinite(opts.rearView) && opts.rearView > 0.5;
   const ownerTag = opts && Number.isFinite(opts.owner) ? (opts.owner | 0) : 0;
   let ownerRoom = opts && Number.isFinite(opts.ownerRoom) ? (opts.ownerRoom | 0) : 0;
   const ownerReserve = opts && Number.isFinite(opts.ownerReserve) ? (opts.ownerReserve | 0) : 0;
@@ -10436,6 +10496,7 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
   const baseVx = opts && Number.isFinite(opts.velX) ? opts.velX : 0;
   const baseVy = opts && Number.isFinite(opts.velY) ? opts.velY : 0;
   const baseVz = opts && Number.isFinite(opts.velZ) ? opts.velZ : 0;
+  const anchorId = opts && Number.isFinite(opts.anchor) ? (opts.anchor | 0) : 0;
   // Emission runs after the carrier already advanced this frame and updateParticles(dt)
   // integrates the new particle with its full velocity in the same frame. Pre-compensate
   // the spawn point by -carrierVel*dt so the carrier velocity does not teleport the
@@ -10527,6 +10588,7 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
     const prio = L.priority !== undefined ? (L.priority | 0) : role;
     const spread = L.spread !== undefined ? L.spread : 0.35;
     const backAxis = !!(L.back || spec.slot === 'fxBoost' || spec.backAxis);
+    const follow = !!(L.follow && anchorId > 0 && anchorId < FX_ANCHOR_MAX && hasDir && FX_ANCHORS.tick[anchorId] === FX_ANCHORS.step);
     for (let i = 0; i < count; i++) {
       if (ownerTag > 0 && ownerRoom <= (role === FX_ROLE.CORE ? ownerReserve : 0)) break;
       const tLife = lifeMin + Math.random() * (lifeMax - lifeMin);
@@ -10536,9 +10598,15 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
       const rx = Math.random() * 2 - 1, ry = Math.random() * 2 - 1, rz = Math.random() * 2 - 1;
       let vx, vy, vz;
       if (hasDir) {
-        vx = baseVx + dirX * sp + rx * sp * spread;
-        vy = baseVy + dirY * sp + ry * sp * spread;
-        vz = baseVz + dirZ * sp + rz * sp * spread;
+        if (follow) {
+          vx = dirX * sp + rx * sp * spread;
+          vy = dirY * sp + ry * sp * spread;
+          vz = dirZ * sp + rz * sp * spread;
+        } else {
+          vx = baseVx + dirX * sp + rx * sp * spread;
+          vy = baseVy + dirY * sp + ry * sp * spread;
+          vz = baseVz + dirZ * sp + rz * sp * spread;
+        }
       } else {
         const ang = Math.random() * TAU, el = (Math.random() - 0.35) * 1.3;
         const ce = Math.cos(el);
@@ -10555,15 +10623,23 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
       const alignJet = hasDir && (kind === 15 || alignBack);
       // Compensate the particle's FULL first-frame velocity (carrier + launch + spread) so the
       // newborn head sits exactly at the exhaust mouth after updateParticles(dt), with no gap.
-      const sx0 = spawnShift > 0 ? wx - vx * spawnShift : spawnX;
-      const sy0 = spawnShift > 0 ? wy - vy * spawnShift : spawnY;
-      const sz0 = spawnShift > 0 ? wz - vz * spawnShift : spawnZ;
+      let sx0, sy0, sz0;
+      if (follow) {
+        sx0 = wx - FX_ANCHORS.dx[anchorId] - vx * spawnShift;
+        sy0 = wy - FX_ANCHORS.dy[anchorId] - vy * spawnShift;
+        sz0 = wz - FX_ANCHORS.dz[anchorId] - vz * spawnShift;
+      } else {
+        sx0 = spawnShift > 0 ? wx - vx * spawnShift : spawnX;
+        sy0 = spawnShift > 0 ? wy - vy * spawnShift : spawnY;
+        sz0 = spawnShift > 0 ? wz - vz * spawnShift : spawnZ;
+      }
       const idx = _pSpawnFxRaw(sx0, sy0, sz0, vx, vy, vz, tLife, tSize, tSizeY,
         r0, g0, b0, alpha, kind, gravity, drag, growX, growY, rot, 0, endScale,
         prio, mode, erosion, disturb, seed, fresnel, distort, flow,
         aEnd, iEnd, overshoot, r0, g0, b0, r1, g1, b1, r2, g2, b2, ownerTag);
       if (idx >= 0) {
         if (alignJet) { PARTS.jetX[idx] = dirX; PARTS.jetY[idx] = dirY; PARTS.jetZ[idx] = dirZ; }
+        if (follow) PARTS.anch[idx] = anchorId;
         emitted++; if (ownerTag > 0) ownerRoom--;
       }
     }
@@ -12039,6 +12115,13 @@ function drawRacer(r, p, cam, fx, time) {
     } else {
     const hasBat = !!(r.isHuman && (r.weaponCharges || 0) > 0 && typeof WORLD !== 'undefined' && WORLD.batMesh);
     const batOnLeft = hasBat && !!(anim && kind === 'bat' && side < 0);
+    // Equipped cosmetic weapon: replaces both the unarmed right-arm weapon and the default
+    // pickup bat mesh (drawn in arm-local grip space so it follows the arm's swing pose).
+    const weaponId = (loadout && loadout.weapon && loadout.weapon !== 'wpn_none' && typeof getCosmeticMesh === 'function') ? loadout.weapon : null;
+    const weaponMesh = weaponId ? getCosmeticMesh(gl, weaponId) : null;
+    const weaponItem = (weaponMesh && typeof getCosmetic === 'function') ? getCosmetic(weaponId) : null;
+    const weaponEmisScale = (weaponItem && Number.isFinite(weaponItem.meshEmis)) ? weaponItem.meshEmis : 1.0;
+    const weaponEmis = emisBoost * ((r.attackAnim || r.overdriveT > 0 || r._previewAuraT > 0) ? 1.35 : 1.05) * weaponEmisScale;
     for (let sIdx = 0; sIdx < 2; sIdx++) {
       const isLeft = sIdx === 0;
       const sx = isLeft ? -1 : 1;
@@ -12050,23 +12133,21 @@ function drawRacer(r, p, cam, fx, time) {
       m4.mul(_rmOut, _rmRoot, _rmL1);
       drawMesh(p, isLeft ? parts.armL : parts.armR, _rmOut, tint, emisBoost);
       if (hasBat && (isLeft === batOnLeft)) {
-        const swinging = !!(anim && kind === 'bat' && side === sx);
-        m4.translation(_rmL1, sx * 0.09, -0.39, 0.40);
-        m4.rotX(_rmL2, swinging ? (-0.20 - 0.30 * strike) : 0.05); m4.mul(_rmL1, _rmL1, _rmL2);
-        m4.rotZ(_rmL2, sx * (swinging ? (-0.80 - 1.30 * strike) : -1.00)); m4.mul(_rmL1, _rmL1, _rmL2);
-        m4.mul(_rmOut3, _rmOut, _rmL1);
-        drawMesh(p, WORLD.batMesh, _rmOut3, tint, emisBoost * 1.1);
-      }
-      // weapon cosmetic (right-arm local space, same shoulder pivot as armR);
-      // gameplay bat takes visual priority on the arm that carries it
-      if (!isLeft && !(hasBat && isLeft === batOnLeft) && loadout && loadout.weapon && loadout.weapon !== 'wpn_none' && typeof getCosmeticMesh === 'function') {
-        const wMesh = getCosmeticMesh(gl, loadout.weapon);
-        if (wMesh) {
-          const wItem = typeof getCosmetic === 'function' ? getCosmetic(loadout.weapon) : null;
-          const wEmisScale = (wItem && Number.isFinite(wItem.meshEmis)) ? wItem.meshEmis : 1.0;
-          const wEmis = emisBoost * ((r.attackAnim || r.overdriveT > 0 || r._previewAuraT > 0) ? 1.35 : 1.05) * wEmisScale;
-          drawMesh(p, wMesh, _rmOut, tint, wEmis);
+        if (weaponMesh) {
+          drawMesh(p, weaponMesh, _rmOut, tint, weaponEmis);
+        } else {
+          const swinging = !!(anim && kind === 'bat' && side === sx);
+          m4.translation(_rmL1, sx * 0.09, -0.39, 0.40);
+          m4.rotX(_rmL2, swinging ? (-0.20 - 0.30 * strike) : 0.05); m4.mul(_rmL1, _rmL1, _rmL2);
+          m4.rotZ(_rmL2, sx * (swinging ? (-0.80 - 1.30 * strike) : -1.00)); m4.mul(_rmL1, _rmL1, _rmL2);
+          m4.mul(_rmOut3, _rmOut, _rmL1);
+          drawMesh(p, WORLD.batMesh, _rmOut3, tint, emisBoost * 1.1);
         }
+      }
+      // weapon cosmetic while unarmed (right-arm local space, same shoulder pivot as armR);
+      // while carrying a pickup weapon it is drawn on the carrying arm above instead
+      if (!hasBat && !isLeft && weaponMesh) {
+        drawMesh(p, weaponMesh, _rmOut, tint, weaponEmis);
       }
     }
     // ---- legs ----
@@ -12973,16 +13054,19 @@ function fxChroma(v) { G.fx.chroma = Math.max(G.fx.chroma, v); }
 const _fxOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, tierScale: 1, dirX: 0, dirY: 0, dirZ: 0, personal: 1, emit: 1 };
 const _FX_DEFAULT_LIGHT_COLOR = [1, 0.8, 0.5];
 // Dedicated scratch option objects for vehicle emitters (avoid cross-talk and per-frame GC).
-const _fxBoostOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, velX: 0, velY: 0, velZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0, rearView: 0 };
+const _fxBoostOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, velX: 0, velY: 0, velZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0, rearView: 0, anchor: 0 };
 const _fxTireOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxStreamOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
-const _fxAiOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, velX: 0, velY: 0, velZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0, rearView: 0 };
+const _fxAiOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, velX: 0, velY: 0, velZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0, rearView: 0, anchor: 0 };
 const _fxAuraOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxShieldBreakOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
+const _fxSlashOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, tierScale: 1, dirX: 0, dirY: 0, dirZ: 0, velX: 0, velY: 0, velZ: 0, personal: 0, emit: 1 };
+const _fxWeaponOpts = { heavy: 0, dt: 0, accSlot: 0, scale: 1, scaleY: 1, tierScale: 1, rateScale: 1, noSmoke: 0, dirX: 0, dirY: 0, dirZ: 0, velX: 0, velY: 0, velZ: 0, rot: 0, personal: 0, emit: 1, owner: 0, ownerRoom: 0 };
 const _fxProjA = [0, 0, 0, 0], _fxProjB = [0, 0, 0, 0];
 // Exhaust jet rig: mouth positions come from the same bike root + local mouth constants as
-// the mesh pipes; jet directions are built in the camera image plane so both plumes project
-// to straight, mirror-symmetric ±narrow-V screen rays regardless of camera lateral offset.
+// the mesh pipes (already rolled by r.lean); jet directions are built in the camera image
+// plane and rotated by the bike's projected roll, so both plumes tilt with the bike and stay
+// mirror-symmetric ±narrow-V screen rays regardless of camera lateral offset.
 const _fxJetRoot = m4.create();
 const _fxJetMouthL = [0, 0, 0], _fxJetMouthR = [0, 0, 0];
 const _fxJetDirL = [0, 0, 0], _fxJetDirR = [0, 0, 0];
@@ -12993,8 +13077,13 @@ function _fxBikeExhaustSetup(r, time, screenSym) {
   bikeExhaustMouth(root, 1, _fxJetMouthR);
   const FX = root[8], FY = root[9], FZ = root[10];
   const RX = root[0], RY = root[1], RZ = root[2];
-  let dlx = -FX - RX * _FX_JET_SPREAD, dly = -FY - 0.03, dlz = -FZ - RZ * _FX_JET_SPREAD;
-  let drx = -FX + RX * _FX_JET_SPREAD, dry = -FY - 0.03, drz = -FZ + RZ * _FX_JET_SPREAD;
+  const UX = root[3], UY = root[4], UZ = root[5];
+  // Unrolled road-plane right axis R = normalize(cross(F, worldUp)), used as the roll
+  // reference in camera space so jets rotate identically with the visible bike.
+  const r0n = Math.hypot(FX, FZ) || 1;
+  const R0X = -FZ / r0n, R0Y = 0, R0Z = FX / r0n;
+  let dlx = -FX - RX * _FX_JET_SPREAD - UX * 0.03, dly = -FY - RY * _FX_JET_SPREAD - UY * 0.03, dlz = -FZ - RZ * _FX_JET_SPREAD - UZ * 0.03;
+  let drx = -FX + RX * _FX_JET_SPREAD - UX * 0.03, dry = -FY + RY * _FX_JET_SPREAD - UY * 0.03, drz = -FZ + RZ * _FX_JET_SPREAD - UZ * 0.03;
   let n = Math.hypot(dlx, dly, dlz) || 1; dlx /= n; dly /= n; dlz /= n;
   n = Math.hypot(drx, dry, drz) || 1; drx /= n; dry /= n; drz /= n;
   const cam = (typeof CAM !== 'undefined') ? CAM : null;
@@ -13002,6 +13091,28 @@ function _fxBikeExhaustSetup(r, time, screenSym) {
     const crX = cam.right[0], crY = cam.right[1], crZ = cam.right[2];
     const cuX = cam.up[0], cuY = cam.up[1], cuZ = cam.up[2];
     const cfX = cam.forward[0], cfY = cam.forward[1], cfZ = cam.forward[2];
+    // Signed screen roll from the unrolled side axis to the leaned side axis at the mouth midpoint.
+    let rollAng = 0;
+    {
+      const mx = (_fxJetMouthL[0] + _fxJetMouthR[0]) * 0.5;
+      const my = (_fxJetMouthL[1] + _fxJetMouthR[1]) * 0.5;
+      const mz = (_fxJetMouthL[2] + _fxJetMouthR[2]) * 0.5;
+      const qx = mx - cam.pos[0], qy = my - cam.pos[1], qz = mz - cam.pos[2];
+      const rDepth = qx * cfX + qy * cfY + qz * cfZ;
+      if (rDepth > 0.05) {
+        const invD = 1 / rDepth;
+        const relR = qx * crX + qy * crY + qz * crZ, relU = qx * cuX + qy * cuY + qz * cuZ;
+        const r0f = R0X * cfX + R0Y * cfY + R0Z * cfZ;
+        const r1f = RX * cfX + RY * cfY + RZ * cfZ;
+        const a0x = R0X * crX + R0Y * crY + R0Z * crZ - relR * invD * r0f;
+        const a0y = R0X * cuX + R0Y * cuY + R0Z * cuZ - relU * invD * r0f;
+        const a1x = RX * crX + RY * crY + RZ * crZ - relR * invD * r1f;
+        const a1y = RX * cuX + RY * cuY + RZ * cuZ - relU * invD * r1f;
+        const l0 = Math.hypot(a0x, a0y), l1 = Math.hypot(a1x, a1y);
+        if (l0 > 0.02 && l1 > 0.02) rollAng = Math.atan2(a0x * a1y - a0y * a1x, a0x * a1x + a0y * a1y);
+      }
+    }
+    const rollC = Math.cos(rollAng), rollS = Math.sin(rollAng);
     let s0x = 0, s0y = -1, camOk = true;
     if (!screenSym) {
       const mx = (_fxJetMouthL[0] + _fxJetMouthR[0]) * 0.5;
@@ -13027,6 +13138,9 @@ function _fxBikeExhaustSetup(r, time, screenSym) {
       if (perpX * sideX + perpY * sideY < 0) { perpX = -perpX; perpY = -perpY; }
       let lx = s0x - perpX * _FX_JET_SPREAD, ly = s0y - perpY * _FX_JET_SPREAD;
       let rx = s0x + perpX * _FX_JET_SPREAD, ry = s0y + perpY * _FX_JET_SPREAD;
+      // Apply the bike's projected roll to the whole symmetric ray pair (same transform as body).
+      let tx = lx * rollC - ly * rollS; ly = lx * rollS + ly * rollC; lx = tx;
+      tx = rx * rollC - ry * rollS; ry = rx * rollS + ry * rollC; rx = tx;
       n = Math.hypot(lx, ly) || 1; lx /= n; ly /= n;
       n = Math.hypot(rx, ry) || 1; rx /= n; ry /= n;
       // World jet direction: an image-plane component along the symmetric screen ray
@@ -13430,10 +13544,7 @@ function hitHuman(attacker, target, side, kind, mult) {
     attacker.weaponCharges = Math.max(0, attacker.weaponCharges - 1);
     if (attacker.weaponCharges <= 0) { attacker.weaponCharges = 0; attacker.weaponT = 0; }
     const wpx = centerX(target.z) - target.lat, wpy = roadY(target.z, target.lat) + 1.5, wpz = target.z + 0.5;
-    fxSparks(wpx, wpy, wpz, side, 0.4, 0.2, 24, [1.0, 0.25, 0.85], 17);
-    fxSparks(wpx, wpy, wpz, side * 0.3, 0.6, 0.2, 12, [0.72, 0.55, 1.0], 13);
-    fxGlow(wpx, wpy, wpz, 2.1, [1.0, 0.3, 0.85], 0.85, 0.2, { kind: 3, rotVel: 5 });
-    fxRing(wpx, wpy, wpz, 0.72, [1.0, 0.3, 0.85], 0.82, 0.28, 23);
+    _emitWeaponHitFx(wpx, wpy, wpz, side, attacker, target.speed);
   }
   attacker.combo = Math.min(99, attacker.combo + 1);
   attacker.comboTime = 3.3;
@@ -13522,10 +13633,7 @@ function hitEnemy(attacker, ai, side, kind, mult) {
   if (weaponActive) {
     p.weaponCharges = Math.max(0, p.weaponCharges - 1);
     if (p.weaponCharges <= 0) { p.weaponCharges = 0; p.weaponT = 0; }
-    fxSparks(wx, wy, wz, side, 0.4, 0.2, 24, [1.0, 0.25, 0.85], 17);
-    fxSparks(wx, wy, wz, side * 0.3, 0.6, 0.2, 12, [0.72, 0.55, 1.0], 13);
-    fxGlow(wx, wy, wz, 2.1, [1.0, 0.3, 0.85], 0.85, 0.2, { kind: 3, rotVel: 5 });
-    fxRing(wx, wy, wz, 0.72, [1.0, 0.3, 0.85], 0.82, 0.28, 23);
+    _emitWeaponHitFx(wx, wy, wz, side, p, ai.speed);
   }
   if (p === G.player) {
     _fxOpts.personal = 1; _fxOpts.emit = 0;
@@ -13629,6 +13737,55 @@ function _customAuraFx(riderOpt) {
   if (!cos || !cos.fxAura || cos.fxAura === 'aura_default') return null;
   const fx = (typeof getCosmeticFx === 'function') ? getCosmeticFx('fxAura', cos.fxAura) : null;
   return fx || null;
+}
+// Equipped cosmetic weapon slash preset (null for bare fists / default weapon).
+function _weaponFxPreset(rider) {
+  const cos = _riderCos(rider);
+  if (!cos || !cos.weapon || cos.weapon === 'wpn_none') return null;
+  const fx = (typeof getCosmeticFx === 'function') ? getCosmeticFx('weapon', cos.weapon) : null;
+  return (fx && fx.layers) ? fx : null;
+}
+// Continuous weapon-hold infuse spec tinted with the equipped weapon's own palette; built once
+// per weapon id so the per-frame emission stays allocation-free.
+const _weaponInfuseSpecs = new Map();
+function _weaponInfuseSpec(rider) {
+  const cos = _riderCos(rider);
+  const wid = (cos && cos.weapon && cos.weapon !== 'wpn_none') ? cos.weapon : '';
+  if (!wid) return FX_WEAPON_INFUSE_SPEC;
+  const cached = _weaponInfuseSpecs.get(wid);
+  if (cached) return cached;
+  const fx = (typeof getCosmeticFx === 'function') ? getCosmeticFx('weapon', wid) : null;
+  if (!fx || !fx.rgb) return FX_WEAPON_INFUSE_SPEC;
+  const a = fx.rgb.a, b = fx.rgb.b, c = fx.rgb.c || a;
+  // Remap the hand-tuned magenta ramp brightness ratios onto the weapon palette
+  // (core highlight b, primary a, ambient trail c), keeping the same HDR ceilings.
+  const coreRamp = [
+    [Math.min(2.2, 0.35 + b[0] * 1.6), Math.min(2.2, 0.35 + b[1] * 1.6), Math.min(2.2, 0.35 + b[2] * 1.6)],
+    [Math.min(1.4, a[0] * 1.15), Math.min(1.4, a[1] * 1.15), Math.min(1.4, a[2] * 1.15)],
+    [Math.min(0.45, c[0] * 0.34), Math.min(0.45, c[1] * 0.34), Math.min(0.45, c[2] * 0.34)],
+  ];
+  const secRamp = [
+    [Math.min(1.35, 0.25 + b[0] * 0.9), Math.min(1.35, 0.25 + b[1] * 0.9), Math.min(1.35, 0.25 + b[2] * 0.9)],
+    [Math.min(1.05, 0.1 + a[0] * 0.85), Math.min(1.05, 0.1 + a[1] * 0.85), Math.min(1.05, 0.1 + a[2] * 0.85)],
+    [Math.min(0.32, c[0] * 0.24), Math.min(0.32, c[1] * 0.24), Math.min(0.32, c[2] * 0.24)],
+  ];
+  const ambRamp = [
+    [a[0] * 0.42, a[1] * 0.42, a[2] * 0.42],
+    [a[0] * 0.22, a[1] * 0.22, a[2] * 0.22],
+    [c[0] * 0.09, c[1] * 0.09, c[2] * 0.09],
+  ];
+  const ramps = [coreRamp, secRamp, ambRamp];
+  const base = FX_WEAPON_INFUSE_SPEC;
+  const spec = {
+    shape: base.shape,
+    phases: base.phases,
+    feedback: base.feedback,
+    infuseId: 'weapon-infuse:' + wid,
+    infuseStyle: fx.style || 'weapon',
+    layers: base.layers.map((L, i) => Object.assign({}, L, { ramp: ramps[i] || L.ramp })),
+  };
+  _weaponInfuseSpecs.set(wid, spec);
+  return spec;
 }
 // Signature style flourishes shared by hits, parries, wreck wrecks and previews.
 function _emitCombatFlair(wx, wy, wz, side, cfg, scale) {
@@ -14278,36 +14435,71 @@ function resolveAIAttackHit(ai, def, hit, side) {
   return 'miss';
 }
 
+// Shared forward carrier velocity for a rider at world z (matches nitro plume inheritance):
+// keeps weapon slashes/hit flares travelling with the bike instead of smearing behind it.
+function _riderCarryVel(z, speed, out) {
+  const yaw = Math.atan(centerXd(z));
+  const sp = speed || 0;
+  out[0] = Math.sin(yaw) * sp;
+  out[1] = Math.cos(yaw) * sp;
+}
+const _riderCarry = [0, 0];
+
+// Weapon-hit flare (sparks + glow + ring): palette follows the equipped cosmetic weapon and
+// every element inherits the struck target's forward speed so the burst stays with the hit.
+function _emitWeaponHitFx(wx, wy, wz, side, attacker, targetSpeed) {
+  const wFx = _weaponFxPreset(attacker);
+  const cA = (wFx && wFx.rgb) ? wFx.rgb.a : _FX_WEAPON_HIT_A;
+  const cB = (wFx && wFx.rgb) ? wFx.rgb.b : _FX_WEAPON_HIT_B;
+  const cGlow = (wFx && wFx.rgb) ? wFx.rgb.a : _FX_WEAPON_HIT_GLOW;
+  _riderCarryVel(wz, targetSpeed, _riderCarry);
+  const vx = _riderCarry[0], vz = _riderCarry[1];
+  fxSparks(wx, wy, wz, side, 0.4, 0.2, 24, cA, 17, { vx, vz });
+  fxSparks(wx, wy, wz, side * 0.3, 0.6, 0.2, 12, cB, 13, { vx, vz });
+  fxGlow(wx, wy, wz, 2.1, cGlow, 0.85, 0.2, { kind: 3, rotVel: 5, vx, vz });
+  fxRing(wx, wy, wz, 0.72, cGlow, 0.82, 0.28, 23, 2, { vx, vz });
+}
+
 function emitPlayerSlashFx(side, kind, p, target) {
   const s = side < 0 ? -1 : 1;
   const isBat = kind === 'bat';
   const z = p.z + (isBat ? 0.65 : 0.35), lat = p.lat + s * (isBat ? 1.45 : 1.15);
   const x = centerX(z) - lat, y = roadY(z, lat) + 1.45;
-  _fxOpts.heavy = 0; _fxOpts.dt = 0;
-  _fxOpts.scale = isBat ? 1.15 : 0.85; _fxOpts.tierScale = 1;
-  _fxOpts.dirX = s * 0.85; _fxOpts.dirY = 0.25; _fxOpts.dirZ = isBat ? -0.3 : 0.35;
-  _fxOpts.personal = 0; _fxOpts.emit = 1;
-  fxEmitLayered(FX_AIR_SWING_SPEC, x, y, z, _fxOpts);
+  // Equipped cosmetic weapons replace the generic air-swing flourish with their own preset.
+  const wFx = isBat ? _weaponFxPreset(p) : null;
+  const spec = wFx || FX_AIR_SWING_SPEC;
+  const frozenPreview = typeof PREVIEW !== 'undefined' && PREVIEW.enabled && PREVIEW.simFrozen;
+  const carrySpeed = frozenPreview ? 0 : (p.speed || 0);
+  _riderCarryVel(p.z, carrySpeed, _riderCarry);
+  _fxSlashOpts.heavy = 0; _fxSlashOpts.dt = 0;
+  _fxSlashOpts.scale = isBat ? 1.15 : 0.85; _fxSlashOpts.tierScale = 1;
+  _fxSlashOpts.dirX = s * 0.85; _fxSlashOpts.dirY = 0.25; _fxSlashOpts.dirZ = isBat ? -0.3 : 0.35;
+  _fxSlashOpts.velX = _riderCarry[0]; _fxSlashOpts.velY = 0; _fxSlashOpts.velZ = _riderCarry[1];
+  _fxSlashOpts.personal = 0; _fxSlashOpts.emit = 1;
+  fxEmitLayered(spec, x, y, z, _fxSlashOpts);
 }
 
 function emitAISlashFx(ai, def, side) {
   const col = def.color || ai.palette.accent;
   if (def.kind === 'weapon' || def.kind === 'boss' || def.kind === 'slam') {
-    // sweeping arc streak
+    // sweeping arc streak — inherit the AI rider's forward speed so the arc stays on the attacker
     const cx = centerX(ai.z) - ai.lat, cy = roadY(ai.z, ai.lat) + 1.35, cz = ai.z;
     const R = def.range * 0.72;
     const n = def.hyper || def.kind === 'boss' ? 10 : 6;
+    const frozenPreview = typeof PREVIEW !== 'undefined' && PREVIEW.enabled && PREVIEW.simFrozen;
+    _riderCarryVel(ai.z, frozenPreview ? 0 : (ai.speed || 0), _riderCarry);
+    const cvx = _riderCarry[0], cvz = _riderCarry[1];
     for (let i = 0; i < n; i++) {
       const t = i / (n - 1);
       const latOff = side * lerp(0.6, R + 0.4, t);
       const zOff = lerp(0.9, -0.5, t) + Math.sin(t * 3.14) * 0.7;
       const x = cx - latOff, y = cy + Math.sin(t * 3.14) * 0.25, z = cz + zOff;
-      pSpawn(x, y, z, side * 12 * (0.4 + t), 1.5, -4 + (1 - t) * 5, 0.24 + 0.08 * t, 0.11, 0.75, col[0] * 2.6, col[1] * 2.6, col[2] * 2.6, 1, 1, { fadePow: 1.1, drag: 2.0 });
+      pSpawn(x, y, z, side * 12 * (0.4 + t) + cvx, 1.5, -4 + (1 - t) * 5 + cvz, 0.24 + 0.08 * t, 0.11, 0.75, col[0] * 2.6, col[1] * 2.6, col[2] * 2.6, 1, 1, { fadePow: 1.1, drag: 2.0 });
     }
-    fxGlow(cx - side * R * 0.5, cy + 0.2, cz + 0.5, def.hyper ? 2.6 : 1.9, col, 0.75, 0.18, { kind: 3, rotVel: 4 });
-    fxRing(cx - side * R * 0.6, cy, cz + 0.4, 0.7, col, 0.7, 0.3, 19);
+    fxGlow(cx - side * R * 0.5, cy + 0.2, cz + 0.5, def.hyper ? 2.6 : 1.9, col, 0.75, 0.18, { kind: 3, rotVel: 4, vx: cvx, vz: cvz });
+    fxRing(cx - side * R * 0.6, cy, cz + 0.4, 0.7, col, 0.7, 0.3, 19, 2, { vx: cvx, vz: cvz });
     if (def.hyper) {
-      fxBurst(cx - side * R * 0.5, cy, cz + 0.6, 22, [1.0, 0.35, 0.08], 14, { life: 0.6, up: 2 });
+      fxBurst(cx - side * R * 0.5, cy, cz + 0.6, 22, [1.0, 0.35, 0.08], 14, { life: 0.6, up: 2, vx: cvx, vz: cvz });
       if (fxInView(ai.z, ai.lat, 50)) fxShake(0.6);
     }
   } else if (def.kind === 'kick') {
@@ -14333,12 +14525,66 @@ function fxWeaponSlash(rider, side, kind) {
   const midZ = rider.z + 1.0;
   const midLat = rider.lat + s * (0.85 + 1.9 * arcLen * 0.35);
   const mx = centerX(midZ) - midLat, my = roadY(midZ, midLat) + 1.55, mz = midZ;
-  _fxOpts.heavy = 0; _fxOpts.dt = 0;
-  _fxOpts.scale = Math.max(0.85, Math.min(1.35, (arcLen + arcW) * 0.5));
-  _fxOpts.tierScale = 1;
-  _fxOpts.dirX = s * 0.85; _fxOpts.dirY = 0.25; _fxOpts.dirZ = -0.35;
-  _fxOpts.personal = 0; _fxOpts.emit = 1;
-  fxEmitLayered(spec, mx, my, mz, _fxOpts);
+  const frozenPreview = typeof PREVIEW !== 'undefined' && PREVIEW.enabled && PREVIEW.simFrozen;
+  const carrySpeed = frozenPreview ? 0 : (rider.speed || 0);
+  _riderCarryVel(rider.z, carrySpeed, _riderCarry);
+  _fxSlashOpts.heavy = 0; _fxSlashOpts.dt = 0;
+  _fxSlashOpts.scale = Math.max(0.85, Math.min(1.35, (arcLen + arcW) * 0.5));
+  _fxSlashOpts.tierScale = 1;
+  _fxSlashOpts.dirX = s * 0.85; _fxSlashOpts.dirY = 0.25; _fxSlashOpts.dirZ = -0.35;
+  _fxSlashOpts.velX = _riderCarry[0]; _fxSlashOpts.velY = 0; _fxSlashOpts.velZ = _riderCarry[1];
+  _fxSlashOpts.personal = 0; _fxSlashOpts.emit = 1;
+  fxEmitLayered(spec, mx, my, mz, _fxSlashOpts);
+}
+
+// Machine-readable weapon look + FX state for previews & regression probes.
+function debugWeaponFxState(rider) {
+  if (!rider) return null;
+  const cos = _riderCos(rider);
+  const wid = (cos && cos.weapon && cos.weapon !== 'wpn_none') ? cos.weapon : null;
+  const wFx = wid ? _weaponFxPreset(rider) : null;
+  const item = (wid && typeof getCosmetic === 'function') ? getCosmetic(wid) : null;
+  const hasBat = (rider.weaponCharges || 0) > 0;
+  const hitA = (wFx && wFx.rgb) ? wFx.rgb.a : _FX_WEAPON_HIT_A;
+  const hitB = (wFx && wFx.rgb) ? wFx.rgb.b : _FX_WEAPON_HIT_B;
+  const infuseSpec = _weaponInfuseSpec(rider);
+  return {
+    weaponId: wid || 'wpn_none',
+    equipped: !!wid,
+    hasPickupWeapon: hasBat,
+    weaponCharges: rider.weaponCharges || 0,
+    weaponT: rider.weaponT || 0,
+    appearance: {
+      mesh: wid ? wid : (hasBat ? 'bat_default' : 'none'),
+      usesCosmeticMesh: !!wid,
+      legacyBatTransform: !!(hasBat && !wid),
+      itemName: item ? item.name : (hasBat ? '棒球棒' : '徒手'),
+      materialSwatch: (item && item.swatch) ? item.swatch.slice() : null,
+      meshScale: (item && Number.isFinite(item.meshScale)) ? item.meshScale : null,
+      meshEmis: (item && Number.isFinite(item.meshEmis)) ? item.meshEmis : (hasBat ? 1.1 : 1.0),
+    },
+    fx: {
+      slash: {
+        preset: wFx ? 'weapon:' + wid : 'fx.weapon.air-swing',
+        id: wFx ? wFx.id : 'fx.weapon.air-swing',
+        style: wFx ? wFx.style : 'default',
+        shape: wFx ? wFx.shape : 'sharp',
+        colors: wFx ? wFx.colors : null,
+      },
+      infuse: {
+        preset: wFx ? infuseSpec.infuseId : 'fx.weapon.infuse',
+        id: wFx ? infuseSpec.infuseId : 'fx.weapon.infuse',
+        style: wFx ? infuseSpec.infuseStyle : 'default',
+        colors: wFx ? wFx.colors : { a: '#ff47db', b: '#ff47db', c: '#ff47db' },
+      },
+      hit: {
+        preset: wFx ? 'weapon-hit:' + wid : 'weapon-hit:default',
+        style: wFx ? wFx.style : 'default',
+        primary: [hitA[0], hitA[1], hitA[2]],
+        secondary: [hitB[0], hitB[1], hitB[2]],
+      },
+    },
+  };
 }
 
 // Reusable scratch buffers for AI lane sensing: collect nearby hazards/traffic
@@ -15291,6 +15537,9 @@ const _FX_RAM_A = [1.0, 0.3, 0.04];
 const _FX_RAM_B = [1.0, 0.85, 0.3];
 const _FX_WEAPON = [1.0, 0.28, 0.86];
 const _FX_WEAPON_GLOW = [0.6, 0.85, 1.0];
+const _FX_WEAPON_HIT_A = [1.0, 0.25, 0.85];
+const _FX_WEAPON_HIT_B = [0.72, 0.55, 1.0];
+const _FX_WEAPON_HIT_GLOW = [1.0, 0.3, 0.85];
 const _FX_AI_FIERY_A = [1.0, 0.42, 0.06];
 const _FX_AI_FIERY_B = [1.0, 0.86, 0.3];
 const _FX_AI_CYAN_A = [0.2, 0.72, 1.0];
@@ -15391,13 +15640,20 @@ function emitRiderFX(p, dt, isPlayer) {
       _fxBoostOpts.rearView = rearSym ? 1 : 0;
       _fxBoostOpts.owner = fxOwnerTag;
       _fxBikeExhaustSetup(p, G.time, rearSym);
+      // Register both live exhaust anchors each step so anchored main plasma layers follow
+      // the mouth through strafing/lean instead of leaving stale world-X ghost columns.
+      const seatTag = (p.seat | 0) & 3;
+      const anchorR = 1 + seatTag * 2, anchorL = anchorR + 1;
+      fxSetExhaustAnchor(anchorR, _fxJetMouthR[0], _fxJetMouthR[1], _fxJetMouthR[2], _fxJetDirR[0], _fxJetDirR[1], _fxJetDirR[2]);
+      fxSetExhaustAnchor(anchorL, _fxJetMouthL[0], _fxJetMouthL[1], _fxJetMouthL[2], _fxJetDirL[0], _fxJetDirL[1], _fxJetDirL[2]);
       // Side +1 (local +x): first accumulator slot, then side -1 (local -x).
-      _fxBoostOpts.accSlot = seatBase + 1; _fxBoostOpts.ownerRoom = fxOwnerRoom;
+      _fxBoostOpts.accSlot = seatBase + 1; _fxBoostOpts.ownerRoom = fxOwnerRoom; _fxBoostOpts.anchor = anchorR;
       _fxBoostOpts.dirX = _fxJetDirR[0]; _fxBoostOpts.dirY = _fxJetDirR[1]; _fxBoostOpts.dirZ = _fxJetDirR[2];
       fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, _fxJetMouthR[0], _fxJetMouthR[1], _fxJetMouthR[2], _fxBoostOpts));
-      _fxBoostOpts.accSlot = seatBase + 5; _fxBoostOpts.ownerRoom = fxOwnerRoom;
+      _fxBoostOpts.accSlot = seatBase + 5; _fxBoostOpts.ownerRoom = fxOwnerRoom; _fxBoostOpts.anchor = anchorL;
       _fxBoostOpts.dirX = _fxJetDirL[0]; _fxBoostOpts.dirY = _fxJetDirL[1]; _fxBoostOpts.dirZ = _fxJetDirL[2];
       fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(bSpec, _fxJetMouthL[0], _fxJetMouthL[1], _fxJetMouthL[2], _fxBoostOpts));
+      _fxBoostOpts.anchor = 0;
       if (bSpec.roadGlow || bSpec.groundSigil) {
         if (boostEnvMode === 1) {
           if (bSpec.roadGlow && typeof fxRoadGlowOn === 'function') {
@@ -15447,15 +15703,20 @@ function emitRiderFX(p, dt, isPlayer) {
     _fxTireOpts.owner = fxOwnerTag; _fxTireOpts.ownerRoom = fxOwnerRoom;
     fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(FX_RAM_SPEC, fx0, fy0 + 0.6, p.z - 0.3, _fxTireOpts));
   }
-  // berserk weapon: subtle magenta electric sparks
+  // berserk weapon: subtle magenta electric sparks (equipped weapon palette), inheriting
+  // the rider's forward speed so the aura streams with the bike instead of trailing behind it
   if ((p.weaponCharges || 0) > 0) {
-    _fxTireOpts.heavy = 0; _fxTireOpts.dt = dt; _fxTireOpts.accSlot = seatBase + 4;
-    _fxTireOpts.scale = 1; _fxTireOpts.scaleY = 1; _fxTireOpts.tierScale = 1;
-    _fxTireOpts.rateScale = 1; _fxTireOpts.noSmoke = 0; _fxTireOpts.rot = 0;
-    _fxTireOpts.dirX = 0; _fxTireOpts.dirY = 0.4; _fxTireOpts.dirZ = backZ;
-    _fxTireOpts.personal = 0; _fxTireOpts.emit = 1;
-    _fxTireOpts.owner = fxOwnerTag; _fxTireOpts.ownerRoom = fxOwnerRoom;
-    fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(FX_WEAPON_INFUSE_SPEC, fx0, fy0 + 0.7, p.z + 0.2, _fxTireOpts));
+    const frozenPreview = typeof PREVIEW !== 'undefined' && PREVIEW.enabled && PREVIEW.simFrozen;
+    const carrySpeed = frozenPreview ? 0 : (p.speed || 0);
+    const wSpec = _weaponInfuseSpec(p);
+    _fxWeaponOpts.heavy = 0; _fxWeaponOpts.dt = dt; _fxWeaponOpts.accSlot = seatBase + 4;
+    _fxWeaponOpts.scale = 1; _fxWeaponOpts.scaleY = 1; _fxWeaponOpts.tierScale = 1;
+    _fxWeaponOpts.rateScale = 1; _fxWeaponOpts.noSmoke = 0; _fxWeaponOpts.rot = 0;
+    _fxWeaponOpts.dirX = 0; _fxWeaponOpts.dirY = 0.4; _fxWeaponOpts.dirZ = backZ;
+    _fxWeaponOpts.velX = -backX * carrySpeed; _fxWeaponOpts.velY = 0; _fxWeaponOpts.velZ = -backZ * carrySpeed;
+    _fxWeaponOpts.personal = 0; _fxWeaponOpts.emit = 1;
+    _fxWeaponOpts.owner = fxOwnerTag; _fxWeaponOpts.ownerRoom = fxOwnerRoom;
+    fxOwnerRoom = Math.max(0, fxOwnerRoom - fxEmitLayered(wSpec, fx0, fy0 + 0.7, p.z + 0.2, _fxWeaponOpts));
   }
 }
 
@@ -15498,12 +15759,16 @@ function emitAIBikeGlow(ai, dt) {
       ? ((1 - Math.sqrt(CAM.right[2] * CAM.right[2] + CAM.up[2] * CAM.up[2])) > 0.72 ? 1 : 0) : 0;
     _fxAiOpts.owner = aiOwnerTag;
     _fxBikeExhaustSetup(ai, G.time, false);
-    _fxAiOpts.accSlot = aiFlameSlot; _fxAiOpts.ownerRoom = aiRoom;
+    const aiAnchorR = 9 + ((ai.id | 0) % 24) * 2, aiAnchorL = aiAnchorR + 1;
+    fxSetExhaustAnchor(aiAnchorR, _fxJetMouthR[0], _fxJetMouthR[1], _fxJetMouthR[2], _fxJetDirR[0], _fxJetDirR[1], _fxJetDirR[2]);
+    fxSetExhaustAnchor(aiAnchorL, _fxJetMouthL[0], _fxJetMouthL[1], _fxJetMouthL[2], _fxJetDirL[0], _fxJetDirL[1], _fxJetDirL[2]);
+    _fxAiOpts.accSlot = aiFlameSlot; _fxAiOpts.ownerRoom = aiRoom; _fxAiOpts.anchor = aiAnchorR;
     _fxAiOpts.dirX = _fxJetDirR[0]; _fxAiOpts.dirY = _fxJetDirR[1]; _fxAiOpts.dirZ = _fxJetDirR[2];
     aiRoom = Math.max(0, aiRoom - fxEmitLayered(spec, _fxJetMouthR[0], _fxJetMouthR[1], _fxJetMouthR[2], _fxAiOpts));
-    _fxAiOpts.accSlot = 72 + ((ai.id | 0) % 24); _fxAiOpts.ownerRoom = aiRoom;
+    _fxAiOpts.accSlot = 72 + ((ai.id | 0) % 24); _fxAiOpts.ownerRoom = aiRoom; _fxAiOpts.anchor = aiAnchorL;
     _fxAiOpts.dirX = _fxJetDirL[0]; _fxAiOpts.dirY = _fxJetDirL[1]; _fxAiOpts.dirZ = _fxJetDirL[2];
     aiRoom = Math.max(0, aiRoom - fxEmitLayered(spec, _fxJetMouthL[0], _fxJetMouthL[1], _fxJetMouthL[2], _fxAiOpts));
+    _fxAiOpts.anchor = 0;
   }
 }
 
@@ -21128,9 +21393,29 @@ function exposeDebug() {
     previewPostParams,
     previewResetEffect,
     __fxStats: () => (typeof fxGetStats === 'function' ? fxGetStats() : null),
+    __fxAnchors: () => (typeof FX_ANCHORS !== 'undefined' ? FX_ANCHORS : null),
+    __fxExhaustRig: (typeof _fxBikeExhaustSetup === 'function') ? (r, time, sym) => { _fxBikeExhaustSetup(r, time, sym); return { ml: _fxJetMouthL.slice(), mr: _fxJetMouthR.slice(), dl: _fxJetDirL.slice(), dr: _fxJetDirR.slice() }; } : null,
+    __fxSetExhaustAnchor: (typeof fxSetExhaustAnchor === 'function' ? fxSetExhaustAnchor : null),
+    __fxUpdateParticles: (typeof updateParticles === 'function' ? updateParticles : null),
     __fxGroundSigils: () => (typeof _fxGroundSigils !== 'undefined' ? _fxGroundSigils : []),
     __fxShieldAuras: () => (typeof _fxShieldAuras !== 'undefined' ? _fxShieldAuras : []),
     __fxSpecs: (typeof FX_SPECS !== 'undefined' ? FX_SPECS : null),
+    weaponFxState: (r) => (typeof debugWeaponFxState === 'function' ? debugWeaponFxState(r || G.player) : null),
+    __fxWeaponSlash: (side, kind, r) => { if (typeof fxWeaponSlash === 'function') fxWeaponSlash(r || G.player, side ?? 1, kind || 'bat'); return true; },
+    __fxWeaponAirSwing: (side, kind, r) => { if (typeof emitPlayerSlashFx === 'function') emitPlayerSlashFx(side ?? 1, kind || 'bat', r || G.player, null); return true; },
+    __fxAISlash: (aiIndex, side, hyper) => {
+      const ai = G.ais[aiIndex | 0];
+      if (!ai || typeof emitAISlashFx !== 'function') return false;
+      emitAISlashFx(ai, { kind: 'weapon', range: 3.2, color: [1.0, 0.5, 0.2], hyper: !!hyper }, side | 0 || 1);
+      return true;
+    },
+    __fxWeaponHit: (side, targetSpeed, r) => {
+      const p = r || G.player;
+      if (!p || typeof _emitWeaponHitFx !== 'function') return false;
+      const z = p.z + 0.5;
+      _emitWeaponHitFx(centerX(z) - p.lat, roadY(z, p.lat) + 1.5, z, side ?? 1, p, targetSpeed ?? p.speed ?? 0);
+      return true;
+    },
     previewRetriggerStage,
     perfStats: () => ({ fps: G._fps || 0, ft: G._ft || 0, jsMs: G._jsMs || 0, calls: R.stats.calls || 0, parts: PARTS.count ?? PARTS.list.length, chunksBuilt: WORLD.builtCount ?? WORLD.chunks.length, chunksTotal: WORLD.chunks.length, quality: typeof getQualityId === 'function' ? getQualityId() : 'high', renderScale: R.renderScale, msaa: R.msaaSamples, useMSAA: R.useMSAA }),
     resetAdaptiveScale: () => {

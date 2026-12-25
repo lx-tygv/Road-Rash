@@ -565,3 +565,37 @@ tools/workbench/
 - **锚点单源**：`entities.js` 新增 `BIKE_EXHAUST_X/Y/Z = 0.305/0.832/-1.045`，`buildBikeFrame` 网格与 `bikeExhaustMouth` 共用；`bikeRootBasis` 与 `drawRacer` 共用同一 root（含 bob/lean），玩家与 AI 发射点经 `xform4` 直接变换管口中心。
 - **射流方向与渲染**：`game.js _fxBikeExhaustSetup` 在相机图像平面为左右各取镜像 ±0.07 窄 V 屏幕方向，叠加沿视线指向相机的分量还原世界向后透视；`main.js primeCameraForFx` 在发射前预测本帧相机（还原 `camLat/camDist/camFov` 平滑状态，渲染再算一次结果一致）消除一帧滞后；`render.js` 粒子新增 vec3 `aJetDir` 属性（stride 25，含 distortion 池与 shield/ground 追加实例清零）与 `uCamPos`，kind15 与锚定 kind1/13 头部锚定沿真实射流方向展开，宽度按粒子位置投影垂直展开。
 - **验证**：`tests/features/fx-system.mjs`、`tests/features/workbench.mjs`（`WORKBENCH E2E OK`）、`tests/smoke/map-runtime.mjs`（`MAP RUNTIME TEST OK`）通过；`npm run workbench:check` `189 entries, 189 ok, fresh`；实景 430 km/h 截图弹道投影斜率左 -0.070 / 右 +0.070，喷口起点贴合双橙色管口中心。
+
+## 21. 苍雷符印根部饱满化与双层针状火星丝（2026-12-24）
+
+- **精修闭环**：按固定基准（直行、氮气开启、370 km/h 实景，全屏 1366×933 + 车尾/双喷焰局部放大 634×628）由实现者修改并构建 → 实拍截图 → 独立视觉验收官仅基于截图打分（不传递实现者自述）。第 1 轮无一票否决项，总分 4.35/5.0 `PASS`（根部 1.4/1.5、尾段 1.3/1.5、火星丝 1.2/1.5、整体贴合 0.45/0.5），未触发后续轮次。
+- **kind15 宽度包络**：`FS_PARTICLE` 流幕新增 `bellyRise/bellyFall` bell 包络——`t=0` 完整贴合排气管口径，`t=0.08~0.30` 微鼓（约 +28% 宽度，白核 `cw=0.30` 加厚、青蓝外鞘更饱满），`t=0.35~1.0` 以 `pow(1-smoothstep(0.32,1.0,t),1.7)` 平滑收成极细尖针；白热核心沿针身 `t=0.36~0.90` 渐隐。
+- **预设 5→6 层**：`boost_storm_sigil` 新增双层极细针状青白火星丝——内束 kind1 rate46 spread0.65 sizeY2.5~3.2 speed22~31（锥角略宽于主焰）、外扇宽锥 kind1 rate34 spread1.15 sizeY2.3~3.0 speed18~27；主焰体 rate38、白热丝 rate16、喷口暖光 rate16、Ambient 短余烬 rate8。
+- **锁定项不回退**：保持双排气管口单源锚定、头部锚定、左右对称 ±0.07 射流角度；无地面符印、无 ARC 层、无烟雾层、无骑士背部遮挡。
+- **验证**：`tests/features/fx-system.mjs`（6 层 / 2 条 Secondary 火星丝 / 风暴精修上限 Core≤2.6、Secondary≤2.6、Ambient≤1.1）、`npm run workbench:check` 与 `tests/features/workbench.mjs` 通过；快照与目录同步。截图与评审存档位于已忽略的 `artifacts/nitro-final/`（`refs/`、`round-1/`、`round-1-review.txt`）。
+
+## 22. 苍雷符印主焰实时锚定（2026-12-25）
+
+- **根因**：主喷焰 Core 层为世界空间粒子，出生时按载体速度一次性预补偿后停留在旧世界坐标；氮气横移变道时旧帧粒子滞留在旧喷口 X，形成多条平行火焰分身残影。
+- **锚定机制**：`render.js` 新增预分配 `FX_ANCHORS`（64 槽）与 `fxSetExhaustAnchor`，`PARTS` 增加 `anch` 槽位（生成/拷贝/视图同步）；`game.js emitRiderFX`（玩家槽 1..8）与 `emitAIBikeGlow`（AI 槽 9..56）每步登记左右喷口当前位置与射流方向；`fxEmitLayered` 对 `follow:1` 层扣除载体初速并令粒子每步跟随喷口位移 `dx/dy/dz`、刷新 `jetDir`，喷口头部零帧贴合保持不变。
+- **分层**：`boost_storm_sigil` 的 Core 三层（暖光 kind0、白热丝 kind15、主焰体 kind15）设为 `follow:1`；Secondary 双层针状火星丝与 Ambient 保持世界空间拖尾。
+- **验证**：`tests/features/fx-system.mjs` 增加 Core 全层 `follow:1`、Secondary `follow:0` 与预览中锚定 Core 粒子计数断言；实景直行 370 km/h 截图对比无回退，连续左右变道（横向速度约 ±6~8 m/s）无分离残影；`npm run workbench:check` fresh。
+
+## 23. 苍雷符印压弯倾斜跟随（2026-12-25）
+
+- **根因**：排气管口锚点虽已取 `bikeRootBasis` 含 `lean` 的旋转后坐标，但 `_fxBikeExhaustSetup` 的射流方向在相机图像平面被重写为固定屏幕向下 `s0=(0,-1)` 与水平 `±perp`，没有应用车身 roll，导致压弯时喷焰僵硬竖直、与倾斜车身脱节。
+- **统一姿态挂载**：在 `_fxBikeExhaustSetup` 中取未倾斜路面侧轴投影 `R0=normalize(cross(F, worldUp))`，与倾斜后 `R'` 在喷口中点相机投影平面的有符号夹角 `rollAng`，将整组镜像双射流与外围火星丝发射方向旋转 `rollAng`（正负号与 `bikeRootBasis` 一致；非追尾相机模式同样生效）；射流仍保留沿视线的世界向后分量与头部锚定，左右对称不变。
+- **验证**：`tests/features/fx-system.mjs` 增加 `__fxExhaustRig` 压弯探针（lean ±0.3/±0.5：双侧射流投影旋转角与车身侧轴投影 roll 同号同量，左高右低互换；直行保持 ±0.07 窄 V）；实景截图 `artifacts/lean/after2/` 直行、左右变道与压弯均无分身且喷焰随车身倾斜；`npm run workbench:check` fresh（快照刷新 26 条）。
+
+## 24. 全部氮气预设实时排气管锚定（2026-12-25）
+
+- **根因**：上一轮仅在 `boost_storm_sigil` 的 Core 层设置 `follow:1`；共享 `_makeBoostFx` 基础的其余 6 套 boost 预设以及 `FX_NITRO_PLUME_SPEC` / AI 青蓝 / AI 炽金描述的 Core 外焰鞘、白热丝、主体等 STREAM 粒子仍按一次性载体速度预补偿留在世界空间，横移变道时残留多条平行火焰分身。
+- **分层 `follow`**：`cosmetics.js` 基础层的主焰 Core 层（白热丝、主焰体、暖白核心 STREAM 与喷口光团 ROUND）及外焰鞘 Secondary STREAM 全部 `follow:1`；`fx.js` 三个描述符同步补齐。外围细针火星（Secondary kind1）与 Ambient 余烬保持 `follow:0` 世界空间拖尾，保留气流甩尾。
+- **共享机制**：沿用 `FX_ANCHORS` 与 `fxSetExhaustAnchor`，由 `emitRiderFX / emitAIBikeGlow` 每帧登记左右排气管口位置与射流方向；`fxEmitLayered` 对 `follow:1` 层每步继承喷口位移与方向，不缩短生命周期、无额外 draw call，保持零 GC 热路径。
+- **验证**：`tests/features/fx-system.mjs` 新增全部 7 套 boost 预设与 2 个 descriptor 的 `follow` 分层断言，以及 `boost_default` 预览锚点位移实测（锚定主焰粒子随喷口 +1.6m 平移、世界空间火星不动）；实拍 `artifacts/strafe-presets/` 直行/左右变道对比无分身残影；`npm run workbench:check`（189 entries，快照 fresh）、`tests/smoke/map-runtime.mjs` 通过。
+
+## 25. 武器特效继承速度与装扮武器拾取生效（2026-12-25）
+
+- **问题 1（反向拖影）**：`fxWeaponSlash / emitPlayerSlashFx / emitAISlashFx / _emitWeaponHitFx / 武器常驻 infuse` 生成粒子时未继承载体前向速度，高速行驶时特效滞留在世界坐标后方拉出长条拖影。修复：`game.js` 新增 `_riderCarryVel(z, speed, out)` 读取路面切线得到载体 `(vx, vz)`，经 `_fxSlashOpts/_fxWeaponOpts` 的 `velX/velZ` 传入 `fxEmitLayered`；`render.js` 的 `fxSparks/fxBurst` 支持 `opts.vx/vy/vz` 基础速度（复用既有 `fxGlow/fxRing` 的载体速度机制）。玩家、AI、命中与常驻层统一生效，不改生命周期。
+- **问题 2（拾取丢装扮）**：`entities.js drawRacer` 中 `hasBat` 分支原先无条件绘制默认 `WORLD.batMesh` 并跳过装扮武器；改为已装备武器装扮时在持械手臂局部空间绘制 `getCosmeticMesh(loadout.weapon)`（材质/自发光取装扮 `meshEmis`），未装扮才回退默认球棒；特效侧 `_weaponFxPreset / _weaponInfuseSpec / _emitWeaponHitFx` 依 `loadout.weapon` 选择 `weapon:<id>` / `weapon-infuse:<id>` / `weapon-hit:<id>`，未装扮保持 `fx.weapon.*` 与 `weapon-hit:default`。
+- **验证**：新增 `tests/features/weapon-fx.mjs`（纳入 `test:features` 与 `test:weapon-fx`）：全部武器装扮 4 类发射器速度继承、AI 挥击、常驻 infuse、0.2s 相对漂移；装扮→拾取/重复拾取/命中/耗尽/多人克隆，未装扮→拾取/命中/耗尽。实机证据见 `artifacts/weapon-fix/round1/`（脚本 `artifacts/weapon-fix/round1-evidence.mjs`）。

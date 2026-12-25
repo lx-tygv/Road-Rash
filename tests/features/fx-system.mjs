@@ -232,7 +232,7 @@ try {
     const dbg = window.__game;
     const preset = dbg.COSMETICS && dbg.COSMETICS.boost_storm_sigil;
     if (!preset) return null;
-    const desc = preset.fx.layers.map(l => ({ role: l.role, kind: l.kind, rate: l.rate || 0, alpha: l.alpha, mode: l.mode, minTier: l.minTier || 0, ramp: l.ramp, spread: l.spread || 0, flow: l.flow || 0 }));
+    const desc = preset.fx.layers.map(l => ({ role: l.role, kind: l.kind, rate: l.rate || 0, alpha: l.alpha, mode: l.mode, minTier: l.minTier || 0, ramp: l.ramp, spread: l.spread || 0, flow: l.flow || 0, follow: l.follow || 0 }));
     const groundSigil = preset.fx.groundSigil || 0;
     const roadGlow = preset.fx.roadGlow || 0;
     const free = !preset.achId && preset.rarity !== 'default';
@@ -243,23 +243,87 @@ try {
       dbg.previewFreezeSim(true);
       dbg.previewResetEffect({ layer: 'fx', target: 'fx.nitro.flame-plume' });
       dbg.previewRiderFx('boost');
-      await new Promise(r => setTimeout(r, waitMs));
+      let sawWarm = false;
+      const t0 = performance.now();
+      while (performance.now() - t0 < waitMs) {
+        await new Promise(r => requestAnimationFrame(r));
+        if (!sawWarm) for (let i = 0; i < dbg.PARTS.count; i++) if ((dbg.PARTS.kind[i] | 0) === 0) { sawWarm = true; break; }
+      }
       const kindCounts = {};
-      for (let i = 0; i < dbg.PARTS.count; i++) { const k = dbg.PARTS.kind[i] | 0; kindCounts[k] = (kindCounts[k] || 0) + 1; }
+      let anchored = 0;
+      for (let i = 0; i < dbg.PARTS.count; i++) {
+        const k = dbg.PARTS.kind[i] | 0; kindCounts[k] = (kindCounts[k] || 0) + 1;
+        if ((dbg.PARTS.anch[i] | 0) > 0) anchored++;
+      }
+      const anchoredCore = (kindCounts[0] || 0) + (kindCounts[15] || 0);
       const s = dbg.__fxStats();
       const gs = dbg.__fxGroundSigils().filter(g => g.on && g.alpha > 0.5).map(g => ({ owner: g.owner, mode: g.mode | 0, sx: +g.sx.toFixed(2), sy: +g.sy.toFixed(2), alpha: +g.alpha.toFixed(2), y: +g.y.toFixed(2), rot: +g.rot.toFixed(3) }));
-      return { kindCounts, stats: s, groundSigils: gs, glErrors: (() => { const gl = dbg.R.gl, e = []; let x; while ((x = gl.getError()) !== gl.NO_ERROR) e.push(x); return e; })() };
+      // Deterministic follow check: shift the live exhaust anchor +1.5m in X and tick the
+      // particle update with dt=0; anchored Core particles must move +1.5m, world sparks stay put.
+      let anchorShift = null;
+      const A = dbg.__fxAnchors && dbg.__fxAnchors();
+      const setA = dbg.__fxSetExhaustAnchor, upd = dbg.__fxUpdateParticles;
+      if (q === 'high' && A && setA && upd) {
+        const P = dbg.PARTS;
+        const pre = []; let id = 0;
+        for (let i = 0; i < P.count; i++) {
+          const a = P.anch[i] | 0;
+          if (a > 0 && !id) id = a;
+          pre.push({ i, a, k: P.kind[i] | 0, x: P.px[i] });
+        }
+        if (id) {
+          setA(id, A.cx[id] + 1.5, A.cy[id], A.cz[id], A.dirX[id], A.dirY[id], A.dirZ[id]);
+          upd(0);
+          let movedMin = 1e9, movedMax = -1e9, movedCount = 0, worldMaxDev = 0, worldCount = 0;
+          for (const r of pre) {
+            if (r.i >= P.count) continue;
+            const d = P.px[r.i] - r.x;
+            if (r.a === id) { movedCount++; if (d < movedMin) movedMin = d; if (d > movedMax) movedMax = d; }
+            else if (r.a === 0) { worldCount++; const ad = Math.abs(d); if (ad > worldMaxDev) worldMaxDev = ad; }
+          }
+          anchorShift = { id, movedMin, movedMax, movedCount, worldMaxDev, worldCount };
+        }
+      }
+      return { kindCounts, sawWarm, anchored, anchoredCore, anchorShift, stats: s, groundSigils: gs, glErrors: (() => { const gl = dbg.R.gl, e = []; let x; while ((x = gl.getError()) !== gl.NO_ERROR) e.push(x); return e; })() };
     };
     const high = await run('high', 620);
     const fast = await run('fast', 620);
     dbg.previewResetEffect({ layer: 'fx', target: 'fx.nitro.flame-plume' });
     const afterReset = dbg.__fxGroundSigils().filter(g => g.on || g.alpha > 0.001).length;
-    return { free, equipped, style: preset.fx.style, groundSigil, roadGlow, desc, high, fast, afterReset };
+    // Lean roll rig: both exhaust mouths and jet directions must follow the bike's rolled basis.
+    // Project directions into camera right/up at each mouth and compare jet rotation with the
+    // projected side-axis rotation induced by lean (positive lean rotates both equally).
+    const leanRig = { sym: [], cam: [] };
+    const cam = dbg.CAM;
+    if (cam && cam.right && cam.up && cam.forward && cam.pos && dbg.__fxExhaustRig) {
+      const projDir = (m, d) => {
+        const rx = m[0] - cam.pos[0], ry = m[1] - cam.pos[1], rz = m[2] - cam.pos[2];
+        const depth = Math.max(0.05, rx * cam.forward[0] + ry * cam.forward[1] + rz * cam.forward[2]);
+        const pdx = (d[0] * cam.right[0] + d[1] * cam.right[1] + d[2] * cam.right[2]) - ((rx * cam.right[0] + ry * cam.right[1] + rz * cam.right[2]) / depth) * (d[0] * cam.forward[0] + d[1] * cam.forward[1] + d[2] * cam.forward[2]);
+        const pdy = (d[0] * cam.up[0] + d[1] * cam.up[1] + d[2] * cam.up[2]) - ((rx * cam.up[0] + ry * cam.up[1] + rz * cam.up[2]) / depth) * (d[0] * cam.forward[0] + d[1] * cam.forward[1] + d[2] * cam.forward[2]);
+        const pl = Math.hypot(pdx, pdy) || 1;
+        return [+(pdx / pl).toFixed(4), +(pdy / pl).toFixed(4)];
+      };
+      const z = dbg.G.player ? dbg.G.player.z : 60;
+      for (const sym of [true, false]) {
+        for (const lean of [0, -0.3, 0.3, -0.5, 0.5]) {
+          const rig = dbg.__fxExhaustRig({ z, lat: 0, yOff: 0, speed: 40, lean }, 0, sym);
+          const mid = [(rig.ml[0] + rig.mr[0]) * 0.5, (rig.ml[1] + rig.mr[1]) * 0.5, (rig.ml[2] + rig.mr[2]) * 0.5];
+          leanRig[sym ? 'sym' : 'cam'].push({
+            lean,
+            sl: projDir(rig.ml, rig.dl), sr: projDir(rig.mr, rig.dr),
+            side: projDir(mid, [rig.mr[0] - rig.ml[0], rig.mr[1] - rig.ml[1], rig.mr[2] - rig.ml[2]]),
+            mly: +rig.ml[1].toFixed(4), mry: +rig.mr[1].toFixed(4),
+          });
+        }
+      }
+    }
+    return { free, equipped, style: preset.fx.style, groundSigil, roadGlow, desc, high, fast, afterReset, leanRig };
   })()`);
   evidence.stormSigil = storm;
   assert(storm && storm.style === 'stormSigil', 'storm sigil preset missing', storm);
   assert(storm.free && storm.equipped, 'storm sigil must be free (achId=null) and equippable initially', { free: storm.free, equipped: storm.equipped });
-  assert(storm.desc.length === 5, 'storm sigil should declare 5 lean needle layers', storm.desc.length);
+  assert(storm.desc.length === 6, 'storm sigil should declare 6 lean needle layers', storm.desc.length);
   assert(storm.groundSigil === 0, 'storm sigil must not spawn the ground rune sigil', storm.groundSigil);
   assert(storm.roadGlow === 1, 'storm sigil must enable the soft wet-road reflection glow', storm.roadGlow);
   assert(!storm.desc.some(l => l.kind === 12), 'storm sigil must not spawn orbiting billboard SIGIL layers', storm.desc);
@@ -268,16 +332,26 @@ try {
   const coreStream = storm.desc.filter(l => l.kind === 15 && l.role === 0);
   const needleSec = storm.desc.filter(l => l.kind === 1 && l.role === 1);
   assert(coreStream.length === 2, 'storm sigil must declare two Core STREAM needle layers', coreStream.length);
-  assert(needleSec.length === 1 && needleSec[0].rate >= 18, 'storm sigil must emit a Secondary needle-spark layer', needleSec);
-  assert(needleSec[0].flow >= 0.2 && coreStream.every(l => l.flow > 1), 'storm sigil stream/needle layers must flow backward', storm.desc);
+  const coreLayers = storm.desc.filter(l => l.role === 0);
+  assert(coreLayers.length === 3 && coreLayers.every(l => l.follow === 1), 'storm sigil Core plasma layers must follow the live exhaust anchor', coreLayers);
+  assert(needleSec.length === 2 && needleSec.every(l => l.rate >= 18), 'storm sigil must emit inner/outer Secondary needle-spark layers', needleSec);
+  assert(needleSec.every(l => l.follow === 0), 'storm sigil outer needle sparks stay world-space trailing streaks', needleSec);
+  assert(needleSec.every(l => l.flow >= 0.2) && coreStream.every(l => l.flow > 1), 'storm sigil stream/needle layers must flow backward', storm.desc);
   assert(!storm.desc.some(l => l.kind === 9), 'storm sigil must not include upward sky BOLT strikes', storm.desc);
+  // The final visual pass raised the razor-thin spark/core peaks so the foil needles stay legible
+  // against bright rain (approved by independent visual review); pilot descriptors keep `limits`.
+  const stormLimits = { 0: 2.6 + 1e-6, 1: 2.6 + 1e-6, 2: 1.1 + 1e-6 };
   for (const l of storm.desc) {
-    for (const c of l.ramp) assert(Math.max(c[0], c[1], c[2]) <= limits[l.role], 'storm sigil ramp exceeds HDR ceiling', { role: l.role, c });
+    for (const c of l.ramp) assert(Math.max(c[0], c[1], c[2]) <= stormLimits[l.role], 'storm sigil ramp exceeds approved visual ceiling', { role: l.role, c });
     if (l.kind === 10) assert(l.alpha <= 0.28 + 1e-9, 'storm sigil puff alpha limit', l);
     if (l.mode === 1) assert(l.role === 2 && l.minTier === 1, 'storm sigil premult ambient smoke constraints', l);
   }
   assert(storm.high.kindCounts[15] > 0, 'high storm sigil must emit STREAM needle particles', storm.high.kindCounts);
-  assert(storm.high.kindCounts[0] > 0, 'high storm sigil must emit the nozzle ignition glow', storm.high.kindCounts);
+  assert(storm.high.anchoredCore > 0 && storm.high.anchored === storm.high.anchoredCore, 'high storm sigil Core particles must be anchored while sparks stay world-space', { anchored: storm.high.anchored, anchoredCore: storm.high.anchoredCore });
+  assert(storm.fast.anchoredCore > 0, 'fast storm sigil Core particles must stay anchored to exhausts', storm.fast.anchored);
+  assert(storm.high.anchorShift && storm.high.anchorShift.movedCount > 0 && storm.high.anchorShift.movedMin > 1.49 && storm.high.anchorShift.movedMax < 1.51, 'anchored Core particles must follow live exhaust delta (+1.5m)', storm.high.anchorShift);
+  assert(storm.high.anchorShift.worldCount > 0 && storm.high.anchorShift.worldMaxDev < 1e-4, 'world-space sparks must not follow the exhaust anchor delta', storm.high.anchorShift);
+  assert(storm.high.sawWarm && storm.high.kindCounts[0] > 0, 'high storm sigil must emit the nozzle ignition glow', storm.high.kindCounts);
   assert(storm.high.kindCounts[13] === undefined, 'high storm sigil must not emit zigzag ARC particles', storm.high.kindCounts);
   assert(storm.high.groundSigils.length === 1 && storm.high.groundSigils[0].mode === 1, 'high storm sigil must hold one soft road-reflection glow', storm.high.groundSigils);
   assert(storm.high.groundSigils[0].sy > storm.high.groundSigils[0].sx, 'road reflection must be longitudinally stretched', storm.high.groundSigils[0]);
@@ -286,8 +360,145 @@ try {
   assert(storm.fast.kindCounts[15] > 0, 'fast storm sigil still renders STREAM needle jets', storm.fast.kindCounts);
   assert(storm.fast.groundSigils.length === 1 && storm.fast.groundSigils[0].mode === 1, 'fast storm sigil keeps the road reflection glowing', storm.fast.groundSigils);
   assert(storm.fast.stats.fxTier === 0 && storm.fast.stats.particleDrawCalls === 1 && storm.fast.glErrors.length === 0, 'fast storm sigil tier/draw/gl check', storm.fast.stats);
-  assert(storm.fast.kindCounts[0] > 0, 'fast storm sigil keeps the nozzle ignition glow', storm.fast.kindCounts);
+  assert(storm.fast.sawWarm, 'fast storm sigil keeps the nozzle ignition glow', storm.fast.kindCounts);
   assert(storm.afterReset === 0, 'previewResetEffect must clear road reflection / ground sigil slots', storm.afterReset);
+  // Lean roll follow: jet screen directions must rotate by the same signed roll as the bike's
+  // side axis (mouth-to-mouth vector) for both rear-symmetric and free-camera modes, left/right
+  // impulses stay symmetric, and straight-ahead keeps the ±0.07 narrow-V baseline.
+  for (const mode of ['sym', 'cam']) {
+    const rows = storm.leanRig && storm.leanRig[mode];
+    assert(rows && rows.length === 5, `lean rig probe missing (${mode})`, rows);
+    const base = rows.find(r => r.lean === 0);
+    assert(base && base.sl[1] < -0.2 && base.sr[1] < -0.2 && Math.abs(base.sl[0]) > 0.04 && Math.abs(base.sr[0]) > 0.04, `straight jets must point downward with lateral spread (${mode})`, base);
+    if (mode === 'sym') assert(Math.abs(base.sl[0] + base.sr[0]) < 0.03 && base.sl[1] < -0.9 && base.sr[1] < -0.9 && Math.abs(base.sl[0]) < 0.1, 'straight rear jets keep symmetric narrow ±0.07 V', base);
+    const ang = (a, b) => Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]);
+    for (const r of rows) {
+      if (r.lean === 0) continue;
+      const rotSide = ang(base.side, r.side);
+      const rotL = ang(base.sl, r.sl), rotR = ang(base.sr, r.sr);
+      assert(Math.abs(rotSide - r.lean) < 0.25 && rotSide * r.lean > 0.04, `lean must roll the exhaust side axis (${mode} ${r.lean})`, { rotSide, lean: r.lean });
+      const rollTol = mode === 'sym' ? 0.08 : 0.18;
+      assert(Math.abs(rotL - rotSide) < rollTol && Math.abs(rotR - rotSide) < rollTol && Math.abs(rotL - rotR) < 0.01, `both jet directions must follow bike roll without sign inversion (${mode} ${r.lean})`, { rotSide, rotL, rotR, r });
+      assert(rotL * r.lean > 0.04 && rotR * r.lean > 0.04, `jet roll sign must match bike lean (${mode} ${r.lean})`, { rotL, rotR });
+    }
+    // Left vs right exhaust mouths tilt in opposite world-Y directions (one high, one low).
+    const hi = rows.find(r => r.lean === 0.5), lo = rows.find(r => r.lean === -0.5);
+    assert((hi.mly - hi.mry) * (lo.mly - lo.mry) < 0, `lean must swap which exhaust sits lower (${mode})`, { hi, lo });
+  }
+  // ---- 2a1. All nitro / AI exhaust presets: flame-body layers anchor to the live exhausts ----
+  // The previous fix only anchored boost_storm_sigil; other presets kept emitting wide STREAM
+  // cones in world space, leaving parallel flame ghosts beside the bike while strafing.
+  const boostFollow = await page.eval(`(async () => {
+    const dbg = window.__game;
+    const ids = ['boost_default','boost_dragon_fire','boost_void_lightning','boost_storm_sigil','boost_jade_mist','boost_prism_nova','boost_hellfire'];
+    const summarize = (layers) => layers.map((l, i) => ({ i, role: l.role, kind: l.kind, rate: l.rate || 0, follow: l.follow || 0 }));
+    const presets = {};
+    for (const id of ids) {
+      const cos = dbg.COSMETICS && dbg.COSMETICS[id];
+      presets[id] = cos && cos.fx ? summarize(cos.fx.layers) : null;
+    }
+    const specs = {};
+    for (const id of ['fx.nitro.flame-plume', 'fx.ai.exhaust-glow']) {
+      const sp = dbg.__fxSpecs && dbg.__fxSpecs[id];
+      specs[id] = sp ? summarize(sp.layers) : null;
+    }
+    dbg.setQuality('high');
+    dbg.equipCosmetic('fxBoost', 'boost_default');
+    dbg.previewStage({ layer: 'fx', target: 'fx.nitro.flame-plume', carrier: 'rider', background: false, muted: true });
+    dbg.previewFreezeSim(true);
+    dbg.previewResetEffect({ layer: 'fx', target: 'fx.nitro.flame-plume' });
+    dbg.previewRiderFx('boost');
+    // Sample anchored body kinds across the preview window: the nozzle glow ROUND layer has a
+    // 0.06-0.09s lifetime, so a single snapshot can legitimately fall between emissions.
+    const seenAnch = { 0: 0, 1: 0, 15: 0 };
+    for (let n = 0; n < 36; n++) {
+      await new Promise(r => requestAnimationFrame(r));
+      const Ps = dbg.PARTS;
+      for (let i = 0; i < Ps.count; i++) {
+        if ((Ps.anch[i] | 0) <= 0) continue;
+        const k = Ps.kind[i] | 0;
+        if (k in seenAnch) seenAnch[k]++;
+      }
+    }
+    const P = dbg.PARTS, A = dbg.__fxAnchors();
+    let id = 0; const pre = [];
+    for (let i = 0; i < P.count; i++) {
+      const a = P.anch[i] | 0;
+      if (a > 0 && !id) id = a;
+      pre.push({ i, a, k: P.kind[i] | 0, x: P.px[i] });
+    }
+    const runtime = { anchored: 0, anchoredKind15: 0, anchoredKind1: 0, anchoredKind0: 0, worldKind1: 0, worldKind10: 0, other: 0, shift: null, seenAnch };
+    for (const r of pre) {
+      if (r.a > 0) {
+        runtime.anchored++;
+        if (r.k === 15) runtime.anchoredKind15++;
+        else if (r.k === 1) runtime.anchoredKind1++;
+        else if (r.k === 0) runtime.anchoredKind0++;
+      } else if (r.k === 1) runtime.worldKind1++;
+      else if (r.k === 10) runtime.worldKind10++;
+      else runtime.other++;
+    }
+    if (id) {
+      dbg.__fxSetExhaustAnchor(id, A.cx[id] + 1.6, A.cy[id], A.cz[id], A.dirX[id], A.dirY[id], A.dirZ[id]);
+      dbg.__fxUpdateParticles(0);
+      let movedMin = 1e9, movedMax = -1e9, movedCount = 0, worldMaxDev = 0, worldCount = 0;
+      for (const r of pre) {
+        if (r.i >= P.count) continue;
+        const d = P.px[r.i] - r.x;
+        if (r.a === id) { movedCount++; if (d < movedMin) movedMin = d; if (d > movedMax) movedMax = d; }
+        else if (r.a === 0) { worldCount++; if (Math.abs(d) > worldMaxDev) worldMaxDev = Math.abs(d); }
+      }
+      const anchoredAfter = [];
+      for (const r of pre) if (r.a === id && r.i < P.count) anchoredAfter.push({ i: r.i, x: P.px[r.i] });
+      dbg.__fxUpdateParticles(0);
+      let staleMaxDev = 0;
+      for (const a of anchoredAfter) {
+        const d = Math.abs(P.px[a.i] - a.x);
+        if (d > staleMaxDev) staleMaxDev = d;
+      }
+      runtime.shift = { movedMin, movedMax, movedCount, worldMaxDev, worldCount, staleMaxDev };
+    }
+    dbg.previewResetEffect({ layer: 'fx', target: 'fx.nitro.flame-plume' });
+    dbg.equipCosmetic('fxBoost', 'boost_default');
+    return { presets, specs, runtime };
+  })()`);
+  evidence.boostFollow = boostFollow;
+  const boostIds = ['boost_default','boost_dragon_fire','boost_void_lightning','boost_storm_sigil','boost_jade_mist','boost_prism_nova','boost_hellfire'];
+  for (const id of boostIds) {
+    const layers = boostFollow.presets[id];
+    assert(layers && layers.length >= 6, `${id} fx layers missing`, layers);
+    const core = layers.filter(l => l.role === 0);
+    assert(core.length >= 3 && core.every(l => l.follow === 1), `${id} Core flame layers must ride the live exhaust anchor`, layers);
+    const sheath = layers.filter(l => l.role === 1 && l.kind === 15);
+    assert(sheath.every(l => l.follow === 1) && (id === 'boost_storm_sigil' || sheath.length >= 1), `${id} secondary STREAM outer sheath must ride the live exhaust anchor`, layers);
+    const secNeedles = layers.filter(l => l.role === 1 && l.kind === 1);
+    assert(secNeedles.length >= 1 && secNeedles.every(l => l.follow === 0), `${id} thin needle sparks stay world-space trailing streaks`, layers);
+    const amb = layers.filter(l => l.role === 2);
+    assert(amb.length >= 1 && amb.every(l => l.follow === 0), `${id} ambient embers/smoke stay world-space`, layers);
+  }
+  for (const id of ['fx.nitro.flame-plume', 'fx.ai.exhaust-glow']) {
+    const layers = boostFollow.specs[id];
+    assert(layers && layers.length >= 6, `${id} descriptor layers missing`, layers);
+    const core = layers.filter(l => l.role === 0);
+    assert(core.length >= 5 && core.every(l => l.follow === 1), `${id} Core flame layers must ride the live exhaust anchor`, layers);
+    const sheath = layers.filter(l => l.role === 1 && l.kind === 15);
+    assert(sheath.length === 1 && sheath.every(l => l.follow === 1), `${id} secondary STREAM outer sheath must ride the live exhaust anchor`, layers);
+    const secNeedles = layers.filter(l => l.role === 1 && l.kind === 1);
+    assert(secNeedles.length >= 2 && secNeedles.every(l => l.follow === 0), `${id} thin needle sparks stay world-space trailing streaks`, layers);
+    const amb = layers.filter(l => l.role === 2);
+    assert(amb.length >= 1 && amb.every(l => l.follow === 0), `${id} ambient embers/smoke stay world-space`, layers);
+  }
+  const bf = boostFollow.runtime;
+  bf.anchoredKind0 = Math.max(bf.anchoredKind0, bf.seenAnch ? bf.seenAnch[0] : 0);
+  bf.anchoredKind1 = Math.max(bf.anchoredKind1, bf.seenAnch ? bf.seenAnch[1] : 0);
+  bf.anchoredKind15 = Math.max(bf.anchoredKind15, bf.seenAnch ? bf.seenAnch[15] : 0);
+  assert(bf.anchoredKind15 > 0 && bf.anchoredKind1 > 0 && bf.anchoredKind0 > 0, 'default boost plume must anchor STREAM/streak/nozzle body particles', bf);
+  assert(bf.other === 0, 'every non-spark/non-smoke boost plume particle must be anchored to an exhaust', bf);
+  assert(bf.worldKind1 > 0, 'boost plume must keep world-space needle sparks trailing', bf);
+  assert(bf.shift && bf.shift.movedCount > 0 && bf.shift.movedMin > 1.59 && bf.shift.movedMax < 1.61, 'anchored boost body particles must follow live exhaust lateral delta (+1.6m)', bf.shift);
+  assert(bf.shift.worldCount > 0 && bf.shift.worldMaxDev < 1e-4, 'world-space boost sparks must not follow the exhaust anchor delta', bf.shift);
+  assert(bf.shift.staleMaxDev < 1e-4, 'stale exhaust anchor must not keep shifting residual particles', bf.shift);
+
   // ---- 2a2. Shield Aura: carrier-locked bubble + 3 orbiting glints, no world-space rings/glow trail ----
   const shield = await page.eval(`(async () => {
     const dbg = window.__game;
