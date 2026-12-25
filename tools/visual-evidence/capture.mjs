@@ -177,6 +177,10 @@ async function recordUpdate(opts) {
   if (opts.dryRun) {
     console.log(`[dry-run] would create ${id} (${releaseLabel}) from ${from.commit} → ${to.commit}${to.dirty ? ' (dirty)' : ''}, assets in ${releaseDirRel}/`);
     console.log(`[dry-run] configured stages=${plan.stageSpecs.length}, pairs=${plan.pairScenarios.length}, sequences=${plan.seqSpecs.length}, generic=${plan.genericEntries.length}`);
+    const presetCards = plan.stageSpecs.filter(s => s.preset && s.equip);
+    if (presetCards.length) {
+      console.log(`[dry-run] cosmetic preset cards=${presetCards.length} (equipped exact IDs, no prefix coverage): ` + presetCards.map(s => `${s.equip.slot}=${s.equip.id}→${s.target}`).join(', '));
+    }
     return;
   }
 
@@ -284,7 +288,9 @@ async function recordUpdate(opts) {
   syncTopLevel(manifest);
   writeJson(manifestFile(outRoot), manifest);
   writeIndex(outRoot, manifest);
-  const verify = verifyEvidence(outRoot, manifest);
+  // Post-capture sanity checks: allow dirty worktrees (recorded in to.dirty) and
+  // incremental captures (partial coverage); strict freshness/coverage is for `verify`.
+  const verify = verifyEvidence(outRoot, manifest, { skipFresh: true, skipCoverage: !plan.all });
   if (!verify.ok) {
     console.error('[verify] completed with issues:');
     for (const e of verify.errors.slice(0, 30)) console.error('  - ' + e);
@@ -325,7 +331,8 @@ function runSimple(mode, opts) {
     if (!res.manifest) throw new Error('no manifest.json found under ' + outRoot);
     const verify = verifyEvidence(outRoot, res.manifest);
     console.log(describeManifest(res.manifest));
-    console.log(`checked files=${verify.checkedFiles} linked=${verify.linkedFiles} errors=${verify.errors.length} warnings=${verify.warnings.length}`);
+    const covText = verify.coverage ? ` coverage=${verify.coverage.captured}/${verify.coverage.liveTotal} imageOnly=${verify.coverage.imageOnly}` : '';
+    console.log(`checked files=${verify.checkedFiles} linked=${verify.linkedFiles} errors=${verify.errors.length} warnings=${verify.warnings.length}${covText}`);
     for (const w of verify.warnings.slice(0, 20)) console.log('  warning: ' + w);
     for (const e of verify.errors.slice(0, 50)) console.log('  error: ' + e);
     if (!verify.ok) process.exitCode = 1;

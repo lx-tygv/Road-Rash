@@ -47,7 +47,13 @@ export async function captureStages({ page, outRoot, releaseDirRel, currentHtml,
       const sleep = ms => new Promise(r => setTimeout(r, ms));
       dbg.freeze(false);
       dbg.previewStage(null);
-      if (equip && dbg.equipCosmetic) dbg.equipCosmetic(equip.slot, equip.id);
+      let equippedInfo = null;
+      if (equip) {
+        const eqOk = !!(dbg.equipCosmetic && dbg.equipCosmetic(equip.slot, equip.id));
+        const loadout = typeof dbg.achGetEquipped === 'function' ? dbg.achGetEquipped() : null;
+        equippedInfo = { slot: equip.slot, id: equip.id, ok: eqOk, loadout };
+        if (!eqOk) throw new Error('equipCosmetic failed for ' + equip.slot + '=' + equip.id);
+      }
       dbg.previewStage(cfg);
       if (dbg.previewFreezeSim) dbg.previewFreezeSim(true);
       if (dbg.previewResetEffect) dbg.previewResetEffect({ layer: cfg.layer, target: cfg.target });
@@ -72,6 +78,7 @@ export async function captureStages({ page, outRoot, releaseDirRel, currentHtml,
         build: 'current',
         state: G.state,
         preview: state,
+        equipped: equippedInfo,
         parts: dbg.PARTS ? dbg.PARTS.count : null,
         diag: {
           pAlive: !!(p && p.alive), frozen: !!G.frozen, simFrozen: !!(state && state.simFrozen),
@@ -92,6 +99,13 @@ export async function captureStages({ page, outRoot, releaseDirRel, currentHtml,
       };
       return out;
     })()`);
+    const pv = info.preview;
+    if (!pv || !pv.enabled || !pv.isolated || pv.target !== spec.target) {
+      throw new Error(`stage ${spec.id} preview not isolated/active for target ${spec.target}: ` + JSON.stringify(pv));
+    }
+    if (spec.equip && (!info.equipped || !info.equipped.ok || !info.equipped.loadout || info.equipped.loadout[spec.equip.slot] !== spec.equip.id)) {
+      throw new Error(`stage ${spec.id} equip verification failed: ` + JSON.stringify(info.equipped));
+    }
     const rel = relJoin(releaseDirRel, 'stages', `${safeName(spec.id)}__after.png`);
     const file = path.join(outRoot, ...rel.split('/'));
     await sleep(60);

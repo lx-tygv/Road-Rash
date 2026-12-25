@@ -66,6 +66,96 @@ export const INDEX_CLIENT_JS = `(function(){
   var globalExposure = false;
   var globalExposureVer = 0;
 
+  // ---------- Full Catalog State & Filters ----------
+  var catalogState = null;
+  try {
+    var catStateEl = document.getElementById('veCatalogState');
+    if (catStateEl && catStateEl.textContent) catalogState = JSON.parse(catStateEl.textContent);
+  } catch (e) { catalogState = null; }
+  var catalogSearchInput = document.getElementById('catalogSearchInput');
+  var catalogClearBtn = document.getElementById('catalogClearBtn');
+  var catalogItems = Array.prototype.slice.call(document.querySelectorAll('[data-catalog-item]'));
+  var catalogFilterStatus = document.getElementById('catalogFilterStatus');
+  var catalogGroupEls = Array.prototype.slice.call(document.querySelectorAll('.catalog-group'));
+  var catalogFilter = { category: 'all', status: 'all' };
+  var catalogStatusLabels = { captured: '已捕获', placeholder: '仅占位', uncaptured: '未捕获' };
+
+  function escCatalogAttr(raw) {
+    return String(raw == null ? '' : raw).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function updateCatalogStatusCounts() {
+    var counts = { captured: 0, placeholder: 0, uncaptured: 0 };
+    catalogItems.forEach(function(li){
+      var st = li.getAttribute('data-catalog-status') || 'uncaptured';
+      if (counts[st] != null) counts[st]++;
+    });
+    var allEl = document.querySelector('[data-catalog-status-count="all"]');
+    if (allEl) allEl.textContent = String(catalogItems.length);
+    Object.keys(counts).forEach(function(k){
+      var elCount = document.querySelector('[data-catalog-status-count="' + cssEscape(k) + '"]');
+      if (elCount) elCount.textContent = String(counts[k]);
+    });
+  }
+
+  function applyCatalogStatus(relId) {
+    if (!catalogItems.length) return;
+    var rid = relId || (catalogState && catalogState.latestReleaseId) || '';
+    var cov = (catalogState && catalogState.releases && catalogState.releases[rid]) || {};
+    catalogItems.forEach(function(li){
+      var id = li.getAttribute('data-catalog-id') || '';
+      var mode = li.getAttribute('data-catalog-mode') || 'live';
+      var cardId = mode === 'image-only' ? '' : (cov[id] || '');
+      var status = mode === 'image-only' ? 'placeholder' : (cardId ? 'captured' : 'uncaptured');
+      li.setAttribute('data-catalog-status', status);
+      var badge = li.querySelector('[data-catalog-status-badge]');
+      if (badge) {
+        badge.textContent = catalogStatusLabels[status] || status;
+        badge.className = 'cat-status-badge ' + status;
+      }
+      var slot = li.querySelector('[data-catalog-jump-slot]');
+      if (slot) {
+        slot.innerHTML = status === 'captured' && cardId
+          ? '<button type="button" class="cat-jump-btn" data-catalog-jump="' + escCatalogAttr(cardId) + '">查看卡片 →</button>'
+          : '<span class="cat-jump-none">无对应卡片</span>';
+      }
+    });
+    updateCatalogStatusCounts();
+    applyCatalogFilters();
+  }
+
+  function applyCatalogFilters() {
+    if (!catalogItems.length) return;
+    var q = (catalogSearchInput ? catalogSearchInput.value : '').trim().toLowerCase();
+    var cat = catalogFilter.category;
+    var st = catalogFilter.status;
+    var shown = 0;
+    catalogItems.forEach(function(li){
+      var ok = true;
+      if (q) {
+        // Global search: ignore category/status filters so any catalog ID is reachable.
+        var hay = (li.getAttribute('data-catalog-search') || '').toLowerCase();
+        ok = hay.indexOf(q) !== -1;
+      } else {
+        if (cat !== 'all' && li.getAttribute('data-catalog-category') !== cat) ok = false;
+        if (ok && st !== 'all' && li.getAttribute('data-catalog-status') !== st) ok = false;
+      }
+      li.style.display = ok ? '' : 'none';
+      li.hidden = !ok;
+      if (ok) shown++;
+    });
+    catalogGroupEls.forEach(function(g){
+      var any = Array.prototype.some.call(g.querySelectorAll('[data-catalog-item]'), function(li){ return !li.hidden; });
+      g.hidden = !any;
+      g.style.display = any ? '' : 'none';
+    });
+    if (catalogFilterStatus) {
+      var rid = currentReleaseId || (catalogState && catalogState.latestReleaseId) || '—';
+      var extra = q ? ' · 搜索“' + q + '”跨全部分类/状态' : (cat !== 'all' || st !== 'all' ? ' · 分类/状态筛选中' : '');
+      catalogFilterStatus.textContent = '显示 ' + shown + ' / ' + catalogItems.length + ' 条（版本 ' + rid + '）' + extra;
+    }
+  }
+
   // ---------- Utility Helpers ----------
   function cssEscape(val) {
     var s = String(val == null ? '' : val);
@@ -423,6 +513,39 @@ export const INDEX_CLIENT_JS = `(function(){
     applyFilters();
   });
 
+  // ---------- Full Catalog Filters ----------
+  if (catalogSearchInput) catalogSearchInput.addEventListener('input', applyCatalogFilters);
+  if (catalogClearBtn) catalogClearBtn.addEventListener('click', function(){
+    if (catalogSearchInput) catalogSearchInput.value = '';
+    catalogFilter.category = 'all';
+    catalogFilter.status = 'all';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-catalog-cat-filter]'), function(b){
+      b.classList.toggle('active', b.getAttribute('data-catalog-cat-filter') === 'all');
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-catalog-status-filter]'), function(b){
+      b.classList.toggle('active', b.getAttribute('data-catalog-status-filter') === 'all');
+    });
+    applyCatalogFilters();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-catalog-cat-filter]'), function(btn){
+    btn.addEventListener('click', function(){
+      catalogFilter.category = btn.getAttribute('data-catalog-cat-filter') || 'all';
+      Array.prototype.forEach.call(document.querySelectorAll('[data-catalog-cat-filter]'), function(b){
+        b.classList.toggle('active', b === btn);
+      });
+      applyCatalogFilters();
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-catalog-status-filter]'), function(btn){
+    btn.addEventListener('click', function(){
+      catalogFilter.status = btn.getAttribute('data-catalog-status-filter') || 'all';
+      Array.prototype.forEach.call(document.querySelectorAll('[data-catalog-status-filter]'), function(b){
+        b.classList.toggle('active', b === btn);
+      });
+      applyCatalogFilters();
+    });
+  });
+
   // ---------- Jump & Highlight Helper ----------
   function jumpToTarget(targetEl) {
     if (!targetEl) return;
@@ -452,6 +575,8 @@ export const INDEX_CLIENT_JS = `(function(){
       var target = null;
       if (key === 'reviews') {
         target = document.getElementById('reviews-global');
+      } else if (key === 'catalog') {
+        target = document.getElementById('catalog-section');
       } else {
         var pane = getActivePane();
         target = pane ? pane.querySelector('[data-section="' + key + '"]') : null;
@@ -465,6 +590,19 @@ export const INDEX_CLIENT_JS = `(function(){
   });
 
   document.addEventListener('click', function(ev){
+    var catJump = ev.target.closest ? ev.target.closest('[data-catalog-jump]') : null;
+    if (catJump) {
+      var catCardId = catJump.getAttribute('data-catalog-jump');
+      var paneC = getActivePane();
+      if (paneC && catCardId) {
+        var catCard = paneC.querySelector('[data-card-id="' + cssEscape(catCardId) + '"]');
+        if (catCard) {
+          ev.preventDefault();
+          jumpToTarget(catCard);
+        }
+      }
+      return;
+    }
     var link = ev.target.closest ? ev.target.closest('[data-jump-card]') : null;
     if (link) {
       var targetId = link.getAttribute('data-jump-card');
@@ -518,6 +656,7 @@ export const INDEX_CLIENT_JS = `(function(){
       { key: 'stages', el: pane.querySelector('[data-section="stages"]') },
       { key: 'sequences', el: pane.querySelector('[data-section="sequences"]') },
       { key: 'maps', el: pane.querySelector('[data-section="maps"]') },
+      { key: 'catalog', el: document.getElementById('catalog-section') },
       { key: 'reviews', el: document.getElementById('reviews-global') }
     ].filter(function(c){ return c.el; });
     var activeKey = candidates.length ? candidates[0].key : 'stages';
@@ -989,6 +1128,7 @@ export const INDEX_CLIENT_JS = `(function(){
 
     rebuildQuickFilters(target);
     applyFilters();
+    applyCatalogStatus(rid);
     syncQaUI();
     updateScrollspy();
 
@@ -1285,4 +1425,6 @@ export const INDEX_CLIENT_JS = `(function(){
   var initId = params.get('release') || (selectEl ? selectEl.value : '');
   if (initId) showRelease(initId);
   else if (panes.length) showRelease(panes[panes.length - 1].getAttribute('data-release-pane'));
+  else applyCatalogStatus(catalogState ? catalogState.latestReleaseId : '');
+  applyCatalogFilters();
 })();`;

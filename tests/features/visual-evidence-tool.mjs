@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   createRelease,
   findPreviousAfter,
@@ -13,9 +14,36 @@ import {
   syncTopLevel,
   verifyEvidence,
   manifestFile,
+  imageOnlyReason,
+  escapeHtml,
 } from '../../tools/visual-evidence/lib/manifest.mjs';
 import { writeIndex } from '../../tools/visual-evidence/lib/index-render.mjs';
 import { planCapture } from '../../tools/visual-evidence/lib/detect.mjs';
+import { STAGE_SPECS, RACE_COVERS } from '../../tools/visual-evidence/lib/scenarios.mjs';
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const catalogPath = path.join(repoRoot, 'tools', 'workbench', 'data', 'vfx.catalog.json');
+const snapshotPath = path.join(repoRoot, 'tools', 'workbench', 'data', 'vfx.snapshot.json');
+const realCatalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
+const realSnapshot = JSON.parse(fs.readFileSync(snapshotPath, 'utf8'));
+
+function cloneJson(v) { return JSON.parse(JSON.stringify(v)); }
+
+// Mirrors the strict test contract: every cosmetic preset ID must have its own
+// dedicated STAGE_SPEC targeting that exact ID with matching equip slot/id.
+const COSMETIC_SLOT_BY_KIND = { boost: 'fxBoost', weapon: 'weapon', combat: 'fxCombat', aura: 'fxAura' };
+function cosmeticPresetIds(catalog) {
+  return catalog.entries.filter(e => e.layer === 'cosmetic').map(e => e.id).sort();
+}
+function findMissingCosmeticSpecs(cosmeticIds, specs) {
+  return cosmeticIds.filter(id => {
+    const m = /^cos\.(boost|weapon|combat|aura)\.(.+)$/.exec(id);
+    if (!m) return true;
+    const slot = COSMETIC_SLOT_BY_KIND[m[1]];
+    const preset = m[2];
+    return !specs.some(s => s.target === id && s.equip && s.equip.slot === slot && s.equip.id === preset);
+  });
+}
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rr-visual-evidence-test-'));
 const out = path.join(tmp, 'visual-evidence');
@@ -174,14 +202,14 @@ try {
   assert.ok(html.includes('新版本只拍摄 after'), 'panel documents append-only behavior');
 
   // 4. verifyEvidence checks manifest assets, sequence frames, index links, panes.
-  const okVerify = verifyEvidence(out, manifest);
+  const okVerify = verifyEvidence(out, manifest, { skipFresh: true, skipCoverage: true });
   assert.equal(okVerify.errors.length, 0, 'unexpected verify errors: ' + okVerify.errors.join('; '));
   assert.equal(okVerify.ok, true);
   assert.ok(okVerify.checkedFiles >= 4);
   assert.ok(okVerify.linkedFiles >= 4);
 
   fs.rmSync(path.join(out, 'releases', 'r0002', 'stages', 's2__after.png'));
-  const badVerify = verifyEvidence(out, manifest);
+  const badVerify = verifyEvidence(out, manifest, { skipFresh: true, skipCoverage: true });
   assert.equal(badVerify.ok, false);
   assert.ok(badVerify.errors.some(e => e.includes('releases/r0002/stages/s2__after.png')));
 
@@ -212,11 +240,228 @@ try {
   assert.deepEqual(planNoGeneric.genericEntries, []);
   assert.equal(planNoGeneric.stageSpecs.some(s => s.target === 'fx.combat.hit'), true);
 
+  // 6. Full catalog view embeds all 190 entries, grouped by real kind, searchable by ID/name/etc.
+  assert.equal(realCatalog.entries.length, 190, 'catalog should have 190 entries');
+  const catalogOut = path.join(tmp, 'catalog-view');
+  fs.mkdirSync(catalogOut, { recursive: true });
+  const emptyManifest = {
+    schema: 2,
+    currentRelease: 'r0001',
+    currentCommit: 'base000',
+    releases: [{
+      id: 'r0001', label: 'empty fixture', from: { commit: 'base000' }, to: { commit: 'base000', dirty: false },
+      createdAt: '2026-12-20T00:00:00.000Z',
+      scope: { kind: 'baseline', fullSweep: true, affectedEntries: [], capturedStages: [], capturedPairs: [], capturedSequences: [] },
+      stages: { generatedAt: '2026-12-20T00:00:00.000Z', specs: [], shots: {} },
+      mapPairs: { generatedAt: '2026-12-20T00:00:00.000Z', quality: 'high', scenarios: [], pairs: {} },
+      sequences: { generatedAt: '2026-12-20T00:00:00.000Z', items: {} },
+      notes: [],
+    }],
+    reviews: { generatedAt: null, note: '', items: [] },
+  };
+  fs.writeFileSync(manifestFile(catalogOut), JSON.stringify(emptyManifest, null, 2));
+  writeIndex(catalogOut, emptyManifest, { catalog: realCatalog });
+  const catalogHtml = fs.readFileSync(path.join(catalogOut, 'index.html'), 'utf8');
+  const itemChunks = new Map();
+  const itemRe = /<li class="catalog-item"[^>]*data-catalog-id="([^"]+)"[^>]*>/g;
+  let itemMatch;
+  while ((itemMatch = itemRe.exec(catalogHtml))) {
+    const start = itemMatch.index;
+    const end = catalogHtml.indexOf('</li>', start);
+    const id = itemMatch[1].replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'");
+    assert.ok(!itemChunks.has(id), 'catalog item duplicated: ' + id);
+    itemChunks.set(id, catalogHtml.slice(start, end < 0 ? start + 4000 : end));
+  }
+  assert.equal(itemChunks.size, 190, 'rendered page must embed all 190 catalog items');
+  for (const entry of realCatalog.entries) {
+    const chunk = itemChunks.get(entry.id);
+    assert.ok(chunk, 'missing catalog item in HTML: ' + entry.id);
+    assert.ok(chunk.includes('data-catalog-search="'), 'missing search attribute: ' + entry.id);
+    assert.ok(chunk.includes(escapeHtml(entry.id)), 'search text should include id: ' + entry.id);
+    if (entry.name) assert.ok(chunk.includes(escapeHtml(entry.name)), 'search text should include name: ' + entry.id);
+    const mode = entry.preview && entry.preview.mode;
+    if (mode === 'image-only') {
+      const reason = imageOnlyReason(entry);
+      assert.ok(reason, 'real image-only entry should carry a reason: ' + entry.id);
+      assert.ok(chunk.includes('data-catalog-status="placeholder"'), 'image-only entry should start as placeholder: ' + entry.id);
+      assert.ok(chunk.includes('占位原因：'), 'image-only entry should show placeholder reason: ' + entry.id);
+      assert.ok(chunk.includes(escapeHtml(reason)), 'placeholder reason text missing: ' + entry.id);
+    } else {
+      assert.ok(chunk.includes('data-catalog-status="uncaptured"'), 'uncovered live entry should show uncaptured: ' + entry.id);
+    }
+  }
+  const categoryCounts = {};
+  for (const entry of realCatalog.entries) {
+    const m = /^cos\.(boost|weapon|combat|aura)\./.exec(entry.id);
+    const key = entry.layer === 'cosmetic' ? (m ? m[1] : 'cosmetic') : entry.layer;
+    categoryCounts[key] = (categoryCounts[key] || 0) + 1;
+  }
+  assert.deepEqual(categoryCounts, { boost: 8, weapon: 7, combat: 6, aura: 5, fx: 42, post: 15, env: 61, ui: 46 });
+  for (const [key, count] of Object.entries(categoryCounts)) {
+    assert.ok(catalogHtml.includes(`data-catalog-group="${key}"`), 'missing catalog group: ' + key);
+    assert.equal((catalogHtml.match(new RegExp(`data-catalog-category="${key}"`, 'g')) || []).length, count, 'wrong count for category ' + key);
+  }
+  assert.ok(catalogHtml.includes('id="catalogSearchInput"'), 'catalog search input missing');
+  assert.ok(catalogHtml.includes('id="veCatalogState"'), 'catalog state JSON missing');
+
+  // 7. Every cosmetic preset from the live snapshot/catalog has its own exact STAGE_SPEC.
+  const cosmeticIds = cosmeticPresetIds(realCatalog);
+  assert.equal(cosmeticIds.length, 26);
+  const snapshotCosmeticIds = Object.keys(realSnapshot.entries).filter(id => /^cos\./.test(id)).sort();
+  assert.deepEqual(snapshotCosmeticIds, cosmeticIds, 'snapshot and catalog cosmetic preset sets must match');
+  assert.deepEqual(findMissingCosmeticSpecs(snapshotCosmeticIds, STAGE_SPECS), [], 'every cosmetic preset must have its own STAGE_SPEC');
+  const cosmeticSpecs = STAGE_SPECS.filter(s => s.layer === 'cosmetic' || /^cos\./.test(s.target || ''));
+  assert.equal(cosmeticSpecs.length, 26, 'expected exactly 26 cosmetic stage specs');
+  assert.equal(new Set(cosmeticSpecs.map(s => s.id)).size, 26, 'cosmetic stage spec ids must be unique');
+  for (const id of cosmeticIds) {
+    const m = /^cos\.(boost|weapon|combat|aura)\.(.+)$/.exec(id);
+    const slot = COSMETIC_SLOT_BY_KIND[m[1]];
+    const preset = m[2];
+    const matching = STAGE_SPECS.filter(s => s.target === id);
+    assert.equal(matching.length, 1, 'cosmetic preset must target exactly one stage spec: ' + id);
+    const spec = matching[0];
+    assert.equal(spec.equip.slot, slot);
+    assert.equal(spec.equip.id, preset);
+    assert.ok(spec.preset === preset, 'spec preset id mismatch: ' + id);
+    assert.ok(spec.presetName && spec.title && spec.title.includes(preset) && spec.title.includes(spec.presetName), 'spec title must include preset name + id: ' + id);
+  }
+  // Fixture simulation: adding a new preset without a spec must be detected.
+  assert.deepEqual(findMissingCosmeticSpecs([...snapshotCosmeticIds, 'cos.boost.boost_future'], STAGE_SPECS), ['cos.boost.boost_future']);
+  // No prefix/wildcard mapping may route cosmetic presets to shared cards.
+  for (const [sid, cov] of Object.entries(RACE_COVERS)) {
+    assert.ok(cov && Array.isArray(cov.exact) && Array.isArray(cov.prefixes), 'bad covers shape: ' + sid);
+    for (const p of cov.prefixes) {
+      assert.ok(!/^cos\./.test(p), 'cosmetic prefix mapping forbidden in RACE_COVERS: ' + sid + ' -> ' + p);
+    }
+    for (const ex of cov.exact) {
+      assert.ok(!/^cos\./.test(ex), 'cosmetic preset must not be covered by shared RACE_COVERS card: ' + sid + ' -> ' + ex);
+    }
+  }
+  const fullPlan = planCapture({
+    affected: realCatalog.entries.map(e => ({ id: e.id, layer: e.layer, name: e.name, status: e.status, removed: false, reasons: ['fixture'], hasStage: !!(e.preview && e.preview.stage) })),
+    catalog: realCatalog, all: true, entriesOverride: null, noGeneric: false,
+  });
+  const plannedCos = fullPlan.stageSpecs.filter(s => /^cos\./.test(s.target || ''));
+  assert.equal(plannedCos.length, 26, 'plan should contain 26 dedicated cosmetic stage specs');
+  assert.equal(new Set(plannedCos.map(s => s.id)).size, 26);
+  for (const id of cosmeticIds) assert.equal(plannedCos.filter(s => s.target === id).length, 1, 'plan preset not unique: ' + id);
+  assert.ok(!fullPlan.genericEntries.some(id => /^cos\./.test(id)), 'cosmetic presets must not fall back to generic stages');
+
+  // 8. Fresh full-coverage fixture for verify (real catalog: all live entries captured, image-only reasoned).
+  const headCommit = 'abc1234';
+  const freshOut = path.join(tmp, 'fresh');
+  fs.mkdirSync(path.join(freshOut, 'releases', 'r0001', 'stages'), { recursive: true });
+  fs.writeFileSync(path.join(freshOut, 'releases', 'r0001', 'stages', 'shot.png'), 'png');
+  const liveEntries = realCatalog.entries.filter(e => e.preview && e.preview.mode === 'live');
+  const imageOnlyEntries = realCatalog.entries.filter(e => e.preview && e.preview.mode === 'image-only');
+  const freshSpecs = [];
+  const freshShots = {};
+  for (const entry of liveEntries) {
+    const sid = 'stage__' + entry.id;
+    freshSpecs.push({ id: sid, group: 'fresh fixture', layer: entry.layer, target: entry.id, title: entry.name });
+    freshShots[sid] = { after: { file: 'releases/r0001/stages/shot.png' } };
+  }
+  const freshManifest = {
+    schema: 2,
+    currentRelease: 'r0001',
+    currentCommit: headCommit,
+    baselineCommit: 'base000',
+    releases: [{
+      id: 'r0001', label: 'fresh complete fixture', from: { commit: 'base000' }, to: { commit: headCommit, dirty: false },
+      createdAt: '2026-12-21T00:00:00.000Z',
+      scope: { kind: 'baseline', fullSweep: true, affectedEntries: [], capturedStages: freshSpecs.map(s => s.id), capturedPairs: [], capturedSequences: [] },
+      stages: { generatedAt: '2026-12-21T00:00:00.000Z', specs: freshSpecs, shots: freshShots },
+      mapPairs: { generatedAt: '2026-12-21T00:00:00.000Z', quality: 'high', scenarios: [], pairs: {} },
+      sequences: { generatedAt: '2026-12-21T00:00:00.000Z', items: {} },
+      notes: [],
+    }],
+    reviews: { generatedAt: null, note: '', items: [] },
+  };
+  fs.writeFileSync(manifestFile(freshOut), JSON.stringify(freshManifest, null, 2));
+  writeIndex(freshOut, freshManifest, { catalog: realCatalog });
+  const freshVerify = verifyEvidence(freshOut, freshManifest, { catalog: realCatalog, headCommit, dirty: false });
+  assert.equal(freshVerify.errors.length, 0, 'fresh fixture verify errors: ' + freshVerify.errors.join('; '));
+  assert.equal(freshVerify.ok, true);
+  assert.equal(freshVerify.coverage.liveTotal, liveEntries.length);
+  assert.equal(freshVerify.coverage.captured, liveEntries.length);
+  assert.equal(freshVerify.coverage.missingLive, 0);
+  assert.equal(freshVerify.coverage.imageOnly, imageOnlyEntries.length);
+  const freshIndex = path.join(freshOut, 'index.html');
+  const freshHtmlOriginal = fs.readFileSync(freshIndex, 'utf8');
+  const capturedChunkStart = freshHtmlOriginal.indexOf('data-catalog-id="cos.boost.boost_astral_circle"');
+  assert.ok(capturedChunkStart >= 0);
+  const capturedChunk = freshHtmlOriginal.slice(capturedChunkStart, freshHtmlOriginal.indexOf('</li>', capturedChunkStart));
+  assert.ok(capturedChunk.includes('data-catalog-status="captured"'), 'covered cosmetic preset should render captured');
+  assert.ok(capturedChunk.includes('data-catalog-jump="stage__cos.boost.boost_astral_circle"'), 'captured card jump link missing');
+  assert.ok(freshHtmlOriginal.includes('"cos.boost.boost_astral_circle":"stage__cos.boost.boost_astral_circle"'), 'release coverage state should map exact preset card');
+
+  // 8b. Stale commit / dirty / manifest.currentCommit mismatch must fail with clear hashes.
+  const staleCommitManifest = cloneJson(freshManifest);
+  staleCommitManifest.releases[0].to.commit = 'deadbee';
+  staleCommitManifest.currentCommit = 'deadbee';
+  const staleCommitVerify = verifyEvidence(freshOut, staleCommitManifest, { catalog: realCatalog, headCommit, dirty: false });
+  assert.equal(staleCommitVerify.ok, false);
+  assert.ok(staleCommitVerify.errors.some(e => e.includes('stale visual evidence') && e.includes('deadbee') && e.includes(headCommit)), 'stale commit error must include both hashes: ' + staleCommitVerify.errors.join('; '));
+
+  const dirtySuffixManifest = cloneJson(freshManifest);
+  dirtySuffixManifest.releases[0].to.commit = headCommit + ' dirty';
+  dirtySuffixManifest.releases[0].to.dirty = false;
+  const dirtySuffixVerify = verifyEvidence(freshOut, dirtySuffixManifest, { catalog: realCatalog, headCommit, dirty: false });
+  assert.equal(dirtySuffixVerify.ok, false);
+  assert.ok(dirtySuffixVerify.errors.some(e => e.includes('dirty tree') && e.includes(headCommit)));
+  assert.ok(!dirtySuffixVerify.errors.some(e => e.includes('does not match repository HEAD')), 'dirty suffix must be stripped before hash comparison');
+
+  const dirtyHeadVerify = verifyEvidence(freshOut, freshManifest, { catalog: realCatalog, headCommit, dirty: true });
+  assert.equal(dirtyHeadVerify.ok, false);
+  assert.ok(dirtyHeadVerify.errors.some(e => e.includes('dirty tree') && e.includes(headCommit)));
+
+  const topCommitManifest = cloneJson(freshManifest);
+  topCommitManifest.currentCommit = 'fffffff';
+  const topCommitVerify = verifyEvidence(freshOut, topCommitManifest, { catalog: realCatalog, headCommit, dirty: false });
+  assert.equal(topCommitVerify.ok, false);
+  assert.ok(topCommitVerify.errors.some(e => e.includes('currentCommit mismatch') && e.includes('fffffff') && e.includes(headCommit)));
+
+  // 8c. Missing live coverage fails and lists the missing IDs.
+  const missingCoverageManifest = cloneJson(freshManifest);
+  const removedIds = ['cos.boost.boost_astral_circle', liveEntries.find(e => e.id === 'env.neon.atmosphere').id];
+  missingCoverageManifest.releases[0].stages.specs = missingCoverageManifest.releases[0].stages.specs.filter(s => !removedIds.includes(s.target));
+  const missingCoverageVerify = verifyEvidence(freshOut, missingCoverageManifest, { catalog: realCatalog, headCommit, dirty: false });
+  assert.equal(missingCoverageVerify.ok, false);
+  const covErr = missingCoverageVerify.errors.find(e => e.includes('missing exact coverage'));
+  assert.ok(covErr, 'missing live coverage error expected');
+  for (const id of removedIds) assert.ok(covErr.includes(id), 'coverage error should name ' + id);
+
+  // 8d. image-only: reasoned entries exempt (fresh fixture passed); missing reason fails.
+  const noReasonCatalog = cloneJson(realCatalog);
+  const targetImageOnly = noReasonCatalog.entries.find(e => e.preview && e.preview.mode === 'image-only');
+  for (const k of ['reason', 'imageOnlyReason', 'note', 'description']) delete targetImageOnly.preview[k];
+  for (const k of ['imageOnlyReason', 'placeholderReason', 'reason', 'notes', 'note']) delete targetImageOnly[k];
+  const noReasonVerify = verifyEvidence(freshOut, freshManifest, { catalog: noReasonCatalog, headCommit, dirty: false });
+  assert.equal(noReasonVerify.ok, false);
+  const reasonErr = noReasonVerify.errors.find(e => e.includes('image-only catalog entries missing explicit reason'));
+  assert.ok(reasonErr && reasonErr.includes(targetImageOnly.id), 'image-only reason error should name ' + targetImageOnly.id + ': ' + noReasonVerify.errors.join('; '));
+
+  // 8e. Index missing a catalog entry fails verify.
+  const missingIndexId = liveEntries.find(e => e.id === 'post.bloom').id;
+  const brokenHtml = freshHtmlOriginal.replace(`data-catalog-id="${missingIndexId}"`, `data-catalog-id="${missingIndexId}__removed"`);
+  assert.notEqual(brokenHtml, freshHtmlOriginal);
+  fs.writeFileSync(freshIndex, brokenHtml);
+  const brokenIndexVerify = verifyEvidence(freshOut, freshManifest, { catalog: realCatalog, headCommit, dirty: false });
+  assert.equal(brokenIndexVerify.ok, false);
+  const idxErr = brokenIndexVerify.errors.find(e => e.includes('index catalog section missing catalog entries'));
+  assert.ok(idxErr && idxErr.includes(missingIndexId), 'index catalog missing entry error expected: ' + brokenIndexVerify.errors.join('; '));
+  fs.writeFileSync(freshIndex, freshHtmlOriginal);
+
   console.log('VISUAL EVIDENCE TOOL TEST OK', JSON.stringify({
     migration: r1.id, releases: manifest.releases.length, verifyFiles: okVerify.checkedFiles,
     verifyLinks: okVerify.linkedFiles, plannedStages: plan.stageSpecs.length,
     plannedPairs: plan.pairScenarios.length, plannedSeqs: plan.seqSpecs.length,
     generic: plan.genericEntries,
+    catalogEntries: realCatalog.entries.length,
+    cosmeticSpecs: cosmeticSpecs.length,
+    fullPlanCosmeticSpecs: plannedCos.length,
+    freshLiveCovered: freshVerify.coverage.captured,
+    freshImageOnly: freshVerify.coverage.imageOnly,
   }));
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });

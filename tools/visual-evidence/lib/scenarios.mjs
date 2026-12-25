@@ -17,7 +17,7 @@ function stageCfg(spec) {
   };
 }
 
-const STAGE_SPECS = [
+const BASE_STAGE_SPECS = [
   {
     id: 'pilot-a__fx.combat.hit', group: 'Pilot A / 批次 1 战斗打击', layer: 'fx', target: 'fx.combat.hit',
     carrier: 'rider', equip: { slot: 'fxCombat', id: 'combat_default' },
@@ -25,22 +25,10 @@ const STAGE_SPECS = [
     note: '工作台独立舞台（rider / 无背景板 / muted）。当前构建按评审修复后 fx.combat.hit 仅演示轻击分层爆发；基线为旧版 kick+wreck。',
   },
   {
-    id: 'batch1__cos.combat.combat_default', group: 'Pilot A / 批次 1 战斗打击', layer: 'cosmetic', target: 'cos.combat.combat_default',
-    carrier: 'rider', equip: { slot: 'fxCombat', id: 'combat_default' },
-    trigger: `dbg.previewRiderFx('combat');`, waitMs: 150,
-    note: '同触发（kick+wreck）前后对照，验证战斗预设分层爆发与三段节奏。',
-  },
-  {
     id: 'batch1__fx.weapon.slash', group: '批次 1 战斗打击', layer: 'fx', target: 'fx.weapon.slash',
     carrier: 'rider+weapon', equip: { slot: 'weapon', id: 'wpn_chain' },
     trigger: `dbg.previewRiderFx('weapon');`, waitMs: 80,
     note: '装备 wpn_chain 试挥，展示武器弧形拖尾（kind 6 ribbon）与火花。',
-  },
-  {
-    id: 'batch1__cos.combat.combat_thunder', group: '批次 1 战斗打击', layer: 'cosmetic', target: 'cos.combat.combat_thunder',
-    carrier: 'rider', equip: { slot: 'fxCombat', id: 'combat_thunder' },
-    trigger: `dbg.previewRiderFx('combat');`, waitMs: 90,
-    note: 'combat_thunder 预设的战斗闪光/电弧风格。',
   },
   {
     id: 'batch1__fx.lightning.purple-strike', group: '批次 1 战斗打击', layer: 'fx', target: 'fx.lightning.purple-strike',
@@ -54,22 +42,10 @@ const STAGE_SPECS = [
     note: '独立舞台持续预览（target 自动维持 boosting）。基线旧喷焰 vs 当前分层羽流/火星/烟雾。',
   },
   {
-    id: 'batch2__cos.boost.boost_default', group: 'Pilot B / 批次 2 载具竞速', layer: 'cosmetic', target: 'cos.boost.boost_default',
-    carrier: 'rider', equip: { slot: 'fxBoost', id: 'boost_default' },
-    trigger: `dbg.previewRiderFx('boost');`, waitMs: 330,
-    note: 'boost_default 预设：预热→爆发→稳定包络内采样（330ms 落在爆发/稳定交界）。',
-  },
-  {
     id: 'pilot-c__fx.overdrive.rings', group: 'Pilot C / 批次 3 持续状态', layer: 'fx', target: 'fx.overdrive.rings',
     carrier: 'rider', equip: { slot: 'fxAura', id: 'aura_cyber_matrix' },
     trigger: `dbg.G.player.overdriveT = 6; dbg.previewRiderFx('aura');`, waitMs: 160,
     note: '超频光环环脉冲（持续 emitRiderFX，160ms 展示激活爆发 + 首环扩散 + 余烬/火柱层次）。',
-  },
-  {
-    id: 'batch3__cos.aura.aura_default', group: 'Pilot C / 批次 3 持续状态', layer: 'cosmetic', target: 'cos.aura.aura_default',
-    carrier: 'rider', equip: { slot: 'fxAura', id: 'aura_default' },
-    trigger: `dbg.previewRiderFx('aura');`, waitMs: 110,
-    note: 'aura_default 预设：激活爆发 + 轨道/余烬；当前 high/ultra 档 Secondary 层已按预算收敛。',
   },
   {
     id: 'batch3__fx.shield.energy', group: '批次 3 持续状态', layer: 'fx', target: 'fx.shield.energy',
@@ -88,6 +64,71 @@ const STAGE_SPECS = [
   },
 ];
 
+// Every cosmetic preset gets its own isolated stage card that truly equips the
+// preset via dbg.equipCosmetic(slot, id). Keep this table in sync with the 26
+// catalog cosmetic presets; the fast test fails when a catalog preset has no spec.
+const COSMETIC_STAGE_DEFS = [
+  // fxBoost (8)
+  { slot: 'fxBoost', kind: 'boost', preset: 'boost_default', name: '赛博青焰', legacyId: 'batch2__cos.boost.boost_default', waitMs: 330 },
+  { slot: 'fxBoost', kind: 'boost', preset: 'boost_dragon_fire', name: '赤龙焚焰', waitMs: 330 },
+  { slot: 'fxBoost', kind: 'boost', preset: 'boost_void_lightning', name: '幽紫雷霆', waitMs: 330 },
+  { slot: 'fxBoost', kind: 'boost', preset: 'boost_storm_sigil', name: '苍雷符印', waitMs: 330 },
+  { slot: 'fxBoost', kind: 'boost', preset: 'boost_astral_circle', name: '星穹霆阵', waitMs: 420 },
+  { slot: 'fxBoost', kind: 'boost', preset: 'boost_jade_mist', name: '云阙仙岚', waitMs: 330 },
+  { slot: 'fxBoost', kind: 'boost', preset: 'boost_prism_nova', name: '棱镜彩虹流光', waitMs: 330 },
+  { slot: 'fxBoost', kind: 'boost', preset: 'boost_hellfire', name: '炼狱黑炎', waitMs: 330 },
+  // weapon (7)
+  { slot: 'weapon', kind: 'weapon', preset: 'wpn_none', name: '徒手铁拳', carrier: 'rider', waitMs: 100 },
+  { slot: 'weapon', kind: 'weapon', preset: 'wpn_pipe', name: '电镀重铁管', carrier: 'rider+weapon', waitMs: 100 },
+  { slot: 'weapon', kind: 'weapon', preset: 'wpn_chain', name: '电弧等离子链', carrier: 'rider+weapon', waitMs: 100 },
+  { slot: 'weapon', kind: 'weapon', preset: 'wpn_dragon_blade', name: '赤龙炎刃', carrier: 'rider+weapon', waitMs: 110 },
+  { slot: 'weapon', kind: 'weapon', preset: 'wpn_yunque_halberd', name: '玄冥霜戟', carrier: 'rider+weapon', waitMs: 110 },
+  { slot: 'weapon', kind: 'weapon', preset: 'wpn_abyss_scythe', name: '幽潮断浪镰', carrier: 'rider+weapon', waitMs: 110 },
+  { slot: 'weapon', kind: 'weapon', preset: 'wpn_hell_greatsword', name: '焚世魔剑', carrier: 'rider+weapon', waitMs: 110 },
+  // fxCombat (6)
+  { slot: 'fxCombat', kind: 'combat', preset: 'combat_default', name: '经典火花', legacyId: 'batch1__cos.combat.combat_default', waitMs: 150 },
+  { slot: 'fxCombat', kind: 'combat', preset: 'combat_thunder', name: '雷暴崩碎', legacyId: 'batch1__cos.combat.combat_thunder', waitMs: 120 },
+  { slot: 'fxCombat', kind: 'combat', preset: 'combat_crimson_lotus', name: '赤焰莲爆', waitMs: 150 },
+  { slot: 'fxCombat', kind: 'combat', preset: 'combat_golden_stamp', name: '碎金星爆', waitMs: 150 },
+  { slot: 'fxCombat', kind: 'combat', preset: 'combat_abyss_tide', name: '幽潮漩涡', waitMs: 150 },
+  { slot: 'fxCombat', kind: 'combat', preset: 'combat_hell_shatter', name: '天崩狱灭', waitMs: 150 },
+  // fxAura (5)
+  { slot: 'fxAura', kind: 'aura', preset: 'aura_default', name: '炽橙余烬', legacyId: 'batch3__cos.aura.aura_default', waitMs: 110 },
+  { slot: 'fxAura', kind: 'aura', preset: 'aura_cyber_matrix', name: '矩阵脉冲环', waitMs: 140 },
+  { slot: 'fxAura', kind: 'aura', preset: 'aura_solar_flare', name: '赤阳神光', waitMs: 140 },
+  { slot: 'fxAura', kind: 'aura', preset: 'aura_phantom_mist', name: '归墟幽焰', waitMs: 140 },
+  { slot: 'fxAura', kind: 'aura', preset: 'aura_hell_domain', name: '业火领域', waitMs: 140 },
+];
+
+const COSMETIC_SLOT_META = {
+  fxBoost: { prefix: 'cos.boost', group: '预设专属卡 · 氮气 fxBoost' },
+  weapon: { prefix: 'cos.weapon', group: '预设专属卡 · 武器 weapon' },
+  fxCombat: { prefix: 'cos.combat', group: '预设专属卡 · 战斗 fxCombat' },
+  fxAura: { prefix: 'cos.aura', group: '预设专属卡 · 光环 fxAura' },
+};
+
+function buildCosmeticStageSpecs() {
+  return COSMETIC_STAGE_DEFS.map(def => {
+    const meta = COSMETIC_SLOT_META[def.slot];
+    const target = `${meta.prefix}.${def.preset}`;
+    return {
+      id: def.legacyId || `preset__${target}`,
+      group: meta.group,
+      layer: 'cosmetic',
+      target,
+      title: `${def.name} · ${def.preset}`,
+      preset: def.preset,
+      presetName: def.name,
+      carrier: def.carrier || 'rider',
+      equip: { slot: def.slot, id: def.preset },
+      trigger: `dbg.previewRiderFx('${def.kind}');`,
+      waitMs: def.waitMs,
+      note: `${def.name}（${def.preset}）专属预设舞台：equip ${def.slot}=${def.preset} 后触发 previewRiderFx('${def.kind}')，只覆盖该 preset 自身。`,
+    };
+  });
+}
+
+const STAGE_SPECS = [...BASE_STAGE_SPECS, ...buildCosmeticStageSpecs()];
 
 const RACE_SCENARIOS = [
   {
@@ -486,20 +527,24 @@ show(0);
 </script></html>`;
 }
 
+// Real-flow scenes declare ONLY exact catalog IDs that are genuinely visible in
+// that captured frame. No prefix wildcards: cosmetic presets are covered solely
+// by their own dedicated STAGE_SPECS cards, and shared map cards never absorb
+// unrelated entries.
 const RACE_COVERS = {
-  batch1_pilotA_combat_kick_neon: { exact: ['fx.combat.hit', 'cos.combat.combat_default', 'fx.combat.flair'], prefixes: ['fx.combat.', 'cos.combat.'] },
-  batch1_combat_light_punch_neon: { exact: ['fx.combat.hit'], prefixes: ['fx.combat.', 'cos.combat.'] },
-  batch1_weapon_bat_chixiu: { exact: ['fx.weapon.slash', 'cos.combat.combat_default'], prefixes: ['fx.weapon.', 'fx.combat.', 'cos.combat.', 'cos.weapon.'] },
-  batch1_lightning_strike_yunque: { exact: ['fx.lightning.purple-strike'], prefixes: ['fx.lightning.', 'cos.weapon.'] },
-  pilotB_batch2_boost_yunque: { exact: ['fx.nitro.flame-plume', 'cos.boost.boost_default'], prefixes: ['fx.nitro.', 'cos.boost.', 'fx.emitter.', 'fx.particle.'] },
-  batch2_ai_exhaust_neon: { exact: ['fx.ai.exhaust-glow'], prefixes: ['fx.ai.', 'fx.nitro.', 'cos.boost.'] },
-  pilotC_batch3_overdrive_yunque: { exact: ['fx.overdrive.rings', 'cos.aura.aura_cyber_matrix', 'cos.aura.aura_default'], prefixes: ['fx.overdrive.', 'cos.aura.'] },
-  batch3_shield_energy_chixiu: { exact: ['fx.shield.energy', 'fx.shield.break'], prefixes: ['fx.shield.', 'cos.aura.'] },
-  batch3_aura_hell_domain_youchao: { exact: ['fx.overdrive.rings', 'cos.aura.aura_hell_domain'], prefixes: ['fx.overdrive.', 'cos.aura.'] },
-  batch4_env_neon: { exact: ['env.sky.lightning-veins'], prefixes: ['env.'] },
-  batch4_env_yunque: { exact: ['env.sky.lightning-veins'], prefixes: ['env.'] },
-  batch4_env_chixiu: { exact: ['env.sky.lightning-veins'], prefixes: ['env.'] },
-  batch4_env_youchao: { exact: ['env.sky.lightning-veins'], prefixes: ['env.'] },
+  batch1_pilotA_combat_kick_neon: { exact: ['fx.combat.hit'], prefixes: ['fx.combat.'] },
+  batch1_combat_light_punch_neon: { exact: ['fx.combat.hit'], prefixes: ['fx.combat.'] },
+  batch1_weapon_bat_chixiu: { exact: ['fx.weapon.slash'], prefixes: ['fx.weapon.'] },
+  batch1_lightning_strike_yunque: { exact: ['fx.lightning.purple-strike'], prefixes: ['fx.lightning.'] },
+  pilotB_batch2_boost_yunque: { exact: ['fx.nitro.flame-plume'], prefixes: ['fx.nitro.', 'fx.emitter.', 'fx.particle.'] },
+  batch2_ai_exhaust_neon: { exact: ['fx.ai.exhaust-glow'], prefixes: ['fx.ai.', 'fx.nitro.'] },
+  pilotC_batch3_overdrive_yunque: { exact: ['fx.overdrive.rings'], prefixes: ['fx.overdrive.'] },
+  batch3_shield_energy_chixiu: { exact: ['fx.shield.energy'], prefixes: ['fx.shield.'] },
+  batch3_aura_hell_domain_youchao: { exact: ['fx.overdrive.rings'], prefixes: ['fx.overdrive.'] },
+  batch4_env_neon: { exact: [], prefixes: ['env.'] },
+  batch4_env_yunque: { exact: [], prefixes: ['env.'] },
+  batch4_env_chixiu: { exact: [], prefixes: ['env.'] },
+  batch4_env_youchao: { exact: [], prefixes: ['env.'] },
   batch4_env_lightning_neon: { exact: ['env.sky.lightning-veins'], prefixes: ['env.'] },
   batch4_env_lightning_youchao: { exact: ['env.sky.lightning-veins'], prefixes: ['env.'] },
   batch5_post_combat_flash_neon: { exact: ['post.hit-flash', 'fx.combat.hit'], prefixes: ['post.', 'fx.combat.'] },
@@ -510,6 +555,8 @@ for (const sc of RACE_SCENARIOS) sc.covers = RACE_COVERS[sc.id] || { exact: [], 
 export {
   stageCfg,
   STAGE_SPECS,
+  COSMETIC_STAGE_DEFS,
+  RACE_COVERS,
   RACE_SCENARIOS,
   raceSetupScript,
   raceTriggerScript,

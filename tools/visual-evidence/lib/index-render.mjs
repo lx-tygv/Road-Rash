@@ -4,7 +4,10 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { escapeHtml, normalizeRel, resolveOutPath } from './manifest.mjs';
+import {
+  escapeHtml, normalizeRel, resolveOutPath, loadDefaultCatalog,
+  catalogCategoryInfo, imageOnlyReason, collectReleaseCoverage, CATALOG_CATEGORY_ORDER, REPO_ROOT,
+} from './manifest.mjs';
 import { RACE_SCENARIOS, SEQ_SPECS } from './scenarios.mjs';
 import { INDEX_STYLE } from './index-styles.mjs';
 import { INDEX_CLIENT_JS } from './index-client.mjs';
@@ -72,8 +75,9 @@ function scopeShortLabel(rel) {
 
 function extractNamespace(entryId) {
   const s = String(entryId || '');
-  const cleaned = s.replace(/^(?:pilot-[a-z]+__|batch\d+__|auto__)/i, '');
+  const cleaned = s.replace(/^(?:pilot-[a-z]+__|batch\d+__|preset__|auto__)/i, '');
   const parts = cleaned.split('.');
+  if (parts.length >= 3 && parts[0] === 'cos') return `${parts[0]}.${parts[1]}.${parts[2]}`;
   if (parts.length >= 2) return `${parts[0]}.${parts[1]}`;
   return parts[0] || 'other';
 }
@@ -81,7 +85,7 @@ function extractNamespace(entryId) {
 function extractEntryTarget(id, spec) {
   if (spec && spec.target) return spec.target;
   if (spec && spec.entryId) return spec.entryId;
-  return String(id || '').replace(/^(?:pilot-[a-z]+__|batch\d+__|auto__)/i, '');
+  return String(id || '').replace(/^(?:pilot-[a-z]+__|batch\d+__|preset__|auto__)/i, '');
 }
 
 function hasAssetWarning(asset) {
@@ -260,17 +264,18 @@ function imgFigure(rel, asset, side) {
 }
 
 function renderDiffCard(rel, opts) {
-  const { id, before, after, badgeHtml, extraBadgeHtml = '', desc = '', ns = '', searchExtra = '', isFresh = false } = opts;
+  const { id, before, after, badgeHtml, extraBadgeHtml = '', desc = '', ns = '', searchExtra = '', isFresh = false, title = '' } = opts;
   const beforeFile = before && before.file ? safeAssetUrl(before.file) : '';
   const afterFile = after && after.file ? safeAssetUrl(after.file) : '';
   const beforeLabel = shortSideBadge(rel, 'before', before);
   const afterLabel = shortSideBadge(rel, 'after', after);
   const warn = hasAssetWarning(after);
-  const searchText = [id, desc, ns, searchExtra].filter(Boolean).join(' ');
+  const searchText = [id, title, desc, ns, searchExtra].filter(Boolean).join(' ');
 
   return `<article class="diff-card" id="card-${escapeHtml(rel.id)}-${escapeHtml(id.replace(/[^a-zA-Z0-9_-]/g, '_'))}" data-card-id="${escapeHtml(id)}" data-ns="${escapeHtml(ns)}" data-search="${escapeHtml(searchText)}" data-has-warning="${warn ? 'true' : 'false'}" data-is-fresh="${isFresh ? 'true' : 'false'}" data-mode="sbs" data-before-file="${escapeHtml(beforeFile)}" data-after-file="${escapeHtml(afterFile)}" data-before-label="${escapeHtml(beforeLabel)}" data-after-label="${escapeHtml(afterLabel)}">
     <div class="card-header">
       <div class="card-meta">
+        ${title ? `<div class="card-title" title="${escapeHtml(title)}">${escapeHtml(title)}</div>` : ''}
         <button type="button" class="entry-id-btn mono" data-copy="${escapeHtml(id)}" title="点击复制条目 ID">${escapeHtml(id)}${ICON.copy}</button>
         ${badgeHtml}
         ${isFresh ? '<span class="tag-badge fresh">本版新增</span>' : ''}
@@ -336,9 +341,10 @@ function renderStages(rel, stageEntries) {
       before: item.before,
       after: item.after,
       badgeHtml,
+      title: (item.spec && item.spec.title) || '',
       desc: (item.spec && item.spec.note) || '',
       ns: extractNamespace(target),
-      searchExtra: `${item.group} ${target} ${isAuto ? 'auto' : 'preset'}`,
+      searchExtra: `${item.group} ${target} ${(item.spec && (item.spec.presetName || item.spec.preset)) || ''} ${isAuto ? 'auto' : 'preset'}`,
       isFresh,
     }));
   }
@@ -459,6 +465,8 @@ function renderSequences(rel) {
   return blocks.join('') || '<div class="empty-state">本版本未收录试点三段节奏帧序列。</div>';
 }
 
+// Exact-only mapping from catalog ID to real card. Cosmetic presets are only
+// ever resolved through their own dedicated stage card; no prefix matching.
 function buildEntryCardIndex(stageEntries, mapEntries) {
   const byTarget = new Map();
   for (const st of stageEntries) {
@@ -466,15 +474,14 @@ function buildEntryCardIndex(stageEntries, mapEntries) {
     if (t && !byTarget.has(t)) byTarget.set(t, st.id);
     byTarget.set(st.id, st.id);
   }
-  const byPrefix = mapEntries.map(m => ({
+  const byExact = mapEntries.map(m => ({
     cardId: m.id,
     exact: (m.sc.covers && Array.isArray(m.sc.covers.exact)) ? m.sc.covers.exact : [],
-    prefixes: (m.sc.covers && Array.isArray(m.sc.covers.prefixes)) ? m.sc.covers.prefixes : [],
-  }));
+  })).filter(m => m.exact.length);
   return (entryId) => {
     if (byTarget.has(entryId)) return byTarget.get(entryId);
-    for (const m of byPrefix) if (m.exact.includes(entryId)) return m.cardId;
-    for (const m of byPrefix) if (m.prefixes.some(p => entryId.startsWith(p))) return m.cardId;
+    if (String(entryId || '').startsWith('cos.')) return null;
+    for (const m of byExact) if (m.exact.includes(entryId)) return m.cardId;
     return null;
   };
 }
@@ -582,11 +589,12 @@ function renderStageOutlinePane(rel, isLatest, stageEntries) {
   const groups = new Map();
   for (const st of stageEntries) {
     if (!groups.has(st.group)) groups.set(st.group, []);
-    groups.get(st.group).push({ id: st.id, label: st.id.replace(/^(?:pilot-[a-z]+__|batch\d+__|auto__)/i, '') });
+    const label = (st.spec && st.spec.title) || st.id.replace(/^(?:pilot-[a-z]+__|batch\d+__|preset__|auto__)/i, '');
+    groups.get(st.group).push({ id: st.id, label });
   }
   const groupHtml = [...groups.entries()].map(([g, items]) => {
     const startCollapsed = items.length > 5;
-    const links = items.map(it => `<a class="nav-item-link mono" href="#top" data-jump-card="${escapeHtml(it.id)}" data-outline-card="${escapeHtml(it.id)}" title="${escapeHtml(it.id)}"><span class="lbl">${escapeHtml(it.label)}</span><span class="status-dot"></span></a>`).join('');
+    const links = items.map(it => `<a class="nav-item-link mono" href="#top" data-jump-card="${escapeHtml(it.id)}" data-outline-card="${escapeHtml(it.id)}" title="${escapeHtml(it.label + ' · ' + it.id)}"><span class="lbl">${escapeHtml(it.label)}</span><span class="status-dot"></span></a>`).join('');
     return `<div class="nav-subgroup${startCollapsed ? ' collapsed' : ''}"><button type="button" class="nav-subgroup-btn"><span class="sg-title">${escapeHtml(g)} (${items.length})</span><span class="sg-chev">▾</span></button><div class="nav-subgroup-items">${links}</div></div>`;
   }).join('');
   return `<div class="nav-outline-pane" data-stage-outline-pane="${escapeHtml(rel.id)}"${isLatest ? '' : ' hidden'}>
@@ -772,6 +780,128 @@ function renderLightboxModal() {
   </div>`;
 }
 
+function catalogEntrySearchText(entry) {
+  const tags = Array.isArray(entry.tags) ? entry.tags : [];
+  return [
+    entry.id, entry.name, entry.en, entry.summary, entry.trigger, entry.layer, entry.group,
+    ...tags, imageOnlyReason(entry), entry.notes || '', entry.qualityNotes ? JSON.stringify(entry.qualityNotes) : '',
+  ].filter(Boolean).join(' ');
+}
+
+function catalogInitialStatus(entry, cardId) {
+  if (entry.preview && entry.preview.mode === 'image-only') return 'placeholder';
+  return cardId ? 'captured' : 'uncaptured';
+}
+
+function catalogStatusBadgeText(status) {
+  if (status === 'captured') return '已捕获';
+  if (status === 'placeholder') return '仅占位';
+  return '未捕获';
+}
+
+function renderCatalogSection(catalog, releases) {
+  const entries = Array.isArray(catalog && catalog.entries) ? catalog.entries.filter(e => e && e.id) : [];
+  const latestId = releases.length ? releases.at(-1).id : '';
+  const coverageByRelease = {};
+  for (const r of releases) coverageByRelease[r.id] = collectReleaseCoverage(r, catalog || { entries: [] }).captured;
+  const latestCoverage = coverageByRelease[latestId] || {};
+
+  const groups = new Map();
+  for (const entry of entries) {
+    const cat = catalogCategoryInfo(entry);
+    if (!groups.has(cat.key)) groups.set(cat.key, { label: cat.label, entries: [] });
+    groups.get(cat.key).entries.push(entry);
+  }
+  const orderedKeys = [
+    ...CATALOG_CATEGORY_ORDER.filter(k => groups.has(k)),
+    ...[...groups.keys()].filter(k => !CATALOG_CATEGORY_ORDER.includes(k)),
+  ];
+
+  const counts = { captured: 0, placeholder: 0, uncaptured: 0 };
+  const categoryCounts = {};
+  for (const entry of entries) {
+    const cat = catalogCategoryInfo(entry);
+    categoryCounts[cat.key] = (categoryCounts[cat.key] || 0) + 1;
+    counts[catalogInitialStatus(entry, latestCoverage[entry.id])]++;
+  }
+
+  const catButtons = [`<button type="button" class="filter-pill catalog-filter-pill active" data-catalog-cat-filter="all">全部 <span class="mono">${entries.length}</span></button>`]
+    .concat(orderedKeys.map(key => `<button type="button" class="filter-pill catalog-filter-pill" data-catalog-cat-filter="${escapeHtml(key)}">${escapeHtml(groups.get(key).label)} <span class="mono">${groups.get(key).entries.length}</span></button>`))
+    .join('');
+  const statusButtons = ['all', 'captured', 'placeholder', 'uncaptured'].map(st => {
+    const label = st === 'all' ? '全部状态' : catalogStatusBadgeText(st);
+    const cnt = st === 'all' ? entries.length : counts[st];
+    return `<button type="button" class="filter-pill catalog-status-pill${st === 'all' ? ' active' : ''}" data-catalog-status-filter="${st}">${label} <span class="mono" data-catalog-status-count="${st}">${cnt}</span></button>`;
+  }).join('');
+
+  const groupsHtml = orderedKeys.map(key => {
+    const group = groups.get(key);
+    const rows = group.entries.map(entry => {
+      const cat = catalogCategoryInfo(entry);
+      const mode = (entry.preview && entry.preview.mode) || 'unknown';
+      const reason = imageOnlyReason(entry);
+      const cardId = latestCoverage[entry.id] || '';
+      const status = catalogInitialStatus(entry, cardId);
+      const tags = Array.isArray(entry.tags) ? entry.tags : [];
+      const summary = entry.summary || '';
+      const trigger = entry.trigger || '';
+      const jumpHtml = status === 'captured' && cardId
+        ? `<button type="button" class="cat-jump-btn" data-catalog-jump="${escapeHtml(cardId)}">查看卡片 →</button>`
+        : '<span class="cat-jump-none">无对应卡片</span>';
+      const placeholderReason = mode === 'image-only'
+        ? `<span class="cat-reason">占位原因：${escapeHtml(reason || '未提供占位原因')}</span>`
+        : '';
+      return `<li class="catalog-item" id="catalog-${escapeHtml(entry.id.replace(/[^a-zA-Z0-9_-]/g, '_'))}" data-catalog-item data-catalog-id="${escapeHtml(entry.id)}" data-catalog-category="${escapeHtml(cat.key)}" data-catalog-mode="${escapeHtml(mode)}" data-catalog-live="${mode === 'live' ? 'true' : 'false'}" data-catalog-status="${status}" data-catalog-search="${escapeHtml(catalogEntrySearchText(entry))}">
+        <div class="cat-row-head">
+          <span class="cat-status-badge ${status}" data-catalog-status-badge>${catalogStatusBadgeText(status)}</span>
+          <span class="cat-name">${escapeHtml(entry.name || entry.id)}</span>
+          <button type="button" class="entry-id-btn mono cat-id-btn" data-copy="${escapeHtml(entry.id)}" title="点击复制条目 ID">${escapeHtml(entry.id)}</button>
+          ${entry.en ? `<span class="cat-en mono">${escapeHtml(entry.en)}</span>` : ''}
+          <span class="cat-jump-slot" data-catalog-jump-slot>${jumpHtml}</span>
+        </div>
+        <div class="cat-detail">
+          ${summary ? `<span class="cat-summary">${escapeHtml(summary)}</span>` : ''}
+          ${trigger ? `<span class="cat-trigger">触发：${escapeHtml(trigger)}</span>` : ''}
+          ${tags.length ? `<span class="cat-tags mono">${tags.map(t => `#${escapeHtml(t)}`).join(' ')}</span>` : ''}
+        </div>
+        <div class="cat-reason-row" data-catalog-reason-row>${placeholderReason}</div>
+      </li>`;
+    }).join('');
+    return `<div class="catalog-group" data-catalog-group="${escapeHtml(key)}">
+      <div class="catalog-group-head"><span class="batch-label">${escapeHtml(group.label)}</span><span class="section-count-pill mono">${group.entries.length} 条</span></div>
+      <ul class="catalog-list">${rows}</ul>
+    </div>`;
+  }).join('');
+
+  const stateJson = JSON.stringify({ latestReleaseId: latestId, releases: coverageByRelease }).replace(/</g, '\\u003c');
+  return `<section class="section-block catalog-section" id="catalog-section" data-catalog-section>
+    <div class="section-head static-head" data-catalog-head>
+      <div class="section-head-left">
+        <h2 class="section-title"><span class="section-idx mono">★</span>全量特效目录 <span class="mono" style="color:var(--text-muted);font-weight:500">vfx.catalog.json</span></h2>
+        <span class="section-count-pill mono" id="catalogTotalCount">${entries.length} 条</span>
+      </div>
+      <div class="section-head-right">
+        <span class="section-desc mono">离线内嵌 · 按真实特效种类分组 · 状态随版本切换计算</span>
+      </div>
+    </div>
+    <div class="section-body">
+      <p class="section-note">覆盖 catalog 全部条目：<strong>已捕获</strong>表示当前选中版本有实际卡片/图像（可点击定位）；<strong>仅占位</strong>为 <code>preview.mode=image-only</code>（展示 catalog 给出的占位原因，无截图）；<strong>未捕获</strong>为 live 条目在当前版本没有实际捕获。任意 ID 都能在搜索框中跨分类搜到。</p>
+      <div class="catalog-toolbar">
+        <div class="catalog-search-wrap">
+          <span class="search-icon">${ICON.search}</span>
+          <input type="text" id="catalogSearchInput" class="catalog-search-input" placeholder="搜索全部 ${entries.length} 条：ID / 中文名 / en / summary / tags..." aria-label="搜索全量特效目录" autocomplete="off">
+          <button type="button" class="mini-link-btn" id="catalogClearBtn">清空搜索</button>
+        </div>
+        <div class="catalog-filter-row"><span class="catalog-filter-label">分类</span><div class="filter-pills" id="catalogCatFilters">${catButtons}</div></div>
+        <div class="catalog-filter-row"><span class="catalog-filter-label">状态</span><div class="filter-pills" id="catalogStatusFilters">${statusButtons}</div></div>
+        <div class="catalog-filter-status mono" id="catalogFilterStatus">显示 ${entries.length} / ${entries.length} 条（版本 ${escapeHtml(latestId || '—')}）</div>
+      </div>
+      <div class="catalog-groups" id="catalogGroups">${groupsHtml || '<div class="empty-state">catalog 为空。</div>'}</div>
+    </div>
+  </section>
+  <script type="application/json" id="veCatalogState">${stateJson}</script>`;
+}
+
 export function renderIndexHtml(manifest, options = {}) {
   const outRoot = options.outRoot || null;
   const releases = Array.isArray(manifest.releases) ? manifest.releases : [];
@@ -864,6 +994,8 @@ export function renderIndexHtml(manifest, options = {}) {
   const reviewOutlineHtml = renderReviewOutlineItems(orderedReviews);
   const baselineText = `${manifest.baselineCommit || '—'} → ${manifest.currentCommit || '—'}`;
   const catChevSvg = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>';
+  const catalog = options.catalog || loadDefaultCatalog(options.repoRoot || REPO_ROOT);
+  const catalogCount = Array.isArray(catalog.entries) ? catalog.entries.filter(e => e && e.id).length : 0;
 
   return `<!doctype html>
 <html lang="zh-CN">
@@ -979,6 +1111,15 @@ export function renderIndexHtml(manifest, options = {}) {
             <div class="nav-cat-children">${mapOutlinePanes}</div>
           </div>
 
+          <div class="nav-cat" data-nav-cat="catalog">
+            <div class="nav-cat-row">
+              <a class="nav-section-link" href="#catalog-section" data-jump="catalog">
+                <span class="nav-cat-label">⑤ 全量特效目录</span>
+                <span class="nav-count mono" id="navCatalogCount">${catalogCount}</span>
+              </a>
+            </div>
+          </div>
+
           <div class="nav-cat${reviewCount ? '' : ' collapsed is-empty'}" data-nav-cat="reviews">
             <div class="nav-cat-row">
               <button type="button" class="nav-cat-toggle" aria-expanded="${reviewCount ? 'true' : 'false'}"${reviewCount ? '' : ' disabled aria-disabled="true"'} aria-label="折叠或展开原始独立评审存档目录">${catChevSvg}</button>
@@ -1012,6 +1153,7 @@ export function renderIndexHtml(manifest, options = {}) {
 
     <main class="main">
       ${panes || '<div class="empty-state">尚无版本记录。</div>'}
+      ${renderCatalogSection(catalog, releases)}
       ${renderReviewsSection(manifest, outRoot)}
     </main>
   </div>
@@ -1026,8 +1168,8 @@ export function renderIndexHtml(manifest, options = {}) {
 `;
 }
 
-export function writeIndex(outRoot, manifest) {
-  const html = renderIndexHtml(manifest, { outRoot });
+export function writeIndex(outRoot, manifest, options = {}) {
+  const html = renderIndexHtml(manifest, { outRoot, ...options });
   const outPath = path.join(outRoot, 'index.html');
   fs.writeFileSync(outPath, html);
   return outPath;
