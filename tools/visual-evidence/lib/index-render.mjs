@@ -1,52 +1,29 @@
-// Static offline gallery for the visual evidence archive.
-// Renders every release into its own pane, with a release selector/timeline
-// so old and new versions stay browsable from one index.html.
+// Static offline Game VFX Visual Regression Workbench renderer.
+// Renders every release into its own pane (`data-release-pane`), preserving
+// all relative asset links and DOM contracts verified by verifyEvidence().
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { escapeHtml, normalizeRel } from './manifest.mjs';
+import { escapeHtml, normalizeRel, resolveOutPath } from './manifest.mjs';
 import { RACE_SCENARIOS, SEQ_SPECS } from './scenarios.mjs';
+import { INDEX_STYLE } from './index-styles.mjs';
+import { INDEX_CLIENT_JS } from './index-client.mjs';
 
-const STYLE = `
-  *{box-sizing:border-box} body{margin:0;background:#070b10;color:#d9e5f2;font-family:'Segoe UI',system-ui,'Microsoft YaHei',sans-serif}
-  header{padding:22px 28px 14px;background:radial-gradient(circle at 40% 0%,#13253a 0%,#070b10 70%);border-bottom:1px solid #1c2d40}
-  h1{margin:0 0 6px;font-size:24px} h2{margin:28px 0 10px;font-size:18px;color:#7fe0ff;border-bottom:1px solid #1d3349;padding-bottom:6px}
-  h3{margin:0 0 8px;font-size:14px;font-weight:600;color:#d6e4f4} h3 small{font-weight:400;color:#8ba2ba;font-size:12px;margin-left:10px}
-  .layout{display:flex} nav{width:230px;flex:none;padding:16px 14px 40px;border-right:1px solid #172738;position:sticky;top:0;height:100vh;overflow:auto;background:#090f16}
-  nav a{display:block;color:#9cb3ca;text-decoration:none;font-size:12px;padding:5px 4px;border-radius:3px} nav a:hover{background:#132335;color:#e6f2ff}
-  nav .top{color:#7fe0ff;font-weight:600;margin-top:10px} main{flex:1;padding:14px 24px 60px;max-width:1900px}
-  .pair{background:#0c121a;border:1px solid #1b2c3d;border-radius:8px;padding:12px 14px;margin:0 0 14px}
-  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .shot{margin:0;background:#05080c;border:1px solid #203247;border-radius:6px;overflow:hidden}
-  .shot img{display:block;width:100%;height:auto}
-  .shot .missing{display:flex;align-items:center;justify-content:center;min-height:220px;color:#7590a8;font-size:12px;background:repeating-linear-gradient(135deg,#081019 0 12px,#0b141e 12px 24px)}
-  figcaption{padding:6px 8px;font-size:11.5px;color:#a4b8cc;background:#0a1119;line-height:1.4} figcaption a{color:#7fd9ff;text-decoration:none}
-  .meta{font:11.5px Consolas,monospace;color:#7d94aa;margin:8px 0 0;line-height:1.55}
-  header p{font-size:12.5px;color:#9eb4ca;margin:4px 0;line-height:1.5} header a{color:#7fd9ff}
-  ul{font-size:12.5px;line-height:1.7} code{background:#111c28;padding:1px 4px;border-radius:3px;color:#9fd8ff}
-  .pill{display:inline-block;background:#123048;border:1px solid #2b638b;color:#9fe2ff;border-radius:99px;padding:1px 8px;font-size:11px;margin-right:6px}
-  .release-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 2px}
-  .release-bar select{background:#0e1c2a;color:#dff2ff;border:1px solid #2b638b;border-radius:5px;padding:5px 8px;font-size:12.5px}
-  .release-cards{display:flex;flex-wrap:wrap;gap:8px}
-  .rel-btn{background:#0c1824;border:1px solid #1e3950;border-radius:6px;color:#9fb8cf;padding:5px 9px;font-size:11.5px;cursor:pointer;text-align:left;line-height:1.35}
-  .rel-btn:hover{border-color:#2b638b;color:#e2f3ff}
-  .rel-btn.active{background:#123048;border-color:#3b82ad;color:#e8f8ff}
-  .rel-btn b{color:#7fe0ff;font-family:Consolas,monospace}
-  .rel-btn .rel-path{display:block;font-family:Consolas,monospace;font-size:10.5px;color:#8ba6bd}
-  .release-pane[hidden]{display:none!important}
-  .release-summary{background:#0b141e;border:1px solid #1c3448;border-radius:8px;padding:12px 14px;margin:12px 0 6px}
-  .release-summary h2{margin:0 0 8px;border-bottom:none;padding-bottom:0;font-size:17px}
-  .release-summary p{margin:5px 0;font-size:12.5px;color:#a9bfd4;line-height:1.55}
-  .release-summary .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
-  .chip{display:inline-block;background:#101f2e;border:1px solid #24445e;border-radius:4px;padding:1px 5px;font:10.5px Consolas,monospace;color:#9cc2dc}
-  .chip.removed{border-color:#6b3a3a;color:#e0a3a3}
-  .scope-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px 14px;margin-top:8px}
-  .scope-kv div{font-size:11.5px;color:#90a9c0} .scope-kv b{color:#cfe6f7;font-weight:600}
-  .seqgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px} .seqgrid img{width:100%;border-radius:4px;border:1px solid #1e3146}
-  .muted{color:#7d94aa;font-size:12px}
-  @media(max-width:1050px){nav{display:none}.two{grid-template-columns:1fr}}
-`;
+const MAX_INLINE_REVIEW_BYTES = 512 * 1024;
 
+// ---------- Inline SVG Icons (zero external dependencies) ----------
+const ICON = {
+  sidebar: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>',
+  chevDown: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><polyline points="6 9 12 15 18 9"/></svg>',
+  search: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+  expand: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>',
+  sun: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.9" y1="4.9" x2="7" y2="7"/><line x1="17" y1="17" x2="19.1" y2="19.1"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.9" y1="19.1" x2="7" y2="17"/><line x1="17" y1="7" x2="19.1" y2="4.9"/></svg>',
+  copy: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  help: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+  play: '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
+};
+
+// ---------- Metadata & Formatting Helpers ----------
 function sideLabel(rel, side) {
   const part = side === 'before' ? rel.from : rel.to;
   const commit = part && part.commit ? ` [${part.commit}]` : '';
@@ -55,64 +32,288 @@ function sideLabel(rel, side) {
   return `${side === 'before' ? 'BEFORE' : 'AFTER'} · ${label}${commit}${dirty}`;
 }
 
+function shortSideBadge(rel, side, asset) {
+  const part = side === 'before' ? rel.from : rel.to;
+  const commit = (asset && asset.commit) || (part && part.commit) || '';
+  const dirty = (side === 'after' && part && part.dirty) ? ' (dirty)' : '';
+  const inh = (side === 'before' && asset && asset.inheritedFrom) ? ` · 继承自 ${asset.inheritedFrom} 的 after` : '';
+  return `${side === 'before' ? 'BEFORE' : 'AFTER'}${commit ? ' ' + commit : ''}${dirty}${inh}`;
+}
+
 function inheritedNote(asset, side) {
   if (side === 'before' && asset && asset.inheritedFrom) return ` · 继承自 ${asset.inheritedFrom} 的 after`;
   return '';
 }
 
-function imgFigure(rel, asset, side, extraCaption = '') {
+function commitRangeText(rel) {
+  const from = (rel.from && rel.from.commit) || '?';
+  const to = (rel.to && rel.to.commit) || '?';
+  return `${from} → ${to}`;
+}
+
+function scopeShortLabel(rel) {
+  const scope = rel.scope || {};
+  if (scope.kind === 'baseline') return '基线全量';
+  if (scope.fullSweep) return '全量巡检';
+  const count = (scope.affectedEntries || []).length;
+  return `增量 · ${count} 条`;
+}
+
+function extractNamespace(entryId) {
+  const s = String(entryId || '');
+  const cleaned = s.replace(/^(?:pilot-[a-z]+__|batch\d+__|auto__)/i, '');
+  const parts = cleaned.split('.');
+  if (parts.length >= 2) return `${parts[0]}.${parts[1]}`;
+  return parts[0] || 'other';
+}
+
+function extractEntryTarget(id, spec) {
+  if (spec && spec.target) return spec.target;
+  if (spec && spec.entryId) return spec.entryId;
+  return String(id || '').replace(/^(?:pilot-[a-z]+__|batch\d+__|auto__)/i, '');
+}
+
+function hasAssetWarning(asset) {
+  if (!asset) return false;
+  if (asset.glError != null && asset.glError !== 0) return true;
+  if (Array.isArray(asset.glErrors) && asset.glErrors.length > 0) return true;
+  if (Array.isArray(asset.errors) && asset.errors.length > 0) return true;
+  const st = asset.fxStats;
+  if (st) {
+    if ((st.overflowEvictions || 0) > 0) return true;
+    if ((st.vboRebuilds || 0) > 0) return true;
+  }
+  return false;
+}
+
+function computeReleaseHealth(rel) {
+  let glErrors = 0;
+  let errors = 0;
+  let overflow = 0;
+  let overflowEntries = 0;
+  let vboRebuilds = 0;
+  let warnCards = 0;
+
+  const inspectPair = (pair) => {
+    const a = pair && pair.after;
+    if (!a) return;
+    let cardWarn = false;
+    if (a.glError != null && a.glError !== 0) { glErrors += 1; cardWarn = true; }
+    if (Array.isArray(a.glErrors) && a.glErrors.length) { glErrors += a.glErrors.length; cardWarn = true; }
+    if (Array.isArray(a.errors) && a.errors.length) { errors += a.errors.length; cardWarn = true; }
+    if (a.fxStats) {
+      const ov = Number(a.fxStats.overflowEvictions || 0);
+      if (ov > 0) { overflow += ov; overflowEntries += 1; cardWarn = true; }
+      const vb = Number(a.fxStats.vboRebuilds || 0);
+      if (vb > 0) { vboRebuilds += vb; cardWarn = true; }
+    }
+    if (cardWarn) warnCards += 1;
+  };
+
+  for (const shot of Object.values((rel.stages && rel.stages.shots) || {})) inspectPair(shot);
+  for (const pair of Object.values((rel.mapPairs && rel.mapPairs.pairs) || {})) inspectPair(pair);
+  return { glErrors, errors, overflow, overflowEntries, vboRebuilds, warnCards };
+}
+
+function isFiniteNum(v) {
+  return typeof v === 'number' && Number.isFinite(v);
+}
+
+function formatDelta(beforeVal, afterVal, kind = 'neutral') {
+  if (!isFiniteNum(beforeVal) || !isFiniteNum(afterVal)) return '';
+  const d = afterVal - beforeVal;
+  if (d === 0) return '';
+  const sign = d > 0 ? '+' : '';
+  let cls = d > 0 ? 'delta-up' : 'delta-down';
+  if (kind === 'bad-up') cls = d > 0 ? 'delta-err' : 'delta-down';
+  return `<span class="from">${beforeVal}→</span><span class="${cls}">${sign}${d}</span>`;
+}
+
+function renderMetricChip(label, val, extra = '', level = '') {
+  const cls = level ? `metric-chip ${level}` : 'metric-chip';
+  return `<span class="${cls}"><span class="k">${escapeHtml(label)}</span><span class="v">${escapeHtml(val)}</span>${extra}</span>`;
+}
+
+function renderTelemetry(rel, before, after) {
+  const chips = [];
+  const b = before || null;
+  const a = after || null;
+  const primary = a || b;
+  const bs = (b && b.fxStats) || null;
+  const as = (a && a.fxStats) || null;
+  const ps = as || bs;
+
+  if (primary && (primary.parts != null || (b && b.parts != null))) {
+    const pv = a && a.parts != null ? a.parts : (b && b.parts != null ? b.parts : '-');
+    const delta = formatDelta(b && b.parts, a && a.parts);
+    chips.push(renderMetricChip('parts', pv, delta));
+  }
+
+  if (ps) {
+    if (ps.coreCount != null || ps.secondaryCount != null || ps.ambientCount != null) {
+      const triple = `${ps.coreCount ?? '-'}/${ps.secondaryCount ?? '-'}/${ps.ambientCount ?? '-'}`;
+      const bTriple = bs ? `${bs.coreCount ?? '-'}/${bs.secondaryCount ?? '-'}/${bs.ambientCount ?? '-'}` : '';
+      const tip = bTriple && bTriple !== triple ? ` title="before: ${escapeHtml(bTriple)}"` : '';
+      chips.push(`<span class="metric-chip"${tip}><span class="k">core/sec/amb</span><span class="v">${escapeHtml(triple)}</span></span>`);
+    }
+    if (ps.activeLights != null) {
+      chips.push(renderMetricChip('lights', ps.activeLights, formatDelta(bs && bs.activeLights, as && as.activeLights)));
+    }
+    if (ps.distortionCount != null) {
+      chips.push(renderMetricChip('distort', ps.distortionCount, formatDelta(bs && bs.distortionCount, as && as.distortionCount)));
+    }
+    if (ps.postPasses != null) {
+      chips.push(renderMetricChip('postPasses', ps.postPasses, formatDelta(bs && bs.postPasses, as && as.postPasses)));
+    }
+    if (ps.overflowEvictions != null) {
+      const ov = Number(ps.overflowEvictions);
+      chips.push(renderMetricChip('overflow', ov, formatDelta(bs && bs.overflowEvictions, as && as.overflowEvictions, 'bad-up'), ov > 0 ? 'err' : ''));
+    }
+    if (ps.vboRebuilds != null) {
+      const vb = Number(ps.vboRebuilds);
+      chips.push(renderMetricChip('vboRebuilds', vb, formatDelta(bs && bs.vboRebuilds, as && as.vboRebuilds, 'bad-up'), vb > 0 ? 'warn' : ''));
+    }
+    if (ps.drawCalls != null) {
+      chips.push(renderMetricChip('drawCalls', ps.drawCalls, formatDelta(bs && bs.drawCalls, as && as.drawCalls)));
+    }
+    if (ps.particleDrawCalls != null) {
+      chips.push(renderMetricChip('partDC', ps.particleDrawCalls, formatDelta(bs && bs.particleDrawCalls, as && as.particleDrawCalls)));
+    }
+  }
+
+  if (a && a.glError != null) {
+    const isErr = a.glError !== 0;
+    chips.push(renderMetricChip('glError', a.glError, '', isErr ? 'err' : ''));
+  }
+  if (a && Array.isArray(a.glErrors) && a.glErrors.length) {
+    chips.push(renderMetricChip('glErrors', a.glErrors.join(','), '', 'err'));
+  }
+  if (a && Array.isArray(a.errors) && a.errors.length) {
+    chips.push(renderMetricChip('errors', a.errors.length, '', 'err'));
+  }
+  if (primary && primary.dom) {
+    const domStr = `sparks ${primary.dom.sparks ?? '-'} / confetti ${primary.dom.confetti ?? '-'}`;
+    chips.push(renderMetricChip('dom', domStr));
+  }
+  if (!chips.length) {
+    chips.push('<span class="metric-chip"><span class="k">stats</span><span class="v">—</span></span>');
+  }
+
+  const fromLabel = `${(rel.from && rel.from.commit) || '?'}${b && b.inheritedFrom ? ` (继承自 ${b.inheritedFrom} 的 after)` : ''}`;
+  const toLabel = `${(rel.to && rel.to.commit) || '?'}${rel.to && rel.to.dirty ? ' (dirty)' : ''}`;
+  const quality = ps && ps.quality ? ` · ${ps.quality}` : '';
+
+  return `<div class="telemetry-strip mono">
+    <div class="metrics-row">${chips.join('')}</div>
+    <span class="inherit-note">BEFORE: ${escapeHtml(fromLabel)} → AFTER: ${escapeHtml(toLabel)}${escapeHtml(quality)}</span>
+  </div>`;
+}
+
+// ---------- Card & Section Builders ----------
+function imgFigure(rel, asset, side) {
   const label = sideLabel(rel, side) + inheritedNote(asset, side);
+  const badge = shortSideBadge(rel, side, asset);
   if (!asset || !asset.file) {
-    return `<figure class="shot empty"><div class="missing">无${side === 'before' ? '上一版' : '当前版'}画面（新增条目或未变更）</div><figcaption>${escapeHtml(label)}${extraCaption ? ' · ' + escapeHtml(extraCaption) : ''}</figcaption></figure>`;
+    return `<figure class="frame-box empty">
+      <div class="frame-missing">无${side === 'before' ? '上一版' : '当前版'}画面（新增条目或未变更）</div>
+      <span class="frame-badge mono ${side}" title="${escapeHtml(label)}">${escapeHtml(badge)}</span>
+    </figure>`;
   }
   const file = escapeHtml(normalizeRel(asset.file));
-  return `<figure class="shot"><img src="${file}" loading="lazy" alt="${escapeHtml(rel.id + ' ' + side)}"><figcaption>${escapeHtml(label)}${extraCaption ? ' · ' + escapeHtml(extraCaption) : ''}</figcaption></figure>`;
+  return `<figure class="frame-box" data-open-lb>
+    <img src="${file}" loading="lazy" alt="${escapeHtml(rel.id + ' ' + side)}">
+    <div class="crosshair"><div class="crosshair-x"></div><div class="crosshair-y"></div></div>
+    <span class="frame-badge mono ${side}" title="${escapeHtml(label)}">${escapeHtml(badge)}</span>
+    <span class="frame-sub-badge mono">点击全屏检视</span>
+  </figure>`;
 }
 
-function fxSummary(stats) {
-  if (!stats) return 'stats=-';
-  const parts = [];
-  if (stats.coreCount != null) parts.push(`core/sec/amb=${stats.coreCount}/${stats.secondaryCount ?? '-'}/${stats.ambientCount ?? '-'}`);
-  if (stats.activeLights != null) parts.push(`lights=${stats.activeLights}`);
-  if (stats.distortionCount != null) parts.push(`distort=${stats.distortionCount}`);
-  if (stats.postPasses != null) parts.push(`postPasses=${stats.postPasses}`);
-  if (stats.overflowEvictions != null) parts.push(`overflow=${stats.overflowEvictions}`);
-  if (stats.vboRebuilds != null) parts.push(`vboRebuilds=${stats.vboRebuilds}`);
-  return parts.join(' · ') || 'stats=-';
+function renderDiffCard(rel, opts) {
+  const { id, before, after, badgeHtml, extraBadgeHtml = '', desc = '', ns = '', searchExtra = '', isFresh = false } = opts;
+  const beforeFile = before && before.file ? normalizeRel(before.file) : '';
+  const afterFile = after && after.file ? normalizeRel(after.file) : '';
+  const beforeLabel = shortSideBadge(rel, 'before', before);
+  const afterLabel = shortSideBadge(rel, 'after', after);
+  const warn = hasAssetWarning(after);
+  const searchText = [id, desc, ns, searchExtra].filter(Boolean).join(' ');
+
+  return `<article class="diff-card" id="card-${escapeHtml(rel.id)}-${escapeHtml(id.replace(/[^a-zA-Z0-9_-]/g, '_'))}" data-card-id="${escapeHtml(id)}" data-ns="${escapeHtml(ns)}" data-search="${escapeHtml(searchText)}" data-has-warning="${warn ? 'true' : 'false'}" data-is-fresh="${isFresh ? 'true' : 'false'}" data-mode="sbs" data-before-file="${escapeHtml(beforeFile)}" data-after-file="${escapeHtml(afterFile)}" data-before-label="${escapeHtml(beforeLabel)}" data-after-label="${escapeHtml(afterLabel)}">
+    <div class="card-header">
+      <div class="card-meta">
+        <button type="button" class="entry-id-btn mono" data-copy="${escapeHtml(id)}" title="点击复制条目 ID">${escapeHtml(id)}${ICON.copy}</button>
+        ${badgeHtml}
+        ${isFresh ? '<span class="tag-badge fresh">本版新增</span>' : ''}
+        ${warn ? '<span class="tag-badge warn">存在告警</span>' : ''}
+        ${extraBadgeHtml}
+        ${desc ? `<span class="card-desc">${escapeHtml(desc)}</span>` : ''}
+      </div>
+      <div class="card-tools">
+        <div class="seg-group card-mode-group" role="group" aria-label="单卡对比模式">
+          <button type="button" class="seg-btn active" data-mode="sbs">并排</button>
+          <button type="button" class="seg-btn" data-mode="slider">卷帘</button>
+          <button type="button" class="seg-btn" data-mode="blink">A/B</button>
+          <button type="button" class="seg-btn" data-mode="diff">差值</button>
+        </div>
+        <button type="button" class="btn-ghost btn-icon-sm card-exposure-btn" title="暗部提亮 / 曝光预览">${ICON.sun}</button>
+        <button type="button" class="btn-ghost btn-icon-sm card-lightbox-btn" title="全屏灯箱检视">${ICON.expand}</button>
+        <button type="button" class="qa-btn pass" data-qa="pass">✓ 通过</button>
+        <button type="button" class="qa-btn flag" data-qa="flag">⚑ 标记</button>
+      </div>
+    </div>
+    <div class="stage-wrap">
+      <div class="view-pane view-sbs active" data-view="sbs">${imgFigure(rel, before, 'before')}${imgFigure(rel, after, 'after')}</div>
+    </div>
+    ${renderTelemetry(rel, before, after)}
+  </article>`;
 }
 
-function shotMeta(asset) {
-  if (!asset) return '—';
-  const bits = [];
-  bits.push(`parts=${asset.parts ?? '-'}`);
-  bits.push(fxSummary(asset.fxStats));
-  if (asset.glError != null) bits.push(`glError=${asset.glError}`);
-  if (asset.glErrors && asset.glErrors.length) bits.push(`glErrors=[${asset.glErrors.join(',')}]`);
-  if (asset.dom) bits.push(`dom sparks=${asset.dom.sparks ?? '-'} confetti=${asset.dom.confetti ?? '-'}`);
-  return bits.join(' · ');
-}
-
-function renderStages(rel) {
+function collectStageEntries(rel) {
   const stages = rel.stages || {};
   const specs = Array.isArray(stages.specs) ? stages.specs : [];
   const shots = stages.shots || {};
-  const groups = new Map();
+  const entries = [];
   const seen = new Set();
-  const add = (group, html) => { if (!groups.has(group)) groups.set(group, []); groups.get(group).push(html); };
+
   for (const spec of specs) {
     const shot = shots[spec.id];
     if (!shot || (!shot.before && !shot.after)) continue;
     seen.add(spec.id);
-    const before = shot.before || null;
-    const after = shot.after || null;
-    const captionA = `after parts=${after ? after.parts ?? '-' : '-'} · ${fxSummary(after && after.fxStats)}`;
-    add(spec.group || '其他', `<div class="pair"><h3>${escapeHtml(spec.id)} <small>${escapeHtml(spec.note || '')}</small></h3><div class="two">${imgFigure(rel, before, 'before')}${imgFigure(rel, after, 'after', captionA)}</div><p class="meta">before: ${escapeHtml(shotMeta(before))}<br>after: ${escapeHtml(shotMeta(after))}</p></div>`);
+    entries.push({ id: spec.id, spec, before: shot.before || null, after: shot.after || null, group: spec.group || '其他' });
   }
   for (const [id, shot] of Object.entries(shots)) {
-    if (seen.has(id) || !shot) continue;
-    add('其他', `<div class="pair"><h3>${escapeHtml(id)}</h3><div class="two">${imgFigure(rel, shot.before, 'before')}${imgFigure(rel, shot.after, 'after', `after parts=${shot.after ? shot.after.parts ?? '-' : '-'}`)}</div><p class="meta">before: ${escapeHtml(shotMeta(shot.before))}<br>after: ${escapeHtml(shotMeta(shot.after))}</p></div>`);
+    if (seen.has(id) || !shot || (!shot.before && !shot.after)) continue;
+    entries.push({ id, spec: null, before: shot.before || null, after: shot.after || null, group: '其他' });
   }
-  return [...groups.entries()].map(([group, items]) => `<h2 style="font-size:15px;margin:18px 0 8px;color:#b5d9ef">${escapeHtml(group)}</h2>` + items.join('')).join('') || '<p class="muted">本版本未收录工作台舞台截图。</p>';
+  return entries;
+}
+
+function renderStages(rel, stageEntries) {
+  if (!stageEntries.length) {
+    return '<div class="empty-state">本版本未收录工作台独立舞台截图。</div>';
+  }
+  const groups = new Map();
+  for (const item of stageEntries) {
+    if (!groups.has(item.group)) groups.set(item.group, []);
+    const isAuto = Boolean((item.spec && item.spec.auto) || item.id.startsWith('auto__'));
+    const target = extractEntryTarget(item.id, item.spec);
+    const badgeHtml = isAuto
+      ? '<span class="tag-badge auto">自动收录</span>'
+      : '<span class="tag-badge preset">预置舞台</span>';
+    const isFresh = Boolean(item.after && !item.before);
+    groups.get(item.group).push(renderDiffCard(rel, {
+      id: item.id,
+      before: item.before,
+      after: item.after,
+      badgeHtml,
+      desc: (item.spec && item.spec.note) || '',
+      ns: extractNamespace(target),
+      searchExtra: `${item.group} ${target} ${isAuto ? 'auto' : 'preset'}`,
+      isFresh,
+    }));
+  }
+  return [...groups.entries()]
+    .map(([group, cards]) => `<div class="batch-group"><div class="batch-label">${escapeHtml(group)} <span class="section-count-pill mono">${cards.length}</span></div>${cards.join('')}</div>`)
+    .join('');
 }
 
 function scenarioLookup(rel) {
@@ -122,22 +323,85 @@ function scenarioLookup(rel) {
   return map;
 }
 
-function renderMaps(rel) {
+function collectMapEntries(rel) {
   const pairs = (rel.mapPairs && rel.mapPairs.pairs) || {};
   const scenarioMap = scenarioLookup(rel);
-  const groups = new Map();
-  const add = (group, html) => { if (!groups.has(group)) groups.set(group, []); groups.get(group).push(html); };
+  const entries = [];
   for (const [id, pair] of Object.entries(pairs)) {
     if (!pair || (!pair.before && !pair.after)) continue;
     const sc = scenarioMap.get(id) || {};
-    const mapId = sc.map || (pair.after && pair.after.map) || '?';
-    const z = sc.z != null ? sc.z : '-';
-    const lat = sc.lat != null ? sc.lat : '-';
-    const note = sc.note || '';
-    const captionA = `after parts=${pair.after ? pair.after.parts ?? '-' : '-'} · ${fxSummary(pair.after && pair.after.fxStats)}`;
-    add(sc.group || '其他', `<div class="pair"><h3>${escapeHtml(id)} · ${escapeHtml(mapId)} z=${escapeHtml(z)} lat=${escapeHtml(lat)} <small>${escapeHtml(note)}</small></h3><div class="two">${imgFigure(rel, pair.before, 'before')}${imgFigure(rel, pair.after, 'after', captionA)}</div><p class="meta">before: ${escapeHtml(shotMeta(pair.before))}<br>after: ${escapeHtml(shotMeta(pair.after))}</p></div>`);
+    entries.push({ id, sc, before: pair.before || null, after: pair.after || null, group: sc.group || '其他' });
   }
-  return [...groups.entries()].map(([group, items]) => `<h2 style="font-size:15px;margin:18px 0 8px;color:#b5d9ef">${escapeHtml(group)}</h2>` + items.join('')).join('') || '<p class="muted">本版本未收录实机/地图对照。</p>';
+  return entries;
+}
+
+function renderMaps(rel, mapEntries) {
+  if (!mapEntries.length) {
+    return '<div class="empty-state">本版本未收录实机 / 对应地图对照。</div>';
+  }
+  const groups = new Map();
+  for (const item of mapEntries) {
+    if (!groups.has(item.group)) groups.set(item.group, []);
+    const sc = item.sc;
+    const mapId = sc.map || (item.after && item.after.map) || '?';
+    const coords = `z=${sc.z != null ? sc.z : '-'} lat=${sc.lat != null ? sc.lat : '-'}`;
+    const exactList = (sc.covers && Array.isArray(sc.covers.exact)) ? sc.covers.exact.join(' ') : '';
+    const ns = (sc.covers && Array.isArray(sc.covers.exact) && sc.covers.exact[0])
+      ? extractNamespace(sc.covers.exact[0])
+      : `map.${mapId}`;
+    const isFresh = Boolean(item.after && !item.before);
+    groups.get(item.group).push(renderDiffCard(rel, {
+      id: item.id,
+      before: item.before,
+      after: item.after,
+      badgeHtml: `<span class="tag-badge map">实机地图 · ${escapeHtml(mapId)}</span>`,
+      extraBadgeHtml: `<span class="tag-badge mono">${escapeHtml(coords)}</span>`,
+      desc: sc.note || '',
+      ns,
+      searchExtra: `${item.group} ${mapId} ${coords} ${exactList}`,
+      isFresh,
+    }));
+  }
+  return [...groups.entries()]
+    .map(([group, cards]) => `<div class="batch-group"><div class="batch-label">${escapeHtml(group)} <span class="section-count-pill mono">${cards.length}</span></div>${cards.join('')}</div>`)
+    .join('');
+}
+
+function renderSeqSide(rel, id, side, it) {
+  const label = sideLabel(rel, side) + inheritedNote(it, side);
+  const badge = shortSideBadge(rel, side, it);
+  if (!it || !it.contactPng) {
+    return `<div class="seq-side">
+      <div class="seq-side-head"><span class="seq-side-pill mono ${side}" title="${escapeHtml(label)}">${escapeHtml(badge)}</span></div>
+      <div class="seq-thumb" style="min-height:180px;display:flex;align-items:center;justify-content:center"><div class="frame-missing">无${side === 'before' ? '上一版' : '当前版'}帧序列</div></div>
+      <div class="seq-side-body"><span class="inherit-note">${escapeHtml(label)}</span></div>
+    </div>`;
+  }
+  const playerUrl = escapeHtml(normalizeRel(it.playerHtml));
+  const contactUrl = escapeHtml(normalizeRel(it.contactHtml));
+  const contactPng = escapeHtml(normalizeRel(it.contactPng));
+  const metaUrl = escapeHtml(normalizeRel(it.metaJson));
+  const frameChip = `<span class="tag-badge mono">${escapeHtml(it.frameCount ?? '-')} 帧 / raw ${escapeHtml(it.rawFrameCount ?? '-')}</span>`;
+  return `<div class="seq-side">
+    <div class="seq-side-head">
+      <span class="seq-side-pill mono ${side}" title="${escapeHtml(label)}">${escapeHtml(badge)}</span>
+      ${frameChip}
+    </div>
+    <a class="seq-thumb" href="${playerUrl}" title="打开逐帧播放器">
+      <img src="${contactPng}" loading="lazy" alt="${escapeHtml(id + ' ' + side)}">
+    </a>
+    <div class="seq-side-body">
+      <div class="seq-meta-row">
+        <span class="mono" style="color:var(--text-muted)">960×540 · 3×3 接触表</span>
+        ${it.inheritedFrom ? `<span class="inherit-note mono">继承自 ${escapeHtml(it.inheritedFrom)} 的 after</span>` : '<span class="inherit-note mono">本版采样</span>'}
+      </div>
+      <div class="seq-actions">
+        <a class="btn-primary-sm" href="${playerUrl}">${ICON.play} 逐帧播放器 player.html</a>
+        <a class="btn-ghost btn-sm" href="${contactUrl}">contact.html</a>
+        <a class="btn-ghost btn-sm mono" href="${metaUrl}">meta.json</a>
+      </div>
+    </div>
+  </div>`;
 }
 
 function renderSequences(rel) {
@@ -147,121 +411,524 @@ function renderSequences(rel) {
   for (const [id, byKey] of Object.entries(items)) {
     if (!byKey || (!byKey.before && !byKey.after)) continue;
     const spec = seqMap.get(id) || { title: id, phaseNote: '' };
-    let figs = '';
-    for (const side of ['before', 'after']) {
-      const it = byKey[side];
-      const label = sideLabel(rel, side) + inheritedNote(it, side);
-      if (!it || !it.contactPng) {
-        figs += `<figure class="shot empty"><div class="missing">无${side === 'before' ? '上一版' : '当前版'}帧序列</div><figcaption>${escapeHtml(label)}</figcaption></figure>`;
-        continue;
-      }
-      const caption = `${label} · 原始帧 ${it.frameCount ?? '-'}（screencast 共 ${it.rawFrameCount ?? '-'}） · <a href="${escapeHtml(normalizeRel(it.playerHtml))}">逐帧播放器 player.html</a> · <a href="${escapeHtml(normalizeRel(it.contactHtml))}">contact.html</a> · <a href="${escapeHtml(normalizeRel(it.metaJson))}">meta.json</a>`;
-      figs += `<figure class="shot"><a href="${escapeHtml(normalizeRel(it.playerHtml))}"><img src="${escapeHtml(normalizeRel(it.contactPng))}" loading="lazy" alt="${escapeHtml(id + ' ' + side)}"></a><figcaption>${caption}</figcaption></figure>`;
-    }
-    blocks.push(`<div class="pair"><h3>${escapeHtml(spec.title)} <small>${escapeHtml(spec.phaseNote)}</small></h3><div class="two">${figs}</div></div>`);
+    blocks.push(`<article class="seq-card">
+      <div class="seq-card-head">
+        <div>
+          <div class="seq-title">${escapeHtml(spec.title)} <span class="tag-badge mono" style="margin-left:6px">${escapeHtml(id)}</span></div>
+          ${spec.phaseNote ? `<div class="seq-phase">${escapeHtml(spec.phaseNote)}</div>` : ''}
+        </div>
+        <span class="tag-badge mono">ultra 档多帧采样</span>
+      </div>
+      <div class="seq-sides">
+        ${renderSeqSide(rel, id, 'before', byKey.before)}
+        ${renderSeqSide(rel, id, 'after', byKey.after)}
+      </div>
+    </article>`);
   }
-  return blocks.join('') || '<p class="muted">本版本未收录试点帧序列。</p>';
+  return blocks.join('') || '<div class="empty-state">本版本未收录试点三段节奏帧序列。</div>';
 }
 
-function renderScope(rel) {
+function buildEntryCardIndex(stageEntries, mapEntries) {
+  const byTarget = new Map();
+  for (const st of stageEntries) {
+    const t = extractEntryTarget(st.id, st.spec);
+    if (t && !byTarget.has(t)) byTarget.set(t, st.id);
+    byTarget.set(st.id, st.id);
+  }
+  const byPrefix = mapEntries.map(m => ({
+    cardId: m.id,
+    exact: (m.sc.covers && Array.isArray(m.sc.covers.exact)) ? m.sc.covers.exact : [],
+    prefixes: (m.sc.covers && Array.isArray(m.sc.covers.prefixes)) ? m.sc.covers.prefixes : [],
+  }));
+  return (entryId) => {
+    if (byTarget.has(entryId)) return byTarget.get(entryId);
+    for (const m of byPrefix) if (m.exact.includes(entryId)) return m.cardId;
+    for (const m of byPrefix) if (m.prefixes.some(p => entryId.startsWith(p))) return m.cardId;
+    return null;
+  };
+}
+
+function reasonBadge(reasons, removed) {
+  if (removed) return '<span class="reason-badge rem">removed</span>';
+  if (!reasons || !reasons.length) return '';
+  const hasNew = reasons.some(r => r === 'new-entry' || r === 'snapshot:new');
+  const hasSnap = reasons.some(r => r.startsWith('snapshot'));
+  const hasSrc = reasons.some(r => r.startsWith('source:'));
+  const hasCat = reasons.some(r => r.startsWith('catalog'));
+  const tags = [];
+  if (hasNew) tags.push('<span class="reason-badge new">new</span>');
+  else if (hasSnap) tags.push('<span class="reason-badge snap">snapshot</span>');
+  if (hasSrc) tags.push('<span class="reason-badge src">source</span>');
+  if (hasCat && !hasNew && !hasSnap) tags.push('<span class="reason-badge">catalog</span>');
+  if (!tags.length) tags.push(`<span class="reason-badge">${escapeHtml(reasons[0].split(':')[0])}</span>`);
+  return tags.slice(0, 2).join('');
+}
+
+function renderScopeBrief(rel, stageEntries, mapEntries, seqCount) {
   const scope = rel.scope || {};
   const affected = scope.affectedEntries || [];
-  const affectedChips = affected.length
-    ? affected.map(a => `<span class="chip${a.removed ? ' removed' : ''}" title="${escapeHtml((a.reasons || []).join(', '))}">${escapeHtml(a.id)}${a.removed ? ' (removed)' : ''}${a.reasons && a.reasons.length ? ' · ' + escapeHtml(a.reasons.slice(0, 2).join(', ')) : ''}</span>`).join('')
-    : '<span class="muted">—（初始整体基线对照）</span>';
+  const health = computeReleaseHealth(rel);
+  const scopeKindLabel = scope.kind === 'baseline' ? '基线整体对照' : (scope.fullSweep ? '完整巡检 (--all)' : '自动检测增量');
+  const healthPill = (health.glErrors || health.errors || health.overflow)
+    ? `<span class="kpi-pill alert">⚠ glErrors <strong>${health.glErrors}</strong> · errors <strong>${health.errors}</strong> · overflow <strong>${health.overflow}</strong>${health.overflowEntries ? ` (${health.overflowEntries} 条)` : ''}</span>`
+    : (health.vboRebuilds > 0
+      ? `<span class="kpi-pill warn">⚠ glErrors <strong>0</strong> · vboRebuilds <strong>${health.vboRebuilds}</strong></span>`
+      : '<span class="kpi-pill healthy">✓ glErrors <strong>0</strong> · errors <strong>0</strong> · overflow <strong>0</strong></span>');
+
+  const findCard = buildEntryCardIndex(stageEntries, mapEntries);
+  const nsGroups = new Map();
+  for (const a of affected) {
+    const ns = extractNamespace(a.id);
+    if (!nsGroups.has(ns)) nsGroups.set(ns, []);
+    nsGroups.get(ns).push(a);
+  }
+  const affectedMarkup = affected.length
+    ? `<div class="affected-groups">${[...nsGroups.entries()].map(([ns, list]) => {
+      const chips = list.map(a => {
+        const cardId = findCard(a.id);
+        const fullReasons = (a.reasons || []).join(', ');
+        const tip = [a.name || '', fullReasons ? `原因: ${fullReasons}` : '', cardId ? `点击定位到卡片: ${cardId}` : '无对应截图（image-only 或未捕获）'].filter(Boolean).join(' | ');
+        const noImg = a.hasStage === false && !cardId;
+        const inner = `${escapeHtml(a.id)}${reasonBadge(a.reasons, a.removed)}${noImg ? '<span class="reason-badge">image-only</span>' : ''}`;
+        if (cardId) {
+          return `<button type="button" class="entry-chip mono${a.removed ? ' removed' : ''}" data-jump-card="${escapeHtml(cardId)}" title="${escapeHtml(tip)}">${inner}</button>`;
+        }
+        return `<span class="entry-chip no-capture mono${a.removed ? ' removed' : ''}" title="${escapeHtml(tip)}">${inner}</span>`;
+      }).join('');
+      return `<div class="affected-ns-row"><span class="affected-ns-label mono">${escapeHtml(ns)}</span>${chips}</div>`;
+    }).join('')}</div>`
+    : '<p class="section-note" style="margin-bottom:6px">—（初始整体基线对照，无增量受影响条目清单）</p>';
+
   const notes = (rel.notes || []).map(n => `<li>${escapeHtml(n)}</li>`).join('');
-  return `<div class="release-summary" data-section="summary">
-    <h2>${escapeHtml(rel.id)} · ${escapeHtml(rel.label || '')}</h2>
-    <p>${escapeHtml(sideLabel(rel, 'before'))} → ${escapeHtml(sideLabel(rel, 'after'))} · ${escapeHtml((rel.createdAt || '').slice(0, 19).replace('T', ' '))}</p>
-    <div class="scope-kv">
-      <div><b>范围</b>：${escapeHtml(scope.kind === 'baseline' ? '基线整体对照' : (scope.fullSweep ? '完整巡检（--all）' : '自动检测变更（增量）'))}</div>
-      <div><b>受影响条目</b>：${affected.length}${scope.genericEntries && scope.genericEntries.length ? ` · 自动舞台 ${scope.genericEntries.length}` : ''}</div>
-      <div><b>捕获</b>：舞台 ${Object.keys((rel.stages && rel.stages.shots) || {}).length} · 实景 ${Object.keys((rel.mapPairs && rel.mapPairs.pairs) || {}).length} · 序列 ${Object.keys((rel.sequences && rel.sequences.items) || {}).length}</div>
+  const genericCount = (scope.genericEntries && scope.genericEntries.length) || 0;
+
+  return `<div class="release-brief" data-section="summary">
+    <div class="brief-kpi-row">
+      <div class="brief-title-block">
+        <h2 class="brief-title">${escapeHtml(rel.id)} · ${escapeHtml(rel.label || '')}</h2>
+        <span class="brief-sub mono">${escapeHtml((rel.createdAt || '').slice(0, 19).replace('T', ' '))} · ${escapeHtml(scopeKindLabel)}</span>
+      </div>
+      <div class="kpi-strip mono">
+        <span class="kpi-pill">受影响 <strong>${affected.length}</strong>${genericCount ? ` (自动舞台 ${genericCount})` : ''}</span>
+        <span class="kpi-pill">捕获 <strong>舞台 ${stageEntries.length} · 实景 ${mapEntries.length} · 序列 ${seqCount}</strong></span>
+        ${healthPill}
+      </div>
     </div>
-    <div class="chips">${affectedChips}</div>
-    ${notes ? `<ul>${notes}</ul>` : ''}
+    <div class="brief-collapsible">
+      <button type="button" class="brief-toggle-bar" data-brief-toggle aria-expanded="false">
+        <span>展开受影响条目索引 (${affected.length}) 与变更说明 — 点击条目标签自动展开分类并定位</span>
+        <span class="brief-toggle-lbl mono">展开 ▾</span>
+      </button>
+      <div class="brief-details">
+        ${affectedMarkup}
+        ${notes ? `<ul class="notes-list">${notes}</ul>` : ''}
+      </div>
+    </div>
   </div>`;
 }
 
-export function renderIndexHtml(manifest) {
+function renderCollapsibleSection({ key, idx, title, countLabel, desc, noteHtml = '', bodyHtml, sectionId = '' }) {
+  const idAttr = sectionId ? ` id="${escapeHtml(sectionId)}"` : '';
+  return `<section class="section-block"${idAttr} data-section="${escapeHtml(key)}" data-collapsible-section>
+    <button type="button" class="section-head-btn" aria-expanded="true">
+      <div class="section-head-left">
+        <h2 class="section-title"><span class="section-idx mono">${escapeHtml(idx)}</span>${escapeHtml(title)}</h2>
+        <span class="section-count-pill mono">${escapeHtml(countLabel)}</span>
+      </div>
+      <div class="section-head-right">
+        ${desc ? `<span class="section-desc mono">${escapeHtml(desc)}</span>` : ''}
+        <span class="section-chevron">${ICON.chevDown}</span>
+      </div>
+    </button>
+    <div class="section-body">
+      ${noteHtml}
+      ${bodyHtml}
+    </div>
+  </section>`;
+}
+
+function renderOutlinePane(rel, isLatest, stageEntries, mapEntries) {
+  const groups = new Map();
+  for (const st of stageEntries) {
+    if (!groups.has(st.group)) groups.set(st.group, []);
+    groups.get(st.group).push({ id: st.id, label: st.id.replace(/^(?:pilot-[a-z]+__|batch\d+__|auto__)/i, '') });
+  }
+  const groupHtml = [...groups.entries()].map(([g, items]) => {
+    const startCollapsed = items.length > 5;
+    const links = items.map(it => `<a class="nav-item-link mono" href="#top" data-jump-card="${escapeHtml(it.id)}" data-outline-card="${escapeHtml(it.id)}" title="${escapeHtml(it.id)}"><span class="lbl">${escapeHtml(it.label)}</span><span class="status-dot"></span></a>`).join('');
+    return `<div class="nav-subgroup${startCollapsed ? ' collapsed' : ''}"><button type="button" class="nav-subgroup-btn"><span class="sg-title">${escapeHtml(g)} (${items.length})</span><span class="sg-chev">▾</span></button><div class="nav-subgroup-items">${links}</div></div>`;
+  }).join('');
+
+  const mapNote = mapEntries.length ? `<div class="nav-subgroup collapsed"><button type="button" class="nav-subgroup-btn"><span class="sg-title">实机场景速览 (${mapEntries.length})</span><span class="sg-chev">▾</span></button><div class="nav-subgroup-items">${mapEntries.map(m => `<a class="nav-item-link mono" href="#top" data-jump-card="${escapeHtml(m.id)}" data-outline-card="${escapeHtml(m.id)}" title="${escapeHtml(m.id)}"><span class="lbl">${escapeHtml(m.id)}</span><span class="status-dot"></span></a>`).join('')}</div></div>` : '';
+
+  return `<div class="nav-outline-pane" data-outline-pane="${escapeHtml(rel.id)}"${isLatest ? '' : ' hidden'}>
+    <div class="nav-sublist">${groupHtml}${mapNote}</div>
+  </div>`;
+}
+
+function readReviewText(outRoot, relPath) {
+  if (!outRoot || !relPath) return null;
+  try {
+    const abs = resolveOutPath(outRoot, relPath);
+    if (!fs.existsSync(abs)) return null;
+    const stat = fs.statSync(abs);
+    if (stat.size > MAX_INLINE_REVIEW_BYTES) return null;
+    return fs.readFileSync(abs, 'utf8');
+  } catch {
+    return null;
+  }
+}
+
+function renderReviewsSection(manifest, outRoot) {
+  const rawItems = (manifest.reviews && Array.isArray(manifest.reviews.items)) ? manifest.reviews.items : [];
+  const ordered = [...rawItems].sort((a, b) => (Number(b.round || 0) - Number(a.round || 0)));
+  if (!ordered.length) {
+    return renderCollapsibleSection({
+      key: 'reviews',
+      idx: '4',
+      title: '原始独立评审存档（常驻只读）',
+      countLabel: '0 轮',
+      desc: 'reviews/ · 原始内容未改写',
+      bodyHtml: '<div class="empty-state">尚未复制原始独立评审输出。</div>',
+      sectionId: 'reviews-global',
+    });
+  }
+
+  const tabs = ordered.map((r, i) => {
+    const res = String(r.result || '').toUpperCase();
+    const isPass = res === 'PASS';
+    const shaShort = r.sha256 ? `sha256: ${String(r.sha256).slice(0, 16)}…` : '';
+    const roundLabel = r.round != null ? `Round ${r.round}` : (r.out ? path.basename(r.out) : `Review ${i + 1}`);
+    return `<button type="button" class="review-tab${i === 0 ? ' active' : ''}" data-review-tab="rv-${i}" data-sha-short="${escapeHtml(shaShort)}">${escapeHtml(roundLabel)}${res ? ` <span class="review-status ${isPass ? 'pass' : 'fix'}">${escapeHtml(res.replace(/_/g, ' '))}</span>` : ''}</button>`;
+  }).join('');
+
+  const firstSha = ordered[0].sha256 ? `sha256: ${String(ordered[0].sha256).slice(0, 16)}…` : '';
+  const panes = ordered.map((r, i) => {
+    const relOut = normalizeRel(r.out || '');
+    const content = readReviewText(outRoot, relOut);
+    const metaInfo = [
+      relOut ? `<a href="${escapeHtml(relOut)}" style="color:var(--accent);text-decoration:none">${escapeHtml(relOut)}</a>` : '',
+      r.bytes != null ? `${escapeHtml(r.bytes)} bytes` : '',
+      r.sha256 ? `<span title="${escapeHtml(r.sha256)}">sha256 ${escapeHtml(String(r.sha256).slice(0, 16))}…</span>` : '',
+    ].filter(Boolean).join(' · ');
+    const body = content != null
+      ? `<pre class="review-content">${escapeHtml(content)}</pre>`
+      : `<div class="empty-state" style="margin:12px">离线预览文本未内联（点击上方链接查看原始文件 <a href="${escapeHtml(relOut)}" style="color:var(--accent)">${escapeHtml(relOut)}</a>）。</div>`;
+    return `<div class="review-pane${i === 0 ? ' active' : ''}" data-review-pane="rv-${i}">
+      <div class="review-pane-meta mono"><span>${metaInfo}</span><span>原始文件未改写 · 只读存档</span></div>
+      ${body}
+    </div>`;
+  }).join('');
+
+  const noteHtml = manifest.reviews && manifest.reviews.note
+    ? `<p class="section-note">${escapeHtml(manifest.reviews.note)}</p>`
+    : '';
+
+  return renderCollapsibleSection({
+    key: 'reviews',
+    idx: '4',
+    title: '原始独立评审存档（常驻只读）',
+    countLabel: `${ordered.length} 轮评审`,
+    desc: 'reviews/ · 原始内容未改写 · 附 sha256',
+    noteHtml,
+    bodyHtml: `<div class="reviews-box">
+      <div class="review-tabs">
+        <div class="review-tab-list">${tabs}</div>
+        <span class="mono" id="reviewSha" style="font-size:11px;color:var(--text-muted)">${escapeHtml(firstSha)}</span>
+      </div>
+      ${panes}
+    </div>`,
+    sectionId: 'reviews-global',
+  });
+}
+
+function renderHelpModal(manifest, releases, affectedTotal) {
+  const baseline = manifest.baselineCommit || '—';
+  const current = manifest.currentCommit || '—';
+  return `<div class="modal-backdrop" id="helpModal" role="dialog" aria-modal="true" aria-label="CLI 命令与口径说明">
+    <div class="help-modal">
+      <div class="modal-head">
+        <strong>CLI 命令、口径与工具说明</strong>
+        <button type="button" class="btn-ghost btn-icon-sm" id="closeHelpBtn" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0;color:var(--text-secondary);font-size:12px;line-height:1.6">
+          本面板对应 <code>docs/VFX_UPGRADE.md</code> §4 / §7 0.3 / §8，由 <code>tools/visual-evidence/</code> 生成，产物位于已忽略目录 <code>artifacts/visual-evidence/</code>（不提交至 Git），纯离线单文件可直接打开。每次特效更新追加一个新 release，保留历史版本与“上一版 → 新版”对照。
+        </p>
+        <div class="help-meta-grid">
+          <div class="help-meta-card"><b>版本范围</b><span class="mono">共 ${releases.length} 版 · 基线 ${escapeHtml(baseline)} → 当前 ${escapeHtml(current)} · 累计受影响 ${affectedTotal} 条</span></div>
+          <div class="help-meta-card"><b>捕获档位与分辨率</b><span class="mono">实景 high / 序列 ultra · 960×540</span></div>
+          <div class="help-meta-card"><b>证据清单与文档</b><a href="manifest.json" class="mono">manifest.json</a> · <code>tools/visual-evidence/README.md</code></div>
+        </div>
+        <div style="display:grid;gap:7px">
+          <div class="cmd-row"><div><code>npm run visual:update</code><div style="font-size:11px;color:var(--text-muted)">自动检测变更并追加一个新 release（推荐日常使用）</div></div><button type="button" class="btn-ghost btn-sm" data-copy="npm run visual:update">复制</button></div>
+          <div class="cmd-row"><div><code>npm run visual:update:all</code><div style="font-size:11px;color:var(--text-muted)">完整巡检：全部预置场景 + 所有 live catalog 通用舞台</div></div><button type="button" class="btn-ghost btn-sm" data-copy="npm run visual:update:all">复制</button></div>
+          <div class="cmd-row"><div><code>npm run visual:index</code><div style="font-size:11px;color:var(--text-muted)">仅基于 manifest.json 重建 index.html 面板</div></div><button type="button" class="btn-ghost btn-sm" data-copy="npm run visual:index">复制</button></div>
+          <div class="cmd-row"><div><code>npm run visual:verify</code><div style="font-size:11px;color:var(--text-muted)">校验 manifest、序列帧、index.html 相对链接与版本面板完整性</div></div><button type="button" class="btn-ghost btn-sm" data-copy="npm run visual:verify">复制</button></div>
+        </div>
+        <div style="font-size:11.5px;color:var(--text-muted);border-top:1px solid var(--border-subtle);padding-top:10px;line-height:1.8">
+          快捷键：<span class="kbd">/</span> 聚焦搜索 · 卷帘获得焦点后 <span class="kbd">←</span>/<span class="kbd">→</span> 微调（<span class="kbd">Shift</span> 步进 10%） · 灯箱内 <span class="kbd">1</span> 并排 / <span class="kbd">2</span> 卷帘 / <span class="kbd">3</span> A-B / <span class="kbd">4</span> 差值 · <span class="kbd">Space</span> 按住瞬切 BEFORE · <span class="kbd">←</span>/<span class="kbd">→</span> 切换卡片 · 滚轮缩放 100%–400% + 拖拽平移 · <span class="kbd">Esc</span> 关闭。
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderLightboxModal() {
+  return `<div class="modal-backdrop" id="lightboxModal" role="dialog" aria-modal="true" aria-label="全屏灯箱检视器">
+    <div class="lightbox">
+      <div class="lightbox-top">
+        <div class="lightbox-top-left">
+          <strong class="mono" id="lbTitle" style="font-size:13px">—</strong>
+          <span class="tag-badge mono" id="lbIndexBadge">0 / 0</span>
+          <span class="tag-badge mono" id="lbZoomBadge">100%</span>
+        </div>
+        <div class="lightbox-top-right">
+          <div class="seg-group" id="lbModeGroup">
+            <button type="button" class="seg-btn" data-lb-mode="sbs">1 并排</button>
+            <button type="button" class="seg-btn active" data-lb-mode="slider">2 卷帘</button>
+            <button type="button" class="seg-btn" data-lb-mode="blink">3 A/B</button>
+            <button type="button" class="seg-btn" data-lb-mode="diff">4 差值</button>
+          </div>
+          <button type="button" class="btn-ghost btn-sm" id="lbExposureBtn" title="暗部提亮">${ICON.sun} 提亮</button>
+          <button type="button" class="btn-ghost btn-sm" id="lbResetZoom">重置缩放</button>
+          <button type="button" class="btn-ghost btn-sm" id="lbPrev">← 上一卡</button>
+          <button type="button" class="btn-ghost btn-sm" id="lbNext">下一卡 →</button>
+          <button type="button" class="btn-ghost btn-icon-sm" id="closeLightboxBtn" aria-label="关闭灯箱">✕</button>
+        </div>
+      </div>
+      <div class="lightbox-stage" id="lbStage">
+        <div class="lightbox-zoom-layer" id="lbZoomLayer"></div>
+      </div>
+      <div class="lightbox-foot">
+        <span>滚轮缩放 (100%–400%) · 放大后拖拽平移 · 按住 <span class="kbd">Space</span> 在 A/B 模式瞬切 BEFORE</span>
+        <span><span class="kbd">1</span>–<span class="kbd">4</span> 切换模式 · <span class="kbd">←</span> <span class="kbd">→</span> 切换卡片 · <span class="kbd">Esc</span> 关闭灯箱</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+export function renderIndexHtml(manifest, options = {}) {
+  const outRoot = options.outRoot || null;
   const releases = Array.isArray(manifest.releases) ? manifest.releases : [];
   const latest = releases.at(-1) || null;
   const latestId = latest ? latest.id : '';
-  const options = releases.toReversed().map(r => `<option value="${escapeHtml(r.id)}"${r.id === latestId ? ' selected' : ''}>${escapeHtml(r.id)} · ${escapeHtml(r.from?.commit || '?')} → ${escapeHtml(r.to?.commit || '?')} · ${escapeHtml(r.label || '')}</option>`).join('');
-  const cards = releases.toReversed().map(r => {
+  const latestDirty = Boolean(latest && latest.to && latest.to.dirty);
+  const affectedTotal = releases.reduce((n, r) => n + ((r.scope && r.scope.affectedEntries) || []).length, 0);
+
+  const selectOptions = releases.toReversed().map(r =>
+    `<option value="${escapeHtml(r.id)}"${r.id === latestId ? ' selected' : ''}>${escapeHtml(r.id)} · ${escapeHtml(commitRangeText(r))} · ${escapeHtml(r.label || '')}</option>`
+  ).join('');
+
+  const releaseButtons = releases.toReversed().map(r => {
     const scope = r.scope || {};
+    const isFull = Boolean(scope.fullSweep || scope.kind === 'baseline');
     const count = (scope.affectedEntries || []).length;
-    return `<button type="button" class="rel-btn${r.id === latestId ? ' active' : ''}" data-release-btn="${escapeHtml(r.id)}"><b>${escapeHtml(r.id)}</b> · ${escapeHtml((r.createdAt || '').slice(0, 10))}<span class="rel-path">${escapeHtml(r.from?.commit || '?')} → ${escapeHtml(r.to?.commit || '?')}${r.to?.dirty ? ' (dirty)' : ''} · ${scope.fullSweep ? 'full' : count + ' entries'}</span></button>`;
+    const scopeTag = scope.kind === 'baseline' ? '基线全量' : (isFull ? 'full' : `增量 · ${count} entries`);
+    const date = (r.createdAt || '').slice(0, 10);
+    const dirty = Boolean(r.to && r.to.dirty);
+    return `<button type="button" class="release-opt${r.id === latestId ? ' active' : ''}" data-release-btn="${escapeHtml(r.id)}" data-commits="${escapeHtml(commitRangeText(r))}" data-scope-label="${escapeHtml(scopeShortLabel(r))}" data-date="${escapeHtml(date)}" data-dirty="${dirty ? 'true' : 'false'}">
+      <div class="release-opt-top">
+        <span class="rel-title"><span class="mono" style="color:var(--accent)">${escapeHtml(r.id)}</span> · ${escapeHtml(r.label || '')}</span>
+        ${dirty ? '<span class="dirty-tag">dirty</span>' : ''}
+      </div>
+      <div class="release-opt-meta mono">
+        <span>${escapeHtml(commitRangeText(r))} · ${escapeHtml(date || '—')}</span>
+        <span class="scope-mini${isFull ? ' full' : ''}">${escapeHtml(scopeTag)}</span>
+      </div>
+    </button>`;
   }).join('');
-  const panes = releases.map(r => {
+
+  const releaseData = releases.map(r => {
+    const stageEntries = collectStageEntries(r);
+    const mapEntries = collectMapEntries(r);
+    const seqCount = Object.values((r.sequences && r.sequences.items) || {}).filter(x => x && (x.before || x.after)).length;
+    return { r, stageEntries, mapEntries, seqCount };
+  });
+
+  const panes = releaseData.map(({ r, stageEntries, mapEntries, seqCount }) => {
     const hidden = r.id !== latestId ? ' hidden' : '';
-    return `<section class="release-pane" data-release-pane="${escapeHtml(r.id)}"${hidden}>
-      ${renderScope(r)}
-      <div data-section="stages"><h2>① 工作台独立舞台（上一版 / 新版）</h2><p class="meta">同 previewStage 配置（layer/target/carrier，background=false，muted=true，postMode=pulse）；新版本只拍摄 after，before 继承自上一版对应条目的最新 after。自动收录条目来自 catalog preview.stage / recipe。</p>${renderStages(r)}</div>
-      <div data-section="sequences"><h2>② 试点三段节奏帧序列（多帧采样）</h2>${renderSequences(r)}</div>
-      <div data-section="maps"><h2>③ 实机/对应地图对照（真实流程）</h2><p class="meta">真实游戏流程触发（attack/hitEnemy/boost/overdrive/shield/triggerPurpleLightning/finishNow→results）；before 继承上一版对应条目的 after。</p>${renderMaps(r)}</div>
+    const stageSec = renderCollapsibleSection({
+      key: 'stages',
+      idx: '1',
+      title: '工作台独立舞台（上一版 / 新版）',
+      countLabel: `${stageEntries.length} 组对照`,
+      desc: 'previewStage · background=false · muted=true · postMode=pulse',
+      noteHtml: '<p class="section-note">同 previewStage 配置；新版本只拍摄 after，before 继承自上一版对应条目的最新 after。自动收录条目来自 catalog preview.stage / recipe。</p>',
+      bodyHtml: renderStages(r, stageEntries),
+    });
+    const seqSec = renderCollapsibleSection({
+      key: 'sequences',
+      idx: '2',
+      title: '试点三段节奏（帧序列与接触表）',
+      countLabel: `${seqCount} 组序列`,
+      desc: 'ultra 档 · 3×3 contact.png + 逐帧播放器',
+      bodyHtml: renderSequences(r),
+    });
+    const mapSec = renderCollapsibleSection({
+      key: 'maps',
+      idx: '3',
+      title: '实机 / 对应地图对照（真实流程）',
+      countLabel: `${mapEntries.length} 组实景`,
+      desc: 'high 档实机触发 · attack / boost / overdrive / shield / finish',
+      noteHtml: '<p class="section-note">真实游戏流程触发（attack/hitEnemy/boost/overdrive/shield/triggerPurpleLightning/finishNow→results）；before 继承上一版对应条目的 after。</p>',
+      bodyHtml: renderMaps(r, mapEntries),
+    });
+    // Keep exact literal `data-release-pane="<id>"` / `data-release-pane="<id>" hidden` order for test regexes.
+    return `<section class="release-pane" data-stage-count="${stageEntries.length}" data-seq-count="${seqCount}" data-map-count="${mapEntries.length}" data-release-pane="${escapeHtml(r.id)}"${hidden}>
+      ${renderScopeBrief(r, stageEntries, mapEntries, seqCount)}
+      ${stageSec}
+      ${seqSec}
+      ${mapSec}
     </section>`;
   }).join('');
-  const reviewItems = (manifest.reviews && manifest.reviews.items) || [];
-  const reviewHtml = reviewItems.map(r => `<li><a href="${escapeHtml(normalizeRel(r.out))}">${escapeHtml(r.out)}</a> — ${escapeHtml(r.result || '')} · ${escapeHtml(r.bytes ?? '')} bytes · sha256 ${escapeHtml((r.sha256 || '').slice(0, 16))}…</li>`).join('');
-  const affectedTotal = releases.reduce((n, r) => n + ((r.scope && r.scope.affectedEntries) || []).length, 0);
-  return `<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Road Rash 特效管理工作面板 — 视觉证据</title>
-<style>${STYLE}</style>
-<header id="top">
-  <h1>Road Rash 特效管理工作面板 — 视觉证据</h1>
-  <p><span class="pill">版本 ${escapeHtml(latestId || '—')} / 共 ${releases.length} 版</span><span class="pill">基线 ${escapeHtml(manifest.baselineCommit || '—')} → 当前 ${escapeHtml(manifest.currentCommit || '—')}</span><span class="pill">累计受影响条目 ${affectedTotal}</span><span class="pill">实景 high / 序列 ultra · 960×540</span><span class="pill">artifacts/ 忽略目录，不提交</span></p>
-  <p>本面板对应 <code>docs/VFX_UPGRADE.md</code> §4 / §7 0.3 / §8，并作为持续维护的特效视觉管理工作面板：每次特效更新生成一个新 release，保留历史版本与“上一版 → 新版”对照。生成器位于 <code>tools/visual-evidence/</code>。</p>
-  <p>更新记录：<code>npm run visual:update</code>（自动检测变更并追加版本）· <code>npm run visual:update:all</code>（完整巡检）· <code>npm run visual:index</code> · <code>npm run visual:verify</code>。清单见 <a href="manifest.json">manifest.json</a>；工具说明见 <code>tools/visual-evidence/README.md</code>。</p>
-  <div class="release-bar">
-    <label>版本切换 <select id="release-select">${options}</select></label>
-    <div class="release-cards">${cards}</div>
+
+  const outlinePanes = releaseData.map(({ r, stageEntries, mapEntries }) =>
+    renderOutlinePane(r, r.id === latestId, stageEntries, mapEntries)
+  ).join('');
+
+  const latestData = releaseData.at(-1) || { stageEntries: [], mapEntries: [], seqCount: 0 };
+  const reviewCount = ((manifest.reviews && Array.isArray(manifest.reviews.items)) ? manifest.reviews.items : []).length;
+  const baselineText = `${manifest.baselineCommit || '—'} → ${manifest.currentCommit || '—'}`;
+
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Road Rash VFX · Visual Evidence Workbench</title>
+<style>${INDEX_STYLE}</style>
+</head>
+<body id="top">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" class="btn-ghost btn-icon" id="toggleSidebarBtn" title="折叠 / 展开左侧导航栏" aria-label="折叠或展开侧边栏">${ICON.sidebar}</button>
+      <div class="brand">
+        <span class="brand-mark">RR</span>
+        <span>Road Rash VFX</span>
+        <span class="brand-sub">Visual Evidence</span>
+      </div>
+      <span class="header-commit-badge mono" title="全量归档基线到当前 commit">
+        <span style="color:var(--text-muted)">基线</span>
+        <span>${escapeHtml(baselineText)}</span>
+      </span>
+    </div>
+
+    <div class="topbar-center">
+      <div class="release-picker" id="releasePicker">
+        <select id="release-select" class="sr-only" aria-label="版本切换">${selectOptions}</select>
+        <button type="button" class="release-trigger" id="releaseTrigger" aria-haspopup="listbox" aria-expanded="false">
+          <span class="release-id-pill mono" id="activeRelBadge">${escapeHtml(latestId || '—')}</span>
+          <span class="commit-range mono" id="activeRelCommits">${escapeHtml(latest ? commitRangeText(latest) : '—')}</span>
+          <span class="release-meta-chip mono" id="activeRelMeta">${escapeHtml(latest ? scopeShortLabel(latest) : '0 版')}</span>
+          <span class="release-date-pill mono" id="activeRelDate">${escapeHtml(latest ? (latest.createdAt || '').slice(0, 10) : '')}</span>
+          <span class="dirty-tag" id="activeRelDirty"${latestDirty ? '' : ' style="display:none"'}>dirty</span>
+          ${ICON.chevDown}
+        </button>
+        <div class="release-menu" id="releaseMenu" role="listbox" aria-label="版本时间线">
+          <div class="release-menu-head">
+            <span>版本发布时间线 (schema v${escapeHtml(manifest.schema || 2)})</span>
+            <span class="mono">共 ${releases.length} 版</span>
+          </div>
+          ${releaseButtons || '<div class="empty-state">暂无版本记录</div>'}
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="seg-group" id="globalModeGroup" title="全局切换当前版本所有对照卡片的对比模式">
+        <button type="button" class="seg-btn active" data-global-mode="sbs">并排</button>
+        <button type="button" class="seg-btn" data-global-mode="slider">卷帘</button>
+        <button type="button" class="seg-btn" data-global-mode="blink">A/B</button>
+        <button type="button" class="seg-btn" data-global-mode="diff">差值</button>
+      </div>
+      <button type="button" class="btn-ghost btn-sm" id="globalExposureBtn" title="暗部提亮 / 曝光辅助预览">${ICON.sun} 暗部提亮</button>
+      <button type="button" class="btn-ghost btn-sm" id="openHelpBtn">${ICON.help} CLI / 帮助</button>
+    </div>
+  </header>
+
+  <div class="shell" id="appShell">
+    <aside class="sidebar" aria-label="工作台导航">
+      <div class="search-box">
+        <span class="search-icon">${ICON.search}</span>
+        <input type="text" id="searchInput" placeholder="搜索 ID / 分组 / 场景..." aria-label="搜索条目">
+        <span class="kbd-hint mono">/</span>
+      </div>
+
+      <div class="filter-pills" id="quickFilters" role="group" aria-label="快速过滤"></div>
+      <div class="filter-status mono" id="filterStatus" hidden>
+        <span id="filterStatusText"></span>
+        <button type="button" class="mini-link-btn" id="clearFilterBtn">清除</button>
+      </div>
+
+      <div class="nav-header-row">
+        <span>分类目录</span>
+        <div class="nav-collapse-actions">
+          <button type="button" class="mini-link-btn" id="expandAllSecBtn">全展开</button>
+          <span>·</span>
+          <button type="button" class="mini-link-btn" id="collapseAllSecBtn">全折叠</button>
+        </div>
+      </div>
+
+      <div class="sidebar-scroll">
+        <nav class="nav-group">
+          <a class="nav-section-link active" href="#top" data-jump="stages">
+            <span>① 工作台独立舞台</span>
+            <span class="nav-count mono" id="navStagesCount">${latestData.stageEntries.length}</span>
+          </a>
+          ${outlinePanes}
+          <a class="nav-section-link" href="#top" data-jump="sequences">
+            <span>② 试点三段节奏</span>
+            <span class="nav-count mono" id="navSeqCount">${latestData.seqCount}</span>
+          </a>
+          <a class="nav-section-link" href="#top" data-jump="maps">
+            <span>③ 实机 / 对应地图</span>
+            <span class="nav-count mono" id="navMapsCount">${latestData.mapEntries.length}</span>
+          </a>
+          <a class="nav-section-link" href="#reviews-global" data-jump="reviews">
+            <span>④ 原始独立评审存档</span>
+            <span class="nav-count mono">${reviewCount}</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="qa-panel">
+        <div class="qa-panel-top">
+          <span id="qaPanelTitle">本地验收进度 (${escapeHtml(latestId || '—')})</span>
+          <span class="mono" id="qaPercent">0%</span>
+        </div>
+        <div class="qa-bar">
+          <div class="qa-bar-pass" id="qaBarPass" style="width:0%"></div>
+          <div class="qa-bar-flag" id="qaBarFlag" style="width:0%"></div>
+        </div>
+        <div class="qa-stats-row mono">
+          <span style="color:#86efac">✓ 通过 <b id="qaPassCount">0</b></span>
+          <span style="color:#fca5a5">⚑ 标记 <b id="qaFlagCount">0</b></span>
+          <span>待审 <b id="qaPendingCount">0</b></span>
+        </div>
+        <button type="button" class="btn-ghost btn-sm" id="exportQaBtn" style="width:100%;justify-content:center">导出审阅摘要 (Markdown)</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      ${panes || '<div class="empty-state">尚无版本记录。</div>'}
+      ${renderReviewsSection(manifest, outRoot)}
+    </main>
   </div>
-</header>
-<div class="layout">
-  <nav>
-    <a class="top" href="#top" data-jump="stages">① 工作台独立舞台 对照</a>
-    <a class="top" href="#top" data-jump="sequences">② 试点三段节奏 帧序列</a>
-    <a class="top" href="#top" data-jump="maps">③ 实机/对应地图 对照</a>
-    <a class="top" href="#reviews-global">④ 原始独立评审存档</a>
-    <a href="#top" onclick="scrollTo(0,0);return false">↑ 回到顶部</a>
-  </nav>
-  <main>
-    ${panes || '<p class="muted">尚无版本记录。</p>'}
-    <section id="reviews-global"><h2>④ 原始独立评审输出（未改写）</h2><ul>${reviewHtml || '<li>尚未复制。</li>'}</ul></section>
-  </main>
-</div>
-<script>
-(function(){
-  var select = document.getElementById('release-select');
-  var panes = Array.prototype.slice.call(document.querySelectorAll('[data-release-pane]'));
-  var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-release-btn]'));
-  function show(id){
-    var target = panes.filter(function(p){ return p.getAttribute('data-release-pane') === id; })[0] || panes[0];
-    if (!target) return;
-    panes.forEach(function(p){ var on = p === target; p.hidden = !on; });
-    if (select) select.value = target.getAttribute('data-release-pane');
-    buttons.forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-release-btn') === target.getAttribute('data-release-pane')); });
-    try { var u = new URL(location.href); if (u.protocol === 'http:' || u.protocol === 'https:') { u.searchParams.set('release', target.getAttribute('data-release-pane')); history.replaceState(null, '', u); } } catch (e) {}
-  }
-  if (select) select.addEventListener('change', function(){ show(select.value); });
-  buttons.forEach(function(b){ b.addEventListener('click', function(){ show(b.getAttribute('data-release-btn')); }); });
-  Array.prototype.forEach.call(document.querySelectorAll('[data-jump]'), function(a){
-    a.addEventListener('click', function(ev){
-      var pane = panes.filter(function(p){ return !p.hidden; })[0];
-      if (!pane) return;
-      var key = a.getAttribute('data-jump');
-      var sec = pane.querySelector('[data-section="' + key + '"]');
-      if (sec) { ev.preventDefault(); sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-    });
-  });
-  var params = new URLSearchParams(location.search);
-  if (params.get('release')) show(params.get('release')); else if (select) show(select.value);
-})();
-</script></html>\n`;
+
+  ${renderHelpModal(manifest, releases, affectedTotal)}
+  ${renderLightboxModal()}
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>${INDEX_CLIENT_JS}</script>
+</body>
+</html>
+`;
 }
 
 export function writeIndex(outRoot, manifest) {
-  const html = renderIndexHtml(manifest);
-  fs.writeFileSync(path.join(outRoot, 'index.html'), html);
-  return path.join(outRoot, 'index.html');
+  const html = renderIndexHtml(manifest, { outRoot });
+  const outPath = path.join(outRoot, 'index.html');
+  fs.writeFileSync(outPath, html);
+  return outPath;
 }
