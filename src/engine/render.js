@@ -28,7 +28,7 @@ const PREVIEW = {
   plateUrl: '', plateId: '', plateStyle: 'dim', plateTex: null,
   plateLoaded: false, plateLoading: false, plateError: '', plateReqId: 0,
   plateWaiters: [],
-  postMode: 'pulse', pulseLoopMs: 2000, pulseT: 0, simFrozen: false,
+  postMode: 'pulse', pulseLoopMs: 2000, pulseT: 0, simFrozen: false, emittersOn: true,
 };
 function previewIsolated(layer) {
   return !!(PREVIEW.enabled && (!layer || PREVIEW.layer === layer));

@@ -2385,7 +2385,7 @@ function _wdInitBindings() {
     void btn.offsetWidth;
     btn.classList.add('firing');
     clearTimeout(btn._wdFxTimer);
-    btn._wdFxTimer = setTimeout(() => btn.classList.remove('firing'), 420);
+    btn._wdFxTimer = setTimeout(() => btn.classList.remove('firing'), (typeof PREVIEW !== 'undefined' && PREVIEW.enabled) ? 1800 : 420);
   });
   const saveModal = $id('wd-save-modal');
   if (saveModal) saveModal.addEventListener('click', (e) => { if (e.target === saveModal) _wdCloseSaveModal(); });

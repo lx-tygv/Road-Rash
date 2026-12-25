@@ -563,6 +563,13 @@ function buildCamera(dtReal) {
     lx = wx; ly = wy + 0.05; lz = wz;
     fov = isWeapon ? 38 : 44;
     roll = 0;
+    if (PREVIEW.target === 'fx.ai.exhaust-glow') {
+      // Frame both the real player bike and the real AI bike ahead-left so the
+      // AI tail-pipe glow reads clearly in the archive shot.
+      ex = wx + 2.5; ey = wy + 1.45; ez = wz - 6.5;
+      lx = wx - 1.25; ly = wy + 0.12; lz = wz + 0.6;
+      fov = 44;
+    }
   } else if (state === 'title') {
     const t = G.titleT;
     const a = t * 0.2;
@@ -857,6 +864,10 @@ function drawPreviewCarrier(cam, fxU) {
   u3f(p, 'uTint', [1, 1, 1]); u1f(p, 'uEmisBoost', fxU.emisBoost ?? 1.0);
   gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.disable(gl.BLEND); gl.depthMask(true);
   if (stateShowsPlayer()) drawRacer(G.player, p, cam, fxU, G.time);
+  if (PREVIEW.target === 'fx.ai.exhaust-glow') {
+    const ai = PREVIEW._previewAi || _ptAi();
+    if (ai && ai.alive) drawRacer(ai, p, cam, fxU, G.time);
+  }
 }
 
 function drawPreviewMaglev(cam, fxU) {
@@ -1118,6 +1129,16 @@ function previewApplyDomStage() {
     css += 'html.wb-pv-stage.wb-pv-ui #ui > * { visibility:hidden !important; }\n';
     if (ctx) css += `html.wb-pv-stage.wb-pv-ui ${ctx} { visibility:visible !important; }\n`;
     if (tgt) css += `html.wb-pv-stage.wb-pv-ui ${tgt} { visibility:visible !important; }\n`;
+    if (PREVIEW.target === 'ui.hud.progress-down') {
+      // Preview spotlight: enlarge/colour the genuine knocked-off marker so the
+      // separated down indicator reads clearly beside the player marker.
+      css += 'html.wb-pv-stage.wb-pv-ui #progress-markers .pmark.down { width:15px !important; height:15px !important; opacity:1 !important; filter:none !important; background:#ff4d5e !important; box-shadow:0 0 12px #ff4d5e, 0 0 0 2px rgba(255,77,94,.35) !important; border:1px solid #fff !important; animation:none !important; }\n';
+    }
+    if (PREVIEW.target === 'ui.wardrobe.fx-fire') {
+      // Freeze the real wdFxFire keyframes at their 35% brightness peak so the
+      // firing state stays readable during any capture wait.
+      css += 'html.wb-pv-stage.wb-pv-ui #wd-fx-bar .wd-fx-btn.firing { animation-play-state:paused !important; animation-delay:calc(var(--fx-dur-heavy) * -0.35) !important; border-color:#24f0ff !important; box-shadow:0 0 16px rgba(36,240,255,.85), inset 0 0 10px rgba(36,240,255,.45) !important; }\n';
+    }
     if (PREVIEW.background) {
       css += 'html.wb-pv-stage.wb-pv-ui.wb-pv-bg-on body { background:#101216 !important; }\n';
       css += 'html.wb-pv-stage.wb-pv-ui.wb-pv-bg-on #wb-preview-plate { display:block; position:fixed; inset:0; width:100vw; height:100vh; object-fit:cover; z-index:1; pointer-events:none; visibility:visible !important; }\n';
@@ -1258,6 +1279,12 @@ function previewFreezeSim(v) {
   return previewStageState();
 }
 
+function previewSetEmitterEnabled(v) {
+  if (!PREVIEW.enabled) return previewStageState();
+  PREVIEW.emittersOn = v !== false;
+  return previewStageState();
+}
+
 function previewStageState() {
   return {
     enabled: !!PREVIEW.enabled,
@@ -1285,6 +1312,7 @@ function previewStageState() {
     pulse: PREVIEW.layer === 'post' ? PREVIEW.pulseT : 0,
     compare: !!(PREVIEW.enabled && PREVIEW.layer === 'post' && PREVIEW.postMode === 'compare'),
     simFrozen: !!(PREVIEW.enabled && PREVIEW.simFrozen),
+    emittersOn: PREVIEW.emittersOn !== false,
     speedLines: !PREVIEW.enabled || (PREVIEW.layer === 'post' && PREVIEW.target === 'post.speed-lines'),
   };
 }
@@ -1296,6 +1324,7 @@ function previewStage(cfg) {
     PREVIEW.layer = ''; PREVIEW.target = ''; PREVIEW.background = false;
     PREVIEW.carrier = 'none'; PREVIEW.components = []; PREVIEW.context = ''; PREVIEW.targetSelector = ''; PREVIEW.contextSelector = '';
     PREVIEW.muted = false; PREVIEW.postMode = 'pulse'; PREVIEW.pulseLoopMs = 2000; PREVIEW.pulseT = 0; PREVIEW.simFrozen = false;
+    PREVIEW.emittersOn = true;
     PREVIEW.plateStyle = 'dim';
     previewApplyMuteGain();
     previewApplyDomStage();
@@ -1360,6 +1389,8 @@ function previewStage(cfg) {
   if (!sameTarget) {
     PREVIEW.pulseT = 0;
     PREVIEW.simFrozen = false;
+    PREVIEW.emittersOn = true;
+    PREVIEW._holdAdv = 0;
   }
   if (typeof cfg.muted === 'boolean') {
     PREVIEW.muted = cfg.muted;
@@ -1387,7 +1418,7 @@ function previewSetMuted(v) {
 }
 
 function previewResetEffect(opts) {
-  PREVIEW._keepT = 0; PREVIEW._emitT = 0;
+  PREVIEW._keepT = 0; PREVIEW._emitT = 0; PREVIEW._holdAdv = 0;
   if (typeof PARTS !== 'undefined' && PARTS) PARTS.count = 0;
   if (typeof fxResetFrameStats === 'function') fxResetFrameStats();
   if (typeof fxResetRateAcc === 'function') fxResetRateAcc();
@@ -1456,6 +1487,11 @@ function _ptFlare(p) {
 }
 
 const PREVIEW_UI_KEEPALIVE = /^(ui\.hud\.combo-|ui\.hud\.near-gain-|ui\.wardrobe\.fx-fire)/;
+// Preview-only capture holds: discrete hit/shield effects freeze at their peak
+// instead of decaying away before the screenshot; continuous emitters keep a
+// fixed pose clock so a control frame (emitters muted) differs only by the FX.
+const PREVIEW_HOLD_FX = /^(fx\.combat\.parry|fx\.combat\.block|fx\.combat\.hurt|fx\.crash\.player-wreck|fx\.shield\.break)$/;
+const PREVIEW_FX_FREEZE_TIME = /^(fx\.ai\.exhaust-glow|fx\.emitter\.flare|fx\.particle\.streamline-ribbon|fx\.streamline\.ribbons)$/;
 
 // Real runtime trigger hooks for the 22 previously image-only catalog entries.
 // Each branch drives the genuine gameplay / HUD / wardrobe code paths with real
@@ -1470,11 +1506,11 @@ function previewTrigger(action) {
     const ai = _ptAi(); if (!ai) return false;
     _ptResetPlayer(); p.speed = 48; p.alive = true;
     _ptResetAi(ai);
-    ai.z = p.z + 7.2; ai.lat = Math.max(-5.8, Math.min(5.8, p.lat + 1.7));
+    ai.z = p.z + 0.6; ai.lat = Math.max(-5.8, Math.min(5.8, p.lat + 2.4));
     ai.speed = 46; ai.boss = false;
     ai.nitroT = 4; ai.nitroCd = 0; ai.nitroKind = 'nitro'; ai.boosting = true;
     PREVIEW._previewAi = ai;
-    if (typeof emitAIBikeGlow === 'function') emitAIBikeGlow(ai, 0.09);
+    if (typeof emitAIBikeGlow === 'function') emitAIBikeGlow(ai, 0.18);
     return true;
   }
   if (id === 'fx.combat.parry' || id === 'fx.combat.block' || id === 'fx.combat.hurt') {
@@ -1542,7 +1578,7 @@ function previewTrigger(action) {
   if (id === 'ui.hud.progress-down') {
     const ai = _ptAi(); if (!ai) return false;
     _ptResetAi(ai);
-    if (!(ai.z > p.z + 6)) ai.z = p.z + 12;
+    ai.z = Math.min(FINISH_Z - 120, Math.max(p.z + 40, FINISH_Z * 0.58));
     if (typeof knockOffAI === 'function') knockOffAI(ai, '撞击路障', 1, false);
     else { ai.alive = false; ai.crashTimer = 2.4; }
     if (typeof uiUpdateHUD === 'function') uiUpdateHUD();
@@ -1679,7 +1715,18 @@ function previewUpdateFlow(dt) {
   if (!f || !p) return;
   const compare = PREVIEW.layer === 'post' && PREVIEW.postMode === 'compare';
   if (compare) return;
-  G.time += dt;
+  const tgt0 = PREVIEW.target || '';
+  // Frozen discrete hit/shield FX advance a short fixed window after each
+  // trigger (so particles spread off the muzzle at their visual peak), then
+  // hold that frame for the whole capture window (no further decay/re-emit).
+  if (PREVIEW.simFrozen && PREVIEW.layer === 'fx' && PREVIEW_HOLD_FX.test(tgt0)) {
+    const adv = PREVIEW._holdAdv || 0;
+    const holdAdvMax = 0.05;
+    if (adv >= holdAdvMax) return;
+    dt = Math.min(dt, holdAdvMax - adv);
+    PREVIEW._holdAdv = adv + dt;
+  }
+  if (!(PREVIEW.simFrozen && PREVIEW.layer === 'fx' && PREVIEW_FX_FREEZE_TIME.test(tgt0))) G.time += dt;
   if (PREVIEW.layer === 'post' && PREVIEW.postMode !== 'compare') {
     const loop = Math.max(300, PREVIEW.pulseLoopMs || 2000);
     PREVIEW.pulseT = (PREVIEW.pulseT + dt * 1000 / loop) % 1;
@@ -1721,17 +1768,20 @@ function previewUpdateFlow(dt) {
     if (p._previewAuraT > 0) p._previewAuraT = Math.max(0, p._previewAuraT - dt);
     if (/^(cos\.boost\.|fx\.nitro\.flame-plume|fx\.particle\.flame-blob)/.test(tgt)) p._previewBoostT = Math.max(p._previewBoostT, 0.8);
     if (/^(cos\.aura\.|fx\.particle\.shard-diamond)/.test(tgt)) p._previewAuraT = Math.max(p._previewAuraT, 0.8);
-    if (p.alive) emitRiderFX(p, dt, true);
-    if (tgt === 'fx.ai.exhaust-glow') {
+    const emitOn = PREVIEW.emittersOn !== false;
+    if (emitOn && p.alive) emitRiderFX(p, dt, true);
+    if (emitOn && tgt === 'fx.ai.exhaust-glow') {
       const ai = PREVIEW._previewAi || _ptAi();
       if (ai && ai.alive && !ai.finished) {
         if (!ai.boosting) { ai.nitroT = 4; ai.nitroKind = 'nitro'; ai.boosting = true; }
-        if (typeof emitAIBikeGlow === 'function') emitAIBikeGlow(ai, dt);
+        // Preview-only 3x emitter throughput so the real cyan exhaust stream
+        // reads densely at the frozen capture pose (same emitter/spec/anchor).
+        if (typeof emitAIBikeGlow === 'function') emitAIBikeGlow(ai, dt * 3);
       }
-    } else if (tgt === 'fx.emitter.flare') {
+    } else if (emitOn && tgt === 'fx.emitter.flare') {
       PREVIEW._emitT = (PREVIEW._emitT || 0) + dt;
       if (PREVIEW._emitT >= 0.085) { PREVIEW._emitT = 0; _ptFlare(p); }
-    } else if (tgt === 'fx.particle.streamline-ribbon' || tgt === 'fx.streamline.ribbons') {
+    } else if (emitOn && (tgt === 'fx.particle.streamline-ribbon' || tgt === 'fx.streamline.ribbons')) {
       PREVIEW._emitT = (PREVIEW._emitT || 0) + dt;
       if (PREVIEW._emitT >= 0.12) { PREVIEW._emitT = 0; if (typeof fxStreamlineAt === 'function') fxStreamlineAt(p); }
     }
@@ -1971,6 +2021,7 @@ function exposeDebug() {
     previewBoardMode,
     previewWaitPlate,
     previewFreezeSim,
+    previewSetEmitterEnabled,
     previewSetMuted,
     previewPostParams,
     previewResetEffect,
