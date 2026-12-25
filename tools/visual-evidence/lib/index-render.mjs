@@ -11,6 +11,17 @@ import { INDEX_CLIENT_JS } from './index-client.mjs';
 
 const MAX_INLINE_REVIEW_BYTES = 512 * 1024;
 
+// Safe relative path sanitizer for HTML src/href attributes.
+// Rejects dangerous URI schemes (javascript:, vbscript:, data:, etc.) and protocol-relative //.
+function safeAssetUrl(raw) {
+  if (raw == null) return '';
+  const s = normalizeRel(raw).trim();
+  if (!s) return '';
+  if (s.startsWith('//')) return '';
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(s)) return '';
+  return s;
+}
+
 // ---------- Inline SVG Icons (zero external dependencies) ----------
 const ICON = {
   sidebar: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>',
@@ -152,9 +163,22 @@ function renderTelemetry(rel, before, after) {
   if (ps) {
     if (ps.coreCount != null || ps.secondaryCount != null || ps.ambientCount != null) {
       const triple = `${ps.coreCount ?? '-'}/${ps.secondaryCount ?? '-'}/${ps.ambientCount ?? '-'}`;
-      const bTriple = bs ? `${bs.coreCount ?? '-'}/${bs.secondaryCount ?? '-'}/${bs.ambientCount ?? '-'}` : '';
+      const bTriple = bs && (bs.coreCount != null || bs.secondaryCount != null || bs.ambientCount != null)
+        ? `${bs.coreCount ?? '-'}/${bs.secondaryCount ?? '-'}/${bs.ambientCount ?? '-'}`
+        : '';
+      let deltaHtml = '';
+      if (bs && as) {
+        const dc = isFiniteNum(bs.coreCount) && isFiniteNum(as.coreCount) ? as.coreCount - bs.coreCount : null;
+        const ds = isFiniteNum(bs.secondaryCount) && isFiniteNum(as.secondaryCount) ? as.secondaryCount - bs.secondaryCount : null;
+        const da = isFiniteNum(bs.ambientCount) && isFiniteNum(as.ambientCount) ? as.ambientCount - bs.ambientCount : null;
+        if ((dc && dc !== 0) || (ds && ds !== 0) || (da && da !== 0)) {
+          const fmt = (n) => (n == null ? '-' : (n > 0 ? `+${n}` : String(n)));
+          const sum = (dc || 0) + (ds || 0) + (da || 0);
+          deltaHtml = `<span class="from">${escapeHtml(bTriple)}→</span><span class="${sum > 0 ? 'delta-up' : 'delta-down'}">${fmt(dc)}/${fmt(ds)}/${fmt(da)}</span>`;
+        }
+      }
       const tip = bTriple && bTriple !== triple ? ` title="before: ${escapeHtml(bTriple)}"` : '';
-      chips.push(`<span class="metric-chip"${tip}><span class="k">core/sec/amb</span><span class="v">${escapeHtml(triple)}</span></span>`);
+      chips.push(`<span class="metric-chip"${tip}><span class="k">core/sec/amb</span><span class="v">${escapeHtml(triple)}</span>${deltaHtml}</span>`);
     }
     if (ps.activeLights != null) {
       chips.push(renderMetricChip('lights', ps.activeLights, formatDelta(bs && bs.activeLights, as && as.activeLights)));
@@ -219,7 +243,14 @@ function imgFigure(rel, asset, side) {
       <span class="frame-badge mono ${side}" title="${escapeHtml(label)}">${escapeHtml(badge)}</span>
     </figure>`;
   }
-  const file = escapeHtml(normalizeRel(asset.file));
+  const fileRaw = safeAssetUrl(asset.file);
+  if (!fileRaw) {
+    return `<figure class="frame-box empty">
+      <div class="frame-missing">无效或缺失画面路径</div>
+      <span class="frame-badge mono ${side}" title="${escapeHtml(label)}">${escapeHtml(badge)}</span>
+    </figure>`;
+  }
+  const file = escapeHtml(fileRaw);
   return `<figure class="frame-box" data-open-lb>
     <img src="${file}" loading="lazy" alt="${escapeHtml(rel.id + ' ' + side)}">
     <div class="crosshair"><div class="crosshair-x"></div><div class="crosshair-y"></div></div>
@@ -230,8 +261,8 @@ function imgFigure(rel, asset, side) {
 
 function renderDiffCard(rel, opts) {
   const { id, before, after, badgeHtml, extraBadgeHtml = '', desc = '', ns = '', searchExtra = '', isFresh = false } = opts;
-  const beforeFile = before && before.file ? normalizeRel(before.file) : '';
-  const afterFile = after && after.file ? normalizeRel(after.file) : '';
+  const beforeFile = before && before.file ? safeAssetUrl(before.file) : '';
+  const afterFile = after && after.file ? safeAssetUrl(after.file) : '';
   const beforeLabel = shortSideBadge(rel, 'before', before);
   const afterLabel = shortSideBadge(rel, 'after', after);
   const warn = hasAssetWarning(after);
@@ -377,10 +408,10 @@ function renderSeqSide(rel, id, side, it) {
       <div class="seq-side-body"><span class="inherit-note">${escapeHtml(label)}</span></div>
     </div>`;
   }
-  const playerUrl = escapeHtml(normalizeRel(it.playerHtml));
-  const contactUrl = escapeHtml(normalizeRel(it.contactHtml));
-  const contactPng = escapeHtml(normalizeRel(it.contactPng));
-  const metaUrl = escapeHtml(normalizeRel(it.metaJson));
+  const playerUrl = escapeHtml(safeAssetUrl(it.playerHtml));
+  const contactUrl = escapeHtml(safeAssetUrl(it.contactHtml));
+  const contactPng = escapeHtml(safeAssetUrl(it.contactPng));
+  const metaUrl = escapeHtml(safeAssetUrl(it.metaJson));
   const frameChip = `<span class="tag-badge mono">${escapeHtml(it.frameCount ?? '-')} 帧 / raw ${escapeHtml(it.rawFrameCount ?? '-')}</span>`;
   return `<div class="seq-side">
     <div class="seq-side-head">
@@ -392,7 +423,7 @@ function renderSeqSide(rel, id, side, it) {
     </a>
     <div class="seq-side-body">
       <div class="seq-meta-row">
-        <span class="mono" style="color:var(--text-muted)">960×540 · 3×3 接触表</span>
+        <span class="mono" style="color:var(--text-muted)">3×3 接触表 · 源帧 960×540</span>
         ${it.inheritedFrom ? `<span class="inherit-note mono">继承自 ${escapeHtml(it.inheritedFrom)} 的 after</span>` : '<span class="inherit-note mono">本版采样</span>'}
       </div>
       <div class="seq-actions">
@@ -516,7 +547,7 @@ function renderScopeBrief(rel, stageEntries, mapEntries, seqCount) {
     </div>
     <div class="brief-collapsible">
       <button type="button" class="brief-toggle-bar" data-brief-toggle aria-expanded="false">
-        <span>展开受影响条目索引 (${affected.length}) 与变更说明 — 点击条目标签自动展开分类并定位</span>
+        <span>受影响条目索引 (${affected.length}) 与变更说明 — 点击条目标签自动展开分类并定位</span>
         <span class="brief-toggle-lbl mono">展开 ▾</span>
       </button>
       <div class="brief-details">
@@ -547,7 +578,7 @@ function renderCollapsibleSection({ key, idx, title, countLabel, desc, noteHtml 
   </section>`;
 }
 
-function renderOutlinePane(rel, isLatest, stageEntries, mapEntries) {
+function renderStageOutlinePane(rel, isLatest, stageEntries) {
   const groups = new Map();
   for (const st of stageEntries) {
     if (!groups.has(st.group)) groups.set(st.group, []);
@@ -558,11 +589,19 @@ function renderOutlinePane(rel, isLatest, stageEntries, mapEntries) {
     const links = items.map(it => `<a class="nav-item-link mono" href="#top" data-jump-card="${escapeHtml(it.id)}" data-outline-card="${escapeHtml(it.id)}" title="${escapeHtml(it.id)}"><span class="lbl">${escapeHtml(it.label)}</span><span class="status-dot"></span></a>`).join('');
     return `<div class="nav-subgroup${startCollapsed ? ' collapsed' : ''}"><button type="button" class="nav-subgroup-btn"><span class="sg-title">${escapeHtml(g)} (${items.length})</span><span class="sg-chev">▾</span></button><div class="nav-subgroup-items">${links}</div></div>`;
   }).join('');
+  return `<div class="nav-outline-pane" data-stage-outline-pane="${escapeHtml(rel.id)}"${isLatest ? '' : ' hidden'}>
+    ${groupHtml ? `<div class="nav-sublist">${groupHtml}</div>` : ''}
+  </div>`;
+}
 
-  const mapNote = mapEntries.length ? `<div class="nav-subgroup collapsed"><button type="button" class="nav-subgroup-btn"><span class="sg-title">实机场景速览 (${mapEntries.length})</span><span class="sg-chev">▾</span></button><div class="nav-subgroup-items">${mapEntries.map(m => `<a class="nav-item-link mono" href="#top" data-jump-card="${escapeHtml(m.id)}" data-outline-card="${escapeHtml(m.id)}" title="${escapeHtml(m.id)}"><span class="lbl">${escapeHtml(m.id)}</span><span class="status-dot"></span></a>`).join('')}</div></div>` : '';
-
-  return `<div class="nav-outline-pane" data-outline-pane="${escapeHtml(rel.id)}"${isLatest ? '' : ' hidden'}>
-    <div class="nav-sublist">${groupHtml}${mapNote}</div>
+function renderMapOutlinePane(rel, isLatest, mapEntries) {
+  if (!mapEntries.length) {
+    return `<div class="nav-outline-pane" data-map-outline-pane="${escapeHtml(rel.id)}"${isLatest ? '' : ' hidden'}></div>`;
+  }
+  const startCollapsed = mapEntries.length > 5;
+  const links = mapEntries.map(m => `<a class="nav-item-link mono" href="#top" data-jump-card="${escapeHtml(m.id)}" data-outline-card="${escapeHtml(m.id)}" title="${escapeHtml(m.id)}"><span class="lbl">${escapeHtml(m.id)}</span><span class="status-dot"></span></a>`).join('');
+  return `<div class="nav-outline-pane" data-map-outline-pane="${escapeHtml(rel.id)}"${isLatest ? '' : ' hidden'}>
+    <div class="nav-sublist"><div class="nav-subgroup${startCollapsed ? ' collapsed' : ''}"><button type="button" class="nav-subgroup-btn"><span class="sg-title">实机场景速览 (${mapEntries.length})</span><span class="sg-chev">▾</span></button><div class="nav-subgroup-items">${links}</div></div></div>
   </div>`;
 }
 
@@ -604,7 +643,7 @@ function renderReviewsSection(manifest, outRoot) {
 
   const firstSha = ordered[0].sha256 ? `sha256: ${String(ordered[0].sha256).slice(0, 16)}…` : '';
   const panes = ordered.map((r, i) => {
-    const relOut = normalizeRel(r.out || '');
+    const relOut = safeAssetUrl(r.out || '');
     const content = readReviewText(outRoot, relOut);
     const metaInfo = [
       relOut ? `<a href="${escapeHtml(relOut)}" style="color:var(--accent);text-decoration:none">${escapeHtml(relOut)}</a>` : '',
@@ -724,7 +763,7 @@ export function renderIndexHtml(manifest, options = {}) {
     const scope = r.scope || {};
     const isFull = Boolean(scope.fullSweep || scope.kind === 'baseline');
     const count = (scope.affectedEntries || []).length;
-    const scopeTag = scope.kind === 'baseline' ? '基线全量' : (isFull ? 'full' : `增量 · ${count} entries`);
+    const scopeTag = scope.kind === 'baseline' ? '基线全量' : (isFull ? '全量' : `增量 · ${count} 条`);
     const date = (r.createdAt || '').slice(0, 10);
     const dirty = Boolean(r.to && r.to.dirty);
     return `<button type="button" class="release-opt${r.id === latestId ? ' active' : ''}" data-release-btn="${escapeHtml(r.id)}" data-commits="${escapeHtml(commitRangeText(r))}" data-scope-label="${escapeHtml(scopeShortLabel(r))}" data-date="${escapeHtml(date)}" data-dirty="${dirty ? 'true' : 'false'}">
@@ -783,8 +822,11 @@ export function renderIndexHtml(manifest, options = {}) {
     </section>`;
   }).join('');
 
-  const outlinePanes = releaseData.map(({ r, stageEntries, mapEntries }) =>
-    renderOutlinePane(r, r.id === latestId, stageEntries, mapEntries)
+  const stageOutlinePanes = releaseData.map(({ r, stageEntries }) =>
+    renderStageOutlinePane(r, r.id === latestId, stageEntries)
+  ).join('');
+  const mapOutlinePanes = releaseData.map(({ r, mapEntries }) =>
+    renderMapOutlinePane(r, r.id === latestId, mapEntries)
   ).join('');
 
   const latestData = releaseData.at(-1) || { stageEntries: [], mapEntries: [], seqCount: 0 };
@@ -876,7 +918,7 @@ export function renderIndexHtml(manifest, options = {}) {
             <span>① 工作台独立舞台</span>
             <span class="nav-count mono" id="navStagesCount">${latestData.stageEntries.length}</span>
           </a>
-          ${outlinePanes}
+          ${stageOutlinePanes}
           <a class="nav-section-link" href="#top" data-jump="sequences">
             <span>② 试点三段节奏</span>
             <span class="nav-count mono" id="navSeqCount">${latestData.seqCount}</span>
@@ -885,6 +927,7 @@ export function renderIndexHtml(manifest, options = {}) {
             <span>③ 实机 / 对应地图</span>
             <span class="nav-count mono" id="navMapsCount">${latestData.mapEntries.length}</span>
           </a>
+          ${mapOutlinePanes}
           <a class="nav-section-link" href="#reviews-global" data-jump="reviews">
             <span>④ 原始独立评审存档</span>
             <span class="nav-count mono">${reviewCount}</span>
