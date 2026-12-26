@@ -347,7 +347,8 @@ try {
   for (const id of cosmeticIds) assert.equal(plannedCos.filter(s => s.target === id).length, 1, 'plan preset not unique: ' + id);
   assert.ok(!fullPlan.genericEntries.some(id => /^cos\./.test(id)), 'cosmetic presets must not fall back to generic stages');
 
-  // 8. Fresh full-coverage fixture for verify (real catalog: all live entries captured, image-only reasoned).
+  // 8. Fresh full-coverage fixture for verify (real catalog: every live entry captured;
+  // any real image-only entries are exempt when reasoned).
   const headCommit = 'abc1234';
   const freshOut = path.join(tmp, 'fresh');
   fs.mkdirSync(path.join(freshOut, 'releases', 'r0001', 'stages'), { recursive: true });
@@ -431,15 +432,55 @@ try {
   assert.ok(covErr, 'missing live coverage error expected');
   for (const id of removedIds) assert.ok(covErr.includes(id), 'coverage error should name ' + id);
 
-  // 8d. image-only: reasoned entries exempt (fresh fixture passed); missing reason fails.
-  const noReasonCatalog = cloneJson(realCatalog);
-  const targetImageOnly = noReasonCatalog.entries.find(e => e.preview && e.preview.mode === 'image-only');
+  // 8d. Synthetic image-only fixtures: the real catalog may contain zero image-only
+  // entries, so derive one from a live entry to keep exercising placeholder UI and
+  // reason enforcement. Reasoned entries are exempt; missing reason fails by ID.
+  const imageOnlyTemplate = liveEntries[0];
+  assert.ok(imageOnlyTemplate, 'real catalog should contain at least one live entry');
+  const syntheticImageOnlyId = 'fx.synthetic.imageonly';
+  const syntheticReason = '合成占位原因 <ref-only> & 截图';
+  const syntheticImageOnlyEntry = {
+    ...cloneJson(imageOnlyTemplate),
+    id: syntheticImageOnlyId,
+    name: 'synthetic image-only fixture',
+    preview: { mode: 'image-only', reason: syntheticReason },
+  };
+  const reasonedImageOnlyCatalog = cloneJson(realCatalog);
+  reasonedImageOnlyCatalog.entries.push(syntheticImageOnlyEntry);
+  const imageOnlyOut = path.join(tmp, 'image-only');
+  fs.mkdirSync(path.join(imageOnlyOut, 'releases', 'r0001', 'stages'), { recursive: true });
+  fs.writeFileSync(path.join(imageOnlyOut, 'releases', 'r0001', 'stages', 'shot.png'), 'png');
+  fs.writeFileSync(manifestFile(imageOnlyOut), JSON.stringify(freshManifest, null, 2));
+  writeIndex(imageOnlyOut, freshManifest, { catalog: reasonedImageOnlyCatalog });
+  const reasonedHtml = fs.readFileSync(path.join(imageOnlyOut, 'index.html'), 'utf8');
+  const imageOnlyChunkStart = reasonedHtml.indexOf(`data-catalog-id="${syntheticImageOnlyId}"`);
+  assert.ok(imageOnlyChunkStart >= 0, `synthetic image-only entry should render in catalog: ${syntheticImageOnlyId}`);
+  const imageOnlyChunk = reasonedHtml.slice(imageOnlyChunkStart, reasonedHtml.indexOf('</li>', imageOnlyChunkStart));
+  assert.ok(imageOnlyChunk.includes('data-catalog-status="placeholder"'), `synthetic image-only entry should start as placeholder: ${syntheticImageOnlyId}`);
+  assert.ok(imageOnlyChunk.includes('占位原因：'), `synthetic image-only entry should show placeholder reason: ${syntheticImageOnlyId}`);
+  assert.ok(imageOnlyChunk.includes(escapeHtml(syntheticReason)), `placeholder reason text missing for synthetic image-only entry: ${syntheticImageOnlyId}`);
+  assert.ok(reasonedHtml.includes('data-catalog-status-count="placeholder">1<'), 'placeholder status count should include the synthetic image-only entry');
+  const reasonedImageOnlyVerify = verifyEvidence(imageOnlyOut, freshManifest, { catalog: reasonedImageOnlyCatalog, headCommit, dirty: false });
+  assert.equal(reasonedImageOnlyVerify.errors.length, 0, `reasoned synthetic image-only fixture verify errors: ${reasonedImageOnlyVerify.errors.join('; ')}`);
+  assert.equal(reasonedImageOnlyVerify.ok, true);
+  assert.equal(reasonedImageOnlyVerify.coverage.liveTotal, liveEntries.length);
+  assert.equal(reasonedImageOnlyVerify.coverage.imageOnly, 1);
+
+  const noReasonCatalog = cloneJson(reasonedImageOnlyCatalog);
+  const targetImageOnly = noReasonCatalog.entries.find(e => e.id === syntheticImageOnlyId);
   for (const k of ['reason', 'imageOnlyReason', 'note', 'description']) delete targetImageOnly.preview[k];
   for (const k of ['imageOnlyReason', 'placeholderReason', 'reason', 'notes', 'note']) delete targetImageOnly[k];
-  const noReasonVerify = verifyEvidence(freshOut, freshManifest, { catalog: noReasonCatalog, headCommit, dirty: false });
+  writeIndex(imageOnlyOut, freshManifest, { catalog: noReasonCatalog });
+  const noReasonHtml = fs.readFileSync(path.join(imageOnlyOut, 'index.html'), 'utf8');
+  const noReasonChunkStart = noReasonHtml.indexOf(`data-catalog-id="${syntheticImageOnlyId}"`);
+  assert.ok(noReasonChunkStart >= 0, `reasonless synthetic image-only entry should still render: ${syntheticImageOnlyId}`);
+  const noReasonChunk = noReasonHtml.slice(noReasonChunkStart, noReasonHtml.indexOf('</li>', noReasonChunkStart));
+  assert.ok(noReasonChunk.includes('data-catalog-status="placeholder"'), `reasonless synthetic image-only entry should still be placeholder: ${syntheticImageOnlyId}`);
+  assert.ok(noReasonChunk.includes('未提供占位原因'), `reasonless synthetic image-only entry should show fallback placeholder text: ${syntheticImageOnlyId}`);
+  const noReasonVerify = verifyEvidence(imageOnlyOut, freshManifest, { catalog: noReasonCatalog, headCommit, dirty: false });
   assert.equal(noReasonVerify.ok, false);
   const reasonErr = noReasonVerify.errors.find(e => e.includes('image-only catalog entries missing explicit reason'));
-  assert.ok(reasonErr && reasonErr.includes(targetImageOnly.id), 'image-only reason error should name ' + targetImageOnly.id + ': ' + noReasonVerify.errors.join('; '));
+  assert.ok(reasonErr && reasonErr.includes(targetImageOnly.id), `image-only reason error should name ${targetImageOnly.id}: ${noReasonVerify.errors.join('; ')}`);
 
   // 8e. Index missing a catalog entry fails verify.
   const missingIndexId = liveEntries.find(e => e.id === 'post.bloom').id;
@@ -462,6 +503,11 @@ try {
     fullPlanCosmeticSpecs: plannedCos.length,
     freshLiveCovered: freshVerify.coverage.captured,
     freshImageOnly: freshVerify.coverage.imageOnly,
+    syntheticImageOnly: {
+      id: syntheticImageOnlyId,
+      reasonedOk: reasonedImageOnlyVerify.ok,
+      missingReasonNamed: Boolean(reasonErr && reasonErr.includes(targetImageOnly.id)),
+    },
   }));
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
