@@ -317,7 +317,7 @@ try {
       assert(e.preview?.plate === undefined, 'snapshot image-only entry must not have preview.plate: ' + id);
     }
   }
-  assert.equal(snapPlatedLive, 168, 'snapshot live plated count 168: ' + snapPlatedLive);
+  assert.equal(snapPlatedLive, 190, 'snapshot live plated count 190: ' + snapPlatedLive);
   evidence.builds.snapshotPlatedLive = snapPlatedLive;
 
   // 2) Repeat default build does not rewrite snapshot (content + mtime stable).
@@ -390,8 +390,8 @@ try {
   // Fixture strict check: plates manifest/assets must validate with the catalog and snapshot.
   const fixtureCheck = spawnSync(process.execPath, [path.join(fixtureRoot, 'tools', 'workbench', 'lib', 'check.mjs')], { cwd: fixtureRoot, encoding: 'utf8', timeout: 120000 });
   assert.equal(fixtureCheck.status, 0, 'fixture workbench:check failed (' + fixtureCheck.status + '): ' + (fixtureCheck.stdout || '') + '\n' + (fixtureCheck.stderr || ''));
-  assert(/plates:\s*168\/168 live plated/.test(fixtureCheck.stdout), 'check summary missing "plates: 168/168 live plated": ' + fixtureCheck.stdout);
-  assert(/stages:\s*168\/168 live staged/.test(fixtureCheck.stdout), 'check summary missing "stages: 168/168 live staged": ' + fixtureCheck.stdout);
+  assert(/plates:\s*190\/190 live plated/.test(fixtureCheck.stdout), 'check summary missing "plates: 190/190 live plated": ' + fixtureCheck.stdout);
+  assert(/stages:\s*190\/190 live staged/.test(fixtureCheck.stdout), 'check summary missing "stages: 190/190 live staged": ' + fixtureCheck.stdout);
   evidence.builds.check = fixtureCheck.stdout.trim().split('\n').filter(l => /^(plates|stages|snapshot|result):/.test(l));
   evidence.builds.checkExit = fixtureCheck.status;
 
@@ -712,9 +712,26 @@ try {
   }
   const liveCount = catalogPayload.entries.filter(e => e.preview.mode === 'live').length;
   const imageOnlyCount = catalogPayload.entries.filter(e => e.preview.mode === 'image-only').length;
-  assert.equal(liveCount, 168, 'live entries count 168: ' + liveCount);
-  assert.equal(imageOnlyCount, 22, 'image-only entries count 22: ' + imageOnlyCount);
-  assert.deepEqual(stageCounts, { post: 15, fx: 33, cosmetic: 26, env: 61, ui: 33 }, 'stage coverage by layer');
+  assert.equal(liveCount, 190, 'live entries count 190: ' + liveCount);
+  assert.equal(imageOnlyCount, 0, 'image-only entries count 0: ' + imageOnlyCount);
+  assert.deepEqual(stageCounts, { post: 15, fx: 42, cosmetic: 26, env: 61, ui: 46 }, 'stage coverage by layer');
+  const LIVE_REQUIRED_IDS = [
+    'fx.ai.exhaust-glow', 'fx.combat.parry', 'fx.combat.block', 'fx.combat.hurt',
+    'fx.crash.player-wreck', 'fx.emitter.flare', 'fx.particle.streamline-ribbon',
+    'fx.shield.break', 'fx.streamline.ribbons',
+    'ui.hud.combo-pulse', 'ui.hud.combo-bump', 'ui.hud.near-gain-pulse', 'ui.hud.near-gain-flash',
+    'ui.hud.item-slot-ram', 'ui.hud.item-slot-emp', 'ui.hud.threat-arrow', 'ui.hud.progress-down',
+    'ui.radio.off-screen-callout', 'ui.world.speech-bubble', 'ui.world.windup-alert',
+    'ui.wardrobe.fx-fire', 'ui.wardrobe.cheat-pulse',
+  ];
+  for (const id of LIVE_REQUIRED_IDS) {
+    const le = byId.get(id);
+    assert(le && le.preview && le.preview.mode === 'live', 'required live entry missing/not live: ' + id);
+    assert(le.preview.stage && le.preview.stage.target === id, 'required live entry missing stage: ' + id);
+    assert(le.preview.plate && typeof le.preview.plate.default === 'string', 'required live entry missing plate: ' + id);
+    assert(Array.isArray(le.preview.steps) && le.preview.steps.some(st => st.op === 'previewTrigger' && st.action === id), 'required live entry missing previewTrigger step: ' + id);
+    assert(le.preview.stage.retrigger && le.preview.stage.retrigger.some(st => st.op === 'previewTrigger' && st.action === id), 'required live entry missing retrigger: ' + id);
+  }
   apiEvidence.catalog = {
     entries: catalogPayload.entries.length,
     layers: layerCounts,
@@ -1278,16 +1295,9 @@ try {
   await resetAllFilters();
   assert((await page.eval(`window.__wbE2E.setFilter('#filter-preview', ['image-only'])`)).ok, 'set preview filter failed');
   const imageOnlyEntries = catalogPayload.entries.filter(e => e.preview.mode === 'image-only');
-  assert(imageOnlyEntries.length > 0, 'catalog must contain at least one image-only entry');
-  const imageOnlyEntry = imageOnlyEntries.find(e => e.status !== 'deprecated') || imageOnlyEntries[0];
-  const previewIds = await waitIds(ids => ids.every(id => byId.get(id)?.preview?.mode === 'image-only'), 'preview filter image-only');
-  if (imageOnlyEntry.status === 'deprecated') {
-    assert((await page.eval(`window.__wbE2E.setFilter('#filter-status', ['deprecated'])`)).ok, 'set status filter deprecated failed');
-    const depIds = await waitIds(ids => ids.every(id => byId.get(id)?.preview?.mode === 'image-only' && byId.get(id)?.status === 'deprecated'), 'preview image-only + deprecated');
-    assert(depIds.includes(imageOnlyEntry.id), 'image-only deprecated filter should show ' + imageOnlyEntry.id + '; visible=' + JSON.stringify(depIds));
-  } else {
-    assert(previewIds.includes(imageOnlyEntry.id), 'image-only filter should show ' + imageOnlyEntry.id + '; visible=' + JSON.stringify(previewIds));
-  }
+  assert.equal(imageOnlyEntries.length, 0, 'catalog must contain zero image-only entries');
+  const imageOnlyEntry = null;
+  await sleep(80);
 
   // Tag filter: required control; exercise when possible.
   let tagCheck = null;
@@ -1306,7 +1316,7 @@ try {
     await resetAllFilters();
     break;
   }
-  evidence.ui.catalog.filters = { layerCount: layerIds.length, statusActiveCount: statusIds.length, previewImageOnlyCount: previewIds.length, tagCheck };
+  evidence.ui.catalog.filters = { layerCount: layerIds.length, statusActiveCount: statusIds.length, previewImageOnlyCount: imageOnlyEntries.length, tagCheck };
 
   // History view / A-B diff.
   await nav('history');
@@ -1461,43 +1471,9 @@ try {
   assert(/\/catalog/.test(linkHash) && /entry=/.test(linkHash), 'changelog link did not update hash: ' + linkHash);
   evidence.ui.changelog = { count: changelogUi.count, linkTarget: linkTarget.id, hash: linkHash, firstText: changelogUi.firstText.slice(0, 200) };
 
-  // Image-only entry fallback.
-  const imgSelection = await selectEntry(imageOnlyEntry.id, imageOnlyEntry.name);
-  await waitFor(() => page.eval(`(() => {
-    const ph = document.querySelector('#preview-placeholder[data-mode="image-only"]');
-    if (!ph) return false;
-    const r = ph.getBoundingClientRect();
-    const cs = getComputedStyle(ph);
-    return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden' && (ph.textContent || '').trim().length > 0;
-  })()`), 8000, 'image-only placeholder');
-  const imgOnlyInfo = await page.eval(`(() => {
-    const ph = document.querySelector('#preview-placeholder[data-mode="image-only"]');
-    const frame = document.querySelector('#entry-detail iframe#preview-frame');
-    const frameVisible = !!(frame && frame.getBoundingClientRect().width > 0 && frame.getBoundingClientRect().height > 0 && getComputedStyle(frame).display !== 'none' && !frame.hidden);
-    return {
-      mode: ph ? ph.getAttribute('data-mode') : null,
-      reason: (ph?.textContent || '').trim(),
-      hasFrame: !!frame,
-      frameVisible,
-      imgs: [...(ph ? ph.querySelectorAll('img') : [])].map(i => ({ src: i.getAttribute('src') || '', loaded: i.complete && i.naturalWidth > 0 })),
-      status: (document.getElementById('preview-status')?.textContent || '').trim(),
-    };
-  })()`);
-  assert.equal(imgOnlyInfo.mode, 'image-only', 'placeholder data-mode');
-  assert(imgOnlyInfo.reason.length >= 4, 'image-only placeholder reason empty');
-  assert(!imgOnlyInfo.frameVisible, 'image-only entry rendered visible live iframe');
-  const imgMappedUrl = catalogPayload.media[imageOnlyEntry.id] || null;
-  for (const im of imgOnlyInfo.imgs) {
-    if (imgMappedUrl) assert(im.src.includes('/api/media/') || im.src.startsWith('data:'), 'image-only img unexpected src ' + im.src);
-    else assert(!/\/api\/media\/|\.webp|\.png|\.jpg/i.test(im.src), 'image-only entry shows fake screenshot img: ' + im.src);
-  }
-  evidence.imageOnly = {
-    id: imageOnlyEntry.id, selection: imgSelection, mode: imgOnlyInfo.mode,
-    reason: imgOnlyInfo.reason.slice(0, 250), frameVisible: imgOnlyInfo.frameVisible,
-    hasFrame: imgOnlyInfo.hasFrame, imgs: imgOnlyInfo.imgs, mappedUrl: imgMappedUrl,
-  };
-  await sleep(120);
-  await shot('05-image-only');
+  // Image-only fallback is intentionally absent: every catalog entry is live.
+  assert.equal(imageOnlyEntry, null, 'image-only entry should not exist');
+  evidence.imageOnly = null;
 
   // Live recipe entry: pick preferred boost cosmetic, verify recipe ran inside iframe.
   const liveAttempts = [];

@@ -13,7 +13,17 @@ export const PLATE_FILE_RE = /^[a-z0-9-]+\.webp$/;
 export const RECIPE_OPS = Object.freeze([
   'waitReady', 'wait', 'setQuality', 'start', 'skipCountdown', 'warp', 'unlockAll', 'equip',
   'previewRiderFx', 'lightning', 'finishNow', 'results', 'keys', 'setFx', 'setPlayer', 'waitState',
-  'openWardrobe', 'closeWardrobe', 'unlockAch', 'resetAch', 'clearAchToasts',
+  'openWardrobe', 'closeWardrobe', 'unlockAch', 'resetAch', 'clearAchToasts', 'previewTrigger',
+]);
+
+export const PREVIEW_TRIGGER_ACTIONS = Object.freeze([
+  'fx.ai.exhaust-glow', 'fx.combat.parry', 'fx.combat.block', 'fx.combat.hurt',
+  'fx.crash.player-wreck', 'fx.emitter.flare', 'fx.particle.streamline-ribbon',
+  'fx.shield.break', 'fx.streamline.ribbons',
+  'ui.hud.combo-pulse', 'ui.hud.combo-bump', 'ui.hud.near-gain-pulse', 'ui.hud.near-gain-flash',
+  'ui.hud.item-slot-ram', 'ui.hud.item-slot-emp', 'ui.hud.threat-arrow', 'ui.hud.progress-down',
+  'ui.radio.off-screen-callout', 'ui.world.speech-bubble', 'ui.world.windup-alert',
+  'ui.wardrobe.fx-fire', 'ui.wardrobe.cheat-pulse',
 ]);
 
 export const RECIPE_FX_KEYS = Object.freeze([
@@ -377,6 +387,12 @@ function validateStep(step, idx, prefix) {
       addAllowed(['kind']);
       if (!PREVIEW_RIDER_FX_KINDS.includes(requireString('kind'))) {
         errors.push(`${p} (${op}): 'kind' must be one of ${PREVIEW_RIDER_FX_KINDS.join(', ')}`);
+      }
+      break;
+    case 'previewTrigger':
+      addAllowed(['action']);
+      if (!PREVIEW_TRIGGER_ACTIONS.includes(requireString('action'))) {
+        errors.push(`${p} (${op}): 'action' must be one of ${PREVIEW_TRIGGER_ACTIONS.join(', ')}`);
       }
       break;
     case 'keys': {

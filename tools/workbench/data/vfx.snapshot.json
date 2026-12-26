@@ -16310,10 +16310,10 @@
         },
         "sources": [
           {
-            "endLine": 918,
+            "endLine": 938,
             "file": "src/engine/main.js",
             "sha256": "991876688047f646ea88d053a77e31e069982ce84d7b54f7088da701098c5831",
-            "startLine": 895
+            "startLine": 915
           }
         ]
       },
@@ -16853,10 +16853,10 @@
         },
         "sources": [
           {
-            "endLine": 822,
+            "endLine": 835,
             "file": "src/engine/main.js",
             "sha256": "cc2c0b313067d30a1cb8f94289d48e02e35b82aeda5ceb3cc1f7808f9635b6bc",
-            "startLine": 812
+            "startLine": 825
           }
         ]
       },
@@ -20984,9 +20984,52 @@
       "id": "fx.ai.exhaust-glow",
       "layer": "fx",
       "name": "AI 氮气尾焰与喷雾",
-      "notes": "AI 是否进入氮气/召唤由 AI 决策与道具事件驱动，白名单无法直接置位，故使用静态图。",
+      "notes": "已升级 live：previewTrigger 让 AI 真实进入 boosting 并逐帧调用 emitAIBikeGlow 发射氮气尾焰与胎雾。",
       "preview": {
-        "mode": "image-only"
+        "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
+        "stage": {
+          "carrier": "rider",
+          "kind": "continuous",
+          "loopMs": 2000,
+          "retrigger": [
+            {
+              "action": "fx.ai.exhaust-glow",
+              "op": "previewTrigger"
+            }
+          ],
+          "target": "fx.ai.exhaust-glow"
+        },
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "id": "high",
+            "op": "setQuality"
+          },
+          {
+            "op": "waitState",
+            "state": "race"
+          },
+          {
+            "action": "fx.ai.exhaust-glow",
+            "op": "previewTrigger"
+          },
+          {
+            "ms": 220,
+            "op": "wait"
+          }
+        ],
+        "url": "state=race&invuln=1&z=300&w=1"
       },
       "qualityNotes": {
         "fast": "粒子上限 700、无 HDR/Streak、Bloom 单级；粒子会被随机替换并更早淘汰。",
@@ -21137,9 +21180,52 @@
       "id": "fx.combat.block",
       "layer": "fx",
       "name": "格挡火花与光斑",
-      "notes": "需要敌方命中与格挡状态同时成立；白名单无法注入敌方攻击，故使用静态图。",
+      "notes": "已升级 live：previewTrigger 调用 damageHuman 的普通格挡分支（blockT>0.24），触发格挡火花与硬直。",
       "preview": {
-        "mode": "image-only"
+        "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
+        "stage": {
+          "carrier": "rider",
+          "kind": "discrete",
+          "loopMs": 2000,
+          "retrigger": [
+            {
+              "action": "fx.combat.block",
+              "op": "previewTrigger"
+            }
+          ],
+          "target": "fx.combat.block"
+        },
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "id": "high",
+            "op": "setQuality"
+          },
+          {
+            "op": "waitState",
+            "state": "race"
+          },
+          {
+            "action": "fx.combat.block",
+            "op": "previewTrigger"
+          },
+          {
+            "ms": 60,
+            "op": "wait"
+          }
+        ],
+        "url": "state=race&invuln=1&z=300&w=1"
       },
       "qualityNotes": {
         "fast": "粒子上限 700、无 HDR/Streak、Bloom 单级；粒子会被随机替换并更早淘汰。",
@@ -21396,9 +21482,52 @@
       "id": "fx.combat.hurt",
       "layer": "fx",
       "name": "玩家受击反馈",
-      "notes": "需要敌方攻击命中玩家；白名单无敌方攻击注入，故使用静态图。",
+      "notes": "已升级 live：previewTrigger 调用 damageHuman 的受击分支，触发受击火花、伤害闪屏与世界文字。",
       "preview": {
-        "mode": "image-only"
+        "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
+        "stage": {
+          "carrier": "rider",
+          "kind": "discrete",
+          "loopMs": 2000,
+          "retrigger": [
+            {
+              "action": "fx.combat.hurt",
+              "op": "previewTrigger"
+            }
+          ],
+          "target": "fx.combat.hurt"
+        },
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "id": "high",
+            "op": "setQuality"
+          },
+          {
+            "op": "waitState",
+            "state": "race"
+          },
+          {
+            "action": "fx.combat.hurt",
+            "op": "previewTrigger"
+          },
+          {
+            "ms": 60,
+            "op": "wait"
+          }
+        ],
+        "url": "state=race&invuln=1&z=300&w=1"
       },
       "qualityNotes": {
         "fast": "粒子上限 700、无 HDR/Streak、Bloom 单级；粒子会被随机替换并更早淘汰。",
@@ -21444,9 +21573,52 @@
       "id": "fx.combat.parry",
       "layer": "fx",
       "name": "完美招架爆发",
-      "notes": "需要精确格挡时机并依赖敌方攻击帧；白名单无敌方攻击注入，无法稳定复现，故使用静态图。",
+      "notes": "已升级 live：previewTrigger 布置真实敌人攻击并调用 damageHuman（完美招架窗口），触发 FX_PARRY_SPEC 与慢动作/连击。",
       "preview": {
-        "mode": "image-only"
+        "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
+        "stage": {
+          "carrier": "rider",
+          "kind": "discrete",
+          "loopMs": 2000,
+          "retrigger": [
+            {
+              "action": "fx.combat.parry",
+              "op": "previewTrigger"
+            }
+          ],
+          "target": "fx.combat.parry"
+        },
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "id": "high",
+            "op": "setQuality"
+          },
+          {
+            "op": "waitState",
+            "state": "race"
+          },
+          {
+            "action": "fx.combat.parry",
+            "op": "previewTrigger"
+          },
+          {
+            "ms": 60,
+            "op": "wait"
+          }
+        ],
+        "url": "state=race&invuln=1&z=300&w=1"
       },
       "qualityNotes": {
         "fast": "粒子上限 700、无 HDR/Streak、Bloom 单级；粒子会被随机替换并更早淘汰。",
@@ -21492,9 +21664,52 @@
       "id": "fx.crash.player-wreck",
       "layer": "fx",
       "name": "玩家翻车爆裂与烟尘",
-      "notes": "需要真实碰撞或击倒事件；白名单没有玩家翻车触发接口，故使用静态图并标明原因。",
+      "notes": "已升级 live：previewTrigger 调用 playerCrash 触发真实翻车（火花、碎片、慢动作与帧闪）。",
       "preview": {
-        "mode": "image-only"
+        "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
+        "stage": {
+          "carrier": "rider",
+          "kind": "discrete",
+          "loopMs": 2000,
+          "retrigger": [
+            {
+              "action": "fx.crash.player-wreck",
+              "op": "previewTrigger"
+            }
+          ],
+          "target": "fx.crash.player-wreck"
+        },
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "id": "high",
+            "op": "setQuality"
+          },
+          {
+            "op": "waitState",
+            "state": "race"
+          },
+          {
+            "action": "fx.crash.player-wreck",
+            "op": "previewTrigger"
+          },
+          {
+            "ms": 60,
+            "op": "wait"
+          }
+        ],
+        "url": "state=race&invuln=1&z=300&w=1"
       },
       "qualityNotes": {
         "fast": "粒子上限 700、无 HDR/Streak、Bloom 单级；粒子会被随机替换并更早淘汰。",
@@ -21645,9 +21860,52 @@
       "id": "fx.emitter.flare",
       "layer": "fx",
       "name": "发射器 · fxFlare 星芒闪光",
-      "notes": "源码中仅有定义（render.js），没有任何运行时调用；白名单无法手动调用函数，故标注为静态图条目。",
+      "notes": "已升级 live：previewTrigger 与预览冻结流逐帧调用 fxFlare 发射器生成辉光 flare 粒子。",
       "preview": {
-        "mode": "image-only"
+        "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
+        "stage": {
+          "carrier": "rider",
+          "kind": "continuous",
+          "loopMs": 2000,
+          "retrigger": [
+            {
+              "action": "fx.emitter.flare",
+              "op": "previewTrigger"
+            }
+          ],
+          "target": "fx.emitter.flare"
+        },
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "id": "high",
+            "op": "setQuality"
+          },
+          {
+            "op": "waitState",
+            "state": "race"
+          },
+          {
+            "action": "fx.emitter.flare",
+            "op": "previewTrigger"
+          },
+          {
+            "ms": 160,
+            "op": "wait"
+          }
+        ],
+        "url": "state=race&invuln=1&z=300&w=1"
       },
       "qualityNotes": {
         "fast": "粒子上限 700；发射频率不变，粒子上限不足时新粒子随机替换旧粒子。",
@@ -23842,9 +24100,52 @@
       "id": "fx.particle.streamline-ribbon",
       "layer": "fx",
       "name": "粒子原型 · 流线光带 Streamline Ribbon",
-      "notes": "顶点着色器按 rot 旋转长轴并投影到屏幕；白名单无 AI 位置/近失注入，实时预览不可稳定复现。",
+      "notes": "已升级 live：previewTrigger 设置高速/牵引状态并逐帧调用 fxStreamlineAt 发射帧空间 streamline ribbon。",
       "preview": {
-        "mode": "image-only"
+        "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
+        "stage": {
+          "carrier": "rider",
+          "kind": "continuous",
+          "loopMs": 2000,
+          "retrigger": [
+            {
+              "action": "fx.particle.streamline-ribbon",
+              "op": "previewTrigger"
+            }
+          ],
+          "target": "fx.particle.streamline-ribbon"
+        },
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "id": "high",
+            "op": "setQuality"
+          },
+          {
+            "op": "waitState",
+            "state": "race"
+          },
+          {
+            "action": "fx.particle.streamline-ribbon",
+            "op": "previewTrigger"
+          },
+          {
+            "ms": 180,
+            "op": "wait"
+          }
+        ],
+        "url": "state=race&invuln=1&z=300&w=1"
       },
       "qualityNotes": {
         "fast": "粒子上限 700；无 HDR/Streak、Bloom 仅 1 级；粒子原型着色不变但会更快淘汰。",
@@ -24062,9 +24363,52 @@
       "id": "fx.shield.break",
       "layer": "fx",
       "name": "护盾抵挡破碎",
-      "notes": "白名单没有敌方攻击/碰撞注入，无法稳定触发破盾；实测可先按 Shift 格挡或贴近车流等待命中。",
+      "notes": "已升级 live：previewTrigger 设置 shieldT 并调用 breakShield 触发真实护盾破碎特效。",
       "preview": {
-        "mode": "image-only"
+        "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
+        "stage": {
+          "carrier": "rider",
+          "kind": "discrete",
+          "loopMs": 2000,
+          "retrigger": [
+            {
+              "action": "fx.shield.break",
+              "op": "previewTrigger"
+            }
+          ],
+          "target": "fx.shield.break"
+        },
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "id": "high",
+            "op": "setQuality"
+          },
+          {
+            "op": "waitState",
+            "state": "race"
+          },
+          {
+            "action": "fx.shield.break",
+            "op": "previewTrigger"
+          },
+          {
+            "ms": 60,
+            "op": "wait"
+          }
+        ],
+        "url": "state=race&invuln=1&z=300&w=1"
       },
       "qualityNotes": {
         "fast": "粒子上限 700、无 HDR/Streak、Bloom 单级；粒子会被随机替换并更早淘汰。",
@@ -24201,9 +24545,52 @@
       "id": "fx.streamline.ribbons",
       "layer": "fx",
       "name": "尾流气流光带",
-      "notes": "需要 AI 位于前方 3.5–24m 且同车道（尾流）或触发近失；白名单无法稳定摆放 AI/车流，故使用静态图。",
+      "notes": "已升级 live：previewTrigger 布置前方牵引对手并逐帧调用 fxStreamlineAt，发射真实牵引气流 ribbon。",
       "preview": {
-        "mode": "image-only"
+        "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
+        "stage": {
+          "carrier": "rider",
+          "kind": "continuous",
+          "loopMs": 2000,
+          "retrigger": [
+            {
+              "action": "fx.streamline.ribbons",
+              "op": "previewTrigger"
+            }
+          ],
+          "target": "fx.streamline.ribbons"
+        },
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "id": "high",
+            "op": "setQuality"
+          },
+          {
+            "op": "waitState",
+            "state": "race"
+          },
+          {
+            "action": "fx.streamline.ribbons",
+            "op": "previewTrigger"
+          },
+          {
+            "ms": 180,
+            "op": "wait"
+          }
+        ],
+        "url": "state=race&invuln=1&z=300&w=1"
       },
       "qualityNotes": {
         "fast": "粒子上限 700、无 HDR/Streak、Bloom 单级；粒子会被随机替换并更早淘汰。",
@@ -24784,10 +25171,10 @@
         },
         "sources": [
           {
-            "endLine": 682,
+            "endLine": 695,
             "file": "src/engine/main.js",
             "sha256": "e11b0916b030af857aebabeea51eadaec80a498214ca3e878405fde2df3ab7e2",
-            "startLine": 674
+            "startLine": 687
           }
         ]
       },
@@ -25069,10 +25456,10 @@
         },
         "sources": [
           {
-            "endLine": 672,
+            "endLine": 685,
             "file": "src/engine/main.js",
             "sha256": "6af4ae3685998b43fecbc5718f65aa3a6d8b7b329f930571ec5934b4cbf7c8d9",
-            "startLine": 667
+            "startLine": 680
           }
         ]
       },
@@ -27144,9 +27531,54 @@
       "id": "ui.hud.combo-bump",
       "layer": "ui",
       "name": "连击数字弹跳动画",
-      "notes": "需先有 combo>=2 与 uiPulseCombo 调用；白名单无连击接口，故标注静态图。",
+      "notes": "已升级 live：previewTrigger 设置连击状态并调用 uiPulseCombo，真实添加 .bump 触发 comboBump 动画。",
       "preview": {
-        "mode": "image-only"
+        "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
+        "stage": {
+          "context": "hud",
+          "contextSelector": "#combo-box",
+          "kind": "discrete",
+          "loopMs": 1600,
+          "retrigger": [
+            {
+              "action": "ui.hud.combo-bump",
+              "op": "previewTrigger"
+            }
+          ],
+          "target": "ui.hud.combo-bump",
+          "targetSelector": "#combo-box .combo-num"
+        },
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "id": "high",
+            "op": "setQuality"
+          },
+          {
+            "op": "waitState",
+            "state": "race"
+          },
+          {
+            "action": "ui.hud.combo-bump",
+            "op": "previewTrigger"
+          },
+          {
+            "ms": 90,
+            "op": "wait"
+          }
+        ],
+        "url": "state=race&invuln=1&z=300&w=1"
       },
       "qualityNotes": {
         "fast": "同标准：CSS/UI 动画不随画质档变化，低帧率时观感更急促。",
@@ -27191,9 +27623,54 @@
       "id": "ui.hud.combo-pulse",
       "layer": "ui",
       "name": "连击计数脉冲",
-      "notes": "白名单 setPlayer 未暴露 combo/comboTime，无法在无命中时置连击并触发 uiPulseCombo，故标注静态图。",
+      "notes": "已升级 live：previewTrigger 设置连击状态并调用 uiUpdateHUD + uiPulseCombo，重放 combo-box 脉冲。",
       "preview": {
-        "mode": "image-only"
+        "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
+        "stage": {
+          "context": "hud",
+          "contextSelector": "#combo-box",
+          "kind": "discrete",
+          "loopMs": 1600,
+          "retrigger": [
+            {
+              "action": "ui.hud.combo-pulse",
+              "op": "previewTrigger"
+            }
+          ],
+          "target": "ui.hud.combo-pulse",
+          "targetSelector": "#combo-box .combo-num"
+        },
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "id": "high",
+            "op": "setQuality"
+          },
+          {
+            "op": "waitState",
+            "state": "race"
+          },
+          {
+            "action": "ui.hud.combo-pulse",
+            "op": "previewTrigger"
+          },
+          {
+            "ms": 90,
+            "op": "wait"
+          }
+        ],
+        "url": "state=race&invuln=1&z=300&w=1"
       },
       "qualityNotes": {
         "fast": "同标准：CSS/UI 动画不随画质档变化，低帧率时观感更急促。",
@@ -27325,9 +27802,54 @@
       "id": "ui.hud.item-slot-emp",
       "layer": "ui",
       "name": "主动道具槽 · 电磁脉冲脉冲",
-      "notes": "需要拾取 emp 道具写入 itemSlot；白名单无 itemSlot 写入，故标注静态图。",
+      "notes": "已升级 live：previewTrigger 设置 p.itemSlot=\"emp\" 并调用 uiUpdateHUD，道具槽获得 .item-slot.ready.emp。",
       "preview": {
-        "mode": "image-only"
+        "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
+        "stage": {
+          "context": "hud",
+          "contextSelector": "#hud-item-btn",
+          "kind": "continuous",
+          "loopMs": 2000,
+          "retrigger": [
+            {
+              "action": "ui.hud.item-slot-emp",
+              "op": "previewTrigger"
+            }
+          ],
+          "target": "ui.hud.item-slot-emp",
+          "targetSelector": "#hud-item-btn"
+        },
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "id": "high",
+            "op": "setQuality"
+          },
+          {
+            "op": "waitState",
+            "state": "race"
+          },
+          {
+            "action": "ui.hud.item-slot-emp",
+            "op": "previewTrigger"
+          },
+          {
+            "ms": 80,
+            "op": "wait"
+          }
+        ],
+        "url": "state=race&invuln=1&z=300&w=1"
       },
       "qualityNotes": {
         "fast": "同标准：CSS/UI 动画不随画质档变化，低帧率时观感更急促。",
@@ -27372,9 +27894,54 @@
       "id": "ui.hud.item-slot-ram",
       "layer": "ui",
       "name": "主动道具槽 · 重装冲撞脉冲",
-      "notes": "需要拾取 ram 道具写入 itemSlot；白名单 setPlayer 不含 itemSlot，故标注静态图。",
+      "notes": "已升级 live：previewTrigger 设置 p.itemSlot=\"ram\" 并调用 uiUpdateHUD，道具槽获得 .item-slot.ready.ram。",
       "preview": {
-        "mode": "image-only"
+        "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
+        "stage": {
+          "context": "hud",
+          "contextSelector": "#hud-item-btn",
+          "kind": "continuous",
+          "loopMs": 2000,
+          "retrigger": [
+            {
+              "action": "ui.hud.item-slot-ram",
+              "op": "previewTrigger"
+            }
+          ],
+          "target": "ui.hud.item-slot-ram",
+          "targetSelector": "#hud-item-btn"
+        },
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "id": "high",
+            "op": "setQuality"
+          },
+          {
+            "op": "waitState",
+            "state": "race"
+          },
+          {
+            "action": "ui.hud.item-slot-ram",
+            "op": "previewTrigger"
+          },
+          {
+            "ms": 80,
+            "op": "wait"
+          }
+        ],
+        "url": "state=race&invuln=1&z=300&w=1"
       },
       "qualityNotes": {
         "fast": "同标准：CSS/UI 动画不随画质档变化，低帧率时观感更急促。",
@@ -27419,9 +27986,54 @@
       "id": "ui.hud.near-gain-flash",
       "layer": "ui",
       "name": "近失增益闪光关键帧",
-      "notes": "依赖 uiPulseNearGain 添加 .neargain；白名单无近失触发，故标注静态图。",
+      "notes": "已升级 live：previewTrigger 提升氮气/暴走值并调用 uiPulseNearGain，真实添加 .neargain 触发闪光。",
       "preview": {
-        "mode": "image-only"
+        "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
+        "stage": {
+          "context": "hud",
+          "contextSelector": "#hud",
+          "kind": "discrete",
+          "loopMs": 1600,
+          "retrigger": [
+            {
+              "action": "ui.hud.near-gain-flash",
+              "op": "previewTrigger"
+            }
+          ],
+          "target": "ui.hud.near-gain-flash",
+          "targetSelector": "#nitro-wrap, #overdrive-box"
+        },
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "id": "high",
+            "op": "setQuality"
+          },
+          {
+            "op": "waitState",
+            "state": "race"
+          },
+          {
+            "action": "ui.hud.near-gain-flash",
+            "op": "previewTrigger"
+          },
+          {
+            "ms": 90,
+            "op": "wait"
+          }
+        ],
+        "url": "state=race&invuln=1&z=300&w=1"
       },
       "qualityNotes": {
         "fast": "同标准：CSS/UI 动画不随画质档变化，低帧率时观感更急促。",
@@ -27466,9 +28078,54 @@
       "id": "ui.hud.near-gain-pulse",
       "layer": "ui",
       "name": "近失奖励脉冲（氮气/暴走条）",
-      "notes": "依赖擦车近失判定与真实车流位置；白名单无车流/近失注入，故标注静态图。",
+      "notes": "已升级 live：previewTrigger 提升氮气/暴走值并调用 uiUpdateHUD + uiPulseNearGain 触发 nearGainFlash。",
       "preview": {
-        "mode": "image-only"
+        "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
+        "stage": {
+          "context": "hud",
+          "contextSelector": "#hud",
+          "kind": "discrete",
+          "loopMs": 1600,
+          "retrigger": [
+            {
+              "action": "ui.hud.near-gain-pulse",
+              "op": "previewTrigger"
+            }
+          ],
+          "target": "ui.hud.near-gain-pulse",
+          "targetSelector": "#nitro-wrap, #overdrive-box"
+        },
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "id": "high",
+            "op": "setQuality"
+          },
+          {
+            "op": "waitState",
+            "state": "race"
+          },
+          {
+            "action": "ui.hud.near-gain-pulse",
+            "op": "previewTrigger"
+          },
+          {
+            "ms": 90,
+            "op": "wait"
+          }
+        ],
+        "url": "state=race&invuln=1&z=300&w=1"
       },
       "qualityNotes": {
         "fast": "同标准：CSS/UI 动画不随画质档变化，低帧率时观感更急促。",
@@ -27601,9 +28258,54 @@
       "id": "ui.hud.progress-down",
       "layer": "ui",
       "name": "进度条倒下对手标记闪烁",
-      "notes": "需要 AI 翻车进入 crashTimer>0；白名单无 AI 状态控制，故标注静态图。",
+      "notes": "已升级 live：previewTrigger 调用 knockOffAI 击倒对手，uiUpdateHUD 为进度条标记添加 .down 并闪烁。",
       "preview": {
-        "mode": "image-only"
+        "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
+        "stage": {
+          "context": "hud",
+          "contextSelector": "#hud",
+          "kind": "continuous",
+          "loopMs": 2000,
+          "retrigger": [
+            {
+              "action": "ui.hud.progress-down",
+              "op": "previewTrigger"
+            }
+          ],
+          "target": "ui.hud.progress-down",
+          "targetSelector": "#progress-markers .pmark.down"
+        },
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "id": "high",
+            "op": "setQuality"
+          },
+          {
+            "op": "waitState",
+            "state": "race"
+          },
+          {
+            "action": "ui.hud.progress-down",
+            "op": "previewTrigger"
+          },
+          {
+            "ms": 100,
+            "op": "wait"
+          }
+        ],
+        "url": "state=race&invuln=1&z=300&w=1"
       },
       "qualityNotes": {
         "fast": "同标准：CSS/UI 动画不随画质档变化，低帧率时观感更急促。",
@@ -27648,9 +28350,54 @@
       "id": "ui.hud.threat-arrow",
       "layer": "ui",
       "name": "侧向威胁箭头闪烁",
-      "notes": "依赖屏幕外敌人起手/逼近状态；白名单无敌人位置控制，故标注静态图。",
+      "notes": "已升级 live：previewTrigger 让敌人真实起手 setAIAttack，uiUpdateTags 点亮 #threat-left/right 红色箭头。",
       "preview": {
-        "mode": "image-only"
+        "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
+        "stage": {
+          "context": "hud",
+          "contextSelector": "#hud",
+          "kind": "continuous",
+          "loopMs": 2000,
+          "retrigger": [
+            {
+              "action": "ui.hud.threat-arrow",
+              "op": "previewTrigger"
+            }
+          ],
+          "target": "ui.hud.threat-arrow",
+          "targetSelector": "#threat-right"
+        },
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "id": "high",
+            "op": "setQuality"
+          },
+          {
+            "op": "waitState",
+            "state": "race"
+          },
+          {
+            "action": "ui.hud.threat-arrow",
+            "op": "previewTrigger"
+          },
+          {
+            "ms": 100,
+            "op": "wait"
+          }
+        ],
+        "url": "state=race&invuln=1&z=300&w=1"
       },
       "qualityNotes": {
         "fast": "同标准：CSS/UI 动画不随画质档变化，低帧率时观感更急促。",
@@ -27866,9 +28613,54 @@
       "id": "ui.radio.off-screen-callout",
       "layer": "ui",
       "name": "场外无线电喊话卡片",
-      "notes": "关键帧还包括 radioDot/radioPing；触发依赖 AI 喊话队列，白名单无法注入，故标注静态图。",
+      "notes": "已升级 live：previewTrigger 让 AI 在屏幕外喊话（setAIBubble），uiRenderRadioBubbles 渲染真实无线电卡片。",
       "preview": {
-        "mode": "image-only"
+        "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
+        "stage": {
+          "context": "hud",
+          "contextSelector": "#radio-bubbles",
+          "kind": "discrete",
+          "loopMs": 2200,
+          "retrigger": [
+            {
+              "action": "ui.radio.off-screen-callout",
+              "op": "previewTrigger"
+            }
+          ],
+          "target": "ui.radio.off-screen-callout",
+          "targetSelector": ".radio-card"
+        },
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "id": "high",
+            "op": "setQuality"
+          },
+          {
+            "op": "waitState",
+            "state": "race"
+          },
+          {
+            "action": "ui.radio.off-screen-callout",
+            "op": "previewTrigger"
+          },
+          {
+            "ms": 80,
+            "op": "wait"
+          }
+        ],
+        "url": "state=race&invuln=1&z=300&w=1"
       },
       "qualityNotes": {
         "fast": "同标准：CSS/UI 动画不随画质档变化，低帧率时观感更急促。",
@@ -29015,9 +29807,58 @@
       "id": "ui.wardrobe.cheat-pulse",
       "layer": "ui",
       "name": "秘籍解锁徽章脉冲",
-      "notes": "白名单 keys 不含方向键/B，unlockAll 也不会置 cheatUnlockAll，故无法稳定触发秘籍徽章，标注静态图。",
+      "notes": "已升级 live：previewTrigger 调用 achActivateCheatUnlockAll + uiRefreshWardrobe，工坊渲染 .wd-cheat-badge 并脉冲。",
       "preview": {
-        "mode": "image-only"
+        "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
+        "stage": {
+          "context": "wardrobe",
+          "contextSelector": "#wardrobe-drawer",
+          "kind": "continuous",
+          "loopMs": 2000,
+          "retrigger": [
+            {
+              "action": "ui.wardrobe.cheat-pulse",
+              "op": "previewTrigger"
+            }
+          ],
+          "target": "ui.wardrobe.cheat-pulse",
+          "targetSelector": ".wd-cheat-badge"
+        },
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "id": "high",
+            "op": "setQuality"
+          },
+          {
+            "op": "waitState",
+            "state": "title"
+          },
+          {
+            "op": "openWardrobe",
+            "tab": "ach"
+          },
+          {
+            "action": "ui.wardrobe.cheat-pulse",
+            "op": "previewTrigger"
+          },
+          {
+            "ms": 120,
+            "op": "wait"
+          }
+        ],
+        "url": ""
       },
       "qualityNotes": {
         "fast": "同标准：CSS/UI 动画不随画质档变化，低帧率时观感更急促。",
@@ -29155,9 +29996,58 @@
       "id": "ui.wardrobe.fx-fire",
       "layer": "ui",
       "name": "工坊试放按钮爆闪",
-      "notes": "关键帧仅由工坊按钮点击事件添加 .firing 触发；白名单没有 DOM 点击操作，故标注静态图。",
+      "notes": "已升级 live：previewTrigger 打开工坊并真实点击 #wd-fx-bar 的 .wd-fx-btn，按钮进入 .firing 并播放试放特效。",
       "preview": {
-        "mode": "image-only"
+        "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
+        "stage": {
+          "context": "wardrobe",
+          "contextSelector": "#wardrobe-drawer",
+          "kind": "discrete",
+          "loopMs": 1600,
+          "retrigger": [
+            {
+              "action": "ui.wardrobe.fx-fire",
+              "op": "previewTrigger"
+            }
+          ],
+          "target": "ui.wardrobe.fx-fire",
+          "targetSelector": "#wd-fx-bar .wd-fx-btn.firing"
+        },
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "id": "high",
+            "op": "setQuality"
+          },
+          {
+            "op": "waitState",
+            "state": "title"
+          },
+          {
+            "op": "openWardrobe",
+            "tab": "cos"
+          },
+          {
+            "action": "ui.wardrobe.fx-fire",
+            "op": "previewTrigger"
+          },
+          {
+            "ms": 80,
+            "op": "wait"
+          }
+        ],
+        "url": ""
       },
       "qualityNotes": {
         "fast": "同标准：CSS/UI 动画不随画质档变化，低帧率时观感更急促。",
@@ -29377,9 +30267,54 @@
       "id": "ui.world.speech-bubble",
       "layer": "ui",
       "name": "敌人受击/嘲讽气泡抖动",
-      "notes": "需要 AI 触发喊话 + 同帧 overwindup/说话状态；白名单无法稳定复现，故标注静态图。",
+      "notes": "已升级 live：previewTrigger 让场内 AI 喊话（setAIBubble），敌方标签 .etag.speaking 显示台词气泡。",
       "preview": {
-        "mode": "image-only"
+        "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
+        "stage": {
+          "context": "world-pop",
+          "contextSelector": "#world-ui",
+          "kind": "continuous",
+          "loopMs": 2000,
+          "retrigger": [
+            {
+              "action": "ui.world.speech-bubble",
+              "op": "previewTrigger"
+            }
+          ],
+          "target": "ui.world.speech-bubble",
+          "targetSelector": ".etag.speaking .et-bubble"
+        },
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "id": "high",
+            "op": "setQuality"
+          },
+          {
+            "op": "waitState",
+            "state": "race"
+          },
+          {
+            "action": "ui.world.speech-bubble",
+            "op": "previewTrigger"
+          },
+          {
+            "ms": 120,
+            "op": "wait"
+          }
+        ],
+        "url": "state=race&invuln=1&z=300&w=1"
       },
       "qualityNotes": {
         "fast": "同标准：CSS/UI 动画不随画质档变化，低帧率时观感更急促。",
@@ -29423,9 +30358,54 @@
       "id": "ui.world.windup-alert",
       "layer": "ui",
       "name": "敌人起手预警闪烁",
-      "notes": "依赖 AI 攻击起手窗口（约 0.4–0.9s）；白名单无法注入敌方攻击，故标注静态图。",
+      "notes": "已升级 live：previewTrigger 让敌人真实起手重攻击（setAIAttack(\"pipe\")），标签显示 .windup/.heavy 警示。",
       "preview": {
-        "mode": "image-only"
+        "mode": "live",
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        },
+        "stage": {
+          "context": "world-pop",
+          "contextSelector": "#world-ui",
+          "kind": "continuous",
+          "loopMs": 2000,
+          "retrigger": [
+            {
+              "action": "ui.world.windup-alert",
+              "op": "previewTrigger"
+            }
+          ],
+          "target": "ui.world.windup-alert",
+          "targetSelector": ".etag.windup .et-alert"
+        },
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "id": "high",
+            "op": "setQuality"
+          },
+          {
+            "op": "waitState",
+            "state": "race"
+          },
+          {
+            "action": "ui.world.windup-alert",
+            "op": "previewTrigger"
+          },
+          {
+            "ms": 100,
+            "op": "wait"
+          }
+        ],
+        "url": "state=race&invuln=1&z=300&w=1"
       },
       "qualityNotes": {
         "fast": "同标准：CSS/UI 动画不随画质档变化，低帧率时观感更急促。",
@@ -29453,6 +30433,6 @@
       }
     }
   },
-  "fingerprint": "sha256:aeaa4eb83c8dfda570de742ecdc9caad89ee62b78e081842029732d72729a3d9",
+  "fingerprint": "sha256:0b7d1aef2980528dd5e5921a7040fecfb3696b2a2ec77805ebf9a7ba368e0613",
   "schemaVersion": 1
 }
