@@ -331,10 +331,12 @@ try {
     const s0 = dbg.__fxStats();
     const P = dbg.PARTS;
     const kinds0 = {}; let windCount = 0, windNeg = 0; let sparkIdx = -1, sparkVz0 = 0, sparkPz0 = 0;
+    const windSeedVz0 = new Map();
     for (let i = 0; i < P.count; i++) {
       const k = P.kind[i] | 0; kinds0[k] = (kinds0[k] || 0) + 1;
       if (k === 21) {
         windCount++;
+        windSeedVz0.set(P.seed[i], P.vz[i]);
         if (P.windZ[i] < -2) windNeg++;
         if (sparkIdx < 0) { sparkIdx = i; sparkVz0 = P.vz[i]; sparkPz0 = P.pz[i]; }
       }
@@ -350,11 +352,21 @@ try {
       const l = st.lights && st.lights[0] ? st.lights[0] : null;
       let sparkVz = null, sparkPz = null;
       if (sparkIdx >= 0 && sparkIdx < P.count && (P.kind[sparkIdx] | 0) === 21) { sparkVz = P.vz[sparkIdx]; sparkPz = P.pz[sparkIdx]; }
+      let windVzMax = null, windVz0AtMax = null;
+      for (let i = 0; i < P.count; i++) {
+        if ((P.kind[i] | 0) !== 21) continue;
+        if (windVzMax === null || P.vz[i] > windVzMax) {
+          windVzMax = P.vz[i];
+          const v0 = windSeedVz0.get(P.seed[i]);
+          windVz0AtMax = v0 === undefined ? null : v0;
+        }
+      }
       samples.push({
         ageMs: +(age * 1000).toFixed(2), activeLights: st.activeLights,
         fade: l ? +l.fade.toFixed(4) : 0, life: l ? +l.life.toFixed(4) : 0, maxLife: l ? +l.maxLife.toFixed(4) : 0, age: l ? +l.age.toFixed(4) : 0,
         core: st.coreCount, sec: st.secondaryCount, amb: st.ambientCount, parts: st.partsCount,
         kinds, sparkVz: sparkVz === null ? null : +sparkVz.toFixed(4), sparkPz: sparkPz === null ? null : +sparkPz.toFixed(4),
+        windVzMax: windVzMax === null ? null : +windVzMax.toFixed(4), windVz0AtMax: windVz0AtMax === null ? null : +windVz0AtMax.toFixed(4),
       });
       if (age >= 0.37 || performance.now() - startWall > 6000) break;
     }
@@ -377,8 +389,10 @@ try {
     assert(tail.length > 0, 'Stage3 wind-stretched sparks must persist through ~320ms', cr.samples.slice(-5));
     const ember = cr.samples.filter(s => s.ageMs >= 230 && s.parts > 0);
     assert(ember.length > 0, 'Stage3 must leave embers/wind tails around 230ms+', cr.samples.slice(-5));
-    const fastArc = cr.samples.filter(s => s.ageMs >= 60 && s.sparkVz !== null);
-    assert(fastArc.length > 0 && fastArc.every(s => s.sparkVz < 0), 'wind sparks must curve toward -Z (slipstream opposite travel) by 60ms', fastArc.slice(0, 4));
+    const fastArc = cr.samples.filter(s => s.ageMs >= 150 && s.kinds[21] > 0);
+    assert(fastArc.length > 0 && fastArc.every(s => s.windVzMax !== null && (s.windVzMax < 0 || (s.windVz0AtMax !== null && s.windVzMax < s.windVz0AtMax * 0.35))), 'wind sparks must curve toward -Z (slipstream opposite travel) by 150ms (all active kind21 vz<0 or reverted below 35% of launch vz0)', fastArc.slice(0, 6));
+    const settledArc = cr.samples.filter(s => s.ageMs >= 200 && s.kinds[21] > 0);
+    assert(settledArc.length > 0 && settledArc.every(s => s.windVzMax !== null && s.windVzMax < 0), 'all active kind21 wind sparks must have negative vz by 200ms', settledArc.slice(0, 6));
     assert(cr.s0.activeLights > 0 && cr.s0.light && cr.s0.light.env === 1 && cr.s0.light.fade > 0.99 && cr.s0.light.life === cr.s0.light.maxLife && cr.s0.light.maxLife <= 0.09 + 1e-6, 'combat light must start at full peak with <=90ms envelope', cr.s0);
     const lit = cr.samples.filter(s => s.activeLights > 0).map(s => s.fade);
     assert(lit.length >= 2, 'combat light never sampled an active decay sequence', cr.samples.slice(0, 6));
