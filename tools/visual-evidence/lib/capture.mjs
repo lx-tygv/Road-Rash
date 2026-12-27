@@ -357,6 +357,16 @@ export async function captureSequences({ page, outRoot, releaseDirRel, currentHt
       frameSamples.push(Object.assign({ phase: isPre ? 'pre-trigger' : 'post-trigger', targetMs: t, relMs, simAgeMs }, base));
       console.log(`[seq] ${spec.id} ${isPre ? 'pre-trigger' : 'post-trigger'} target=${t}ms rel=${relMs}ms simAge=${simAgeMs == null ? '-' : simAgeMs}ms parts=${st.parts} core=${st.core} lights=${st.lights}`);
     }
+    const glErrors = await page.eval(`(() => {
+      try {
+        const gl = window.__game && window.__game.R && window.__game.R.gl;
+        if (!gl) return [-1];
+        const out = []; let e;
+        while ((e = gl.getError()) !== gl.NO_ERROR) out.push(e);
+        return out;
+      } catch (e) { return [-1]; }
+    })()`);
+    const consoleErrors = page.errors.slice(errBase);
     if (!sequenceCoversTargets(framesMeta, targetsSorted)) {
       throw new Error(`sequence timing outside tolerance for ${spec.id}: ` + framesMeta.map(f => `${f.targetMs}@rel=${f.relMs}/simAge=${f.simAgeMs}`).join(', '));
     }
@@ -373,16 +383,6 @@ export async function captureSequences({ page, outRoot, releaseDirRel, currentHt
     await waitFor(() => page.eval(`Array.from(document.images).every(im => im.complete && im.naturalWidth > 0)`), 8000, 'contact images ' + spec.id);
     await page.screenshot(path.join(dir, 'contact.png'));
     await page.setViewport(960, 540);
-    const glErrors = await page.eval(`(() => {
-      try {
-        const gl = window.__game && window.__game.R && window.__game.R.gl;
-        if (!gl) return [-1];
-        const out = []; let e;
-        while ((e = gl.getError()) !== gl.NO_ERROR) out.push(e);
-        return out;
-      } catch (e) { return [-1]; }
-    })()`);
-    const consoleErrors = page.errors.slice(errBase);
     page.currentGameUrl = null;
     page.gameActive = false;
     const meta = {
