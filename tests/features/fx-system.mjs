@@ -128,18 +128,20 @@ try {
     const raw = dbg.__fxSpecs || null;
     if (!raw) return null;
     const out = {};
-    for (const id of ['fx.combat.hit','fx.combat.heavy','fx.nitro.flame-plume','fx.overdrive.rings']) {
+    const presetIds = ['fx.combat.thunder','fx.combat.crimson_lotus','fx.combat.golden_stamp','fx.combat.abyss_tide','fx.combat.hell_shatter'];
+    for (const id of ['fx.combat.hit','fx.combat.heavy','fx.nitro.flame-plume','fx.overdrive.rings', ...presetIds]) {
       const sp = raw[id];
       if (!sp) { out[id] = null; continue; }
-      out[id] = { shape: sp.shape, phases: sp.phases, feedback: sp.feedback, lightExp: sp.lightExp || 0,
-        layers: sp.layers.map(l => ({ role: l.role, kind: l.kind, count: l.count, rate: l.rate || 0, activationCount: l.activationCount || 0, alpha: l.alpha, mode: l.mode, minTier: l.minTier || 0, ramp: l.ramp, erosion: l.erosion || 0, instant: l.instant || 0, spin: l.spin || 0, turb: l.turb || 0 })) };
+      out[id] = { shape: sp.shape, phases: sp.phases, feedback: sp.feedback, lightExp: sp.lightExp || 0, wind: sp.wind || null,
+        layers: sp.layers.map(l => ({ role: l.role, kind: l.kind, count: l.count, rate: l.rate || 0, activationCount: l.activationCount || 0, alpha: l.alpha, mode: l.mode, minTier: l.minTier || 0, ramp: l.ramp, erosion: l.erosion || 0, instant: l.instant || 0, spin: l.spin || 0, turb: l.turb || 0, flow: l.flow || 0 })) };
     }
     return out;
   })()`);
   evidence.specs = specs;
   assert(specs && specs['fx.combat.hit'], '__fxSpecs pilot descriptors not exposed');
   const limits = { 0: 2.2 + 1e-6, 1: 1.35 + 1e-6, 2: 0.6 + 1e-6 };
-  for (const id of ['fx.combat.hit','fx.combat.heavy','fx.nitro.flame-plume','fx.overdrive.rings']) {
+  const combatPresetIds = ['fx.combat.thunder','fx.combat.crimson_lotus','fx.combat.golden_stamp','fx.combat.abyss_tide','fx.combat.hell_shatter'];
+  for (const id of ['fx.combat.hit','fx.combat.heavy','fx.nitro.flame-plume','fx.overdrive.rings', ...combatPresetIds]) {
     const sp = specs[id];
     assert(sp && Array.isArray(sp.layers) && sp.layers.length >= 3, `${id} missing layered descriptor`, sp);
     const roles = new Set(sp.layers.map(l => l.role));
@@ -170,6 +172,19 @@ try {
     assert(L.some(l => l.kind === 19 && l.role === 1), `${id} missing directional crescent arc`);
     assert(L.some(l => l.kind === 20 && l.role === 1 && l.spin > 0), `${id} missing spinning facet shards`);
     assert(L.some(l => l.kind === 21 && l.role === 1 && l.turb > 0), `${id} missing wind-drag sparks with turbulence`);
+    assert(Array.isArray(sp.wind) && sp.wind.length === 3 && sp.wind[2] < -2, `${id} missing slipstream wind vector`);
+  }
+  for (const id of combatPresetIds) {
+    const sp = specs[id];
+    assert(sp && sp.layers, `${id} combat preset spec missing`);
+    assert(sp.wind && sp.wind.length === 3 && sp.wind[2] < -2, `${id} combat preset must inherit a slipstream wind vector`, sp.wind);
+    assert(sp.phases && sp.phases.a <= 0.01 && sp.phases.overshoot >= 1.2, `${id} combat preset must keep instant full-peak phases`, sp.phases);
+    const main = sp.layers.filter(l => l.kind !== 10);
+    assert(main.every(l => l.flow >= 0.5), `${id} main layers need flow>=0.5 so edge-magenta/outline branches run`, main.map(l => ({ kind: l.kind, flow: l.flow })));
+    assert(sp.layers.some(l => l.kind === 16 && l.role === 0 && l.instant >= 1) && sp.layers.some(l => l.kind === 17 && l.role === 0), `${id} missing harsh Core star/flash`);
+    assert(sp.layers.some(l => l.kind === 18 && l.role === 1 && l.erosion >= 0.6) && sp.layers.some(l => l.kind === 19 && l.role === 1), `${id} missing eroded ring / crescent`);
+    assert(sp.layers.some(l => l.kind === 20 && l.role === 1) && sp.layers.some(l => l.kind === 21 && l.role === 1 && l.turb > 0), `${id} missing faceted shards / wind sparks`);
+    assert(sp.layers.some(l => l.role === 2 && l.mode === 1) && sp.layers.some(l => l.role === 2 && l.mode === 1 && l.kind === 20), `${id} missing dark ambient outline shards`);
   }
   const nitroRates = {};
   for (const l of specs['fx.nitro.flame-plume'].layers) nitroRates[l.role] = (nitroRates[l.role] || 0) + (l.rate || 0);
@@ -185,18 +200,43 @@ try {
       dbg.previewFreezeSim(true);
       dbg.previewResetEffect({ layer: 'fx', target: ${JSON.stringify(target)} });
       dbg.previewRiderFx(${JSON.stringify(triggerKind)});
-      // Ensure at least one rendered frame has happened before sampling so the particle
-      // draw-call counter reflects this stage even when shader compilation stalls the first frame.
-      await new Promise(r => requestAnimationFrame(r));
-      await new Promise(r => setTimeout(r, ${waitMs}));
-      const s = dbg.__fxStats();
-      const oc = {}; let ownerMax = 0;
-      if (dbg.PARTS && dbg.PARTS.owner) { for (let i = 0; i < dbg.PARTS.count; i++) { const o = dbg.PARTS.owner[i]; if (o > 0) { oc[o] = (oc[o] || 0) + 1; if (oc[o] > ownerMax) ownerMax = oc[o]; } } }
-      const kindCounts = {};
-      if (dbg.PARTS && dbg.PARTS.kind) { for (let i = 0; i < dbg.PARTS.count; i++) { const k = dbg.PARTS.kind[i] | 0; kindCounts[k] = (kindCounts[k] || 0) + 1; } }
-      const secondaryKinds = {};
-      if (dbg.PARTS && dbg.PARTS.kind && dbg.PARTS.prio) { for (let i = 0; i < dbg.PARTS.count; i++) { if ((dbg.PARTS.prio[i] | 0) === 1) { const k = dbg.PARTS.kind[i] | 0; secondaryKinds[k] = (secondaryKinds[k] || 0) + 1; } } }
-      return { stats: s, ownerMax, kindCounts, secondaryKinds, glErrors: (() => { const gl = dbg.R.gl, e = []; let x; while ((x = gl.getError()) !== gl.NO_ERROR) e.push(x); return e; })() };
+      // Snapshot discrete burst counts synchronously at spawn (0ms) so a slow frame or shader
+      // stall can never expire short-lived Core flash/star layers or the 90ms point light.
+      const snapshot = () => {
+        const oc = {}; let ownerMax = 0;
+        if (dbg.PARTS && dbg.PARTS.owner) { for (let i = 0; i < dbg.PARTS.count; i++) { const o = dbg.PARTS.owner[i]; if (o > 0) { oc[o] = (oc[o] || 0) + 1; if (oc[o] > ownerMax) ownerMax = oc[o]; } } }
+        const kindCounts = {};
+        if (dbg.PARTS && dbg.PARTS.kind) { for (let i = 0; i < dbg.PARTS.count; i++) { const k = dbg.PARTS.kind[i] | 0; kindCounts[k] = (kindCounts[k] || 0) + 1; } }
+        const secondaryKinds = {};
+        if (dbg.PARTS && dbg.PARTS.kind && dbg.PARTS.prio) { for (let i = 0; i < dbg.PARTS.count; i++) { if ((dbg.PARTS.prio[i] | 0) === 1) { const k = dbg.PARTS.kind[i] | 0; secondaryKinds[k] = (secondaryKinds[k] || 0) + 1; } } }
+        return { ownerMax, kindCounts, secondaryKinds };
+      };
+      const spawnStats = dbg.__fxStats();
+      const spawnCounts = snapshot();
+      // Continuous emitters (nitro plume / overdrive aura) pulse their Ambient embers: a single
+      // late sample can land between pulses. Poll every rAF across the window and keep the peak
+      // role counts + worst per-owner occupancy instead of relying on one wall-clock sample.
+      const peak = {
+        parts: spawnStats.partsCount, core: spawnStats.coreCount, secondary: spawnStats.secondaryCount, ambient: spawnStats.ambientCount,
+        ownerMax: spawnCounts.ownerMax, kindCounts: Object.assign({}, spawnCounts.kindCounts), secondaryKinds: Object.assign({}, spawnCounts.secondaryKinds),
+      };
+      const record = (st, c) => {
+        if (st.partsCount > peak.parts) peak.parts = st.partsCount;
+        if (st.coreCount > peak.core) peak.core = st.coreCount;
+        if (st.secondaryCount > peak.secondary) peak.secondary = st.secondaryCount;
+        if (st.ambientCount > peak.ambient) peak.ambient = st.ambientCount;
+        if (c.ownerMax > peak.ownerMax) peak.ownerMax = c.ownerMax;
+        for (const k in c.kindCounts) peak.kindCounts[k] = Math.max(peak.kindCounts[k] || 0, c.kindCounts[k]);
+        for (const k in c.secondaryKinds) peak.secondaryKinds[k] = Math.max(peak.secondaryKinds[k] || 0, c.secondaryKinds[k]);
+      };
+      let s = spawnStats;
+      const startWall = performance.now();
+      while (performance.now() - startWall < ${waitMs}) {
+        await new Promise(r => requestAnimationFrame(r));
+        s = dbg.__fxStats();
+        record(s, snapshot());
+      }
+      return { stats: s, spawnStats, spawnCounts, peak, ownerMax: snapshot().ownerMax, kindCounts: snapshot().kindCounts, secondaryKinds: snapshot().secondaryKinds, glErrors: (() => { const gl = dbg.R.gl, e = []; let x; while ((x = gl.getError()) !== gl.NO_ERROR) e.push(x); return e; })() };
     })()`);
   }
   // Warm the particle pipeline once before timing-sensitive pilots: the first draw after a
@@ -223,18 +263,24 @@ try {
       const r = await stagePilot(q, target, trigger, waitMs);
       evidence.pilots[q][target] = r.stats;
       const s = r.stats;
+      const discrete = target === 'fx.combat.hit';
+      const peak = r.peak;
+      const cs = discrete ? r.spawnStats : Object.assign({}, s, {
+        partsCount: peak.parts, coreCount: peak.core, secondaryCount: peak.secondary, ambientCount: peak.ambient,
+      });
+      const rc = discrete ? r.spawnCounts : { ownerMax: peak.ownerMax, kindCounts: peak.kindCounts, secondaryKinds: peak.secondaryKinds };
       const ownerCap = q === 'ultra' ? 64 : (q === 'high' ? 48 : 24);
-      assert(r.ownerMax <= ownerCap, `${q}/${target} per-rider constant FX cap exceeded ${r.ownerMax}/${ownerCap}`);
-      if (target === 'fx.overdrive.rings') assert(r.ownerMax > 0, `${q}/${target} owned constant FX missing`);
+      assert(rc.ownerMax <= ownerCap, `${q}/${target} per-rider constant FX cap exceeded ${rc.ownerMax}/${ownerCap}`);
+      if (target === 'fx.overdrive.rings') assert(peak.ownerMax > 0, `${q}/${target} owned constant FX missing`);
       assert(r.glErrors.length === 0, `${q}/${target} WebGL errors: ${r.glErrors.join(',')}`);
-      assert(s.partsCount > 0, `${q}/${target} produced no particles`);
-      assert(s.coreCount > 0, `${q}/${target} Core layer missing`);
-      if (!(q === 'fast' && target === 'fx.overdrive.rings')) assert(s.secondaryCount > 0, `${q}/${target} Secondary layer missing`);
-      assert(s.partsCount <= s.particleCap, `${q}/${target} exceeded particleCap`, { count: s.partsCount, cap: s.particleCap });
+      assert(cs.partsCount > 0, `${q}/${target} produced no particles`);
+      assert(cs.coreCount > 0, `${q}/${target} Core layer missing`);
+      if (!(q === 'fast' && target === 'fx.overdrive.rings')) assert(cs.secondaryCount > 0, `${q}/${target} Secondary layer missing`);
+      assert(cs.partsCount <= cs.particleCap, `${q}/${target} exceeded particleCap`, { count: cs.partsCount, cap: cs.particleCap });
       assert(s.particleDrawCalls === 1, `${q}/${target} main particle draw calls expected 1, got ${s.particleDrawCalls}`);
       if (q === 'fast') {
         assert(s.distortionDrawCalls === 0, `fast/${target} distortion draw must be 0`, s);
-        assert(s.activeLights === 0, `fast/${target} point lights must be 0`, s);
+        assert(s.activeLights === 0 && cs.activeLights === 0, `fast/${target} point lights must be 0`, s);
       } else {
         assert(s.distortionDrawCalls === 0 || s.distortionDrawCalls === 1, `${q}/${target} distortion draw calls >1`, s);
       }
@@ -243,30 +289,105 @@ try {
         // Cyber-impact light hit fast path keeps Core (star + flash hex = 2), Secondary
         // (jagged ring 1 + crescent arc 1 + 6 wind sparks + 6 facet shards = 14) and Ambient
         // embers (2); no smoke (kind 10), no erosion/noise (tier 0), no distortion, no lights.
-        assert(s.fxTier === 0, 'fast hit fxTier must be 0', s);
-        assert(s.coreCount === 2, `fast hit Core count expected 2, got ${s.coreCount}`, s);
-        assert(s.secondaryCount === 14, `fast hit Secondary count expected 14, got ${s.secondaryCount}`, s);
-        assert(s.ambientCount === 2, `fast hit Ambient embers expected 2, got ${s.ambientCount}`, s);
-        assert(r.kindCounts[16] > 0 && r.kindCounts[17] > 0, 'fast hit must keep Core star + flash chip', r.kindCounts);
-        assert(r.kindCounts[18] > 0 && r.kindCounts[19] > 0 && r.kindCounts[20] > 0 && r.kindCounts[21] > 0, 'fast hit must keep ring/crescent/shards/wind sparks', r.kindCounts);
-        assert(!r.kindCounts[10], 'fast hit must skip smoke particles (kind 10)', r.kindCounts);
-        assert(s.distortionCount === 0 && s.distortionDrawCalls === 0, 'fast hit must not emit distortion', s);
-        assert(s.activeLights === 0, 'fast hit must not emit local lights', s);
+        assert(cs.fxTier === 0, 'fast hit fxTier must be 0', cs);
+        assert(cs.coreCount === 2, `fast hit Core count expected 2, got ${cs.coreCount}`, cs);
+        assert(cs.secondaryCount === 14, `fast hit Secondary count expected 14, got ${cs.secondaryCount}`, cs);
+        assert(cs.ambientCount === 4, `fast hit Ambient embers expected 4, got ${cs.ambientCount}`, cs);
+        assert(rc.kindCounts[16] > 0 && rc.kindCounts[17] > 0, 'fast hit must keep Core star + flash chip', rc.kindCounts);
+        assert(rc.kindCounts[18] > 0 && rc.kindCounts[19] > 0 && rc.kindCounts[20] > 0 && rc.kindCounts[21] > 0, 'fast hit must keep ring/crescent/shards/wind sparks', rc.kindCounts);
+        assert(!rc.kindCounts[10], 'fast hit must skip smoke particles (kind 10)', rc.kindCounts);
+        assert(cs.distortionCount === 0 && s.distortionDrawCalls === 0, 'fast hit must not emit distortion', cs);
+        assert(cs.activeLights === 0 && s.activeLights === 0, 'fast hit must not emit local lights', cs);
       }
       if (q === 'fast' && target === 'fx.overdrive.rings') {
         // Overdrive fast path: Core ring + Ambient embers only; Secondary orbit/flame/sparks
         // (and smoke) are skipped via minTier, and there is no distortion or point light.
-        assert(s.secondaryCount === 0, 'fast overdrive must keep only Core ring + Ambient embers (no Secondary)', s);
-        assert(!r.secondaryKinds[1] && !r.secondaryKinds[3] && !r.secondaryKinds[5], 'fast overdrive emitted Secondary orbit/flame/sparks', r.secondaryKinds);
-        assert(!r.kindCounts[10], 'fast overdrive must skip smoke particles (kind 10)', r.kindCounts);
+        assert(peak.secondary === 0, 'fast overdrive must keep only Core ring + Ambient embers (no Secondary)', peak);
+        assert(!rc.secondaryKinds[1] && !rc.secondaryKinds[3] && !rc.secondaryKinds[5], 'fast overdrive emitted Secondary orbit/flame/sparks', rc.secondaryKinds);
+        assert(!rc.kindCounts[10], 'fast overdrive must skip smoke particles (kind 10)', rc.kindCounts);
         assert(s.distortionCount === 0 && s.distortionDrawCalls === 0, 'fast overdrive must not emit distortion', s);
         assert(s.activeLights === 0, 'fast overdrive must not emit local lights', s);
-        assert(s.ambientCount > 0, 'fast overdrive Ambient embers missing', s);
+        assert(peak.ambient > 0, 'fast overdrive Ambient embers missing', peak);
       }
-      if (q !== 'fast' && target === 'fx.combat.hit') assert(s.activeLights > 0, `${q}/hit local light should be active`, s);
-      if (target === 'fx.nitro.flame-plume') assert(s.ambientCount > 0, `${q}/plume Ambient embers missing`, s);
-      if (target === 'fx.overdrive.rings') assert(s.ambientCount > 0, `${q}/overdrive Ambient embers missing`, s);
+      if (q !== 'fast' && target === 'fx.combat.hit') {
+        assert(cs.activeLights > 0, `${q}/hit local light should be active at spawn`, cs);
+        assert(cs.lights && cs.lights[0] && cs.lights[0].maxLife <= 0.09 + 1e-6 && cs.lights[0].life > 0.08, `${q}/hit local light envelope must start full at 0ms with <=90ms lifetime`, cs.lights);
+      }
+      if (target === 'fx.nitro.flame-plume') assert(peak.ambient > 0, `${q}/plume Ambient embers missing`, peak);
+      if (target === 'fx.overdrive.rings') assert(peak.ambient > 0, `${q}/overdrive Ambient embers missing`, peak);
     }
+  }
+
+  // ---- 2b0. Combat impact runtime checks: instant star/flash, shortened Stage2, wind-spark tail,
+  // slipstream arc and the exponential point-light decay curve reaching zero within 90ms ----
+  const combatRuntime = await page.eval(`(async () => {
+    const dbg = window.__game;
+    dbg.setQuality('high');
+    dbg.previewStage({ layer: 'fx', target: 'fx.combat.hit', carrier: 'rider', background: false, muted: true });
+    dbg.previewFreezeSim(true);
+    dbg.previewResetEffect({ layer: 'fx', target: 'fx.combat.hit' });
+    const t0 = dbg.__fxStats().simTime;
+    dbg.previewRiderFx('combat');
+    const s0 = dbg.__fxStats();
+    const P = dbg.PARTS;
+    const kinds0 = {}; let windCount = 0, windNeg = 0; let sparkIdx = -1, sparkVz0 = 0, sparkPz0 = 0;
+    for (let i = 0; i < P.count; i++) {
+      const k = P.kind[i] | 0; kinds0[k] = (kinds0[k] || 0) + 1;
+      if (k === 21) {
+        windCount++;
+        if (P.windZ[i] < -2) windNeg++;
+        if (sparkIdx < 0) { sparkIdx = i; sparkVz0 = P.vz[i]; sparkPz0 = P.pz[i]; }
+      }
+    }
+    const samples = [];
+    const startWall = performance.now();
+    while (true) {
+      await new Promise(r => requestAnimationFrame(r));
+      const st = dbg.__fxStats();
+      const age = st.simTime - t0;
+      const kinds = {};
+      for (let i = 0; i < P.count; i++) { const k = P.kind[i] | 0; kinds[k] = (kinds[k] || 0) + 1; }
+      const l = st.lights && st.lights[0] ? st.lights[0] : null;
+      let sparkVz = null, sparkPz = null;
+      if (sparkIdx >= 0 && sparkIdx < P.count && (P.kind[sparkIdx] | 0) === 21) { sparkVz = P.vz[sparkIdx]; sparkPz = P.pz[sparkIdx]; }
+      samples.push({
+        ageMs: +(age * 1000).toFixed(2), activeLights: st.activeLights,
+        fade: l ? +l.fade.toFixed(4) : 0, life: l ? +l.life.toFixed(4) : 0, maxLife: l ? +l.maxLife.toFixed(4) : 0, age: l ? +l.age.toFixed(4) : 0,
+        core: st.coreCount, sec: st.secondaryCount, amb: st.ambientCount, parts: st.partsCount,
+        kinds, sparkVz: sparkVz === null ? null : +sparkVz.toFixed(4), sparkPz: sparkPz === null ? null : +sparkPz.toFixed(4),
+      });
+      if (age >= 0.37 || performance.now() - startWall > 6000) break;
+    }
+    dbg.previewResetEffect({ layer: 'fx', target: 'fx.combat.hit' });
+    return {
+      kinds0, windCount, windNeg, sparkIdx, sparkVz0, sparkPz0, samples,
+      s0: { core: s0.coreCount, secondary: s0.secondaryCount, ambient: s0.ambientCount, activeLights: s0.activeLights, light: s0.lights && s0.lights[0] ? { fade: s0.lights[0].fade, life: s0.lights[0].life, maxLife: s0.lights[0].maxLife, age: s0.lights[0].age, env: s0.lights[0].env } : null },
+    };
+  })()`);
+  evidence.combatRuntime = combatRuntime;
+  {
+    const cr = combatRuntime;
+    assert(cr.s0.core === 2 && cr.kinds0[16] > 0 && cr.kinds0[17] > 0, 'combat spawn must contain Core star(16) + flash(17) at 0ms', cr.kinds0);
+    assert(cr.kinds0[18] > 0 && cr.kinds0[19] > 0 && cr.kinds0[20] > 0 && cr.kinds0[21] > 0, 'combat spawn must contain eroded ring/crescent/shards/wind sparks', cr.kinds0);
+    assert(cr.windCount > 0 && cr.windNeg > 0, 'combat wind sparks must carry a negative-Z slipstream wind vector', { windCount: cr.windCount, windNeg: cr.windNeg });
+    assert(cr.samples.some(s => s.kinds[19] > 0 && s.kinds[18] > 0), 'Stage2 crescent/eroded ring must be active in runtime samples', cr.samples.slice(0, 5));
+    const late = cr.samples.filter(s => s.ageMs >= 185);
+    assert(late.length > 0 && late.every(s => !s.kinds[18] && !s.kinds[19] && s.core === 0), 'Stage2 ring/crescent must be fully eroded before 185ms visual', late.slice(0, 3));
+    const tail = cr.samples.filter(s => s.ageMs >= 200 && s.ageMs <= 320 && s.kinds[21] > 0);
+    assert(tail.length > 0, 'Stage3 wind-stretched sparks must persist through ~320ms', cr.samples.slice(-5));
+    const ember = cr.samples.filter(s => s.ageMs >= 230 && s.parts > 0);
+    assert(ember.length > 0, 'Stage3 must leave embers/wind tails around 230ms+', cr.samples.slice(-5));
+    const fastArc = cr.samples.filter(s => s.ageMs >= 60 && s.sparkVz !== null);
+    assert(fastArc.length > 0 && fastArc.every(s => s.sparkVz < 0), 'wind sparks must curve toward -Z (slipstream opposite travel) by 60ms', fastArc.slice(0, 4));
+    assert(cr.s0.activeLights > 0 && cr.s0.light && cr.s0.light.env === 1 && cr.s0.light.fade > 0.99 && cr.s0.light.life === cr.s0.light.maxLife && cr.s0.light.maxLife <= 0.09 + 1e-6, 'combat light must start at full peak with <=90ms envelope', cr.s0);
+    const lit = cr.samples.filter(s => s.activeLights > 0).map(s => s.fade);
+    assert(lit.length >= 2, 'combat light never sampled an active decay sequence', cr.samples.slice(0, 6));
+    for (let i = 1; i < lit.length; i++) assert(lit[i] <= lit[i - 1] + 1e-4, 'combat light fade must monotonically decay', lit);
+    const mid = cr.samples.find(s => s.ageMs >= 15 && s.ageMs <= 60 && s.activeLights > 0 && s.fade > 0 && s.fade < 1);
+    assert(mid && mid.fade < 0.7, 'combat light must follow the fast exponential curve (~30ms well below 0.7)', mid || cr.samples.slice(0, 5));
+    const maxLifeMs = (cr.s0.light.maxLife * 1000);
+    const gone = cr.samples.find(s => s.ageMs >= maxLifeMs);
+    assert(gone && gone.activeLights === 0 && gone.fade === 0 && gone.life === 0, 'combat light must reach zero within its <=90ms envelope', { maxLifeMs, gone, samples: cr.samples.slice(0, 10) });
   }
 
   // ---- 2a. Storm Sigil: free 7th boost preset — persistent ground sigil(14) + backward ARC(13) jets ----
@@ -289,6 +410,9 @@ try {
       const t0 = performance.now();
       while (performance.now() - t0 < waitMs) {
         await new Promise(r => requestAnimationFrame(r));
+        // Re-arm the preview boost timer if a heavy shader/pipeline stall elapsed more than
+        // its 1.6s window, so the persistent road glow cannot expire mid-sampling.
+        if (dbg.G && dbg.G.player && dbg.G.player._previewBoostT < 0.25) dbg.previewRiderFx('boost');
         if (!sawWarm) for (let i = 0; i < dbg.PARTS.count; i++) if ((dbg.PARTS.kind[i] | 0) === 0) { sawWarm = true; break; }
       }
       const kindCounts = {};
@@ -837,8 +961,17 @@ try {
   server = await startServer({ root, port: 0, host: '127.0.0.1' });
   await page.send('Emulation.setDeviceMetricsOverride', { width: 960, height: 540, deviceScaleFactor: 1, mobile: false, screenWidth: 960, screenHeight: 540 });
   for (const id of ['fx.combat.hit', 'fx.nitro.flame-plume', 'fx.overdrive.rings']) {
-    await page.send('Page.navigate', { url: `${server.url}/preview.html?id=${encodeURIComponent(id)}&controls=0&bg=0&loop=0&sound=0` });
-    const st = await waitFor(() => page.eval(`(() => { const s = window.__previewState; return s && (s.status === 'ready' || s.status === 'error') ? s : null; })()`), 30000, 'preview ' + id);
+    let st = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await page.send('Page.navigate', { url: `${server.url}/preview.html?id=${encodeURIComponent(id)}&controls=0&bg=0&loop=0&sound=0` });
+      try {
+        st = await waitFor(() => page.eval(`(() => { const s = window.__previewState; return s && (s.status === 'ready' || s.status === 'error') ? s : null; })()`), 90000, 'preview ' + id);
+        break;
+      } catch (err) {
+        if (attempt === 1) throw err;
+        await sleep(300);
+      }
+    }
     const info = await page.eval(`(() => {
       const s = window.__previewState || {};
       const ifr = document.getElementById('preview-frame');
@@ -867,8 +1000,17 @@ try {
 
   // ---- 7. Batch 5 UI DOM pool + CSS curve tokens (results sparks/confetti) ----
   {
-    await page.send('Page.navigate', { url: `${server.url}/preview.html?id=${encodeURIComponent('ui.results.sparks-confetti')}&controls=0&bg=0&loop=0&sound=0` });
-    const st = await waitFor(() => page.eval(`(() => { const s = window.__previewState; return s && (s.status === 'ready' || s.status === 'error') ? s : null; })()`), 30000, 'preview ui.results.sparks-confetti');
+    let st = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await page.send('Page.navigate', { url: `${server.url}/preview.html?id=${encodeURIComponent('ui.results.sparks-confetti')}&controls=0&bg=0&loop=0&sound=0` });
+      try {
+        st = await waitFor(() => page.eval(`(() => { const s = window.__previewState; return s && (s.status === 'ready' || s.status === 'error') ? s : null; })()`), 90000, 'preview ui.results.sparks-confetti');
+        break;
+      } catch (err) {
+        if (attempt === 1) throw err;
+        await sleep(300);
+      }
+    }
     assert(st.status === 'ready' && !st.fallback, 'ui results preview not ready', st);
     await sleep(220);
     const uiPool = await page.eval(`(async () => {

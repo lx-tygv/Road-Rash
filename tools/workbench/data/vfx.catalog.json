@@ -3512,8 +3512,8 @@
       "group": "combat",
       "name": "命中爆裂（拳/腿/球棒）",
       "en": "COMBAT HIT BURST",
-      "summary": "硬核赛璐璐风瞬爆三段包络（~320ms，无预备收缩）：Stage 1 首帧满峰值非对称硬边星芒 + 过曝白核 + 扩张闪片；Stage 2 角向噪点硬边侵蚀环 + 定向新月斩痕 + 低模分面碎块；Stage 3 指数风阻拖尾火星（尾流弧线）+ 余烬烟尘。色带 纯白→#FFE600→#FF3D00→#FF007F，核心/斩痕前拉防躯干裁切，点光 90ms 指数衰减。",
-      "trigger": "hitEnemy / hitHuman 调 _emitCombatParticles（默认走 FX_HIT_LIGHT_SPEC / FX_HIT_HEAVY_SPEC，自定义走 fxCombat 预设）；opts.dirX/dirY/dirZ 提供打击方向，重击（踢/球棒）与暴走提升数量/尺寸。",
+      "summary": "硬核赛璐璐风瞬爆三段包络（~320ms，无预备收缩）：Stage 1 0–30ms 首帧满峰值非对称纯白星芒 + 过曝白核 + 硬边扩张闪片；Stage 2 15–~170ms 定向新月斩痕（高饱和黄/橙）+ 高频角向噪点硬边侵蚀环 + 低模分面碎块，环/弧在 ~150–170ms 完全蚀碎；Stage 3 20–320ms 指数风阻锥形拖尾火星（exp(-drag·dt) 拉丝减速 + 重力/湍流 + 沿摩托行驶 -Z 的 slipstream 风偏置弧线）+ 余烬烟尘。色带 纯白(2.2)→#FFE600→#FF3D00→#FF007F；核心/星芒/闪片/环/弧以近裁剪深度优先 + 视线拉近 1.1m 防躯干裁切，碎屑/火星保留正常三维遮挡；点光 0ms 满峰值、90ms 内指数衰减归零。",
+      "trigger": "hitEnemy / hitHuman 调 _emitCombatParticles（默认走 FX_HIT_LIGHT_SPEC / FX_HIT_HEAVY_SPEC，自定义走 fxCombat 预设）；opts.dirX/dirY/dirZ 提供打击方向，重击（踢/球棒）与暴走提升数量/尺寸；工坊 / 视觉证据可分别以 fx.combat.hit、fx.combat.heavy 与 cos.combat.combat_<preset> 独立舞台 previewRiderFx('combat') 触发。",
       "tags": [
         "fx",
         "combat",
@@ -3595,9 +3595,107 @@
           ]
         }
       },
-      "notes": "默认轻/重击使用 纯白→#FFE600→#FF3D00→#FF007F 霓虹色带；5 个自定义预设保留各自主题色系；自定义预设另触发 _emitCombatFlair。",
+      "notes": "默认轻/重击使用 纯白→#FFE600→#FF3D00→#FF007F 霓虹色带；5 个自定义预设保留各自主题色系并继承 slipstream wind、flow 0.6（边缘品红段生效）与高饱和深色 Ambient 碎块（mode 1 premult）。fast 降级保留 Core 2 / Secondary 14 / Ambient 4，无烟无畸变无点光；feedback.light 峰值 5.5（轻）/ 7.5（重），env 指数包络 90ms 归零；自定义预设另触发 _emitCombatFlair。",
       "related": [
         "fx.combat.flair",
+        "fx.emitter.sparks",
+        "cos.combat.combat_default",
+        "ui.pop.world-text"
+      ]
+    },
+    {
+      "id": "fx.combat.heavy",
+      "layer": "fx",
+      "group": "combat",
+      "name": "重击命中爆裂（踢/球棒/暴走）",
+      "en": "COMBAT HEAVY BURST",
+      "summary": "重击命中爆裂：FX_HIT_HEAVY_SPEC 的硬核赛璐璐瞬爆三段包络（~340ms，无预备收缩）：Stage 1 0–30ms 更大更密的非对称纯白星芒 + 过曝白核 + 硬边扩张闪片；Stage 2 15–~170ms 更大定向新月斩痕（高饱和黄/橙）+ 高频角向噪点硬边侵蚀环 + 更多低模分面碎块，环/弧在 ~150–170ms 完全蚀碎；Stage 3 20–320ms 更高初速的指数风阻锥形拖尾火星（exp(-drag·dt) 拉丝减速 + 重力/湍流 + 沿摩托行驶 -Z 的 slipstream 弧线）+ 高饱和余烬烟尘。色带 纯白(2.2)→#FFE600→#FF3D00→#FF007F；前景层近裁剪深度优先 + 视线拉近 1.1m 防躯干裁切，碎屑/火星保留正常三维遮挡；点光 0ms 满峰值 7.5、90ms 内指数衰减归零。",
+      "trigger": "hitEnemy / hitHuman 重击（踢/球棒/暴走）调 _emitCombatParticles 走 FX_HIT_HEAVY_SPEC，提升数量与尺寸；opts.dirX/dirY/dirZ 提供打击方向；工坊 / 视觉证据以 fx.combat.heavy 独立舞台 previewRiderFx('combat') 触发（不带撞毁）。",
+      "tags": [
+        "fx",
+        "combat",
+        "hit",
+        "heavy",
+        "cosmetic-driven"
+      ],
+      "status": "active",
+      "anchors": [
+        {
+          "file": "src/engine/fx.js",
+          "extractor": "range",
+          "start": "^const FX_HIT_HEAVY_SPEC",
+          "end": "^const FX_SPECS",
+          "includeEnd": false
+        }
+      ],
+      "qualityNotes": {
+        "ultra": "粒子上限 2600 + HDR/4 级 Bloom + Streak；持续发射时尾焰/光环最完整。",
+        "high": "粒子上限 1600 + HDR/3 级 Bloom；默认推荐，观感接近 ultra。",
+        "fast": "粒子上限 700、无 HDR/Streak、Bloom 单级；粒子会被随机替换并更早淘汰。"
+      },
+      "preview": {
+        "mode": "live",
+        "url": "",
+        "steps": [
+          {
+            "op": "waitReady"
+          },
+          {
+            "op": "setQuality",
+            "id": "ultra"
+          },
+          {
+            "op": "waitState",
+            "state": "title"
+          },
+          {
+            "op": "resetAch"
+          },
+          {
+            "op": "unlockAll"
+          },
+          {
+            "op": "clearAchToasts"
+          },
+          {
+            "op": "equip",
+            "slot": "fxCombat",
+            "id": "combat_default"
+          },
+          {
+            "op": "previewRiderFx",
+            "kind": "combat"
+          },
+          {
+            "op": "wait",
+            "ms": 60
+          }
+        ],
+        "stage": {
+          "kind": "discrete",
+          "target": "fx.combat.heavy",
+          "loopMs": 2000,
+          "carrier": "rider",
+          "retrigger": [
+            {
+              "op": "previewRiderFx",
+              "kind": "combat"
+            }
+          ]
+        },
+        "plate": {
+          "default": "neon.bazaar",
+          "presets": [
+            "neon.bazaar",
+            "neon.skyway",
+            "neon.axis",
+            "neon.tunnel"
+          ]
+        }
+      },
+      "notes": "默认重击使用 纯白→#FFE600→#FF3D00→#FF007F 霓虹色带；fast 降级保留 Core 4 / Secondary 16 / Ambient 4 左右且无烟无畸变无点光；feedback.light 峰值 7.5、env 指数包络 90ms 归零；与 fx.combat.hit 共享同一实例化粒子批与硬边 SDF 基底。",
+      "related": [
+        "fx.combat.hit",
         "fx.emitter.sparks",
         "cos.combat.combat_default",
         "ui.pop.world-text"
@@ -5091,7 +5189,7 @@
       "group": "fxCombat",
       "name": "经典火花",
       "en": "CLASSIC SPARK",
-      "summary": "默认战斗特效回退：命中走 FX_HIT_LIGHT_SPEC / FX_HIT_HEAVY_SPEC，采用硬核赛璐璐风瞬爆三段包络（白核硬边星芒、扩张闪片、定向新月斩痕、角向噪点侵蚀环、低模分面碎块、指数风阻拖尾火星），色带 纯白→#FFE600→#FF3D00→#FF007F。",
+      "summary": "默认战斗特效回退：命中走 FX_HIT_LIGHT_SPEC / FX_HIT_HEAVY_SPEC，采用硬核赛璐璐风瞬爆三段包络（0–30ms 白核硬边星芒/扩张闪片、15–~170ms 定向新月斩痕/角向噪点侵蚀环/低模分面碎块、20–320ms 指数风阻锥形拖尾火星沿 -Z 尾流弧线 + 余烬），色带 纯白→#FFE600→#FF3D00→#FF007F，主前景层近裁剪深度优先防躯干裁切，点光 90ms 指数衰减。",
       "trigger": "装备 slot=fxCombat 后命中/招架/击飞/工坊试放击飞时由 _emitCombatParticles 发射。",
       "tags": [
         "cosmetic",
@@ -5173,7 +5271,7 @@
         }
       },
       "sourceId": "combat_default",
-      "notes": "achId=null 默认解锁；硬核赛璐璐新基底（kind 16/17/18/19/20/21），lightExp 点光 90ms 指数衰减；fast 降级保留 Core 2 / Secondary 14 / Ambient 2 且无烟无畸变无点光。",
+      "notes": "achId=null 默认解锁；硬核赛璐璐新基底（kind 16/17/18/19/20/21），lightExp 点光 90ms 指数衰减，slipstream wind 沿摩托行驶 -Z；fast 降级保留 Core 2 / Secondary 14 / Ambient 4 且无烟无畸变无点光。",
       "related": [
         "fx.combat.hit",
         "fx.particle.spark-streak",
@@ -5187,7 +5285,7 @@
       "group": "fxCombat",
       "name": "雷暴崩碎",
       "en": "THUNDER SHATTER",
-      "summary": "蓝白雷暴主题硬边瞬爆：白核星芒 + 扩张闪片 + 噪点侵蚀环/定向新月斩痕 + 雷蓝分面碎块 + 指数风阻拖尾火星，保留雷电蓝白与紫蓝边缘色系。",
+      "summary": "雷暴崩碎主题硬边瞬爆：白核星芒 + 扩张闪片 + 噪点侵蚀环/定向新月斩痕（蓝白电光青蓝中段）+ 雷蓝分面碎块/拖尾火星 + 指数风阻锥形拖尾火星（沿 -Z slipstream 弧线）+ 余烬烟尘，保留雷暴崩碎的蓝白电光青蓝与紫蓝边缘色系。",
       "trigger": "解锁成就 parry_3_run 后装备 slot=fxCombat；命中/招架/击飞/试放时发射。",
       "tags": [
         "cosmetic",
@@ -5269,7 +5367,7 @@
         }
       },
       "sourceId": "combat_thunder",
-      "notes": "style=thunder、硬核赛璐璐三段包络基底（kind 16/17/18/19/20/21）、flash=1.15、chroma=1.15、screenKick=1.1，主题色带 白/雷蓝/紫蓝；achId=parry_3_run。",
+      "notes": "style=thunder、硬核赛璐璐三段包络基底（kind 16/17/18/19/20/21）、flash=1.15、chroma=1.15、screenKick=1.1，主题色带 白/雷蓝/紫蓝；achId=parry_3_run；flow 0.6 启用边缘品红段，slipstream wind=[0,0.65,-36] 让火星向车尾甩出弧线，Ambient 深色/主题色碎块（mode 1 premult）。",
       "related": [
         "fx.combat.flair",
         "fx.particle.spark-streak",
@@ -5283,7 +5381,7 @@
       "group": "fxCombat",
       "name": "赤焰莲爆",
       "en": "CRIMSON LOTUS BURST",
-      "summary": "赤焰莲爆主题硬边瞬爆：白核星芒 + 扩张闪片 + 噪点侵蚀环/定向新月斩痕 + 绯红/金橙分面碎块 + 指数风阻火星，保留红莲赤焰与洋红边缘色系。",
+      "summary": "赤焰莲爆主题硬边瞬爆：白核星芒 + 扩张闪片 + 噪点侵蚀环/定向新月斩痕（绯红/金橙中段）+ 绯红/金橙分面碎块/拖尾火星 + 指数风阻锥形拖尾火星（沿 -Z slipstream 弧线）+ 余烬烟尘，保留赤焰莲爆的绯红/金橙与洋红边缘色系。",
       "trigger": "解锁成就 career_takedowns_30 后装备 slot=fxCombat；命中/招架/击飞/试放时发射。",
       "tags": [
         "cosmetic",
@@ -5365,7 +5463,7 @@
         }
       },
       "sourceId": "combat_crimson_lotus",
-      "notes": "style=lotus、硬核赛璐璐三段包络基底（kind 16/17/18/19/20/21）、flash=1.1，主题色带 白/赤焰红/橙金/洋红；achId=career_takedowns_30。",
+      "notes": "style=lotus、硬核赛璐璐三段包络基底（kind 16/17/18/19/20/21）、flash=1.1，主题色带 白/赤焰红/橙金/洋红；achId=career_takedowns_30；flow 0.6 启用边缘品红段，slipstream wind=[0,0.65,-36] 让火星向车尾甩出弧线，Ambient 深色/主题色碎块（mode 1 premult）。",
       "related": [
         "fx.combat.flair",
         "fx.particle.star-flare",
@@ -5379,7 +5477,7 @@
       "group": "fxCombat",
       "name": "碎金星爆",
       "en": "GOLDEN STAR BURST",
-      "summary": "碎金星爆主题硬边瞬爆：白核星芒 + 扩张闪片 + 噪点侵蚀环/定向新月斩痕 + 黄金/琥珀分面碎块 + 指数风阻火星，保留碎金明黄与暖橙边缘色系。",
+      "summary": "碎金星爆主题硬边瞬爆：白核星芒 + 扩张闪片 + 噪点侵蚀环/定向新月斩痕（黄金/琥珀中段）+ 黄金/琥珀分面碎块/拖尾火星 + 指数风阻锥形拖尾火星（沿 -Z slipstream 弧线）+ 余烬烟尘，保留碎金星爆的黄金/琥珀与暖橙边缘色系。",
       "trigger": "解锁成就 career_hits_150 后装备 slot=fxCombat；命中/招架/击飞/试放时发射。",
       "tags": [
         "cosmetic",
@@ -5462,7 +5560,7 @@
         }
       },
       "sourceId": "combat_golden_stamp",
-      "notes": "style=goldStamp、硬核赛璐璐三段包络基底（kind 16/17/18/19/20/21）、flash=1.1，主题色带 白/碎金明黄/暖橙；achId=career_hits_150。",
+      "notes": "style=goldStamp、硬核赛璐璐三段包络基底（kind 16/17/18/19/20/21）、flash=1.1，主题色带 白/碎金明黄/暖橙；achId=career_hits_150；flow 0.6 启用边缘品红段，slipstream wind=[0,0.65,-36] 让火星向车尾甩出弧线，Ambient 深色/主题色碎块（mode 1 premult）。",
       "related": [
         "fx.combat.flair",
         "fx.particle.star-flare",
@@ -5476,7 +5574,7 @@
       "group": "fxCombat",
       "name": "幽潮漩涡",
       "en": "ABYSS MAELSTROM",
-      "summary": "幽潮漩涡主题硬边瞬爆：白核星芒 + 扩张闪片 + 噪点侵蚀环/定向新月斩痕 + 青蓝/深蓝分面碎块 + 指数风阻火星，保留幽潮青碧与深海蓝边缘色系。",
+      "summary": "幽潮漩涡主题硬边瞬爆：白核星芒 + 扩张闪片 + 噪点侵蚀环/定向新月斩痕（幽潮青碧/深海蓝中段）+ 青碧/深蓝分面碎块/拖尾火星 + 指数风阻锥形拖尾火星（沿 -Z slipstream 弧线）+ 余烬烟尘，保留幽潮漩涡的幽潮青碧/深海蓝与青蓝边缘色系。",
       "trigger": "解锁隐藏成就 secret_parry_ko（招架反震击飞）后装备 slot=fxCombat；命中/招架/击飞/试放时发射。",
       "tags": [
         "cosmetic",
@@ -5559,7 +5657,7 @@
         }
       },
       "sourceId": "combat_abyss_tide",
-      "notes": "style=abyssTide、硬核赛璐璐三段包络基底（kind 16/17/18/19/20/21）、smokeCount=3、flash=1.1、chroma=1.15，主题色带 白/幽潮青/深海蓝；achId=secret_parry_ko。",
+      "notes": "style=abyssTide、硬核赛璐璐三段包络基底（kind 16/17/18/19/20/21）、smokeCount=3、flash=1.1、chroma=1.15，主题色带 白/幽潮青/深海蓝；achId=secret_parry_ko；flow 0.6 启用边缘品红段，slipstream wind=[0,0.65,-36] 让火星向车尾甩出弧线，Ambient 深色/主题色碎块（mode 1 premult）。",
       "related": [
         "fx.combat.flair",
         "fx.emitter.smoke",
@@ -5573,7 +5671,7 @@
       "group": "fxCombat",
       "name": "天崩狱灭",
       "en": "HELL SHATTER",
-      "summary": "地狱限定：天崩狱灭主题硬边瞬爆：白核星芒 + 扩张闪片 + 噪点侵蚀环/定向新月斩痕 + 黑红/熔金分面碎块与暗色描边 + 指数风阻火星，保留地狱红黑与金橙熔岩色系。",
+      "summary": "天崩狱灭主题硬边瞬爆：白核星芒 + 扩张闪片 + 噪点侵蚀环/定向新月斩痕（黑红/熔金中段）+ 黑红/熔金分面碎块/拖尾火星 + 指数风阻锥形拖尾火星（沿 -Z slipstream 弧线）+ 余烬烟尘，保留天崩狱灭的黑红/熔金与暗色碎块边缘色系。",
       "trigger": "地狱暴走解锁 hell_combat_master 后装备 slot=fxCombat；命中/招架/击飞/试放时发射。",
       "tags": [
         "cosmetic",
@@ -5656,7 +5754,7 @@
         }
       },
       "sourceId": "combat_hell_shatter",
-      "notes": "style=hellShatter、硬核赛璐璐三段包络基底（kind 16/17/18/19/20/21）、smokeCount=4、shard=14、dark=6、flash=0.82、chroma=0.75，主题色带 白/黑红/熔金；achId=hell_combat_master。",
+      "notes": "style=hellShatter、硬核赛璐璐三段包络基底（kind 16/17/18/19/20/21）、smokeCount=4、shard=14、dark=6、flash=0.82、chroma=0.75，主题色带 白/黑红/熔金；achId=hell_combat_master；flow 0.6 启用边缘品红段，slipstream wind=[0,0.65,-36] 让火星向车尾甩出弧线，Ambient 深色/主题色碎块（mode 1 premult）。",
       "related": [
         "fx.combat.flair",
         "fx.collision.wreck",

@@ -317,7 +317,7 @@ try {
       assert(e.preview?.plate === undefined, 'snapshot image-only entry must not have preview.plate: ' + id);
     }
   }
-  assert.equal(snapPlatedLive, 167, 'snapshot live plated count 167: ' + snapPlatedLive);
+  assert.equal(snapPlatedLive, 168, 'snapshot live plated count 167: ' + snapPlatedLive);
   evidence.builds.snapshotPlatedLive = snapPlatedLive;
 
   // 2) Repeat default build does not rewrite snapshot (content + mtime stable).
@@ -390,8 +390,8 @@ try {
   // Fixture strict check: plates manifest/assets must validate with the catalog and snapshot.
   const fixtureCheck = spawnSync(process.execPath, [path.join(fixtureRoot, 'tools', 'workbench', 'lib', 'check.mjs')], { cwd: fixtureRoot, encoding: 'utf8', timeout: 120000 });
   assert.equal(fixtureCheck.status, 0, 'fixture workbench:check failed (' + fixtureCheck.status + '): ' + (fixtureCheck.stdout || '') + '\n' + (fixtureCheck.stderr || ''));
-  assert(/plates:\s*167\/167 live plated/.test(fixtureCheck.stdout), 'check summary missing "plates: 167/167 live plated": ' + fixtureCheck.stdout);
-  assert(/stages:\s*167\/167 live staged/.test(fixtureCheck.stdout), 'check summary missing "stages: 167/167 live staged": ' + fixtureCheck.stdout);
+  assert(/plates:\s*168\/168 live plated/.test(fixtureCheck.stdout), 'check summary missing "plates: 167/167 live plated": ' + fixtureCheck.stdout);
+  assert(/stages:\s*168\/168 live staged/.test(fixtureCheck.stdout), 'check summary missing "stages: 167/167 live staged": ' + fixtureCheck.stdout);
   evidence.builds.check = fixtureCheck.stdout.trim().split('\n').filter(l => /^(plates|stages|snapshot|result):/.test(l));
   evidence.builds.checkExit = fixtureCheck.status;
 
@@ -712,9 +712,9 @@ try {
   }
   const liveCount = catalogPayload.entries.filter(e => e.preview.mode === 'live').length;
   const imageOnlyCount = catalogPayload.entries.filter(e => e.preview.mode === 'image-only').length;
-  assert.equal(liveCount, 167, 'live entries count 167: ' + liveCount);
+  assert.equal(liveCount, 168, 'live entries count 168: ' + liveCount);
   assert.equal(imageOnlyCount, 22, 'image-only entries count 22: ' + imageOnlyCount);
-  assert.deepEqual(stageCounts, { post: 15, fx: 33, cosmetic: 25, env: 61, ui: 33 }, 'stage coverage by layer');
+  assert.deepEqual(stageCounts, { post: 15, fx: 34, cosmetic: 25, env: 61, ui: 33 }, 'stage coverage by layer');
   apiEvidence.catalog = {
     entries: catalogPayload.entries.length,
     layers: layerCounts,

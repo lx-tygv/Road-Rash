@@ -1490,6 +1490,9 @@ function previewUpdateFlow(dt) {
   if (!f || !p) return;
   const compare = PREVIEW.layer === 'post' && PREVIEW.postMode === 'compare';
   if (compare) return;
+  // Visual clock: mirrors hitstop/slow-mo so particle decay and the combat point-light
+  // envelope share one timescale and hitstop never stretches the impact animation.
+  const visDt = dt * (f.hitStop > 0 ? 0.15 : (f.slowMo > 0 ? 0.36 : 1));
   G.time += dt;
   if (PREVIEW.layer === 'post' && PREVIEW.postMode !== 'compare') {
     const loop = Math.max(300, PREVIEW.pulseLoopMs || 2000);
@@ -1499,7 +1502,7 @@ function previewUpdateFlow(dt) {
   f.shake *= Math.exp(-dt * 3.0);
   f.shakeDx = (f.shakeDx || 0) * Math.exp(-dt * 3.0);
   f.shakeDy = (f.shakeDy || 0) * Math.exp(-dt * 3.0);
-  _decayFxLights(dt);
+  _decayFxLights(visDt);
   f.hitFlash *= Math.exp(-dt * 4.2);
   f.flash *= Math.exp(-dt * 5.0);
   f.glitch *= Math.exp(-dt * 4.2);
@@ -1534,7 +1537,7 @@ function previewUpdateFlow(dt) {
     if (/^(cos\.aura\.|fx\.particle\.shard-diamond)/.test(tgt)) p._previewAuraT = Math.max(p._previewAuraT, 0.8);
     if (p.alive) emitRiderFX(p, dt, true);
   }
-  updateParticles(dt);
+  updateParticles(visDt);
 }
 
 function previewPostParams() {
@@ -1772,7 +1775,20 @@ function exposeDebug() {
     __fxUpdateParticles: (typeof updateParticles === 'function' ? updateParticles : null),
     __fxGroundSigils: () => (typeof _fxGroundSigils !== 'undefined' ? _fxGroundSigils : []),
     __fxShieldAuras: () => (typeof _fxShieldAuras !== 'undefined' ? _fxShieldAuras : []),
-    __fxSpecs: (typeof FX_SPECS !== 'undefined' ? FX_SPECS : null),
+    __fxSpecs: (() => {
+      if (typeof FX_SPECS === 'undefined') return null;
+      const out = Object.assign({}, FX_SPECS);
+      const combatIds = ['combat_thunder', 'combat_crimson_lotus', 'combat_golden_stamp', 'combat_abyss_tide', 'combat_hell_shatter'];
+      for (const cid of combatIds) {
+        const c = (typeof COSMETICS !== 'undefined' && COSMETICS) ? COSMETICS[cid] : null;
+        if (c && c.fx) {
+          out['cos.combat.' + cid] = c.fx;
+          out['cos.fxCombat.' + cid] = c.fx;
+          out['fx.combat.' + cid.replace(/^combat_/, '')] = c.fx;
+        }
+      }
+      return out;
+    })(),
     weaponFxState: (r) => (typeof debugWeaponFxState === 'function' ? debugWeaponFxState(r || G.player) : null),
     __fxWeaponSlash: (side, kind, r) => { if (typeof fxWeaponSlash === 'function') fxWeaponSlash(r || G.player, side ?? 1, kind || 'bat'); return true; },
     __fxWeaponAirSwing: (side, kind, r) => { if (typeof emitPlayerSlashFx === 'function') emitPlayerSlashFx(side ?? 1, kind || 'bat', r || G.player, null); return true; },

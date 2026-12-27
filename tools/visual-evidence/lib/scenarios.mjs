@@ -21,8 +21,8 @@ const STAGE_SPECS = [
   {
     id: 'pilot-a__fx.combat.hit', group: 'Pilot A / 批次 1 战斗打击', layer: 'fx', target: 'fx.combat.hit',
     carrier: 'rider', equip: { slot: 'fxCombat', id: 'combat_default' },
-    trigger: `dbg.previewRiderFx('combat');`, waitMs: 22,
-    note: '工作台独立舞台（rider / 无背景板 / muted）。在瞬爆首帧峰值窗口（~22ms）捕获 fx.combat.hit 轻击：过曝白核硬边星芒 + 扩张闪片（Stage 1 满峰值，无预备收缩）。',
+    trigger: `dbg.previewRiderFx('combat');`, waitMs: 24,
+    note: '工作台独立舞台（rider / 无背景板 / muted）。在瞬爆首帧峰值窗口（~24ms）捕获 fx.combat.hit 轻击：过曝白核硬边星芒 + 扩张闪片（Stage 1 满峰值，无预备收缩）。',
   },
   {
     id: 'batch1__cos.combat.combat_default', group: 'Pilot A / 批次 1 战斗打击', layer: 'cosmetic', target: 'cos.combat.combat_default',
@@ -321,21 +321,37 @@ function raceTriggerScript(sc) {
 }
 
 
+const COMBAT_SEQ_TARGETS = [-50, 4, 20, 39, 57, 112, 148, 230, 343];
+const COMBAT_PHASE_NOTE = '瞬爆三段包络（总时长 ~320ms，无预备收缩）：Stage 1 0–30ms 首帧满峰值非对称纯白星芒/过曝白核/硬边扩张闪片 → Stage 2 15–130ms 定向新月斩痕（高饱和黄/橙）+ 高频角向噪点硬边侵蚀环 + 低模分面碎块（环/弧 ~150ms 前完全蚀碎）→ Stage 3 20–320ms 指数风阻锥形拖尾火星（沿摩托行驶 -Z 的尾流弧线）+ 高饱和余烬烟尘。';
+const COMBAT_PRESET_SEQS = [
+  { slug: 'thunder', title: '雷暴崩碎', note: '主题保留电光青蓝/雷蓝主色与紫蓝边缘，白核星芒 + 黄橙中段冲击 + 青蓝分面碎块/拖尾火星。' },
+  { slug: 'crimson_lotus', title: '赤焰莲爆', note: '主题保留绯红/金橙主色与洋红边缘，白核星芒 + 赤焰中段 + 红橙分面碎块/拖尾火星。' },
+  { slug: 'golden_stamp', title: '碎金星爆', note: '主题保留黄金/琥珀主色与暖橙边缘，白核星芒 + 碎金中段 + 琥珀分面碎块/拖尾火星。' },
+  { slug: 'abyss_tide', title: '幽潮漩涡', note: '主题保留幽潮青碧/深海蓝主色与青蓝边缘，白核星芒 + 青碧中段 + 深蓝分面碎块/拖尾火星。' },
+  { slug: 'hell_shatter', title: '天崩狱灭', note: '地狱限定主题保留黑红/熔金主色与暗色描边，白核星芒 + 熔金中段 + 黑红分面碎块/拖尾火星。' },
+];
 const SEQ_SPECS = [
   {
     id: 'pilot-a-combat', title: 'Pilot A — 战斗打击三段节奏（fx.combat.hit）', buildKeyTargets: ['baseline', 'current'],
     layer: 'fx', target: 'fx.combat.hit', carrier: 'rider', equip: { slot: 'fxCombat', id: 'combat_default' },
-    trigger: `dbg.previewRiderFx('combat');`, durationMs: 420, captureMode: 'deterministic',
-    phaseNote: '瞬爆三段包络（总时长 ~320ms，无预备收缩）：Stage 1 0–30ms 首帧满峰值非对称星芒/过曝白核/硬边闪片 → Stage 2 15–130ms 定向新月斩痕 + 角向噪点硬边侵蚀环 + 低模分面碎块 → Stage 3 20–320ms 指数风阻拉伸火星（尾流弧线）+ 余烬烟尘。',
-    targets: [-50, 4, 20, 39, 57, 112, 148, 230, 343],
+    trigger: `dbg.previewRiderFx('combat');`, durationMs: 420,
+    phaseNote: COMBAT_PHASE_NOTE,
+    targets: COMBAT_SEQ_TARGETS,
   },
   {
-    id: 'pilot-a-heavy', title: 'Pilot A — 重击+撞毁三段节奏（cos.combat.combat_default）', buildKeyTargets: ['baseline', 'current'],
-    layer: 'cosmetic', target: 'cos.combat.combat_default', carrier: 'rider', equip: { slot: 'fxCombat', id: 'combat_default' },
-    trigger: `dbg.previewRiderFx('combat');`, durationMs: 760,
-    phaseNote: '重击 kick + wreck 合并演示（瞬爆三段包络 ~320–420ms，无预备收缩）：首帧星芒/闪片满峰值爆发 → 定向新月斩痕/侵蚀环/分面碎块 → 拖尾火星与暗色烟尘余烬。',
-    targets: [-45, 8, 35, 70, 105, 145, 200, 300, 520],
+    id: 'pilot-a-heavy', title: 'Pilot A — 重击三段节奏（fx.combat.heavy）', buildKeyTargets: ['baseline', 'current'],
+    layer: 'fx', target: 'fx.combat.heavy', carrier: 'rider', equip: { slot: 'fxCombat', id: 'combat_default' },
+    trigger: `dbg.previewRiderFx('combat');`, durationMs: 420,
+    phaseNote: COMBAT_PHASE_NOTE.replace('~320ms', '~340ms') + ' 重击档：星芒/闪片更大更密、碎块与火星更多，点光 7.5 峰值在 90ms 内指数归零。',
+    targets: COMBAT_SEQ_TARGETS,
   },
+  ...COMBAT_PRESET_SEQS.map(p => ({
+    id: `preset-combat-${p.slug}`, title: `战斗预设 · ${p.title}（cos.combat.combat_${p.slug}）`, buildKeyTargets: ['baseline', 'current'],
+    layer: 'cosmetic', target: `cos.combat.combat_${p.slug}`, carrier: 'rider', equip: { slot: 'fxCombat', id: `combat_${p.slug}` },
+    trigger: `dbg.previewRiderFx('combat');`, durationMs: 420,
+    phaseNote: COMBAT_PHASE_NOTE + ' ' + p.note,
+    targets: COMBAT_SEQ_TARGETS,
+  })),
   {
     id: 'pilot-b-nitro', title: 'Pilot B — 氮气烈焰三段节奏（fx.nitro.flame-plume）', buildKeyTargets: ['baseline', 'current'],
     layer: 'fx', target: 'fx.nitro.flame-plume', carrier: 'rider', equip: { slot: 'fxBoost', id: 'boost_default' },
@@ -372,9 +388,14 @@ function pickNearestFrames(frames, targets) {
 
 function buildContactHTML(title, subtitle, phaseNote, selected, samples, build, spec, labelText) {
   const cells = selected.map(f => {
-    const nearest = build !== 'baseline' && samples && samples.length ? samples.reduce((a, s) => Math.abs((s.rel ?? 1e9) - f.relMs) < Math.abs((a.rel ?? 1e9) - f.relMs) ? s : a, samples[0]) : null;
+    const frameAge = f.simAgeMs != null ? f.simAgeMs : f.relMs;
+    const nearest = build !== 'baseline' && samples && samples.length ? samples.reduce((a, s) => {
+      const sa = s.simAgeMs != null && f.simAgeMs != null ? s.simAgeMs : (s.rel ?? s.relMs ?? 1e9);
+      return Math.abs(sa - frameAge) < Math.abs(((a.simAgeMs != null && f.simAgeMs != null ? a.simAgeMs : (a.rel ?? a.relMs ?? 1e9))) - frameAge) ? s : a;
+    }, samples[0]) : null;
     const metaBits = [];
-    if (nearest && nearest.rel != null) {
+    if (f.simAgeMs != null) metaBits.push('sim ' + Math.round(f.simAgeMs) + ' ms');
+    if (nearest && (nearest.rel != null || nearest.relMs != null)) {
       if (nearest.parts != null) metaBits.push('parts ' + nearest.parts);
       if (nearest.core != null) metaBits.push('core ' + nearest.core);
       if (nearest.sec != null) metaBits.push('sec ' + nearest.sec);
@@ -410,9 +431,10 @@ function buildContactHTML(title, subtitle, phaseNote, selected, samples, build, 
 function buildPlayerHTML(title, subtitle, phaseNote, frames, samples, build, spec, triggerInfo, labelText) {
   const data = {
     title, build, buildLabel: labelText || '', target: spec.target, phaseNote,
-    frames: frames.map(f => ({ file: f.file, relMs: Math.round(f.relMs) })),
-    samples: (samples || []).filter(s => s.rel != null).map(s => ({
-      rel: Math.round(s.rel), parts: s.parts, core: s.core, sec: s.sec, amb: s.amb, lights: s.lights,
+    frames: frames.map(f => ({ file: f.file, relMs: Math.round(f.relMs), simAgeMs: f.simAgeMs != null ? Math.round(f.simAgeMs) : null })),
+    samples: (samples || []).filter(s => (s.rel != null || s.relMs != null)).map(s => ({
+      rel: Math.round(s.rel ?? s.relMs), simAgeMs: s.simAgeMs != null ? Math.round(s.simAgeMs) : null,
+      parts: s.parts, core: s.core, sec: s.sec, amb: s.amb, lights: s.lights,
       distort: s.distort, hitstop: s.hitstop, slowMo: s.slowMo, boostT: s.boostT, auraT: s.auraT,
     })),
     triggerInfo: triggerInfo || null,
@@ -461,8 +483,8 @@ function show(i, keepPlaying) {
   const f = D.frames[idx];
   img.src = f.file;
   scrub.value = idx;
-  badge.textContent = (f.relMs >= 0 ? '+' : '') + f.relMs + ' ms';
-  const s = sampleAt(f.relMs);
+  badge.textContent = (f.relMs >= 0 ? '+' : '') + f.relMs + ' ms' + (f.simAgeMs != null ? ' · sim ' + f.simAgeMs + ' ms' : '');
+  const s = sampleAt(f.simAgeMs != null ? f.simAgeMs : f.relMs);
   if (s) {
     stats.textContent = 'parts ' + (s.parts ?? '-') + ' · core ' + (s.core ?? '-') + ' · sec ' + (s.sec ?? '-') + ' · amb ' + (s.amb ?? '-') + ' · lights ' + (s.lights ?? '-') + (s.hitstop ? ' · hitstop ' + s.hitstop : '') + (s.slowMo ? ' · slowMo ' + s.slowMo : '');
   } else stats.textContent = '';

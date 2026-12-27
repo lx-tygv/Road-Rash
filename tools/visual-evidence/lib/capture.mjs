@@ -9,7 +9,6 @@ import {
   stageCfg,
   raceSetupScript,
   raceTriggerScript,
-  pickNearestFrames,
   buildContactHTML,
   buildPlayerHTML,
 } from './scenarios.mjs';
@@ -33,7 +32,7 @@ function cleanPageErrors(page, label) {
 // ---------------------------------------------------------------------------
 // Workbench isolated stages (configured pilot/batch targets)
 // ---------------------------------------------------------------------------
-export async function captureStages({ page, outRoot, releaseDirRel, currentHtml, specs, previousAfter, commit, toLabel }) {
+export async function captureStages({ page, outRoot, releaseDirRel, currentHtml, specs, previousAfter, commit, toLabel, gitInfo = {} }) {
   page.resetErrors();
   await page.ensureGameBoot(currentHtml, 'current');
   const shots = {};
@@ -47,6 +46,8 @@ export async function captureStages({ page, outRoot, releaseDirRel, currentHtml,
       const sleep = ms => new Promise(r => setTimeout(r, ms));
       dbg.freeze(false);
       dbg.previewStage(null);
+      if (equip && dbg.unlockAllAch) { try { dbg.unlockAllAch(); } catch (e) {} }
+      if (equip && dbg.achSetPreview) { try { dbg.achSetPreview(equip.slot, equip.id); } catch (e) {} }
       if (equip && dbg.equipCosmetic) dbg.equipCosmetic(equip.slot, equip.id);
       dbg.previewStage(cfg);
       if (dbg.previewFreezeSim) dbg.previewFreezeSim(true);
@@ -99,7 +100,7 @@ export async function captureStages({ page, outRoot, releaseDirRel, currentHtml,
     const before = previousAfter('stages', spec.id);
     shots[spec.id] = {
       before: before || null,
-      after: { file: rel, commit, label: toLabel, ...info },
+      after: { file: rel, commit: gitInfo.commit || commit, dirty: !!gitInfo.dirty, sourceTreeHash: gitInfo.sourceTreeHash || '', label: toLabel, ...info },
     };
     capturedSpecs.push(spec);
     console.log(`[stage] ${spec.id} after parts=${info.parts} core=${info.fxStats?.coreCount ?? '-'} sec=${info.fxStats?.secondaryCount ?? '-'} lights=${info.fxStats?.activeLights ?? '-'} -> ${rel}`);
@@ -185,95 +186,33 @@ export async function captureRacePairs({ page, outRoot, releaseDirRel, currentHt
   };
 }
 
-// Deterministic fallback for frame sequences: Chrome's headless screencast can drop
-// frames under load (especially the first 0-40ms of a burst). Re-trigger the preview
-// per target with a fixed RNG seed, freeze the sim at the target age and take a
-// stable screenshot, so every 3x3 cell captures the intended envelope phase.
-const DET_RAND_INIT = `(() => {
-  if (!window.__origRandom) window.__origRandom = Math.random;
-  window.__detRandSeed = 0x9e3779b9;
-  window.__detRand = () => {
-    let t = window.__detRandSeed += 0x6D2B79F5;
-    t = Math.imul(t ^ t >>> 15, t | 1);
-    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
-  Math.random = window.__detRand;
-  return true;
-})()`;
-
-async function captureDeterministicFrames({ page, dir, spec, cfg }) {
-  await page.eval(`(async () => {
-    const dbg = window.__game;
-    dbg.freeze(false);
-    if (dbg.previewFreezeSim) dbg.previewFreezeSim(true);
-    ${DET_RAND_INIT};
-    return true;
-  })()`);
-  const framesMeta = [];
-  const samples = [];
-  for (const target of spec.targets) {
-    const snap = await page.eval(`(async () => {
-      const dbg = window.__game, G = dbg.G;
-      const sleep = ms => new Promise(r => setTimeout(r, ms));
-      dbg.freeze(false);
-      if (dbg.previewResetEffect) dbg.previewResetEffect({ layer: ${JSON.stringify(cfg.layer)}, target: ${JSON.stringify(cfg.target)} });
-      window.__detRandSeed = 0x9e3779b9;
-      await sleep(36);
-      let rel = ${target};
-      if (${target} >= 0) {
-        const t0 = performance.now();
-        ${spec.trigger}
-        await sleep(${target});
-        rel = +(performance.now() - t0).toFixed(1);
-        dbg.freeze(true);
-        if (dbg.renderOnce) dbg.renderOnce();
-      } else {
-        dbg.freeze(true);
-        if (dbg.renderOnce) dbg.renderOnce();
-      }
-      await sleep(45);
-      const st = typeof dbg.__fxStats === 'function' ? dbg.__fxStats() : null;
-      const f = G.fx || {};
-      return { rel, parts: dbg.PARTS ? dbg.PARTS.count : 0,
-        core: st ? st.coreCount : 0, sec: st ? st.secondaryCount : 0, amb: st ? st.ambientCount : 0,
-        lights: st ? st.activeLights : 0, distort: st ? st.distortionCount : 0,
-        hitstop: +(f.hitStop || 0).toFixed(3), slowMo: +(f.slowMo || 0).toFixed(3), boostT: 0, auraT: 0 };
-    })()`);
-    const jpg = await page.send('Page.captureScreenshot', { format: 'jpeg', quality: 88, fromSurface: true, captureBeyondViewport: false });
-    const name = `frame-${String(framesMeta.length).padStart(4, '0')}.jpg`;
-    fs.writeFileSync(path.join(dir, name), Buffer.from(jpg.data, 'base64'));
-    const relMs = target < 0 ? target : snap.rel;
-    framesMeta.push({ file: name, relMs });
-    samples.push({ ...snap, rel: relMs });
-  }
-  await page.eval(`(() => {
-    const dbg = window.__game;
-    try { dbg.freeze(false); } catch (e) {}
-    if (window.__origRandom) Math.random = window.__origRandom;
-    return true;
-  })()`);
-  return { framesMeta, samples, selected: framesMeta.slice() };
-}
+// Real continuous sequence timing tolerances (no deterministic re-trigger or
+// synthetic frames): the stream is recorded continuously across ONE hit, then
+// frames nearest to each target are selected by their real simAgeMs / relMs.
+// +4ms can only land on the first rAF after the trigger, so allow ~1-2 frames.
+const SEQ_TIME_TOL_MS = 20;
+const SEQ_PRE_TOL_MS = 18;
 
 function sequenceCoversTargets(frames, targets) {
-  if (!frames || frames.length < 6) return false;
-  return targets.every(t => {
-    if (t < 0) return frames.some(f => Math.abs(f.relMs - t) <= 80);
-    return frames.some(f => f.relMs >= t - 8 && f.relMs <= t + 30);
+  if (!frames || frames.length !== targets.length) return false;
+  return targets.every((t, i) => {
+    const f = frames[i];
+    if (!f) return false;
+    if (t < 0) return Math.abs(f.relMs - t) <= SEQ_PRE_TOL_MS;
+    return typeof f.simAgeMs === 'number' && Math.abs(f.simAgeMs - t) <= SEQ_TIME_TOL_MS;
   });
 }
 
 // ---------------------------------------------------------------------------
 // Pilot frame sequences (raw JPEG frames + contact PNG + HTML player)
 // ---------------------------------------------------------------------------
-export async function captureSequences({ page, outRoot, releaseDirRel, currentHtml, specs, previousAfter, commit, toLabel }) {
+export async function captureSequences({ page, outRoot, releaseDirRel, currentHtml, specs, previousAfter, commit, toLabel, gitInfo = {} }) {
   page.resetErrors();
   await page.ensureGameBoot(currentHtml, 'current');
   const items = {};
   for (const spec of specs) {
-    // The previous sequence navigated to its contact.html; re-open the game build.
     await page.ensureGameBoot(currentHtml, 'current');
+    await page.setViewport(960, 540);
     const cfg = stageCfg({
       layer: spec.layer, target: spec.target, carrier: spec.carrier, loopMs: 2000,
     });
@@ -284,105 +223,144 @@ export async function captureSequences({ page, outRoot, releaseDirRel, currentHt
       const sleep = ms => new Promise(r => setTimeout(r, ms));
       if (dbg.setQuality) dbg.setQuality('ultra');
       dbg.previewStage(null);
+      if (dbg.unlockAllAch) { try { dbg.unlockAllAch(); } catch (e) {} }
+      if (eq && dbg.achSetPreview) { try { dbg.achSetPreview(eq.slot, eq.id); } catch (e) {} }
       if (eq && dbg.equipCosmetic) dbg.equipCosmetic(eq.slot, eq.id);
       dbg.previewStage(cfg);
       if (dbg.previewFreezeSim) dbg.previewFreezeSim(true);
       if (dbg.previewResetEffect) dbg.previewResetEffect({ layer: cfg.layer, target: cfg.target });
-      await sleep(140);
+      await sleep(160);
       return true;
     })()`);
-    page.frames = [];
-    page.screencastOn = true;
-    await page.send('Page.startScreencast', { format: 'jpeg', quality: 88, maxWidth: 960, maxHeight: 540, everyNthFrame: 1 });
-    await sleep(260);
-    await page.eval(`(() => {
+    const targetsSorted = spec.targets.slice().sort((a, b) => a - b);
+    // One continuous hit: real rAF loop advances the sim; on the capture rAF (after the game's
+    // own _frame has rendered) the WebGL canvas is read synchronously via toDataURL, so each
+    // target gets the real frame at that exact simulation age — no CDP roundtrip latency, no
+    // retrigger, no frozen/forced substitute.
+    const capture = await page.eval(`(async () => {
       const dbg = window.__game, G = dbg.G, p = G.player;
-      window.__seq = { active: true, triggerPerf: null, triggerEpochMs: null, samples: [] };
-      const tick = () => {
-        if (!window.__seq || !window.__seq.active) return;
-        const rel = window.__seq.triggerPerf != null ? +(performance.now() - window.__seq.triggerPerf).toFixed(1) : null;
-        let st = null;
-        if (typeof dbg.__fxStats === 'function') { try { st = dbg.__fxStats(); } catch (e) { st = null; } }
-        window.__seq.samples.push({
-          rel,
-          parts: dbg.PARTS ? dbg.PARTS.count : null,
-          core: st ? st.coreCount : null, sec: st ? st.secondaryCount : null, amb: st ? st.ambientCount : null,
-          lights: st ? st.activeLights : null, distort: st ? st.distortionCount : null,
-          hitstop: +(G.fx.hitStop || 0).toFixed(3), slowMo: +(G.fx.slowMo || 0).toFixed(3),
-          boostT: +(p._previewBoostT || 0).toFixed(3), auraT: +(p._previewAuraT || 0).toFixed(3),
-        });
+      const canvas = document.getElementById('gl');
+      const targets = ${JSON.stringify(targetsSorted)};
+      const preT = targets.find(t => t < 0);
+      const postTargets = targets.filter(t => t >= 0).slice().sort((a, b) => a - b);
+      if (typeof dbg.previewResetEffect === 'function') dbg.previewResetEffect({ layer: ${JSON.stringify(spec.layer)}, target: ${JSON.stringify(spec.target)} });
+      const shots = [], samples = [], preBuf = [];
+      let T0 = null;
+      let triggerPerf = 0, triggerSimTime = 0, triggered = false;
+      const postLeft = postTargets.slice();
+      const snapStats = st => ({
+        parts: dbg.PARTS ? dbg.PARTS.count : null,
+        core: st ? st.coreCount : null, sec: st ? st.secondaryCount : null, amb: st ? st.ambientCount : null,
+        lights: st ? st.activeLights : null, distort: st ? st.distortionCount : null,
+        hitstop: +(G.fx.hitStop || 0).toFixed(3), slowMo: +(G.fx.slowMo || 0).toFixed(3),
+        boostT: +(p._previewBoostT || 0).toFixed(3), auraT: +(p._previewAuraT || 0).toFixed(3),
+      });
+      const readCanvas = () => canvas.toDataURL('image/jpeg', 0.9);
+      await new Promise(resolve => {
+        let watchdog = 0;
+        const tick = () => {
+          const now = performance.now();
+          let st = null;
+          if (typeof dbg.__fxStats === 'function') { try { st = dbg.__fxStats(); } catch (e) { st = null; } }
+          const simTime = st && st.simTime != null ? st.simTime : null;
+          if (!triggered) {
+            if (T0 == null) T0 = now + 140;
+            // keep a rolling pre-trigger frame buffer near T0-50 (no stale frame reuse)
+            if (now >= T0 - 82) {
+              preBuf.push({ perf: +now.toFixed(2), simTime, dataUrl: readCanvas(), stats: snapStats(st) });
+              if (preBuf.length > 8) preBuf.shift();
+            }
+            if (now >= T0) {
+              const want = now - 50;
+              let best = null, bestD = Infinity;
+              for (const c of preBuf) { const d = Math.abs(c.perf - want); if (d < bestD) { bestD = d; best = c; } }
+              const late = now > T0 + 24;
+              if (preT != null && (late || !best || bestD > 22)) {
+                // a hitch moved us past the pre-roll window; re-anchor and try again
+                T0 = now + 140; preBuf.length = 0;
+              } else {
+                triggered = true;
+                triggerPerf = now;
+                triggerSimTime = simTime != null ? simTime : 0;
+                if (preT != null && best) {
+                  shots.push({ target: preT, perf: best.perf, simTime: best.simTime, dataUrl: best.dataUrl, stats: best.stats });
+                }
+                ${spec.trigger};
+              }
+            }
+          }
+          if (triggered) {
+            const simAge = simTime != null ? (simTime - triggerSimTime) * 1000 : (now - triggerPerf);
+            if (postLeft.length && simAge >= postLeft[0] - 0.5) {
+              const t = postLeft.shift();
+              shots.push({ target: t, perf: +now.toFixed(2), simTime, dataUrl: readCanvas(), stats: snapStats(st) });
+            }
+            if (!postLeft.length) {
+              samples.push({ perf: +now.toFixed(2), simTime, simAgeMs: +simAge.toFixed(2), relMs: +(now - triggerPerf).toFixed(2), stats: snapStats(st) });
+              resolve(true);
+              return;
+            }
+          }
+          samples.push({ perf: +now.toFixed(2), simTime, relMs: triggered ? +(now - triggerPerf).toFixed(2) : null, stats: snapStats(st) });
+          if (++watchdog > 260) { resolve(false); return; }
+          requestAnimationFrame(tick);
+        };
         requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-      return true;
-    })()`);
-    await sleep(50);
-    const trig = await page.eval(`(() => {
-      const dbg = window.__game, G = dbg.G, p = G.player;
-      const t = performance.now();
-      window.__seq.triggerPerf = t;
-      window.__seq.triggerEpochMs = performance.timeOrigin + t;
-      ${spec.trigger}
-      return { triggerPerf: +t.toFixed(2), triggerEpochMs: window.__seq.triggerEpochMs };
-    })()`);
-    await sleep(spec.durationMs);
-    const data = await page.eval(`(() => {
-      const dbg = window.__game;
-      window.__seq.active = false;
+      });
       return {
-        triggerEpochMs: window.__seq.triggerEpochMs,
-        triggerPerf: window.__seq.triggerPerf,
-        samples: window.__seq.samples.slice(),
+        triggerPerf: +triggerPerf.toFixed(2), triggerSimTime: +(triggerSimTime || 0).toFixed(4),
+        triggerEpochMs: triggerPerf ? performance.timeOrigin + triggerPerf : null,
+        shots, samples,
         stage: typeof dbg.previewStageState === 'function' ? dbg.previewStageState() : null,
         stats: typeof dbg.__fxStats === 'function' ? dbg.__fxStats() : null,
       };
     })()`);
-    page.screencastOn = false;
-    await page.send('Page.stopScreencast');
-    await sleep(120);
-    const rawFrames = page.frames.slice();
-    const aligned = [];
-    for (const f of rawFrames) {
-      const ts = Number(f.metadata.timestamp);
-      if (!Number.isFinite(ts)) continue;
-      const relMs = ts * 1000 - data.triggerEpochMs;
-      aligned.push({ relMs, data: f.data, metadata: f.metadata });
+    const trig = { triggerPerf: capture.triggerPerf, triggerSimTime: capture.triggerSimTime, triggerEpochMs: capture.triggerEpochMs };
+    if (!capture.shots || capture.shots.length !== targetsSorted.length) {
+      throw new Error(`sequence capture failed for ${spec.id}: got ${capture.shots ? capture.shots.length : 0}/${targetsSorted.length} shots (triggered=${!!capture.triggerPerf})`);
     }
-    console.log(`[seq] ${spec.id}: screencast frames=${rawFrames.length} range=${aligned.length ? Math.round(aligned[0].relMs) + '..' + Math.round(aligned[aligned.length - 1].relMs) : 'none'}ms`);
-    if (!aligned.length) throw new Error('no screencast frames for ' + spec.id);
-    const win = aligned.filter(f => f.relMs >= -170 && f.relMs <= spec.durationMs + 140);
-    let frameSet = win;
-    if (!frameSet.length) {
-      const n = aligned.length;
-      frameSet = aligned.map((f, i) => ({ ...f, relMs: -120 + (spec.durationMs + 240) * (i / Math.max(1, n - 1)) }));
-    }
+    const samples = (capture.samples || []).map(sm => {
+      const st = sm.stats || {};
+      return {
+        perf: sm.perf, simTime: sm.simTime, relMs: sm.relMs,
+        simAgeMs: sm.simTime != null && capture.triggerSimTime != null ? +((sm.simTime - capture.triggerSimTime) * 1000).toFixed(2) : null,
+        parts: st.parts, core: st.core, sec: st.sec, amb: st.amb, lights: st.lights,
+        distort: st.distort, hitstop: st.hitstop, slowMo: st.slowMo, boostT: st.boostT, auraT: st.auraT,
+      };
+    });
     const dirRel = relJoin(releaseDirRel, 'sequences', `${spec.id}__after`);
     const dir = path.join(outRoot, ...dirRel.split('/'));
     mkdirp(dir);
     for (const old of fs.readdirSync(dir)) {
       if (/^frame-\d+\.jpg$/.test(old)) fs.unlinkSync(path.join(dir, old));
     }
-    let framesMeta = [];
-    frameSet.forEach((f, i) => {
+    const framesMeta = [];
+    const frameSamples = [];
+    for (let i = 0; i < capture.shots.length; i++) {
+      const sh = capture.shots[i];
+      const t = sh.target;
+      const isPre = t < 0;
+      const m = /^data:image\/jpeg;base64,(.*)$/.exec(sh.dataUrl || '');
+      if (!m) throw new Error(`bad canvas capture for ${spec.id} target ${t}ms`);
       const name = `frame-${String(i).padStart(4, '0')}.jpg`;
-      fs.writeFileSync(path.join(dir, name), Buffer.from(f.data, 'base64'));
-      framesMeta.push({ file: name, relMs: +f.relMs.toFixed(1) });
-    });
-    let selected = pickNearestFrames(framesMeta, spec.targets).slice(0, 9);
-    let frameSamples = null;
-    let captureMode = 'screencast';
-    if (spec.captureMode === 'deterministic' || process.env.VE_SEQ_MODE === 'deterministic' || !sequenceCoversTargets(framesMeta, spec.targets)) {
-      for (const old of fs.readdirSync(dir)) {
-        if (/^frame-\d+\.jpg$/.test(old)) fs.unlinkSync(path.join(dir, old));
-      }
-      const det = await captureDeterministicFrames({ page, dir, spec, cfg });
-      framesMeta = det.framesMeta;
-      frameSamples = det.samples;
-      selected = det.selected;
-      captureMode = 'deterministic-screenshots';
-      console.log(`[seq] ${spec.id}: deterministic fallback frames=${framesMeta.length} rel=${framesMeta.map(f => Math.round(f.relMs)).join(',')}`);
+      fs.writeFileSync(path.join(dir, name), Buffer.from(m[1], 'base64'));
+      const simAgeMs = sh.simTime != null ? +((sh.simTime - capture.triggerSimTime) * 1000).toFixed(2) : null;
+      const st = sh.stats || {};
+      const base = {
+        parts: st.parts, core: st.core, sec: st.sec, amb: st.amb, lights: st.lights,
+        distort: st.distort, hitstop: st.hitstop, slowMo: st.slowMo, boostT: st.boostT, auraT: st.auraT,
+      };
+      const relMs = t < 0 ? +(sh.perf - capture.triggerPerf).toFixed(2) : +(sh.perf - capture.triggerPerf).toFixed(2);
+      const entry = { file: name, targetMs: t, relMs, simAgeMs };
+      framesMeta.push(entry);
+      frameSamples.push(Object.assign({ phase: isPre ? 'pre-trigger' : 'post-trigger', targetMs: t, relMs, simAgeMs }, base));
+      console.log(`[seq] ${spec.id} ${isPre ? 'pre-trigger' : 'post-trigger'} target=${t}ms rel=${relMs}ms simAge=${simAgeMs == null ? '-' : simAgeMs}ms parts=${st.parts} core=${st.core} lights=${st.lights}`);
     }
-    const contactSamples = frameSamples || data.samples;
+    if (!sequenceCoversTargets(framesMeta, targetsSorted)) {
+      throw new Error(`sequence timing outside tolerance for ${spec.id}: ` + framesMeta.map(f => `${f.targetMs}@rel=${f.relMs}/simAge=${f.simAgeMs}`).join(', '));
+    }
+    const selected = framesMeta.slice();
+    const contactSamples = frameSamples;
     const subtitle = commit;
     const labelText = 'AFTER · ' + toLabel;
     const contactHtml = buildContactHTML(spec.title, subtitle, spec.phaseNote, selected, contactSamples, 'current', spec, labelText);
@@ -397,13 +375,20 @@ export async function captureSequences({ page, outRoot, releaseDirRel, currentHt
     page.currentGameUrl = null;
     page.gameActive = false;
     const meta = {
-      id: spec.id, title: spec.title, build: 'current', buildKey: 'after', commit, label: toLabel,
+      id: spec.id, title: spec.title, build: 'current', buildKey: 'after',
+      commit: gitInfo.commit || commit, dirty: !!gitInfo.dirty, branch: gitInfo.branch || '',
+      sourceTreeHash: gitInfo.sourceTreeHash || '', label: toLabel,
       target: spec.target, layer: spec.layer, carrier: spec.carrier,
       cfg, trigger: spec.trigger, triggerInfo: trig, durationMs: spec.durationMs, phaseNote: spec.phaseNote,
-      rawFrameCount: rawFrames.length, frameCount: framesMeta.length, frames: framesMeta, selected,
-      captureMode, frameSamples, contactPng: 'contact.png', contactHtml: 'contact.html', playerHtml: 'player.html',
-      samples: data.samples, stageState: data.stage, finalStats: data.stats,
-      clockAlignment: { triggerEpochMs: data.triggerEpochMs, note: 'relMs = screencast metadata.timestamp*1000 - triggerEpochMs' },
+      rawFrameCount: framesMeta.length, frameCount: framesMeta.length, frames: framesMeta, selected,
+      captureMode: 'continuous-single-trigger-raf-canvas-capture', frameSamples: contactSamples,
+      contactPng: 'contact.png', contactHtml: 'contact.html', playerHtml: 'player.html',
+      samples, stageState: capture.stage, finalStats: capture.stats,
+      validation: { covered: true, toleranceMs: SEQ_TIME_TOL_MS, preToleranceMs: SEQ_PRE_TOL_MS },
+      clockAlignment: {
+        triggerPerf: trig.triggerPerf, triggerEpochMs: capture.triggerEpochMs, triggerSimTime: trig.triggerSimTime,
+        note: 'one continuous hit; real rAF advances preview sim (hitstop/slowmo visual dt); on each target crossing the same rAF callback (after game render) captures WebGL canvas via toDataURL; relMs = performance.now()-triggerPerf, simAgeMs = (fxStats.simTime-triggerSimTime)*1000 at that exact frame',
+      },
     };
     writeJson(path.join(dir, 'meta.json'), meta);
     const after = {
@@ -412,20 +397,22 @@ export async function captureSequences({ page, outRoot, releaseDirRel, currentHt
       contactHtml: `${dirRel}/contact.html`,
       playerHtml: `${dirRel}/player.html`,
       metaJson: `${dirRel}/meta.json`,
-      rawFrameCount: rawFrames.length,
+      rawFrameCount: framesMeta.length,
       frameCount: framesMeta.length,
       selected,
-      commit,
+      commit: gitInfo.commit || commit,
+      dirty: !!gitInfo.dirty,
+      sourceTreeHash: gitInfo.sourceTreeHash || '',
       label: toLabel,
     };
     const before = previousAfter('sequences', spec.id);
     items[spec.id] = { before: before || null, after };
-    console.log(`[seq] saved ${spec.id} after: kept ${framesMeta.length}/${rawFrames.length} frames, selected ${selected.length} -> ${dirRel}/contact.png`);
+    console.log(`[seq] saved ${spec.id} after: ${framesMeta.length} real rAF canvas frames -> ${dirRel}/contact.png`);
   }
   cleanPageErrors(page, 'sequences');
   return {
     generatedAt: new Date().toISOString(),
-    note: '三段节奏由图序列展示：contact.png 为 3x3 采样接触表；player.html 可逐帧/自动播放全部原始 JPEG 帧；meta.json 含 rAF 样本（parts/core/sec/amb/lights 等）。',
+    note: '三段节奏由图序列展示：contact.png 为 3x3 采样接触表（每格来自同一次连续命中、真实 rAF 推进、目标仿真龄同步 canvas 读帧）；player.html 可逐帧/自动播放；meta.json 含真实 relMs、simAgeMs 与 rAF 样本。',
     items,
   };
 }

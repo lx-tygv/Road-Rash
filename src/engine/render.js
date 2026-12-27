@@ -866,7 +866,7 @@ void main(){
     // rider torso (all within the same single instanced draw call; shards & sparks stay 3D).
     vec3 toCamV = uCamPos - wp;
     float tdV = length(toCamV);
-    if (tdV > 1e-3) wp += toCamV * (0.45 / tdV);
+    if (tdV > 1e-3) wp += toCamV * (1.1 / tdV);
   }
   if ((kind > 0.5 && kind < 1.5) || (kind > 12.5 && kind < 13.5) || (kind > 14.5 && kind < 15.5)) {
     // Exhaust-aligned kinds (STREAM 15 and anchored STREAM/ARC with rot<0) extend along the
@@ -927,7 +927,7 @@ void main(){
     vec2 sd = rl > 1e-4 ? vec2(rx, ry) / rl : vec2(0.0, 1.0);
     vec2 stv = vec2(-sd.y, sd.x);
     float spd = length(aVel);
-    float trailLen = aMisc.y * clamp(spd * 0.075, 0.6, 1.9);
+    float trailLen = aMisc.y * clamp(spd * 0.115, 0.9, 2.8);
     float tt = clamp(corner.y * 0.5 + 0.5, 0.0, 1.0);
     wp += uCamRight * (stv.x * corner.x * aMisc.x) + uCamUp * (stv.y * corner.x * aMisc.x);
     wp += uCamRight * (-sd.x * tt * trailLen) + uCamUp * (-sd.y * tt * trailLen);
@@ -966,7 +966,10 @@ void main(){
   }
   vUV = uv; vColor = aColor; vKind = kind; vFx = aFx; vFx2 = aFx2; vAxis = axisView;
   gl_Position = uVP * vec4(wp, 1.0);
-  if (fgKind) gl_Position.z -= 0.0022 * gl_Position.w;
+  // Foreground impact layers (core star/flash, eroded ring, crescent) are forced to the
+  // near-clip plane so they draw over the rider torso regardless of helmet/shoulder depth,
+  // while shards & sparks stay depth-tested in normal 3D. Still one instanced draw call.
+  if (fgKind) gl_Position.z = -0.999 * gl_Position.w;
 }`;
 
 const FS_PARTICLE = `#version 300 es
@@ -1027,12 +1030,12 @@ void main(){
       m = max(m, fxRay(p, rotA + 0.82, 0.44, 0.052));
       m = max(m, fxRay(p, rotA + 2.46, 0.38, 0.048));
       m = max(m, fxRay(p, rotA - 0.92, 0.34, 0.044));
-      float dc = length(p * vec2(1.22, 1.0));
-      float core = 1.0 - smoothstep(0.27, 0.31, dc);
+      float dc = length(p * vec2(1.18, 1.0));
+      float core = 1.0 - smoothstep(0.34, 0.39, dc);
       float dia = abs(p.x) * 1.05 + abs(p.y) * 0.9;
-      core = max(core, 1.0 - smoothstep(0.24, 0.27, dia));
+      core = max(core, 1.0 - smoothstep(0.30, 0.34, dia));
       a = max(m, core);
-      hotCore = clamp(core * 0.95, 0.0, 0.95);
+      hotCore = clamp(core * 1.0, 0.0, 1.0);
       edgeMask = m * (1.0 - core) * smoothstep(0.60, 0.92, length(p));
     } else if (vKind < 17.5) {
       // 17 FLASH_HEX: expanding hard-edged diamond/hex shard: crisp rim + faceted wedge + hot core
@@ -1048,9 +1051,9 @@ void main(){
       float rim = body * (1.0 - inner);
       float facet = (q.x * q.y > 0.0) ? 0.30 : 0.0;
       float crease = 1.0 - smoothstep(0.022, 0.052, min(abs(q.x - q.y), abs(q.x + q.y)));
-      float core = 1.0 - smoothstep(0.20, 0.25, dia);
+      float core = 1.0 - smoothstep(0.27, 0.33, dia);
       a = max(max(rim * (0.80 + 0.20 * crease), body * (facet * 0.55 + crease * 0.25)), core);
-      hotCore = clamp(core * 0.95 + rim * crease * 0.2, 0.0, 0.92);
+      hotCore = clamp(core * 1.0 + rim * crease * 0.1, 0.0, 1.0);
       edgeMask = clamp(rim * 0.78 + crease * body * 0.35, 0.0, 1.0) * (1.0 - core);
     } else if (vKind < 18.5) {
       // 18 ERODED_RING: polar-UV jagged ring, cel hard-clip angular erosion into shards
@@ -1096,7 +1099,7 @@ void main(){
       float leading = smoothstep(-0.95, -0.25, rel) * (0.55 + 0.45 * tipFade);
       a = band * span * keep * leading;
       edgeMask = band * span * keep * smoothstep(0.35, 0.9, abs(rel)) * 0.8;
-      hotCore = clamp((1.0 - smoothstep(0.0, w * 0.55, abs(r - R))) * band * span * keep * 0.35, 0.0, 0.9);
+      hotCore = 0.0; // keep the crescent saturated yellow/orange (no white/cream wash)
     } else if (vKind < 20.5) {
       // 20 FACET_SHARD: low-poly kite/tetra silhouette, flat-shaded hard brightness facets
       vec2 q = vUV;
@@ -1247,8 +1250,10 @@ void main(){
   if (vKind > 15.5) {
     float peak = max(max(rgb.r, rgb.g), rgb.b);
     if (hotCore > 0.001) {
-      vec3 hot = vec3(2.2, 2.2, 2.2) * min(1.0, peak / 2.2);
-      rgb = mix(rgb, hot, clamp(hotCore, 0.0, 0.9));
+      // Pure saturated white core (peak 2.2, no pink wash). Presets keep their theme ramps
+      // on the outer bands while the hot center is forced to white.
+      vec3 hot = vec3(2.2, 2.2, 2.2);
+      rgb = mix(rgb, hot, clamp(hotCore, 0.0, 1.0));
     }
     if (vFx2.w > 0.5) {
       // Sharp neon magenta #FF007F eroded-edge / outer-rim tint, capped to role peak.
@@ -2930,8 +2935,7 @@ function setSceneGlobals(p, cam, fx) {
         let fade;
         if (L.env > 0.5) {
           // Strict exponential combat-hit envelope: full at 0ms, ~0.34 at 30ms, 0 by maxLife (90ms).
-          const u = Math.max(0, Math.min(1, (L.age || 0) / Math.max(1e-4, L.maxLife)));
-          fade = Math.max(0, (Math.exp(-3.2 * u) - 0.040762) / (1 - 0.040762));
+          fade = fxLightEnvFade(L.age || 0, L.maxLife);
         } else {
           fade = L.maxLife > 0 ? Math.max(0, Math.min(1, L.life / L.maxLife)) : 1;
         }
@@ -3527,6 +3531,11 @@ function fxResetFrameStats() {
   R.stats.postPasses = 0;
 }
 
+function fxLightEnvFade(age, maxLife) {
+  const u = Math.max(0, Math.min(1, age / Math.max(1e-4, maxLife)));
+  return Math.max(0, (Math.exp(-3.2 * u) - 0.040762) / (1 - 0.040762));
+}
+
 function fxGetStats() {
   const q = getQualityPreset();
   let core = 0, secondary = 0, ambient = 0;
@@ -3544,15 +3553,17 @@ function fxGetStats() {
   for (let i = 0; i < lim; i++) {
     const L = srcLights[i];
     if (!L) {
-      lights.push({ x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, radius: 0, life: 0, maxLife: 0 });
+      lights.push({ x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, radius: 0, life: 0, maxLife: 0, age: 0, env: 0, fade: 0 });
       continue;
     }
-    lights.push({ x: L.x, y: L.y, z: L.z, r: L.r, g: L.g, b: L.b, radius: L.radius, life: L.life, maxLife: L.maxLife });
+    const envFade = L.env > 0.5 ? fxLightEnvFade(L.age || 0, L.maxLife) : (L.maxLife > 0 ? Math.max(0, Math.min(1, L.life / L.maxLife)) : 1);
+    lights.push({ x: L.x, y: L.y, z: L.z, r: L.r, g: L.g, b: L.b, radius: L.radius, life: L.life, maxLife: L.maxLife, age: L.age || 0, env: L.env > 0.5 ? 1 : 0, fade: envFade });
     if (i < maxL && L.life > 0 && L.radius > 0) activeLights++;
   }
   const bloomLevels = R.targets ? (R.targets.bloom ? R.targets.bloom.length : 0) : (q.bloomLevels | 0);
   return {
     quality: getQualityId(),
+    simTime: _fxSimT,
     fxTier: q.fxTier | 0,
     fxDistortCap: q.fxDistortCap | 0,
     fxDistortEnabled: !!(q.fxTier > 0 && R.targets && R.targets.distort),

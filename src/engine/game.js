@@ -3986,10 +3986,18 @@ function previewRiderFx(kind) {
     _overdriveBurstFx(p.z, p.lat, p);
     if (typeof SFX !== 'undefined' && SFX && typeof SFX.overdrive === 'function') SFX.overdrive();
   } else if (kind === 'combat') {
-    const lightOnly = typeof PREVIEW !== 'undefined' && PREVIEW.enabled && PREVIEW.target === 'fx.combat.hit';
+    const tgt = (typeof PREVIEW !== 'undefined' && PREVIEW.enabled && PREVIEW.target) ? String(PREVIEW.target) : '';
+    const lightOnly = tgt === 'fx.combat.hit';
+    const heavyOnly = tgt === 'fx.combat.heavy';
+    const presetOnly = /^(cos\.fxCombat|cos\.combat)\.combat_(?!default$)/.test(tgt);
     if (lightOnly) {
       combatHitFxAt(1, 'punch', false, p.z + 0.6, p.lat + 0.7, 25, false, p);
       if (typeof SFX !== 'undefined' && SFX && typeof SFX.hit === 'function') SFX.hit('punch', false);
+    } else if (heavyOnly || presetOnly) {
+      // Isolated combat-hit evidence: heavy uses FX_HIT_HEAVY_SPEC (kick maps to heavy),
+      // presets pick up the rider's equipped fxCombat via _customCombatFx(p) without wreck clutter.
+      combatHitFxAt(1, 'kick', false, p.z + 0.6, p.lat + 0.7, 25, false, p);
+      if (typeof SFX !== 'undefined' && SFX && typeof SFX.hit === 'function') SFX.hit('kick', false);
     } else {
       combatHitFxAt(1, 'kick', false, p.z + 0.6, p.lat + 0.7, 25, false, p);
       wreckFxAt(3, false, p.z + 1.1, p.lat + 1.2, p);

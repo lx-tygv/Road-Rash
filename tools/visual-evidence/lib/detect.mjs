@@ -4,6 +4,7 @@
 // affected catalog entries onto configured stage/map/sequence scenarios.
 
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { readJson } from './browser.mjs';
@@ -35,7 +36,22 @@ export function getHeadInfo(root) {
     dirty = st.trim().length > 0;
   } catch { /* ignore */ }
   // A release capture itself writes only ignored artifacts; source/tool/docs edits make the tree dirty.
-  return { commit, dirty, branch };
+  // Hash the tracked diff plus relevant untracked source files so a dirty capture still
+  // identifies exactly which worktree source state was rendered.
+  let sourceTreeHash = '';
+  try {
+    const h = createHash('sha256');
+    h.update(git(root, ['diff', 'HEAD', '--', 'src', 'tools', 'docs', 'tests', 'Road Rash.html']));
+    const status = git(root, ['status', '--porcelain', '--untracked-files=all']);
+    for (const line of status.split(/\r?\n/)) {
+      if (!line.startsWith('?? ')) continue;
+      const rel = line.slice(3).trim();
+      if (!/^(src|tools|docs|tests)\//.test(rel) || rel.startsWith('artifacts/')) continue;
+      try { h.update(rel); h.update(fs.readFileSync(path.join(root, rel))); } catch { /* ignore */ }
+    }
+    sourceTreeHash = h.digest('hex').slice(0, 16);
+  } catch { /* ignore */ }
+  return { commit, dirty, branch, sourceTreeHash };
 }
 
 function canonical(value) {
