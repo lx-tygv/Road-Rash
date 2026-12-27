@@ -41,6 +41,8 @@ export function getHeadInfo(root) {
   let sourceTreeHash = '';
   try {
     const h = createHash('sha256');
+    h.update(git(root, ['rev-parse', 'HEAD']));
+    h.update(git(root, ['ls-tree', '-r', 'HEAD', '--', 'src', 'tools', 'docs', 'tests', 'Road Rash.html']));
     h.update(git(root, ['diff', 'HEAD', '--', 'src', 'tools', 'docs', 'tests', 'Road Rash.html']));
     const status = git(root, ['status', '--porcelain', '--untracked-files=all']);
     for (const line of status.split(/\r?\n/)) {

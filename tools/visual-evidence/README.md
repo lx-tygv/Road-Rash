@@ -70,7 +70,7 @@ node tools/visual-evidence/capture.mjs update --all --dry-run
 | 工作台独立舞台 | 12 组预置 `STAGE_SPECS`（三条试点 + 批次 1–5 代表条目） | 直接打开当前/上一版构建，`previewStage` 配置与原画廊一致（`background=false`、`muted=true`） |
 | 通用工作台舞台 | 任意 `preview.mode === 'live' && preview.stage` 的 catalog 条目 | 启动 `tools/workbench/server.mjs`，通过 `preview.html?id=…&capture=1&bg=0&loop=0&sound=0` 的 `__previewSession.retriggerTarget()` 触发后按层等待并冻结；`--all` 时对未预置的 live 条目自动收录；`--no-generic` 可关闭 |
 | 实机/对应地图 | 17 组 `RACE_SCENARIOS`（四/五张地图环境、氮气、超频、护盾、武器、紫雷、结算页等） | 真实游戏流程触发（`attack`/命中/boost/overdrive/shield/`triggerPurpleLightning`/`finishNow→results`），high 档采样 |
-| 试点三段节奏 | `pilot-a-combat`、`pilot-a-heavy`、`pilot-b-nitro`、`pilot-c-overdrive` | ultra 档 screencast 原始 JPEG 帧 + 3×3 `contact.png` + `contact.html` + 逐帧 `player.html` + `meta.json` |
+| 三段节奏序列 | `pilot-a-combat`、`pilot-a-heavy`、`pilot-b-nitro`、`pilot-c-overdrive` 及 5 个 combat 预设 | ultra 档单次连续命中、真实 rAF 推进，在目标仿真龄同帧 canvas 读帧（JPEG）生成 3×3 `contact.png` + `contact.html` + 逐帧 `player.html` + `meta.json`（记录 `relMs`/`simAgeMs`、commit/dirty/sourceTreeHash 与容差校验） |
 | 评审原文 | `reviews/round1-needs-fix.md` / `round2-needs-fix.md` / `round3-pass.md` | 初始迁移时保留；后续随工具不重写 |
 
 所有捕获记录 `__game.__fxStats()`（core/secondary/ambient、lights、distortion、draw calls、
