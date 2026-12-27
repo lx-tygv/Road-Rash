@@ -211,6 +211,7 @@ export async function captureSequences({ page, outRoot, releaseDirRel, currentHt
   await page.ensureGameBoot(currentHtml, 'current');
   const items = {};
   for (const spec of specs) {
+    const errBase = page.errors.length;
     await page.ensureGameBoot(currentHtml, 'current');
     await page.setViewport(960, 540);
     const cfg = stageCfg({
@@ -372,6 +373,16 @@ export async function captureSequences({ page, outRoot, releaseDirRel, currentHt
     await waitFor(() => page.eval(`Array.from(document.images).every(im => im.complete && im.naturalWidth > 0)`), 8000, 'contact images ' + spec.id);
     await page.screenshot(path.join(dir, 'contact.png'));
     await page.setViewport(960, 540);
+    const glErrors = await page.eval(`(() => {
+      try {
+        const gl = window.__game && window.__game.R && window.__game.R.gl;
+        if (!gl) return [-1];
+        const out = []; let e;
+        while ((e = gl.getError()) !== gl.NO_ERROR) out.push(e);
+        return out;
+      } catch (e) { return [-1]; }
+    })()`);
+    const consoleErrors = page.errors.slice(errBase);
     page.currentGameUrl = null;
     page.gameActive = false;
     const meta = {
@@ -384,6 +395,7 @@ export async function captureSequences({ page, outRoot, releaseDirRel, currentHt
       captureMode: 'continuous-single-trigger-raf-canvas-capture', frameSamples: contactSamples,
       contactPng: 'contact.png', contactHtml: 'contact.html', playerHtml: 'player.html',
       samples, stageState: capture.stage, finalStats: capture.stats,
+      glErrors, consoleErrors,
       validation: { covered: true, toleranceMs: SEQ_TIME_TOL_MS, preToleranceMs: SEQ_PRE_TOL_MS },
       clockAlignment: {
         triggerPerf: trig.triggerPerf, triggerEpochMs: capture.triggerEpochMs, triggerSimTime: trig.triggerSimTime,
