@@ -10,12 +10,15 @@ const FX_SHAPE = {
   ROUND: 0, STREAK: 1, RING: 2, STAR: 3, SHARD: 4, FLAME: 5,
   RIBBON: 6, BLADE: 7, PETAL: 8, BOLT: 9, SMOKE: 10, BUBBLE: 11,
   SIGIL: 12, ARC: 13, GROUND_SIGIL: 14, STREAM: 15,
+  STAR_SPIKE: 16, FLASH_HEX: 17, ERODED_RING: 18, CRESCENT: 19,
+  FACET_SHARD: 20, WIND_SPARK: 21,
 };
 const FX_TIER = { FAST: 0, HIGH: 1, ULTRA: 2 };
 const FX_SHAPE_FAMILY = [
   'round', 'sharp', 'round', 'sharp', 'broken', 'fluid',
   'fluid', 'sharp', 'fluid', 'sharp', 'broken', 'round',
   'round', 'sharp', 'broken', 'fluid',
+  'sharp', 'sharp', 'broken', 'sharp', 'broken', 'sharp',
 ];
 
 // HDR ceilings per layer role (Core <= 2.2; ordinary strikes target <= 1.9, high-energy/heavy may reach 2.2).
@@ -128,46 +131,65 @@ function fxMakeNoiseData() {
 // ---------------------------------------------------------------------------
 // Pilot descriptors (§4 of docs/VFX_UPGRADE.md)
 // ---------------------------------------------------------------------------
-const FX_HIT_LIGHT_RAMP_CORE_STAR = [[1.9, 1.9, 1.9], [1.0, 0.78, 0.5], [0.35, 0.12, 0.08]];
-const FX_HIT_RAMP_SECONDARY = [[1.3, 0.75, 0.3], [1.0, 0.45, 0.18], [0.2, 0.08, 0.06]];
-const FX_HIT_RAMP_SHARD = [[0.42, 0.28, 0.55], [0.24, 0.16, 0.32], [0.06, 0.05, 0.08]];
-const FX_HIT_RAMP_SMOKE = [[0.35, 0.28, 0.32], [0.18, 0.15, 0.18], [0.06, 0.05, 0.08]];
-// High-pressure jet gradient: white-hot nozzle -> saturated electric blue -> dark exhaust.
+// Cyber-impact combat ramps: white-hot core (capped at Core 2.2) -> neon yellow #FFE600 ->
+// electric orange-red #FF3D00; magenta edge is added procedurally in FS_PARTICLE for flow>0.5.
 const FX_NITRO_RAMP_CORE = [[2.1, 2.2, 2.2], [0.02, 0.6, 2.15], [0.01, 0.08, 0.35]];
 const FX_NITRO_RAMP_SECONDARY = [[0.35, 1.0, 1.35], [0.02, 0.42, 1.35], [0.01, 0.06, 0.28]];
 const FX_NITRO_RAMP_STREAK = [[1.4, 1.9, 2.1], [0.05, 0.55, 1.9], [0.02, 0.1, 0.4]];
 const FX_NITRO_RAMP_SPARK = [[0.52, 0.6, 0.6], [0.3, 0.48, 0.56], [0.08, 0.12, 0.16]];
 const FX_NITRO_RAMP_SMOKE = [[0.3, 0.34, 0.36], [0.15, 0.17, 0.18], [0.04, 0.05, 0.06]];
+const FX_HIT_LIGHT_RAMP_CORE_STAR = [[1.9, 1.9, 1.9], [1.0, 0.78, 0.5], [0.35, 0.12, 0.08]];
+const FX_HIT_RAMP_SECONDARY = [[1.3, 0.75, 0.3], [1.0, 0.45, 0.18], [0.2, 0.08, 0.06]];
+const FX_HIT_RAMP_SHARD = [[0.42, 0.28, 0.55], [0.24, 0.16, 0.32], [0.06, 0.05, 0.08]];
+const FX_HIT_RAMP_SMOKE = [[0.35, 0.28, 0.32], [0.18, 0.15, 0.18], [0.06, 0.05, 0.08]];
 const FX_OVER_RAMP_CORE = [[1.35, 1.3, 1.25], [1.0, 0.45, 0.1], [0.35, 0.08, 0.05]];
 const FX_OVER_RAMP_SECONDARY = [[1.15, 1.08, 0.95], [1.0, 0.42, 0.1], [0.2, 0.08, 0.05]];
 const FX_OVER_RAMP_EMBER = [[0.45, 0.3, 0.15], [0.26, 0.16, 0.08], [0.1, 0.05, 0.03]];
 const FX_OVER_RAMP_SMOKE = [[0.25, 0.2, 0.2], [0.12, 0.1, 0.1], [0.04, 0.03, 0.04]];
+const FX_CYBER_RAMP_CORE = [[2.2, 2.2, 2.2], [1.9, 1.72, 0.02], [1.9, 0.44, 0.0]];
+const FX_CYBER_RAMP_SEC = [[1.35, 1.35, 1.35], [1.35, 1.22, 0.02], [1.35, 0.25, 0.0]];
+const FX_CYBER_RAMP_AMB = [[0.6, 0.6, 0.6], [0.58, 0.35, 0.02], [0.42, 0.0, 0.26]];
+const FX_CYBER_RAMP_SMOKE = [[0.34, 0.24, 0.30], [0.2, 0.13, 0.18], [0.07, 0.05, 0.07]];
+const FX_CYBER_RAMP_DARK = [[0.54, 0.20, 0.40], [0.3, 0.08, 0.22], [0.06, 0.02, 0.05]];
 
+// Stylized kinetic cyber-impact — light strike.
+// Stage 1 (0-30ms): instant full-peak asymmetric star-spike + expanding flash hex (instant:1).
+// Stage 2 (15-130ms): cel-clipped eroded jagged ring + directional impact crescent + faceted shards.
+// Stage 3 (20-320ms): low-poly facet shards + drag-stretched wind-cone sparks + dark contour / smoke.
 const FX_HIT_LIGHT_SPEC = {
-  shape: 'sharp',
-  phases: { a: 0.09375, i: 0.3125, overshoot: 1.22 },
+  shape: 'sharp', lightExp: true, wind: [0, 0.4, -7.5],
+  phases: { a: 0.001, i: 0.30, overshoot: 1.22 },
   layers: [
-    { role: 0, kind: 3, count: 1, life: [0.06, 0.10], size: [0.65, 1.15], speed: [0, 1.5], ramp: FX_HIT_LIGHT_RAMP_CORE_STAR, alpha: 1, erosion: 0, disturb: 0, fresnel: 0, distort: 0.35, mode: 0, flow: 0.3, gravity: 0, drag: 0.8, endScale: 1.0 },
-    { role: 0, kind: 2, count: 1, life: [0.06, 0.10], size: [0.45, 0.65], sizeY: [0.45, 0.65], speed: [0, 0], growX: 13, growY: 13, ramp: FX_HIT_LIGHT_RAMP_CORE_STAR, alpha: 0.95, erosion: 0, disturb: 0, fresnel: 0, distort: 0.25, mode: 0, flow: 0, gravity: 0, drag: 0, endScale: 1.0 },
-    { role: 1, kind: 1, count: 10, life: [0.14, 0.32], size: [0.045, 0.06], sizeY: [0.8, 1.4], speed: [9, 15], ramp: FX_HIT_RAMP_SECONDARY, alpha: 1, erosion: 0.35, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 8, drag: 1.2, endScale: 1.0 },
-    { role: 2, kind: 4, count: 3, life: [0.35, 0.65], size: [0.09, 0.14], sizeY: [0.09, 0.14], speed: [2.5, 5.5], ramp: FX_HIT_RAMP_SHARD, alpha: 0.75, erosion: 0.55, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 10, drag: 1.1, endScale: 0.95 },
-    { role: 2, kind: 10, count: 2, life: [0.35, 0.65], size: [0.35, 0.9], sizeY: [0.35, 0.9], speed: [0.6, 1.6], ramp: FX_HIT_RAMP_SMOKE, alpha: 0.22, erosion: 0.55, disturb: 0.2, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 1.4, endScale: 1.1, minTier: 1 },
+    { role: 0, kind: 16, count: 1, life: [0.085, 0.11], size: [0.8, 1.05], sizeY: [0.8, 1.05], speed: [0, 0], ramp: FX_CYBER_RAMP_CORE, alpha: 1, erosion: 0, disturb: 0, fresnel: 0, distort: 0.35, mode: 0, flow: 1.0, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.95, instant: 1, spin: 2.0 },
+    { role: 0, kind: 17, count: 1, life: [0.075, 0.10], size: [0.34, 0.48], sizeY: [0.46, 0.64], speed: [0, 0], ramp: FX_CYBER_RAMP_CORE, alpha: 0.96, erosion: 0, disturb: 0, fresnel: 0, distort: 0.25, mode: 0, flow: 1.0, gravity: 0, drag: 0, growX: 3.2, growY: 2.0, endScale: 0.9, instant: 1, spin: 18 },
+    { role: 1, kind: 18, count: 1, life: [0.19, 0.25], size: [0.72, 0.92], sizeY: [0.82, 1.02], speed: [0, 0], ramp: FX_CYBER_RAMP_SEC, alpha: 0.96, erosion: 0.85, disturb: 0.12, fresnel: 0, distort: 0.15, mode: 0, flow: 1.0, gravity: 0, drag: 0, growX: 2.2, growY: 2.2, endScale: 1.0 },
+    { role: 1, kind: 19, count: 1, life: [0.22, 0.28], size: [1.15, 1.4], sizeY: [0.62, 0.82], speed: [0, 0], ramp: FX_CYBER_RAMP_SEC, alpha: 0.95, erosion: 0.5, disturb: 0.08, fresnel: 0, distort: 0.1, mode: 0, flow: 1.0, gravity: 0, drag: 0, growX: 1.6, growY: 1.0, endScale: 0.95 },
+    { role: 1, kind: 21, count: 8, life: [0.16, 0.30], size: [0.055, 0.085], sizeY: [0.45, 0.65], speed: [9, 15], ramp: FX_CYBER_RAMP_SEC, alpha: 1, erosion: 0.2, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 1.0, gravity: 5, drag: 4.6, growX: 0, growY: 0, endScale: 0.75, turb: 0.4 },
+    { role: 1, kind: 20, count: 10, life: [0.24, 0.36], size: [0.10, 0.16], sizeY: [0.10, 0.16], speed: [5.5, 11], ramp: FX_CYBER_RAMP_SEC, alpha: 0.9, erosion: 0.3, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 1.0, gravity: 11, drag: 4.2, growX: 0, growY: 0, endScale: 0.42, spin: 22 },
+    { role: 2, kind: 21, count: 5, life: [0.32, 0.40], size: [0.032, 0.05], sizeY: [0.38, 0.56], speed: [4, 8], ramp: FX_CYBER_RAMP_AMB, alpha: 0.85, erosion: 0.15, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 1.0, gravity: 3, drag: 4.0, growX: 0, growY: 0, endScale: 0.6, turb: 0.35 },
+    { role: 2, kind: 10, count: 2, life: [0.26, 0.36], size: [0.35, 0.8], sizeY: [0.35, 0.8], speed: [0.6, 1.6], ramp: FX_CYBER_RAMP_SMOKE, alpha: 0.2, erosion: 0.3, disturb: 0.18, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 2.0, growX: 0, growY: 0, endScale: 1.15, minTier: 1 },
+    { role: 2, kind: 20, count: 4, life: [0.22, 0.32], size: [0.12, 0.19], sizeY: [0.12, 0.19], speed: [5, 10], ramp: FX_CYBER_RAMP_DARK, alpha: 0.62, erosion: 0.2, disturb: 0.06, fresnel: 0, distort: 0, mode: 1, flow: 1.0, gravity: 12, drag: 4.2, growX: 0, growY: 0, endScale: 0.4, spin: 18, minTier: 1 },
   ],
-  feedback: { hitstop: 0.05, slowMo: 0, shake: 0.38, camKick: 0.22, flash: 0.16, chroma: 0.28, light: [5.5, 1.8, 0.10], lightColor: [1.0, 0.78, 0.50] },
+  feedback: { hitstop: 0.05, slowMo: 0, shake: 0.38, camKick: 0.22, flash: 0.16, chroma: 0.28, light: [5.5, 1.8, 0.09], lightColor: [1.0, 0.78, 0.50] },
 };
 
 const FX_HIT_HEAVY_SPEC = {
-  shape: 'sharp',
-  phases: { a: 0.095238, i: 0.309524, overshoot: 1.32 },
+  shape: 'sharp', lightExp: true, wind: [0, 0.45, -8.5],
+  phases: { a: 0.001, i: 0.31, overshoot: 1.32 },
   layers: [
-    { role: 0, kind: 3, count: 2, life: [0.07, 0.11], size: [0.8, 1.35], speed: [0, 2], ramp: FX_HIT_LIGHT_RAMP_CORE_STAR, alpha: 1, erosion: 0, disturb: 0, fresnel: 0, distort: 0.4, mode: 0, flow: 0.35, gravity: 0, drag: 0.8, endScale: 1.0 },
-    { role: 0, kind: 2, count: 2, life: [0.07, 0.11], size: [0.55, 0.8], sizeY: [0.55, 0.8], speed: [0, 0], growX: 19, growY: 19, ramp: FX_HIT_LIGHT_RAMP_CORE_STAR, alpha: 0.95, erosion: 0, disturb: 0, fresnel: 0, distort: 0.3, mode: 0, flow: 0, gravity: 0, drag: 0, endScale: 1.0 },
-    { role: 1, kind: 1, count: 16, life: [0.14, 0.34], size: [0.05, 0.07], sizeY: [0.9, 1.5], speed: [10, 16], ramp: FX_HIT_RAMP_SECONDARY, alpha: 1, erosion: 0.35, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.45, gravity: 8, drag: 1.2, endScale: 1.0 },
-    { role: 1, kind: 1, count: 4, life: [0.16, 0.36], size: [0.055, 0.08], sizeY: [1.0, 1.6], speed: [12, 18], ramp: FX_HIT_RAMP_SECONDARY, alpha: 1, erosion: 0.4, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.45, gravity: 7, drag: 1.1, endScale: 1.0 },
-    { role: 2, kind: 4, count: 5, life: [0.38, 0.7], size: [0.1, 0.16], sizeY: [0.1, 0.16], speed: [3, 6.5], ramp: FX_HIT_RAMP_SHARD, alpha: 0.78, erosion: 0.58, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 10, drag: 1.1, endScale: 0.95 },
-    { role: 2, kind: 10, count: 4, life: [0.4, 0.75], size: [0.4, 1.0], sizeY: [0.4, 1.0], speed: [0.7, 1.9], ramp: FX_HIT_RAMP_SMOKE, alpha: 0.24, erosion: 0.58, disturb: 0.22, fresnel: 0, distort: 0, mode: 1, flow: 0.18, gravity: -0.2, drag: 1.4, endScale: 1.12, minTier: 1 },
+    { role: 0, kind: 16, count: 1, life: [0.095, 0.12], size: [1.0, 1.3], sizeY: [1.0, 1.3], speed: [0, 0], ramp: FX_CYBER_RAMP_CORE, alpha: 1, erosion: 0, disturb: 0, fresnel: 0, distort: 0.45, mode: 0, flow: 1.0, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.95, instant: 1, spin: 2.5 },
+    { role: 0, kind: 16, count: 1, life: [0.075, 0.095], size: [0.6, 0.82], sizeY: [0.6, 0.82], speed: [0, 0], ramp: FX_CYBER_RAMP_CORE, alpha: 0.9, erosion: 0, disturb: 0, fresnel: 0, distort: 0.3, mode: 0, flow: 1.0, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.9, instant: 1, spin: -3.5 },
+    { role: 0, kind: 17, count: 1, life: [0.085, 0.11], size: [0.45, 0.62], sizeY: [0.58, 0.78], speed: [0, 0], ramp: FX_CYBER_RAMP_CORE, alpha: 0.96, erosion: 0, disturb: 0, fresnel: 0, distort: 0.3, mode: 0, flow: 1.0, gravity: 0, drag: 0, growX: 3.8, growY: 2.3, endScale: 0.9, instant: 1, spin: 16 },
+    { role: 0, kind: 17, count: 1, life: [0.06, 0.08], size: [0.22, 0.3], sizeY: [0.22, 0.3], speed: [0, 0], ramp: FX_CYBER_RAMP_CORE, alpha: 0.9, erosion: 0, disturb: 0, fresnel: 0, distort: 0.2, mode: 0, flow: 1.0, gravity: 0, drag: 0, growX: 2.0, growY: 2.0, endScale: 0.85, instant: 1, spin: -24 },
+    { role: 1, kind: 18, count: 1, life: [0.21, 0.27], size: [0.95, 1.2], sizeY: [1.05, 1.3], speed: [0, 0], ramp: FX_CYBER_RAMP_SEC, alpha: 0.97, erosion: 0.9, disturb: 0.14, fresnel: 0, distort: 0.18, mode: 0, flow: 1.0, gravity: 0, drag: 0, growX: 2.8, growY: 2.8, endScale: 1.0 },
+    { role: 1, kind: 19, count: 1, life: [0.24, 0.30], size: [1.4, 1.75], sizeY: [0.72, 0.95], speed: [0, 0], ramp: FX_CYBER_RAMP_SEC, alpha: 0.96, erosion: 0.55, disturb: 0.1, fresnel: 0, distort: 0.12, mode: 0, flow: 1.0, gravity: 0, drag: 0, growX: 2.0, growY: 1.2, endScale: 0.95 },
+    { role: 1, kind: 21, count: 14, life: [0.17, 0.32], size: [0.06, 0.095], sizeY: [0.48, 0.70], speed: [11, 18], ramp: FX_CYBER_RAMP_SEC, alpha: 1, erosion: 0.2, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 1.0, gravity: 5, drag: 4.6, growX: 0, growY: 0, endScale: 0.75, turb: 0.45 },
+    { role: 1, kind: 20, count: 12, life: [0.25, 0.37], size: [0.11, 0.18], sizeY: [0.11, 0.18], speed: [6.5, 13], ramp: FX_CYBER_RAMP_SEC, alpha: 0.92, erosion: 0.3, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 1.0, gravity: 12, drag: 4.2, growX: 0, growY: 0, endScale: 0.42, spin: 26 },
+    { role: 2, kind: 21, count: 8, life: [0.33, 0.41], size: [0.034, 0.054], sizeY: [0.4, 0.6], speed: [4.5, 9], ramp: FX_CYBER_RAMP_AMB, alpha: 0.88, erosion: 0.15, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 1.0, gravity: 3, drag: 4.0, growX: 0, growY: 0, endScale: 0.6, turb: 0.38 },
+    { role: 2, kind: 10, count: 4, life: [0.27, 0.37], size: [0.4, 0.9], sizeY: [0.4, 0.9], speed: [0.7, 1.9], ramp: FX_CYBER_RAMP_SMOKE, alpha: 0.24, erosion: 0.3, disturb: 0.2, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 2.0, growX: 0, growY: 0, endScale: 1.15, minTier: 1 },
+    { role: 2, kind: 20, count: 6, life: [0.23, 0.33], size: [0.13, 0.21], sizeY: [0.13, 0.21], speed: [5.5, 11], ramp: FX_CYBER_RAMP_DARK, alpha: 0.68, erosion: 0.2, disturb: 0.06, fresnel: 0, distort: 0, mode: 1, flow: 1.0, gravity: 12, drag: 4.2, growX: 0, growY: 0, endScale: 0.4, spin: 20, minTier: 1 },
   ],
-  feedback: { hitstop: 0.075, slowMo: 0, shake: 0.55, camKick: 0.35, flash: 0.24, chroma: 0.42, light: [7.5, 2.8, 0.14], lightColor: [1.0, 0.52, 0.22] },
+  feedback: { hitstop: 0.075, slowMo: 0, shake: 0.55, camKick: 0.35, flash: 0.24, chroma: 0.42, light: [7.5, 2.8, 0.09], lightColor: [1.0, 0.52, 0.22] },
 };
 
 // Dual-layer high-pressure nitro jet:

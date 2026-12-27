@@ -185,6 +185,85 @@ export async function captureRacePairs({ page, outRoot, releaseDirRel, currentHt
   };
 }
 
+// Deterministic fallback for frame sequences: Chrome's headless screencast can drop
+// frames under load (especially the first 0-40ms of a burst). Re-trigger the preview
+// per target with a fixed RNG seed, freeze the sim at the target age and take a
+// stable screenshot, so every 3x3 cell captures the intended envelope phase.
+const DET_RAND_INIT = `(() => {
+  if (!window.__origRandom) window.__origRandom = Math.random;
+  window.__detRandSeed = 0x9e3779b9;
+  window.__detRand = () => {
+    let t = window.__detRandSeed += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  Math.random = window.__detRand;
+  return true;
+})()`;
+
+async function captureDeterministicFrames({ page, dir, spec, cfg }) {
+  await page.eval(`(async () => {
+    const dbg = window.__game;
+    dbg.freeze(false);
+    if (dbg.previewFreezeSim) dbg.previewFreezeSim(true);
+    ${DET_RAND_INIT};
+    return true;
+  })()`);
+  const framesMeta = [];
+  const samples = [];
+  for (const target of spec.targets) {
+    const snap = await page.eval(`(async () => {
+      const dbg = window.__game, G = dbg.G;
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      dbg.freeze(false);
+      if (dbg.previewResetEffect) dbg.previewResetEffect({ layer: ${JSON.stringify(cfg.layer)}, target: ${JSON.stringify(cfg.target)} });
+      window.__detRandSeed = 0x9e3779b9;
+      await sleep(36);
+      let rel = ${target};
+      if (${target} >= 0) {
+        const t0 = performance.now();
+        ${spec.trigger}
+        await sleep(${target});
+        rel = +(performance.now() - t0).toFixed(1);
+        dbg.freeze(true);
+        if (dbg.renderOnce) dbg.renderOnce();
+      } else {
+        dbg.freeze(true);
+        if (dbg.renderOnce) dbg.renderOnce();
+      }
+      await sleep(45);
+      const st = typeof dbg.__fxStats === 'function' ? dbg.__fxStats() : null;
+      const f = G.fx || {};
+      return { rel, parts: dbg.PARTS ? dbg.PARTS.count : 0,
+        core: st ? st.coreCount : 0, sec: st ? st.secondaryCount : 0, amb: st ? st.ambientCount : 0,
+        lights: st ? st.activeLights : 0, distort: st ? st.distortionCount : 0,
+        hitstop: +(f.hitStop || 0).toFixed(3), slowMo: +(f.slowMo || 0).toFixed(3), boostT: 0, auraT: 0 };
+    })()`);
+    const jpg = await page.send('Page.captureScreenshot', { format: 'jpeg', quality: 88, fromSurface: true, captureBeyondViewport: false });
+    const name = `frame-${String(framesMeta.length).padStart(4, '0')}.jpg`;
+    fs.writeFileSync(path.join(dir, name), Buffer.from(jpg.data, 'base64'));
+    const relMs = target < 0 ? target : snap.rel;
+    framesMeta.push({ file: name, relMs });
+    samples.push({ ...snap, rel: relMs });
+  }
+  await page.eval(`(() => {
+    const dbg = window.__game;
+    try { dbg.freeze(false); } catch (e) {}
+    if (window.__origRandom) Math.random = window.__origRandom;
+    return true;
+  })()`);
+  return { framesMeta, samples, selected: framesMeta.slice() };
+}
+
+function sequenceCoversTargets(frames, targets) {
+  if (!frames || frames.length < 6) return false;
+  return targets.every(t => {
+    if (t < 0) return frames.some(f => Math.abs(f.relMs - t) <= 80);
+    return frames.some(f => f.relMs >= t - 8 && f.relMs <= t + 30);
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Pilot frame sequences (raw JPEG frames + contact PNG + HTML player)
 // ---------------------------------------------------------------------------
@@ -283,18 +362,32 @@ export async function captureSequences({ page, outRoot, releaseDirRel, currentHt
     for (const old of fs.readdirSync(dir)) {
       if (/^frame-\d+\.jpg$/.test(old)) fs.unlinkSync(path.join(dir, old));
     }
-    const framesMeta = [];
+    let framesMeta = [];
     frameSet.forEach((f, i) => {
       const name = `frame-${String(i).padStart(4, '0')}.jpg`;
       fs.writeFileSync(path.join(dir, name), Buffer.from(f.data, 'base64'));
       framesMeta.push({ file: name, relMs: +f.relMs.toFixed(1) });
     });
-    const selected = pickNearestFrames(framesMeta, spec.targets).slice(0, 9);
+    let selected = pickNearestFrames(framesMeta, spec.targets).slice(0, 9);
+    let frameSamples = null;
+    let captureMode = 'screencast';
+    if (spec.captureMode === 'deterministic' || process.env.VE_SEQ_MODE === 'deterministic' || !sequenceCoversTargets(framesMeta, spec.targets)) {
+      for (const old of fs.readdirSync(dir)) {
+        if (/^frame-\d+\.jpg$/.test(old)) fs.unlinkSync(path.join(dir, old));
+      }
+      const det = await captureDeterministicFrames({ page, dir, spec, cfg });
+      framesMeta = det.framesMeta;
+      frameSamples = det.samples;
+      selected = det.selected;
+      captureMode = 'deterministic-screenshots';
+      console.log(`[seq] ${spec.id}: deterministic fallback frames=${framesMeta.length} rel=${framesMeta.map(f => Math.round(f.relMs)).join(',')}`);
+    }
+    const contactSamples = frameSamples || data.samples;
     const subtitle = commit;
     const labelText = 'AFTER · ' + toLabel;
-    const contactHtml = buildContactHTML(spec.title, subtitle, spec.phaseNote, selected, data.samples, 'current', spec, labelText);
+    const contactHtml = buildContactHTML(spec.title, subtitle, spec.phaseNote, selected, contactSamples, 'current', spec, labelText);
     fs.writeFileSync(path.join(dir, 'contact.html'), contactHtml);
-    const playerHtml = buildPlayerHTML(spec.title, subtitle, spec.phaseNote, framesMeta, data.samples, 'current', spec, trig, labelText);
+    const playerHtml = buildPlayerHTML(spec.title, subtitle, spec.phaseNote, framesMeta, contactSamples, 'current', spec, trig, labelText);
     fs.writeFileSync(path.join(dir, 'player.html'), playerHtml);
     await page.setViewport(1560, 1200);
     await page.navigateHTML(path.join(dir, 'contact.html'));
@@ -308,7 +401,7 @@ export async function captureSequences({ page, outRoot, releaseDirRel, currentHt
       target: spec.target, layer: spec.layer, carrier: spec.carrier,
       cfg, trigger: spec.trigger, triggerInfo: trig, durationMs: spec.durationMs, phaseNote: spec.phaseNote,
       rawFrameCount: rawFrames.length, frameCount: framesMeta.length, frames: framesMeta, selected,
-      contactPng: 'contact.png', contactHtml: 'contact.html', playerHtml: 'player.html',
+      captureMode, frameSamples, contactPng: 'contact.png', contactHtml: 'contact.html', playerHtml: 'player.html',
       samples: data.samples, stageState: data.stage, finalStats: data.stats,
       clockAlignment: { triggerEpochMs: data.triggerEpochMs, note: 'relMs = screencast metadata.timestamp*1000 - triggerEpochMs' },
     };

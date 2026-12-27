@@ -21,8 +21,8 @@ const STAGE_SPECS = [
   {
     id: 'pilot-a__fx.combat.hit', group: 'Pilot A / 批次 1 战斗打击', layer: 'fx', target: 'fx.combat.hit',
     carrier: 'rider', equip: { slot: 'fxCombat', id: 'combat_default' },
-    trigger: `dbg.previewRiderFx('combat');`, waitMs: 42,
-    note: '工作台独立舞台（rider / 无背景板 / muted）。当前构建按评审修复后 fx.combat.hit 仅演示轻击分层爆发；基线为旧版 kick+wreck。',
+    trigger: `dbg.previewRiderFx('combat');`, waitMs: 22,
+    note: '工作台独立舞台（rider / 无背景板 / muted）。在瞬爆首帧峰值窗口（~22ms）捕获 fx.combat.hit 轻击：过曝白核硬边星芒 + 扩张闪片（Stage 1 满峰值，无预备收缩）。',
   },
   {
     id: 'batch1__cos.combat.combat_default', group: 'Pilot A / 批次 1 战斗打击', layer: 'cosmetic', target: 'cos.combat.combat_default',
@@ -236,9 +236,14 @@ function raceTriggerScript(sc) {
       const hits0 = (G.stats && G.stats.hits) || 0;
       dbg.attack(${side});
       const t0 = performance.now();
-      while (performance.now() - t0 < 900 && (((G.stats && G.stats.hits) || 0) <= hits0)) { await sleep(4); }
+      while (performance.now() - t0 < 2600 && (((G.stats && G.stats.hits) || 0) <= hits0)) {
+        // Slow/headless frames can delay the hit frame past a short wall-clock poll; re-issue the
+        // attack only if it never started (cooldown clear, no swing anim, no hitstop).
+        if (!p.attackAnim && !(p.attackCooldown > 0.02) && !(G.fx.hitStop > 0)) dbg.attack(${side});
+        await sleep(4);
+      }
       const hit = (((G.stats && G.stats.hits) || 0) > hits0);
-      if (!hit) throw new Error('combat attack did not hit (stats.hits unchanged)');
+      if (!hit) throw new Error('combat attack did not hit (stats.hits unchanged; state=' + G.state + ' alive=' + p.alive + ' frozen=' + !!G.frozen + ' anim=' + !!p.attackAnim + ' cooldown=' + p.attackCooldown + ' hitstop=' + G.fx.hitStop + ')');
       await sleep(${sc.waitAfterHitMs ?? 120});
     `;
   }
@@ -320,15 +325,15 @@ const SEQ_SPECS = [
   {
     id: 'pilot-a-combat', title: 'Pilot A — 战斗打击三段节奏（fx.combat.hit）', buildKeyTargets: ['baseline', 'current'],
     layer: 'fx', target: 'fx.combat.hit', carrier: 'rider', equip: { slot: 'fxCombat', id: 'combat_default' },
-    trigger: `dbg.previewRiderFx('combat');`, durationMs: 760,
-    phaseNote: '预备收缩（0–80ms）→ 命中过冲（~100–220ms 星芒/环/火花峰值）→ 侵蚀消散（~240–700ms 衰减/拖尾）。',
-    targets: [-45, 8, 35, 60, 80, 110, 150, 210, 340],
+    trigger: `dbg.previewRiderFx('combat');`, durationMs: 420, captureMode: 'deterministic',
+    phaseNote: '瞬爆三段包络（总时长 ~320ms，无预备收缩）：Stage 1 0–30ms 首帧满峰值非对称星芒/过曝白核/硬边闪片 → Stage 2 15–130ms 定向新月斩痕 + 角向噪点硬边侵蚀环 + 低模分面碎块 → Stage 3 20–320ms 指数风阻拉伸火星（尾流弧线）+ 余烬烟尘。',
+    targets: [-50, 4, 20, 39, 57, 112, 148, 230, 343],
   },
   {
     id: 'pilot-a-heavy', title: 'Pilot A — 重击+撞毁三段节奏（cos.combat.combat_default）', buildKeyTargets: ['baseline', 'current'],
     layer: 'cosmetic', target: 'cos.combat.combat_default', carrier: 'rider', equip: { slot: 'fxCombat', id: 'combat_default' },
     trigger: `dbg.previewRiderFx('combat');`, durationMs: 760,
-    phaseNote: '重击 kick + wreck 合并演示（420ms 节奏：前摇 40 / 爆发 90 / 消散 290）：环扩散、星芒过冲与侵蚀碎晶/烟雾。',
+    phaseNote: '重击 kick + wreck 合并演示（瞬爆三段包络 ~320–420ms，无预备收缩）：首帧星芒/闪片满峰值爆发 → 定向新月斩痕/侵蚀环/分面碎块 → 拖尾火星与暗色烟尘余烬。',
     targets: [-45, 8, 35, 70, 105, 145, 200, 300, 520],
   },
   {

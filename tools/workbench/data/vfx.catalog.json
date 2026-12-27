@@ -3512,8 +3512,8 @@
       "group": "combat",
       "name": "命中爆裂（拳/腿/球棒）",
       "en": "COMBAT HIT BURST",
-      "summary": "命中点生成定向火花、核心 glow、多层冲击环、球状 burst（可选烟团与漩涡），并可按 fxCombat 预设重着色。",
-      "trigger": "hitEnemy / hitHuman 调 _emitCombatParticles；重击（踢/球棒）与暴走时数量、速度、环径提升。",
+      "summary": "硬核赛璐璐风瞬爆三段包络（~320ms，无预备收缩）：Stage 1 首帧满峰值非对称硬边星芒 + 过曝白核 + 扩张闪片；Stage 2 角向噪点硬边侵蚀环 + 定向新月斩痕 + 低模分面碎块；Stage 3 指数风阻拖尾火星（尾流弧线）+ 余烬烟尘。色带 纯白→#FFE600→#FF3D00→#FF007F，核心/斩痕前拉防躯干裁切，点光 90ms 指数衰减。",
+      "trigger": "hitEnemy / hitHuman 调 _emitCombatParticles（默认走 FX_HIT_LIGHT_SPEC / FX_HIT_HEAVY_SPEC，自定义走 fxCombat 预设）；opts.dirX/dirY/dirZ 提供打击方向，重击（踢/球棒）与暴走提升数量/尺寸。",
       "tags": [
         "fx",
         "combat",
@@ -3595,7 +3595,7 @@
           ]
         }
       },
-      "notes": "默认配色：bat 洋红、kick 橙金、punch 青蓝、overdrive 橙红；自定义预设另触发 _emitCombatFlair。",
+      "notes": "默认轻/重击使用 纯白→#FFE600→#FF3D00→#FF007F 霓虹色带；5 个自定义预设保留各自主题色系；自定义预设另触发 _emitCombatFlair。",
       "related": [
         "fx.combat.flair",
         "fx.emitter.sparks",
@@ -5091,7 +5091,7 @@
       "group": "fxCombat",
       "name": "经典火花",
       "en": "CLASSIC SPARK",
-      "summary": "命中与碰撞的经典炽热火花：橙金主火花、暖白次火花与青色第三色，单层冲击环 + glow + burst，是所有战斗预设的回退基线。",
+      "summary": "默认战斗特效回退：命中走 FX_HIT_LIGHT_SPEC / FX_HIT_HEAVY_SPEC，采用硬核赛璐璐风瞬爆三段包络（白核硬边星芒、扩张闪片、定向新月斩痕、角向噪点侵蚀环、低模分面碎块、指数风阻拖尾火星），色带 纯白→#FFE600→#FF3D00→#FF007F。",
       "trigger": "装备 slot=fxCombat 后命中/招架/击飞/工坊试放击飞时由 _emitCombatParticles 发射。",
       "tags": [
         "cosmetic",
@@ -5173,7 +5173,7 @@
         }
       },
       "sourceId": "combat_default",
-      "notes": "achId=null 默认解锁；sparkCount 15/24、ringGrow 13/19、burstCount=7、flash/chroma/screenKick=1。",
+      "notes": "achId=null 默认解锁；硬核赛璐璐新基底（kind 16/17/18/19/20/21），lightExp 点光 90ms 指数衰减；fast 降级保留 Core 2 / Secondary 14 / Ambient 2 且无烟无畸变无点光。",
       "related": [
         "fx.combat.hit",
         "fx.particle.spark-streak",
@@ -5187,7 +5187,7 @@
       "group": "fxCombat",
       "name": "雷暴崩碎",
       "en": "THUNDER SHATTER",
-      "summary": "蓝白雷暴命中特效：更多高速火花与更大冲击环外，叠加 3 条锯齿电弧（thunder flair）与更高闪白/色散/镜头冲击。",
+      "summary": "蓝白雷暴主题硬边瞬爆：白核星芒 + 扩张闪片 + 噪点侵蚀环/定向新月斩痕 + 雷蓝分面碎块 + 指数风阻拖尾火星，保留雷电蓝白与紫蓝边缘色系。",
       "trigger": "解锁成就 parry_3_run 后装备 slot=fxCombat；命中/招架/击飞/试放时发射。",
       "tags": [
         "cosmetic",
@@ -5269,7 +5269,7 @@
         }
       },
       "sourceId": "combat_thunder",
-      "notes": "style=thunder、arcs=3、sparkCount 22/34、glowSize 1.5/2.0、flash=1.15、chroma=1.15、screenKick=1.1；achId=parry_3_run。",
+      "notes": "style=thunder、硬核赛璐璐三段包络基底（kind 16/17/18/19/20/21）、flash=1.15、chroma=1.15、screenKick=1.1，主题色带 白/雷蓝/紫蓝；achId=parry_3_run。",
       "related": [
         "fx.combat.flair",
         "fx.particle.spark-streak",
@@ -5283,7 +5283,7 @@
       "group": "fxCombat",
       "name": "赤焰莲爆",
       "en": "CRIMSON LOTUS BURST",
-      "summary": "红莲绽放命中特效：双层冲击环 + 12 颗 burst + 5 瓣旋转莲瓣（lotus flair）＋ 20 火花，红/橙金/洋红三色叠加。",
+      "summary": "赤焰莲爆主题硬边瞬爆：白核星芒 + 扩张闪片 + 噪点侵蚀环/定向新月斩痕 + 绯红/金橙分面碎块 + 指数风阻火星，保留红莲赤焰与洋红边缘色系。",
       "trigger": "解锁成就 career_takedowns_30 后装备 slot=fxCombat；命中/招架/击飞/试放时发射。",
       "tags": [
         "cosmetic",
@@ -5365,7 +5365,7 @@
         }
       },
       "sourceId": "combat_crimson_lotus",
-      "notes": "style=lotus、shape=petal、petals=5、ringCount=2、ring2Size=0.5、burstCount=12、flash=1.1；achId=career_takedowns_30。",
+      "notes": "style=lotus、硬核赛璐璐三段包络基底（kind 16/17/18/19/20/21）、flash=1.1，主题色带 白/赤焰红/橙金/洋红；achId=career_takedowns_30。",
       "related": [
         "fx.combat.flair",
         "fx.particle.star-flare",
@@ -5379,7 +5379,7 @@
       "group": "fxCombat",
       "name": "碎金星爆",
       "en": "GOLDEN STAR BURST",
-      "summary": "金印砸落般的碎金星爆：8 向放射星芒 + 双层金白辉光 + 6 片碎晶（shards）与双层环，sparkLen=1.35 让火花更长。",
+      "summary": "碎金星爆主题硬边瞬爆：白核星芒 + 扩张闪片 + 噪点侵蚀环/定向新月斩痕 + 黄金/琥珀分面碎块 + 指数风阻火星，保留碎金明黄与暖橙边缘色系。",
       "trigger": "解锁成就 career_hits_150 后装备 slot=fxCombat；命中/招架/击飞/试放时发射。",
       "tags": [
         "cosmetic",
@@ -5462,7 +5462,7 @@
         }
       },
       "sourceId": "combat_golden_stamp",
-      "notes": "style=goldStamp、shape=star、sparkLen=1.35、shards=6、ringCount=1（flair 内 8 射线 + 双环）；achId=career_hits_150。",
+      "notes": "style=goldStamp、硬核赛璐璐三段包络基底（kind 16/17/18/19/20/21）、flash=1.1，主题色带 白/碎金明黄/暖橙；achId=career_hits_150。",
       "related": [
         "fx.combat.flair",
         "fx.particle.star-flare",
@@ -5476,7 +5476,7 @@
       "group": "fxCombat",
       "name": "幽潮漩涡",
       "en": "ABYSS MAELSTROM",
-      "summary": "青蓝潮光命中特效：双层大环 + 3 层漩涡环 + 14 颗切向旋流粒子（swirl）与 5 团烟尘（abyssTide flair 叠加反向环）。",
+      "summary": "幽潮漩涡主题硬边瞬爆：白核星芒 + 扩张闪片 + 噪点侵蚀环/定向新月斩痕 + 青蓝/深蓝分面碎块 + 指数风阻火星，保留幽潮青碧与深海蓝边缘色系。",
       "trigger": "解锁隐藏成就 secret_parry_ko（招架反震击飞）后装备 slot=fxCombat；命中/招架/击飞/试放时发射。",
       "tags": [
         "cosmetic",
@@ -5559,7 +5559,7 @@
         }
       },
       "sourceId": "combat_abyss_tide",
-      "notes": "style=abyssTide、swirl=true、smokeCount=5、ringCount=2、ringLife=0.34、chroma=1.15；achId=secret_parry_ko。",
+      "notes": "style=abyssTide、硬核赛璐璐三段包络基底（kind 16/17/18/19/20/21）、smokeCount=3、flash=1.1、chroma=1.15，主题色带 白/幽潮青/深海蓝；achId=secret_parry_ko。",
       "related": [
         "fx.combat.flair",
         "fx.emitter.smoke",
@@ -5573,7 +5573,7 @@
       "group": "fxCombat",
       "name": "天崩狱灭",
       "en": "HELL SHATTER",
-      "summary": "地狱限定：黑红三环冲击波 + 6 片熔金流星碎片（先上抛再下坠）+ 暗弧与烟尘；flash/chroma 刻意压低，走沉重粉碎感。",
+      "summary": "地狱限定：天崩狱灭主题硬边瞬爆：白核星芒 + 扩张闪片 + 噪点侵蚀环/定向新月斩痕 + 黑红/熔金分面碎块与暗色描边 + 指数风阻火星，保留地狱红黑与金橙熔岩色系。",
       "trigger": "地狱暴走解锁 hell_combat_master 后装备 slot=fxCombat；命中/招架/击飞/试放时发射。",
       "tags": [
         "cosmetic",
@@ -5656,7 +5656,7 @@
         }
       },
       "sourceId": "combat_hell_shatter",
-      "notes": "style=hellShatter、shape=shatter、ringCount=2、shards=6、arcs=1、smokeCount=4、flash=0.82、chroma=0.75；achId=hell_combat_master。",
+      "notes": "style=hellShatter、硬核赛璐璐三段包络基底（kind 16/17/18/19/20/21）、smokeCount=4、shard=14、dark=6、flash=0.82、chroma=0.75，主题色带 白/黑红/熔金；achId=hell_combat_master。",
       "related": [
         "fx.combat.flair",
         "fx.collision.wreck",

@@ -124,6 +124,7 @@ function setQualityTier(id, opts) {
   R.msaaSamples = preset.msaaSamples > 1 ? Math.min(preset.msaaSamples, R.maxSamples || 0) : 0;
   if (R.gl) {
     buildRenderTargets();
+    if (R.programs.particle && PARTS.vao) warmParticlePipelines(R.gl);
     _trimParticlesToCap(preset.particleCap);
   }
   if (typeof uiSyncQuality === 'function') uiSyncQuality();
@@ -859,6 +860,14 @@ void main(){
   float rearAxis = smoothstep(0.60, 0.92, axisView);
   bool hasJetDir = dot(aJetDir, aJetDir) > 0.25;
   vec3 jetW = hasJetDir ? normalize(aJetDir) : vec3(0.0);
+  bool fgKind = kind > 15.5 && kind < 19.5;
+  if (fgKind) {
+    // View-space pull-forward: keep core bursts / strike ring / crescent in front of the
+    // rider torso (all within the same single instanced draw call; shards & sparks stay 3D).
+    vec3 toCamV = uCamPos - wp;
+    float tdV = length(toCamV);
+    if (tdV > 1e-3) wp += toCamV * (0.45 / tdV);
+  }
   if ((kind > 0.5 && kind < 1.5) || (kind > 12.5 && kind < 13.5) || (kind > 14.5 && kind < 15.5)) {
     // Exhaust-aligned kinds (STREAM 15 and anchored STREAM/ARC with rot<0) extend along the
     // emitted world jet direction (head anchored at the particle), so the plume root stays at
@@ -911,6 +920,30 @@ void main(){
       wp += uCamRight * (d.x * corner.y * aMisc.y + st.x * corner.x * aMisc.x);
       wp += uCamUp * (d.y * corner.y * aMisc.y + st.y * corner.x * aMisc.x);
     }
+  } else if (kind > 20.5 && kind < 21.5) {
+    // WIND_SPARK: anchored head at particle pos, hard cone tail trails opposite screen velocity
+    float rx = dot(aVel, uCamRight), ry = dot(aVel, uCamUp);
+    float rl = length(vec2(rx, ry));
+    vec2 sd = rl > 1e-4 ? vec2(rx, ry) / rl : vec2(0.0, 1.0);
+    vec2 stv = vec2(-sd.y, sd.x);
+    float spd = length(aVel);
+    float trailLen = aMisc.y * clamp(spd * 0.075, 0.6, 1.9);
+    float tt = clamp(corner.y * 0.5 + 0.5, 0.0, 1.0);
+    wp += uCamRight * (stv.x * corner.x * aMisc.x) + uCamUp * (stv.y * corner.x * aMisc.x);
+    wp += uCamRight * (-sd.x * tt * trailLen) + uCamUp * (-sd.y * tt * trailLen);
+  } else if (kind > 17.5 && kind < 19.5) {
+    // ERODED_RING / CRESCENT: long axis follows projected strike dir (opts.dirX/Y/Z)
+    vec2 sd = hasJetDir ? vec2(dot(jetW, uCamRight), dot(jetW, uCamUp)) : vec2(1.0, 0.0);
+    float sl = length(sd); sd = sl > 1e-4 ? sd / sl : vec2(1.0, 0.0);
+    vec2 sp = vec2(-sd.y, sd.x);
+    vec2 s = (kind < 18.5) ? vec2(corner.x * aMisc.x * 1.06, corner.y * aMisc.y * 0.92)
+                           : vec2(corner.x * aMisc.x, corner.y * aMisc.y);
+    wp += uCamRight * (sd.x * s.x + sp.x * s.y) + uCamUp * (sd.y * s.x + sp.y * s.y);
+  } else if (kind > 15.5 && kind < 17.5) {
+    // STAR_SPIKE / FLASH_HEX: rotated hard-edge billboards
+    float cr = cos(rot), sr = sin(rot);
+    vec2 r = vec2(corner.x * cr - corner.y * sr, corner.x * sr + corner.y * cr);
+    wp += uCamRight * (r.x * aMisc.x) + uCamUp * (r.y * aMisc.y);
   } else if (kind > 5.5 && kind < 6.5) {
     // rotated ribbon: scale first, then rotate so the long axis follows rot
     float cr = cos(rot), sr = sin(rot);
@@ -933,6 +966,7 @@ void main(){
   }
   vUV = uv; vColor = aColor; vKind = kind; vFx = aFx; vFx2 = aFx2; vAxis = axisView;
   gl_Position = uVP * vec4(wp, 1.0);
+  if (fgKind) gl_Position.z -= 0.0022 * gl_Position.w;
 }`;
 
 const FS_PARTICLE = `#version 300 es
@@ -941,10 +975,21 @@ in vec2 vUV; in vec4 vColor; in float vKind; in vec4 vFx; in vec4 vFx2; in float
 out vec4 outColor;
 uniform sampler2D uFxNoise;
 uniform float uFxTier, uFxTime;
+float fxHash11(float n){ return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
+float fxHash21(vec2 p){ p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 34.45); return fract(p.x * p.y); }
+float fxRay(vec2 p, float ang, float len, float wid){
+  vec2 d = vec2(cos(ang), sin(ang));
+  float al = dot(p, d);
+  float ac = abs(p.x * (-d.y) + p.y * d.x);
+  float t = clamp(al / max(len, 1e-3), 0.0, 1.0);
+  float w = wid * (1.0 - t);
+  return step(0.0, al) * step(al, len) * (1.0 - smoothstep(w, w + 0.018, ac));
+}
 void main(){
   float d = length(vUV);
   float a = 0.0;
   float hotCore = 0.0;
+  float edgeMask = 0.0;
   if (vKind < 0.5) {
     // soft glow
     a = pow(max(0.0, 1.0 - d), 2.4) + exp(-d*d*11.0) * 0.55;
@@ -968,7 +1013,118 @@ void main(){
     // screen-aligned streamline ribbon: x across, y along
     a = exp(-vUV.x*vUV.x*5.0) * smoothstep(1.0, 0.2, abs(vUV.y));
   } else {
-    if (vKind > 6.5 && vKind < 7.5) {
+    if (vKind > 15.5) {
+    float sd = vFx.w;
+    if (vKind < 16.5) {
+      // 16 STAR_SPIKE: asymmetric sharp multi-spike star + overexposed white core (hard edges)
+      float rotA = sd * 2.3;
+      vec2 p = vUV;
+      float m = 0.0;
+      m = max(m, fxRay(p, rotA + 0.00, 0.98, 0.105));
+      m = max(m, fxRay(p, rotA + 3.14159 + 0.22, 0.70, 0.082));
+      m = max(m, fxRay(p, rotA + 1.5708 - 0.18, 0.60, 0.075));
+      m = max(m, fxRay(p, rotA - 1.5708 + 0.14, 0.46, 0.060));
+      m = max(m, fxRay(p, rotA + 0.82, 0.44, 0.052));
+      m = max(m, fxRay(p, rotA + 2.46, 0.38, 0.048));
+      m = max(m, fxRay(p, rotA - 0.92, 0.34, 0.044));
+      float dc = length(p * vec2(1.22, 1.0));
+      float core = 1.0 - smoothstep(0.27, 0.31, dc);
+      float dia = abs(p.x) * 1.05 + abs(p.y) * 0.9;
+      core = max(core, 1.0 - smoothstep(0.24, 0.27, dia));
+      a = max(m, core);
+      hotCore = clamp(core * 0.95, 0.0, 0.95);
+      edgeMask = m * (1.0 - core) * smoothstep(0.60, 0.92, length(p));
+    } else if (vKind < 17.5) {
+      // 17 FLASH_HEX: expanding hard-edged diamond/hex shard: crisp rim + faceted wedge + hot core
+      vec2 p = vUV;
+      float ang = (fract(sd * 0.713) - 0.5) * 0.9;
+      float c = cos(ang), s = sin(ang);
+      vec2 q = vec2(c * p.x - s * p.y, s * p.x + c * p.y);
+      float dia = abs(q.x) + abs(q.y);
+      float hexy = max(abs(q.x) * 0.866 + abs(q.y) * 0.5, abs(q.y));
+      float shapeM = min(hexy * 1.12, dia * 0.94);
+      float body = 1.0 - smoothstep(0.90, 0.94, shapeM);
+      float inner = 1.0 - smoothstep(0.46, 0.53, shapeM);
+      float rim = body * (1.0 - inner);
+      float facet = (q.x * q.y > 0.0) ? 0.30 : 0.0;
+      float crease = 1.0 - smoothstep(0.022, 0.052, min(abs(q.x - q.y), abs(q.x + q.y)));
+      float core = 1.0 - smoothstep(0.20, 0.25, dia);
+      a = max(max(rim * (0.80 + 0.20 * crease), body * (facet * 0.55 + crease * 0.25)), core);
+      hotCore = clamp(core * 0.95 + rim * crease * 0.2, 0.0, 0.92);
+      edgeMask = clamp(rim * 0.78 + crease * body * 0.35, 0.0, 1.0) * (1.0 - core);
+    } else if (vKind < 18.5) {
+      // 18 ERODED_RING: polar-UV jagged ring, cel hard-clip angular erosion into shards
+      vec2 p = vUV;
+      float r = length(p);
+      float ang = atan(p.y, p.x);
+      float af = (ang + 3.14159265) / 6.2831853;
+      float sectors = 26.0;
+      float sf = floor(af * sectors);
+      float h1 = fxHash11(sf + sd * 31.7);
+      float h2 = fxHash11(sf * 1.73 + sd * 17.1 + 5.0);
+      float radius = 0.73 + 0.06 * (h1 - 0.5) + 0.018 * sin(ang * 7.0 + sd * 9.0);
+      float rw = 0.10 + 0.035 * (h2 - 0.5);
+      float band = 1.0 - smoothstep(rw, rw + 0.025, abs(r - radius));
+      float age = vFx.x;
+      float ero = clamp(vFx.y, 0.0, 1.0);
+      float cut = ero * clamp(age * age * 1.35 + age * 0.35, 0.0, 0.98);
+      float angNoise = fract(h1 * 3.17 + h2 * 1.31 + af * 7.3);
+      float grain = texture(uFxNoise, vec2(af * 3.2 + sd * 0.37, r * 1.4 + age * 0.55 * sd)).r;
+      float val = clamp((mix(angNoise, grain, 0.45) + 0.16 * sin(ang * 27.0 + sd * 5.0)) * 0.9, 0.0, 1.0);
+      float keep = smoothstep(cut, cut + 0.04, val);
+      keep *= step(0.14, fract(h1 * 7.3 + h2 * 2.1 + 0.08));
+      float lip = 1.0 - smoothstep(0.0, 0.035, abs(abs(r - radius) - rw * 0.35));
+      a = band * keep * (0.82 + 0.3 * h2);
+      edgeMask = band * keep * (0.45 + 0.55 * lip);
+    } else if (vKind < 19.5) {
+      // 19 CRESCENT: high-curvature directional impact slash with cel-clipped tail
+      vec2 q = vUV;
+      vec2 center = vec2(0.0, 0.35);
+      float r = length(q - center);
+      float ang = atan(q.y - center.y, q.x);
+      float rel = atan(sin(ang + 1.5707963), cos(ang + 1.5707963));
+      float span = 1.0 - smoothstep(0.92, 1.16, abs(rel));
+      float R = 0.88;
+      float w = 0.17 * (0.28 + 0.72 * cos(rel * 0.85));
+      float band = 1.0 - smoothstep(w, w + 0.028, abs(r - R));
+      float age = vFx.x;
+      float ero = clamp(vFx.y, 0.0, 1.0);
+      float cut = ero * smoothstep(0.18, 0.92, age);
+      float chunk = fxHash11(floor(rel * 9.0 + sd * 5.0) + sd * 11.3);
+      float keep = smoothstep(cut * 1.05, cut * 1.05 + 0.045, chunk + 0.35 * cos(rel * 2.4));
+      float tipFade = 1.0 - smoothstep(0.72, 1.05, abs(rel));
+      float leading = smoothstep(-0.95, -0.25, rel) * (0.55 + 0.45 * tipFade);
+      a = band * span * keep * leading;
+      edgeMask = band * span * keep * smoothstep(0.35, 0.9, abs(rel)) * 0.8;
+      hotCore = clamp((1.0 - smoothstep(0.0, w * 0.55, abs(r - R))) * band * span * keep * 0.35, 0.0, 0.9);
+    } else if (vKind < 20.5) {
+      // 20 FACET_SHARD: low-poly kite/tetra silhouette, flat-shaded hard brightness facets
+      vec2 q = vUV;
+      float ang = fract(sd * 0.731) * 6.2831853;
+      float c = cos(ang), s = sin(ang);
+      vec2 r = vec2(c * q.x - s * q.y, s * q.x + c * q.y);
+      float k = abs(r.x) * 0.86 + abs(r.y) * ((r.x * r.y > 0.0) ? 1.08 : 0.76);
+      float shape = 1.0 - smoothstep(0.82, 0.87, k);
+      float lvl = 0.45 + 0.22 * step(0.0, r.x * 0.7 + r.y * 0.3)
+                       + 0.18 * step(0.0, r.y * 0.8 - r.x * 0.45);
+      lvl = floor(lvl * 5.0) / 5.0 + 0.14;
+      float ridge = 1.0 - smoothstep(0.025, 0.06, min(abs(r.x - r.y * 0.35), abs(r.y + r.x * 0.4)));
+      a = shape * lvl * (0.86 + 0.18 * ridge);
+      edgeMask = shape * ridge * 0.9;
+    } else {
+      // 21 WIND_SPARK: hard-edged velocity-stretched cone (thick head -> razor tail)
+      float st = clamp(0.5 + 0.5 * vUV.y, 0.0, 1.0);
+      float w = mix(1.0, 0.06, pow(st, 0.72));
+      float sx = vUV.x / max(w, 0.04);
+      float body = 1.0 - smoothstep(0.74, 0.88, abs(sx));
+      float head = 1.0 - smoothstep(0.05, 0.17, st);
+      float inner = 1.0 - smoothstep(0.22, 0.36, abs(sx));
+      float seg = 0.86 + 0.14 * step(0.5, fract(st * 5.0 + sd * 2.0));
+      a = max(body * (0.62 + 0.38 * (1.0 - st)) * seg, body * inner * head);
+      hotCore = clamp(head * body * 0.85, 0.0, 0.85);
+      edgeMask = body * smoothstep(0.5, 0.95, st) * (1.0 - inner) * 0.9;
+    }
+    } else if (vKind > 6.5 && vKind < 7.5) {
       // blade slash: crescent arc sweeping across
       float arc = exp(-pow((d - 0.78) * 5.0, 2.0));
       float sweep = smoothstep(-1.0, 0.85, vUV.x) * smoothstep(-1.0, -0.3, vUV.y);
@@ -1085,10 +1241,22 @@ void main(){
   float rearFade = smoothstep(0.60, 0.92, vAxis);
   if (vKind > 0.5 && vKind < 1.5) a *= mix(1.0, 0.58, rearFade);
   else if (vKind > 12.5 && vKind < 13.5) a *= mix(1.0, 0.6, rearFade);
+  else if (vKind > 20.5 && vKind < 21.5) a *= mix(1.0, 0.55, rearFade);
   float cov = a * vColor.a;
   vec3 rgb = vColor.rgb;
-  if (hotCore > 0.001) rgb = mix(rgb, vec3(2.05, 2.15, 2.2), clamp(hotCore, 0.0, 0.9));
-  if (uFxTier > 0.5) {
+  if (vKind > 15.5) {
+    float peak = max(max(rgb.r, rgb.g), rgb.b);
+    if (hotCore > 0.001) {
+      vec3 hot = vec3(2.2, 2.2, 2.2) * min(1.0, peak / 2.2);
+      rgb = mix(rgb, hot, clamp(hotCore, 0.0, 0.9));
+    }
+    if (vFx2.w > 0.5) {
+      // Sharp neon magenta #FF007F eroded-edge / outer-rim tint, capped to role peak.
+      vec3 mag = vec3(peak, 0.0, peak * 0.5);
+      rgb = mix(rgb, mag, clamp(edgeMask, 0.0, 1.0));
+    }
+  } else if (hotCore > 0.001) rgb = mix(rgb, vec3(2.05, 2.15, 2.2), clamp(hotCore, 0.0, 0.9));
+  if (uFxTier > 0.5 && vKind < 15.5) {
     float ero = vFx.y;
     float dis = vFx.z;
     if (ero > 0.001 || dis > 0.001) {
@@ -1667,6 +1835,43 @@ function initRenderer(canvas) {
   resizeRenderer(canvas);
 }
 
+// Force GPU pipeline creation for the procedural particle/distortion programs at init,
+// so the first combat hit presents its t=0 peak frame instead of dropping the first ~2 frames.
+function warmParticlePipelines(gl) {
+  try {
+    const T = R.targets;
+    if (!T) return;
+    // Warm against the exact scene render target/state used by drawParticles so
+    // the first combat hit doesn't pay GPU pipeline creation on its t=0 frame.
+    const target = R.useMSAA ? T.msaa : T.scene;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target.fbo);
+    gl.viewport(0, 0, target.w, target.h);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    gl.bindVertexArray(PARTS.vao);
+    if (R.fxNoiseTex) {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, R.fxNoiseTex);
+    }
+    const pp = R.programs.particle;
+    gl.useProgram(pp.program);
+    u1i(pp, 'uFxNoise', 0);
+    u1f(pp, 'uFxTier', getQualityPreset().fxTier | 0);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, 1);
+    if (T.distort) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, T.distort.fbo);
+      gl.viewport(0, 0, T.distort.w, T.distort.h);
+      const dp = R.programs.distort;
+      gl.useProgram(dp.program);
+      u1i(dp, 'uFxNoise', 0);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, 1);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindVertexArray(null);
+    gl.depthMask(true); gl.disable(gl.BLEND);
+  } catch (e) { /* non-fatal */ }
+}
+
 function resizeRenderer(canvas) {
   canvas = canvas || R.canvas;
   const cw = Math.max(320, window.innerWidth), chh = Math.max(240, window.innerHeight);
@@ -1679,6 +1884,7 @@ function resizeRenderer(canvas) {
   if (canvas.width !== R.dw) canvas.width = R.dw;
   if (canvas.height !== R.dh) canvas.height = R.dh;
   buildRenderTargets();
+  if (R.programs.particle && PARTS.vao) warmParticlePipelines(R.gl);
 }
 
 function setRenderScale(s) {
@@ -1742,6 +1948,8 @@ const PARTS = {
   flow: new Float32Array(MAX_PARTS), p1: new Float32Array(MAX_PARTS), p2: new Float32Array(MAX_PARTS),
   p3: new Float32Array(MAX_PARTS), prio: new Float32Array(MAX_PARTS),
   jetX: new Float32Array(MAX_PARTS), jetY: new Float32Array(MAX_PARTS), jetZ: new Float32Array(MAX_PARTS),
+  windX: new Float32Array(MAX_PARTS), windY: new Float32Array(MAX_PARTS), windZ: new Float32Array(MAX_PARTS),
+  turb: new Float32Array(MAX_PARTS),
   owner: new Int16Array(MAX_PARTS),
   anch: new Int16Array(MAX_PARTS),
 };
@@ -1876,6 +2084,8 @@ function _pCopySlot(dst, src) {
   p.fresnel[dst] = p.fresnel[src]; p.distort[dst] = p.distort[src]; p.mode[dst] = p.mode[src];
   p.flow[dst] = p.flow[src]; p.p1[dst] = p.p1[src]; p.p2[dst] = p.p2[src]; p.p3[dst] = p.p3[src];
   p.jetX[dst] = p.jetX[src]; p.jetY[dst] = p.jetY[src]; p.jetZ[dst] = p.jetZ[src];
+  p.windX[dst] = p.windX[src]; p.windY[dst] = p.windY[src]; p.windZ[dst] = p.windZ[src];
+  p.turb[dst] = p.turb[src];
   p.prio[dst] = p.prio[src];
   if (p.owner) p.owner[dst] = p.owner[src];
   if (p.anch) p.anch[dst] = p.anch[src];
@@ -1915,6 +2125,7 @@ function _pSpawnRaw(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind, gravity
   PARTS.fresnel[idx] = 0; PARTS.distort[idx] = 0; PARTS.flow[idx] = 0;
   PARTS.p1[idx] = 0; PARTS.p2[idx] = 0; PARTS.p3[idx] = 0;
   PARTS.jetX[idx] = 0; PARTS.jetY[idx] = 0; PARTS.jetZ[idx] = 0;
+  PARTS.windX[idx] = 0; PARTS.windY[idx] = 0; PARTS.windZ[idx] = 0; PARTS.turb[idx] = 0;
   PARTS.baseA[idx] = a;
   PARTS.r0[idx] = r; PARTS.g0[idx] = g; PARTS.b0[idx] = b;
   PARTS.r1[idx] = r; PARTS.g1[idx] = g; PARTS.b1[idx] = b;
@@ -1942,6 +2153,7 @@ function _pSpawnFxRaw(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind, gravi
   PARTS.fresnel[idx] = fresnel; PARTS.distort[idx] = distort; PARTS.flow[idx] = flow;
   PARTS.p1[idx] = aEnd; PARTS.p2[idx] = iEnd; PARTS.p3[idx] = overshoot;
   PARTS.jetX[idx] = 0; PARTS.jetY[idx] = 0; PARTS.jetZ[idx] = 0;
+  PARTS.windX[idx] = 0; PARTS.windY[idx] = 0; PARTS.windZ[idx] = 0; PARTS.turb[idx] = 0;
   PARTS.baseA[idx] = a;
   PARTS.r0[idx] = r0; PARTS.g0[idx] = g0; PARTS.b0[idx] = b0;
   PARTS.r1[idx] = r1; PARTS.g1[idx] = g1; PARTS.b1[idx] = b1;
@@ -1961,11 +2173,16 @@ function pSpawn(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind = 0, opts = 
     opts ? (opts.fadePow ?? 1.3) : 1.3,
     opts ? (opts.endScale ?? 1.0) : 1.0);
 }
+let _fxSimT = 0;
 function updateParticles(dt) {
   fxGroundSigilTick(dt);
   fxShieldAuraTick(dt);
+  _fxSimT += dt;
+  const simT = _fxSimT;
   const anch = PARTS.anch, A = FX_ANCHORS;
   const jetXA = PARTS.jetX, jetYA = PARTS.jetY, jetZA = PARTS.jetZ;
+  const kindA = PARTS.kind, seedA = PARTS.seed;
+  const windXA = PARTS.windX, windYA = PARTS.windY, windZA = PARTS.windZ, turbA = PARTS.turb;
   for (let i = 0; i < PARTS.count; i++) {
     const life = PARTS.life[i] - dt;
     if (life <= 0) {
@@ -1975,7 +2192,26 @@ function updateParticles(dt) {
     }
     PARTS.life[i] = life;
     PARTS.vy[i] -= PARTS.grav[i] * dt;
-    let d = 1 - PARTS.drag[i] * dt; if (d < 0) d = 0;
+    const kd = kindA[i] | 0;
+    let d;
+    if (kd >= 16) {
+      // Cyber-impact particles: exponential air drag (sharp initial stretch, quick slow-down).
+      d = Math.exp(-PARTS.drag[i] * dt);
+      // Slipstream wind vector (-z world travel direction) + per-particle turbulence.
+      const wX = windXA[i], wY = windYA[i], wZ = windZA[i], tb = turbA[i];
+      if (wX !== 0 || wY !== 0 || wZ !== 0 || tb !== 0) {
+        let ax = wX, ay = wY, az = wZ;
+        if (tb !== 0) {
+          const ph = seedA[i];
+          ax += tb * Math.sin(simT * 23.0 + ph * 5.1);
+          ay += tb * Math.sin(simT * 19.0 + ph * 7.3) * 0.7;
+          az += tb * Math.sin(simT * 17.0 + ph * 4.7);
+        }
+        PARTS.vx[i] += ax * dt; PARTS.vy[i] += ay * dt; PARTS.vz[i] += az * dt;
+      }
+    } else {
+      d = 1 - PARTS.drag[i] * dt; if (d < 0) d = 0;
+    }
     PARTS.vx[i] *= d; PARTS.vy[i] *= d; PARTS.vz[i] *= d;
     const aid = anch ? (anch[i] | 0) : 0;
     if (aid > 0 && aid < FX_ANCHOR_MAX) {
@@ -2051,8 +2287,25 @@ function prepareParticles(gl) {
       alpha = aA[i] * fade;
     } else {
       // Three-phase scale/alpha + hot->theme->dark ramp, sampled via fx.js pure helpers.
-      const ph = fxPhaseScale(age, p1, p2, p3A[i]);
-      const pa = fxPhaseAlpha(age, p1, p2, 1.5);
+      // Negative overshoot encodes per-layer instant full-peak envelope (no anticipation):
+      // hold overshoot peak for `hold=iEnd` of life, then non-linear shrink + power fade.
+      const p3v = p3A[i];
+      const inst = p3v < 0;
+      const ov = inst ? -p3v : p3v;
+      let ph, pa;
+      if (inst) {
+        const hold = p2 > 0 && p2 < 1 ? p2 : 0.3;
+        if (age < hold) {
+          ph = ov; pa = 1;
+        } else {
+          const u = (age - hold) / Math.max(1e-4, 1 - hold);
+          ph = ov - (ov - 0.32) * fxEaseInOutSine(u);
+          pa = Math.pow(clamp(1 - u, 0, 1), 1.6);
+        }
+      } else {
+        ph = fxPhaseScale(age, p1, p2, ov);
+        pa = fxPhaseAlpha(age, p1, p2, 1.5);
+      }
       sc = ph * (1.0 + (escaleA[i] - 1.0) * age);
       c0[0] = r0A[i]; c0[1] = g0A[i]; c0[2] = b0A[i];
       c1[0] = r1A[i]; c1[1] = g1A[i]; c1[2] = b1A[i];
@@ -2415,6 +2668,10 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
   const aEnd = phases && Number.isFinite(phases.a) ? phases.a : 0.09;
   const iEnd = phases && Number.isFinite(phases.i) ? phases.i : 0.31;
   const overshoot = phases && Number.isFinite(phases.overshoot) ? phases.overshoot : 1.22;
+  const wind = spec.wind;
+  const windX = wind && Number.isFinite(wind[0]) ? wind[0] : 0;
+  const windY = wind && Number.isFinite(wind[1]) ? wind[1] : 0;
+  const windZ = wind && Number.isFinite(wind[2]) ? wind[2] : 0;
   let emitted = 0;
   for (let li = 0; li < layers.length; li++) {
     const L = layers[li];
@@ -2486,6 +2743,9 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
     const flow = L.flow || 0;
     const gravity = L.gravity || 0, drag = L.drag || 0, growX = L.growX || 0, growY = L.growY || 0;
     const endScale = L.endScale !== undefined ? L.endScale : 1;
+    const instant = L.instant ? 1 : 0;
+    const spin = L.spin || 0;
+    const turb = L.turb || 0;
     const prio = L.priority !== undefined ? (L.priority | 0) : role;
     const spread = L.spread !== undefined ? L.spread : 0.35;
     const backAxis = !!(L.back || spec.slot === 'fxBoost' || spec.backAxis);
@@ -2521,7 +2781,9 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
       const alignBack = backAxis && (kind === 1 || kind === 13) && (!Number.isFinite(fixedRot) || fixedRot === 0);
       const rot = alignBack ? -1.0 + (Math.random() - 0.5) * 0.2
         : (Number.isFinite(fixedRot) ? fixedRot + (Math.random() - 0.5) * 0.2 : Math.random() * TAU);
-      const alignJet = hasDir && (kind === 15 || alignBack);
+      const alignJet = hasDir && (kind === 15 || alignBack || kind === 18 || kind === 19);
+      const rotVel = kind >= 16 ? spin * (0.65 + Math.random() * 0.7) : 0;
+      const ovEnc = instant ? -Math.abs(overshoot || 1) : overshoot;
       // Compensate the particle's FULL first-frame velocity (carrier + launch + spread) so the
       // newborn head sits exactly at the exhaust mouth after updateParticles(dt), with no gap.
       let sx0, sy0, sz0;
@@ -2535,11 +2797,15 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
         sz0 = spawnShift > 0 ? wz - vz * spawnShift : spawnZ;
       }
       const idx = _pSpawnFxRaw(sx0, sy0, sz0, vx, vy, vz, tLife, tSize, tSizeY,
-        r0, g0, b0, alpha, kind, gravity, drag, growX, growY, rot, 0, endScale,
+        r0, g0, b0, alpha, kind, gravity, drag, growX, growY, rot, rotVel, endScale,
         prio, mode, erosion, disturb, seed, fresnel, distort, flow,
-        aEnd, iEnd, overshoot, r0, g0, b0, r1, g1, b1, r2, g2, b2, ownerTag);
+        aEnd, iEnd, ovEnc, r0, g0, b0, r1, g1, b1, r2, g2, b2, ownerTag);
       if (idx >= 0) {
         if (alignJet) { PARTS.jetX[idx] = dirX; PARTS.jetY[idx] = dirY; PARTS.jetZ[idx] = dirZ; }
+        if (kind === 21 && (windX !== 0 || windY !== 0 || windZ !== 0)) {
+          PARTS.windX[idx] = windX; PARTS.windY[idx] = windY; PARTS.windZ[idx] = windZ;
+        }
+        if (turb > 0) PARTS.turb[idx] = turb;
         if (follow) PARTS.anch[idx] = anchorId;
         emitted++; if (ownerTag > 0) ownerRoom--;
       }
@@ -2661,7 +2927,14 @@ function setSceneGlobals(p, cam, fx) {
         const L = lights ? lights[i] : null;
         if (!L || !(L.life > 0) || !(L.radius > 0)) continue;
         const k = n * 3;
-        const fade = L.maxLife > 0 ? Math.max(0, Math.min(1, L.life / L.maxLife)) : 1;
+        let fade;
+        if (L.env > 0.5) {
+          // Strict exponential combat-hit envelope: full at 0ms, ~0.34 at 30ms, 0 by maxLife (90ms).
+          const u = Math.max(0, Math.min(1, (L.age || 0) / Math.max(1e-4, L.maxLife)));
+          fade = Math.max(0, (Math.exp(-3.2 * u) - 0.040762) / (1 - 0.040762));
+        } else {
+          fade = L.maxLife > 0 ? Math.max(0, Math.min(1, L.life / L.maxLife)) : 1;
+        }
         _fxLightPos[k] = L.x; _fxLightPos[k + 1] = L.y; _fxLightPos[k + 2] = L.z;
         _fxLightCol[k] = L.r * fade; _fxLightCol[k + 1] = L.g * fade; _fxLightCol[k + 2] = L.b * fade;
         _fxLightRad[n] = L.radius;

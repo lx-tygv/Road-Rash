@@ -103,8 +103,15 @@ try {
   evidence.statsShape = shape;
 
   for (const q of ['high', 'ultra', 'fast']) {
-    await page.eval(`(() => { window.__game.setQuality('${q}'); return true; })()`);
-    await sleep(220);
+    // Wait for two rendered frames after the tier switch so postPasses reflects the
+    // new render targets even when shader/pipeline warm-up stalls a frame under load.
+    await page.eval(`(async () => {
+      window.__game.setQuality('${q}');
+      await new Promise(r => requestAnimationFrame(r));
+      await new Promise(r => requestAnimationFrame(r));
+      return true;
+    })()`);
+    await sleep(60);
     const s = await page.eval(`window.__game.__fxStats()`);
     evidence.tiers[q] = s;
     const want = q === 'ultra' ? { fxTier: 2, fxDistortCap: 96, lightCount: 4, particleCap: 2600 }
@@ -124,8 +131,8 @@ try {
     for (const id of ['fx.combat.hit','fx.combat.heavy','fx.nitro.flame-plume','fx.overdrive.rings']) {
       const sp = raw[id];
       if (!sp) { out[id] = null; continue; }
-      out[id] = { shape: sp.shape, phases: sp.phases, feedback: sp.feedback,
-        layers: sp.layers.map(l => ({ role: l.role, kind: l.kind, count: l.count, rate: l.rate || 0, activationCount: l.activationCount || 0, alpha: l.alpha, mode: l.mode, minTier: l.minTier || 0, ramp: l.ramp })) };
+      out[id] = { shape: sp.shape, phases: sp.phases, feedback: sp.feedback, lightExp: sp.lightExp || 0,
+        layers: sp.layers.map(l => ({ role: l.role, kind: l.kind, count: l.count, rate: l.rate || 0, activationCount: l.activationCount || 0, alpha: l.alpha, mode: l.mode, minTier: l.minTier || 0, ramp: l.ramp, erosion: l.erosion || 0, instant: l.instant || 0, spin: l.spin || 0, turb: l.turb || 0 })) };
     }
     return out;
   })()`);
@@ -149,6 +156,21 @@ try {
   }
   assert(specs['fx.combat.hit'].layers.filter(l => l.role === 0).reduce((n, l) => n + l.count, 0) === 2, 'light hit Core layer counts');
   assert(specs['fx.combat.heavy'].layers.filter(l => l.role === 0).reduce((n, l) => n + l.count, 0) === 4, 'heavy hit Core layer counts');
+  for (const id of ['fx.combat.hit', 'fx.combat.heavy']) {
+    const sp = specs[id];
+    // Instant-peak combat envelope: no wind-up (a ~0.001), full overshoot on frame 0.
+    assert(sp.phases.a <= 0.01, `${id} must not shrink during wind-up`, sp.phases);
+    assert(sp.phases.overshoot >= 1.2, `${id} needs first-frame overshoot`, sp.phases);
+    assert(sp.lightExp, `${id} must request exponential combat light envelope`, sp.lightExp);
+    assert(sp.feedback.light[2] <= 0.09, `${id} combat light must decay to zero within 90ms`, sp.feedback.light);
+    const L = sp.layers;
+    assert(L.some(l => l.kind === 16 && l.role === 0 && l.instant >= 1), `${id} missing instant hard-edge star spike`);
+    assert(L.some(l => l.kind === 17 && l.role === 0), `${id} missing flash hex/diamond chip`);
+    assert(L.some(l => l.kind === 18 && l.role === 1 && l.erosion >= 0.6), `${id} missing hard-edge eroded ring`);
+    assert(L.some(l => l.kind === 19 && l.role === 1), `${id} missing directional crescent arc`);
+    assert(L.some(l => l.kind === 20 && l.role === 1 && l.spin > 0), `${id} missing spinning facet shards`);
+    assert(L.some(l => l.kind === 21 && l.role === 1 && l.turb > 0), `${id} missing wind-drag sparks with turbulence`);
+  }
   const nitroRates = {};
   for (const l of specs['fx.nitro.flame-plume'].layers) nitroRates[l.role] = (nitroRates[l.role] || 0) + (l.rate || 0);
   assert(nitroRates[0] === 142 && nitroRates[1] === 34.5, 'nitro Core/Secondary rates', nitroRates);
@@ -163,6 +185,9 @@ try {
       dbg.previewFreezeSim(true);
       dbg.previewResetEffect({ layer: 'fx', target: ${JSON.stringify(target)} });
       dbg.previewRiderFx(${JSON.stringify(triggerKind)});
+      // Ensure at least one rendered frame has happened before sampling so the particle
+      // draw-call counter reflects this stage even when shader compilation stalls the first frame.
+      await new Promise(r => requestAnimationFrame(r));
       await new Promise(r => setTimeout(r, ${waitMs}));
       const s = dbg.__fxStats();
       const oc = {}; let ownerMax = 0;
@@ -174,6 +199,19 @@ try {
       return { stats: s, ownerMax, kindCounts, secondaryKinds, glErrors: (() => { const gl = dbg.R.gl, e = []; let x; while ((x = gl.getError()) !== gl.NO_ERROR) e.push(x); return e; })() };
     })()`);
   }
+  // Warm the particle pipeline once before timing-sensitive pilots: the first draw after a
+  // cold boot pays WebGL shader/pipeline compilation, which can otherwise exceed the 30ms
+  // sampling window (and the 90ms combat light envelope) before a frame is counted.
+  await page.eval(`(async () => {
+    const dbg = window.__game;
+    dbg.setQuality('high');
+    dbg.previewStage({ layer: 'fx', target: 'fx.combat.hit', carrier: 'rider', background: false, muted: true });
+    dbg.previewFreezeSim(true);
+    dbg.previewResetEffect({ layer: 'fx', target: 'fx.combat.hit' });
+    dbg.previewRiderFx('combat');
+    await new Promise(r => requestAnimationFrame(r));
+    dbg.previewResetEffect({ layer: 'fx', target: 'fx.combat.hit' });
+  })()`);
   const pilotCfg = [
     ['fx.combat.hit', 'combat', 30],
     ['fx.nitro.flame-plume', 'boost', 620],
@@ -202,12 +240,15 @@ try {
       }
       // Ambient smoke is skipped on fast; embers/sparks remain for boost/overdrive.
       if (target === 'fx.combat.hit' && q === 'fast') {
-        // Light hit fast path keeps Core (2) + exactly 6 Secondary sparks + 1 Ambient shard,
-        // no smoke (kind 10), no erosion/noise (tier 0), no distortion, no local lights.
+        // Cyber-impact light hit fast path keeps Core (star + flash hex = 2), Secondary
+        // (jagged ring 1 + crescent arc 1 + 6 wind sparks + 6 facet shards = 14) and Ambient
+        // embers (2); no smoke (kind 10), no erosion/noise (tier 0), no distortion, no lights.
         assert(s.fxTier === 0, 'fast hit fxTier must be 0', s);
-        assert(s.coreCount === 2, 'fast hit Core count expected 2, got ' + s.coreCount, s);
-        assert(s.secondaryCount === 6, 'fast hit Secondary sparks expected 6, got ' + s.secondaryCount, s);
-        assert(s.ambientCount === 1, 'fast hit Ambient shards expected 1, got ' + s.ambientCount, s);
+        assert(s.coreCount === 2, `fast hit Core count expected 2, got ${s.coreCount}`, s);
+        assert(s.secondaryCount === 14, `fast hit Secondary count expected 14, got ${s.secondaryCount}`, s);
+        assert(s.ambientCount === 2, `fast hit Ambient embers expected 2, got ${s.ambientCount}`, s);
+        assert(r.kindCounts[16] > 0 && r.kindCounts[17] > 0, 'fast hit must keep Core star + flash chip', r.kindCounts);
+        assert(r.kindCounts[18] > 0 && r.kindCounts[19] > 0 && r.kindCounts[20] > 0 && r.kindCounts[21] > 0, 'fast hit must keep ring/crescent/shards/wind sparks', r.kindCounts);
         assert(!r.kindCounts[10], 'fast hit must skip smoke particles (kind 10)', r.kindCounts);
         assert(s.distortionCount === 0 && s.distortionDrawCalls === 0, 'fast hit must not emit distortion', s);
         assert(s.activeLights === 0, 'fast hit must not emit local lights', s);

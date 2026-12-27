@@ -444,10 +444,10 @@ const G = {
     lightning: 0, lightningNext: 5, lightningPhase: 0, lightningTimer: 0, lightningSeed: 0, edgeScrapeT: 0, boostVis: 0, overdriveFlash: 0, fireworkT: 0, camKick: 0,
     shakeDx: 0, shakeDy: 0, shakeVx: 0, shakeVy: 0,
     lights: [
-      { x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, radius: 0, life: 0, maxLife: 0 },
-      { x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, radius: 0, life: 0, maxLife: 0 },
-      { x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, radius: 0, life: 0, maxLife: 0 },
-      { x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, radius: 0, life: 0, maxLife: 0 },
+      { x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, radius: 0, life: 0, maxLife: 0, age: 0, env: 0 },
+      { x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, radius: 0, life: 0, maxLife: 0, age: 0, env: 0 },
+      { x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, radius: 0, life: 0, maxLife: 0, age: 0, env: 0 },
+      { x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, radius: 0, life: 0, maxLife: 0, age: 0, env: 0 },
     ],
   },
   titleT: 0, pausedFrom: null, rank: 13, autoPilot: false,
@@ -813,7 +813,7 @@ function fxRiderOwnerRoom(tag) {
   const alive = (typeof fxOwnerAlive === 'function') ? fxOwnerAlive(tag) : 0;
   return Math.max(0, fxRiderOwnerCap() - alive);
 }
-function fxLight(x, y, z, lightArr, colorArr) {
+function fxLight(x, y, z, lightArr, colorArr, lightExp) {
   if (!lightArr || !(lightArr[0] > 0) || !(lightArr[1] > 0)) return;
   const f = G.fx;
   if (!f || !f.lights) return;
@@ -831,8 +831,10 @@ function fxLight(x, y, z, lightArr, colorArr) {
   slot.x = x; slot.y = y; slot.z = z;
   slot.r = c[0] * intensity; slot.g = c[1] * intensity; slot.b = c[2] * intensity;
   slot.radius = radius; slot.life = life; slot.maxLife = life;
+  // Combat-impact lights: 1 = exponential decay envelope (full at 0ms, cuts to zero by life ~90ms).
+  slot.env = lightExp ? 1 : 0; slot.age = 0;
 }
-function fxApplyFeedback(fb, wx, wy, wz, personal) {
+function fxApplyFeedback(fb, wx, wy, wz, personal, lightExp) {
   if (!fb) return;
   if (personal !== 0) {
     if (fb.hitstop > 0) fxHitStop(fb.hitstop);
@@ -842,12 +844,12 @@ function fxApplyFeedback(fb, wx, wy, wz, personal) {
     if (fb.flash > 0) fxHitFlash(fb.flash);
     if (fb.chroma > 0) fxChroma(fb.chroma);
   }
-  if (fb.light && fb.light[0] > 0 && fb.light[1] > 0) fxLight(wx, wy, wz, fb.light, fb.lightColor);
+  if (fb.light && fb.light[0] > 0 && fb.light[1] > 0) fxLight(wx, wy, wz, fb.light, fb.lightColor, lightExp);
 }
 function fxImpactEvent(spec, wx, wy, wz, opts) {
   if (!spec) return 0;
   const personal = opts && Number.isFinite(opts.personal) ? opts.personal : 1;
-  fxApplyFeedback(spec.feedback, wx, wy, wz, personal);
+  fxApplyFeedback(spec.feedback, wx, wy, wz, personal, spec.lightExp ? 1 : 0);
   if (opts && opts.emit === 0) return 0;
   return fxEmitLayered(spec, wx, wy, wz, opts);
 }
@@ -1050,7 +1052,7 @@ function resetFX() {
   f.shake = 0; f.hitStop = 0; f.slowMo = 0; f.flash = 0; f.hitFlash = 0; f.glitch = 0; f.chroma = 0; f.letterbox = 0; f.fade = 0;
   f.damageFlash = 0; f.lightning = 0; f.lightningNext = 4; f.lightningPhase = 0; f.lightningTimer = 0; f.lightningSeed = 0; f.edgeScrapeT = 0; f.boostVis = 0; f.overdriveFlash = 0; f.fireworkT = 0; f.camKick = 0;
   f.shakeDx = 0; f.shakeDy = 0; f.shakeVx = 0; f.shakeVy = 0;
-  if (f.lights) for (let i = 0; i < f.lights.length; i++) { const L = f.lights[i]; L.x = 0; L.y = 0; L.z = 0; L.r = 0; L.g = 0; L.b = 0; L.radius = 0; L.life = 0; L.maxLife = 0; }
+  if (f.lights) for (let i = 0; i < f.lights.length; i++) { const L = f.lights[i]; L.x = 0; L.y = 0; L.z = 0; L.r = 0; L.g = 0; L.b = 0; L.radius = 0; L.life = 0; L.maxLife = 0; L.age = 0; L.env = 0; }
   if (typeof fxResetRateAcc === 'function') fxResetRateAcc();
   if (typeof fxGroundSigilReset === 'function') fxGroundSigilReset();
   if (typeof fxShieldAuraReset === 'function') fxShieldAuraReset();
