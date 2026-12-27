@@ -219,12 +219,24 @@ async function recordUpdate(opts) {
         Object.assign(pairOut.pairs, res.pairs);
       }
       if (plan.seqSpecs.length) {
-        const res = await captureSequences({
-          page, outRoot, releaseDirRel, currentHtml: CURRENT_HTML, specs: plan.seqSpecs,
-          previousAfter, commit: head.commit, toLabel: to.label, gitInfo,
-        });
-        seqOut.generatedAt = res.generatedAt;
-        Object.assign(seqOut.items, res.items);
+        for (const spec of plan.seqSpecs) {
+          let res = null;
+          for (let attempt = 1; attempt <= 3; attempt++) {
+            try {
+              res = await captureSequences({
+                page, outRoot, releaseDirRel, currentHtml: CURRENT_HTML, specs: [spec],
+                previousAfter, commit: head.commit, toLabel: to.label, gitInfo,
+              });
+              break;
+            } catch (err) {
+              const msg = String(err && err.message || err);
+              if (!/sequence timing outside tolerance/.test(msg) || attempt === 3) throw err;
+              console.log(`[seq] retry ${spec.id} after rAF hitch (attempt ${attempt + 1}): ${msg}`);
+            }
+          }
+          seqOut.generatedAt = res.generatedAt;
+          Object.assign(seqOut.items, res.items);
+        }
       }
       if (plan.genericEntries.length) {
         const { startServer } = await import('../workbench/server.mjs');
