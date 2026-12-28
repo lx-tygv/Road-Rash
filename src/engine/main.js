@@ -1021,7 +1021,9 @@ function renderFrame(dtReal, nowMs) {
       slowMo: f.slowVis || 0,
       chroma: clamp(f.chroma * 0.8, 0, 0.95),
       exposure: (previewLayer === 'env' && !PREVIEW.background)
-        ? ((PREVIEW.components || []).includes('rain') ? 2.8 : 2.1)
+        ? ((PREVIEW.components || []).includes('rain')
+          ? 2.8
+          : ((PREVIEW.components || []).every(c => ['sky', 'clouds', 'moon', 'stars', 'lightning', 'theme', 'atmosphere'].includes(c)) ? 0.95 : 2.1))
         : 0.95,
       fade: f.fade || 0,
       bloomThreshold: 1.08,

@@ -17935,15 +17935,37 @@
             "op": "setQuality"
           },
           {
+            "op": "start"
+          },
+          {
+            "op": "waitState",
+            "state": "countdown"
+          },
+          {
+            "op": "skipCountdown"
+          },
+          {
             "op": "waitState",
             "state": "race"
           },
           {
-            "ms": 450,
+            "lat": 0,
+            "op": "warp",
+            "z": 300
+          },
+          {
+            "holdMs": 500,
+            "keys": [
+              "KeyW"
+            ],
+            "op": "keys"
+          },
+          {
+            "ms": 300,
             "op": "wait"
           }
         ],
-        "url": "state=race&invuln=1&z=300&w=1"
+        "url": ""
       },
       "qualityNotes": {
         "fast": "云层改用 fbm2 + 单 octave 细节保留轮廓；无 HDR/Streak，Bloom 单级。",
@@ -18019,15 +18041,37 @@
             "op": "setQuality"
           },
           {
+            "op": "start"
+          },
+          {
+            "op": "waitState",
+            "state": "countdown"
+          },
+          {
+            "op": "skipCountdown"
+          },
+          {
             "op": "waitState",
             "state": "race"
           },
           {
-            "ms": 450,
+            "lat": 0,
+            "op": "warp",
+            "z": 300
+          },
+          {
+            "holdMs": 500,
+            "keys": [
+              "KeyW"
+            ],
+            "op": "keys"
+          },
+          {
+            "ms": 300,
             "op": "wait"
           }
         ],
-        "url": "state=race&invuln=1&z=300&w=1"
+        "url": ""
       },
       "qualityNotes": {
         "fast": "同标准：该着色段保留（无 HDR/Streak，Bloom 单级）。",
@@ -18110,8 +18154,30 @@
             "op": "setQuality"
           },
           {
+            "op": "start"
+          },
+          {
+            "op": "waitState",
+            "state": "countdown"
+          },
+          {
+            "op": "skipCountdown"
+          },
+          {
             "op": "waitState",
             "state": "race"
+          },
+          {
+            "lat": 0,
+            "op": "warp",
+            "z": 300
+          },
+          {
+            "holdMs": 500,
+            "keys": [
+              "KeyW"
+            ],
+            "op": "keys"
           },
           {
             "key": "lightning",
@@ -18123,7 +18189,7 @@
             "op": "wait"
           }
         ],
-        "url": "state=race&invuln=1&z=300&w=1"
+        "url": ""
       },
       "qualityNotes": {
         "fast": "同标准：该着色段保留（无 HDR/Streak，Bloom 单级）。",
@@ -18198,15 +18264,37 @@
             "op": "setQuality"
           },
           {
+            "op": "start"
+          },
+          {
+            "op": "waitState",
+            "state": "countdown"
+          },
+          {
+            "op": "skipCountdown"
+          },
+          {
             "op": "waitState",
             "state": "race"
           },
           {
-            "ms": 450,
+            "lat": 0,
+            "op": "warp",
+            "z": 300
+          },
+          {
+            "holdMs": 500,
+            "keys": [
+              "KeyW"
+            ],
+            "op": "keys"
+          },
+          {
+            "ms": 300,
             "op": "wait"
           }
         ],
-        "url": "state=race&invuln=1&z=300&w=1"
+        "url": ""
       },
       "qualityNotes": {
         "fast": "同标准：该着色段保留（无 HDR/Streak，Bloom 单级）。",
@@ -30369,6 +30457,6 @@
       }
     }
   },
-  "fingerprint": "sha256:0b9e9396f8e0ffc7702aa2c245921a061bd32024b502ad6eeede2aa57c4937cb",
+  "fingerprint": "sha256:03d46c0823faa7328f0da35e11e86d4c26d409eb5259e9a260620a6a087fbefc",
   "schemaVersion": 1
 }

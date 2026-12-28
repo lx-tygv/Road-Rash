@@ -8389,7 +8389,7 @@
       },
       "preview": {
         "mode": "live",
-        "url": "state=race&invuln=1&z=300&w=1",
+        "url": "",
         "steps": [
           {
             "op": "waitReady"
@@ -8399,12 +8399,34 @@
             "id": "high"
           },
           {
+            "op": "start"
+          },
+          {
+            "op": "waitState",
+            "state": "countdown"
+          },
+          {
+            "op": "skipCountdown"
+          },
+          {
             "op": "waitState",
             "state": "race"
           },
           {
+            "op": "warp",
+            "z": 300,
+            "lat": 0
+          },
+          {
+            "op": "keys",
+            "keys": [
+              "KeyW"
+            ],
+            "holdMs": 500
+          },
+          {
             "op": "wait",
-            "ms": 450
+            "ms": 300
           }
         ],
         "stage": {
@@ -8464,7 +8486,7 @@
       },
       "preview": {
         "mode": "live",
-        "url": "state=race&invuln=1&z=300&w=1",
+        "url": "",
         "steps": [
           {
             "op": "waitReady"
@@ -8474,12 +8496,34 @@
             "id": "high"
           },
           {
+            "op": "start"
+          },
+          {
+            "op": "waitState",
+            "state": "countdown"
+          },
+          {
+            "op": "skipCountdown"
+          },
+          {
             "op": "waitState",
             "state": "race"
           },
           {
+            "op": "warp",
+            "z": 300,
+            "lat": 0
+          },
+          {
+            "op": "keys",
+            "keys": [
+              "KeyW"
+            ],
+            "holdMs": 500
+          },
+          {
             "op": "wait",
-            "ms": 450
+            "ms": 300
           }
         ],
         "stage": {
@@ -8539,7 +8583,7 @@
       },
       "preview": {
         "mode": "live",
-        "url": "state=race&invuln=1&z=300&w=1",
+        "url": "",
         "steps": [
           {
             "op": "waitReady"
@@ -8549,12 +8593,34 @@
             "id": "high"
           },
           {
+            "op": "start"
+          },
+          {
+            "op": "waitState",
+            "state": "countdown"
+          },
+          {
+            "op": "skipCountdown"
+          },
+          {
             "op": "waitState",
             "state": "race"
           },
           {
+            "op": "warp",
+            "z": 300,
+            "lat": 0
+          },
+          {
+            "op": "keys",
+            "keys": [
+              "KeyW"
+            ],
+            "holdMs": 500
+          },
+          {
             "op": "wait",
-            "ms": 450
+            "ms": 300
           }
         ],
         "stage": {
@@ -8613,7 +8679,7 @@
       },
       "preview": {
         "mode": "live",
-        "url": "state=race&invuln=1&z=300&w=1",
+        "url": "",
         "steps": [
           {
             "op": "waitReady"
@@ -8623,8 +8689,30 @@
             "id": "high"
           },
           {
+            "op": "start"
+          },
+          {
+            "op": "waitState",
+            "state": "countdown"
+          },
+          {
+            "op": "skipCountdown"
+          },
+          {
             "op": "waitState",
             "state": "race"
+          },
+          {
+            "op": "warp",
+            "z": 300,
+            "lat": 0
+          },
+          {
+            "op": "keys",
+            "keys": [
+              "KeyW"
+            ],
+            "holdMs": 500
           },
           {
             "op": "setFx",
