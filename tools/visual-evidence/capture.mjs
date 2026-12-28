@@ -382,4 +382,13 @@ async function main() {
   }
 }
 
-main();
+// Always terminate once the CLI command resolves. Headless Chrome and its CDP
+// sockets can leave stale event-loop handles behind even after close(), which
+// otherwise keeps `capture.mjs update` hanging long after artifacts are written.
+main().then(
+  () => process.exit(process.exitCode || 0),
+  (err) => {
+    console.error('visual-evidence error: ' + (err && err.message ? err.message : String(err)));
+    process.exit(1);
+  },
+);
