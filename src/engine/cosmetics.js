@@ -141,6 +141,23 @@ function _makeBoostFx(id, cfg) {
   return merged;
 }
 
+// Derive the Kinetic layer theme ramps from a preset's legacy layer table so the
+// five unlockable combat FX keep their themed color ramps and feedback identity.
+function _combatThemeRamps(cfg) {
+  if (!cfg || !Array.isArray(cfg.layers)) return null;
+  let core = null, sec = null, debris = null, amb = null;
+  for (const L of cfg.layers) {
+    if (!L || !Array.isArray(L.ramp)) continue;
+    if (L.role === 0 && !core) core = L.ramp;
+    else if (L.role === 1 && !sec) sec = L.ramp;
+    else if (L.role === 2) {
+      if (L.kind === 20 && !debris) debris = L.ramp;
+      if (!amb) amb = L.ramp;
+    }
+  }
+  return { core: core || undefined, wedge: sec || undefined, streak: sec || undefined, spark: sec || undefined, debris: debris || amb || undefined };
+}
+
 function _makeCombatFx(id, cfg) {
   const base = {
     slot: 'fxCombat', id, lightExp: true,
@@ -156,19 +173,15 @@ function _makeCombatFx(id, cfg) {
     gravity: 16, drag: 1.5,
     screenKick: 1.0, flash: 1.0, chroma: 1.0,
     arcs: 0, shards: 0, petals: 0, swirl: false,
-    phases: { a: 0.001, i: 0.30, overshoot: 1.22 },
+    phases: { a: 0.001, i: 0.055, overshoot: 1.20 },
     wind: [0, 0.65, -36],
-      layers: [
-      { role: 0, kind: 16, count: 1, life: [0.085, 0.11], size: [0.8, 1.05], sizeY: [0.8, 1.05], speed: [0, 0], ramp: [[2.2, 2.2, 2.2], [1.9, 1.72, 0.02], [1.9, 0.44, 0]], alpha: 1, erosion: 0, disturb: 0, fresnel: 0, distort: 0.35, mode: 0, flow: 0.6, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.95, instant: 1, spin: 2.0, minTier: 0 },
-      { role: 0, kind: 17, count: 1, life: [0.075, 0.10], size: [0.34, 0.48], sizeY: [0.46, 0.64], speed: [0, 0], ramp: [[2.2, 2.2, 2.2], [1.9, 1.72, 0.02], [1.9, 0.44, 0]], alpha: 0.96, erosion: 0, disturb: 0, fresnel: 0, distort: 0.25, mode: 0, flow: 0.6, gravity: 0, drag: 0, growX: 3.2, growY: 2.0, endScale: 0.9, instant: 1, spin: 18, minTier: 0 },
-      { role: 1, kind: 18, count: 1, life: [0.12, 0.165], size: [0.72, 0.92], sizeY: [0.82, 1.02], speed: [0, 0], ramp: [[1.35, 1.05, 0.02], [1.35, 0.62, 0.01], [1.2, 0.18, 0.01]], alpha: 0.96, erosion: 0.85, disturb: 0.12, fresnel: 0, distort: 0.15, mode: 0, flow: 0.6, gravity: 0, drag: 0, growX: 2.2, growY: 2.2, endScale: 1.0, minTier: 0 },
-      { role: 1, kind: 19, count: 1, life: [0.13, 0.18], size: [1.15, 1.4], sizeY: [0.62, 0.82], speed: [0, 0], ramp: [[1.35, 1.05, 0.02], [1.35, 0.62, 0.01], [1.2, 0.18, 0.01]], alpha: 0.95, erosion: 0.5, disturb: 0.08, fresnel: 0, distort: 0.1, mode: 0, flow: 0.6, gravity: 0, drag: 0, growX: 1.6, growY: 1.0, endScale: 0.95, minTier: 0 },
-      { role: 1, kind: 21, count: 12, life: [0.16, 0.28], size: [0.06, 0.095], sizeY: [0.60, 0.95], speed: [11, 18], ramp: [[1.35, 1.05, 0.02], [1.35, 0.62, 0.01], [1.2, 0.18, 0.01]], alpha: 1, erosion: 0.2, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 0.6, gravity: 4.5, drag: 3.2, growX: 0, growY: 0, endScale: 0.75, turb: 0.5, minTier: 0 },
-      { role: 1, kind: 20, count: 10, life: [0.24, 0.36], size: [0.10, 0.16], sizeY: [0.10, 0.16], speed: [5.5, 11], ramp: [[1.35, 1.05, 0.02], [1.35, 0.62, 0.01], [1.2, 0.18, 0.01]], alpha: 0.9, erosion: 0.3, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.6, gravity: 11, drag: 4.2, growX: 0, growY: 0, endScale: 0.42, spin: 22, minTier: 0 },
-      { role: 2, kind: 21, count: 10, life: [0.40, 0.50], size: [0.045, 0.075], sizeY: [0.85, 1.25], speed: [8, 13], ramp: [[0.6, 0.42, 0.02], [0.6, 0.25, 0.01], [0.55, 0.06, 0.14]], alpha: 0.85, erosion: 0.15, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 0.6, gravity: 2.6, drag: 2.4, growX: 0, growY: 0, endScale: 0.6, turb: 0.45, minTier: 0 },
-      { role: 2, kind: 10, count: 2, life: [0.26, 0.36], size: [0.35, 0.8], sizeY: [0.35, 0.8], speed: [0.6, 1.6], ramp: [[0.34, 0.24, 0.3], [0.2, 0.13, 0.18], [0.07, 0.05, 0.07]], alpha: 0.2, erosion: 0.3, disturb: 0.18, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 2.0, growX: 0, growY: 0, endScale: 1.15, minTier: 1 },
-      { role: 2, kind: 20, count: 6, life: [0.23, 0.33], size: [0.14, 0.22], sizeY: [0.12, 0.19], speed: [5, 10], ramp: [[0.6, 0.16, 0.30], [0.5, 0.14, 0.04], [0.42, 0.05, 0.02]], alpha: 0.62, erosion: 0.2, disturb: 0.06, fresnel: 0, distort: 0, mode: 1, flow: 0.6, gravity: 12, drag: 4.2, growX: 0, growY: 0, endScale: 0.4, spin: 18, minTier: 1 }
-      ],
+      layers: fxMakeKineticLayers(0, null),
+      kinetic: true, template: 'kinetic-neon-impact',
+      materialType: 'rider', helmetDiameter: FX_KINETIC_HELMET_DIAMETER,
+      palette: FX_KINETIC_PALETTE,
+      materialInterface: FX_KINETIC_META.materialInterface,
+      budget: FX_KINETIC_META.budget,
+      timingAnchors: FX_KINETIC_META.timingAnchors,
     feedback: { hitstop: 0.05, slowMo: 0, shake: 0.38, camKick: 0.22, flash: 0.16, chroma: 0.28, light: [5.5, 1.8, 0.09], lightColor: [1.0, 0.78, 0.50] },
   };
   const merged = Object.assign({}, base, cfg);
@@ -178,6 +191,13 @@ function _makeCombatFx(id, cfg) {
     b: _cosRgbFromHex(merged.colors.b),
     c: _cosRgbFromHex(merged.colors.c),
   };
+  // Kinetic Neon Impact geometry + timing for every combat preset; themed ramps and
+  // feedback/colors above stay untouched.
+  const themeRamps = _combatThemeRamps(cfg);
+  merged.layers = fxMakeKineticLayers(0, themeRamps);
+  merged.phases = Object.assign({}, base.phases);
+  merged.wind = [0, 0, 0];
+  merged.shape = 'sharp';
   return merged;
 }
 

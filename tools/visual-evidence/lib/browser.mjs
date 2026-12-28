@@ -3,6 +3,8 @@
 
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import net from 'node:net';
+import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -141,11 +143,23 @@ function launchChrome(chrome, port, userDir) {
   ], { stdio: 'ignore' });
 }
 
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.once('error', reject);
+    srv.listen(0, '127.0.0.1', () => {
+      const p = srv.address().port;
+      srv.close(() => resolve(p));
+    });
+  });
+}
+
 export async function openBrowser({ chrome = DEFAULT_CHROME } = {}) {
-  if (!fs.existsSync(chrome)) throw new Error('Chrome not found at ' + chrome + ' (set CHROME_PATH)');
-  const port = 9500 + Math.floor(Math.random() * 400);
+  if (!fs.existsSync(chrome)) throw new Error('Chrome not found at ' + chrome + ' (set CHROME_PATH default)');
+  const port = await freePort();
   const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rr-visual-evidence-'));
   const proc = launchChrome(chrome, port, userDir);
+  try { proc.unref(); } catch { /* ignore */ }
   await waitFor(async () => (await fetch(`http://127.0.0.1:${port}/json/version`)).ok, 15000, 'chrome');
   const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
   const target = targets.find(t => t.type === 'page');
@@ -161,7 +175,10 @@ export async function openBrowser({ chrome = DEFAULT_CHROME } = {}) {
     page,
     async close() {
       try { page.ws.close(); } catch { /* ignore */ }
-      try { proc.kill(); } catch { /* ignore */ }
+      try {
+        if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(proc.pid), '/T', '/F'], { stdio: 'ignore', timeout: 8000 });
+        else proc.kill('SIGKILL');
+      } catch { /* ignore */ }
       await sleep(250);
       try { fs.rmSync(userDir, { recursive: true, force: true }); } catch { /* ignore */ }
     },

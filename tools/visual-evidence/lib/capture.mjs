@@ -214,23 +214,37 @@ export async function captureSequences({ page, outRoot, releaseDirRel, currentHt
     const errBase = page.errors.length;
     await page.ensureGameBoot(currentHtml, 'current');
     await page.setViewport(960, 540);
-    const cfg = stageCfg({
-      layer: spec.layer, target: spec.target, carrier: spec.carrier, loopMs: 2000,
-    });
+    const cfg = spec.gameplay
+      ? {
+          mode: 'real-gameplay', map: spec.map, z: spec.z, lat: spec.lat, speed: spec.speed,
+          side: spec.side, attackClass: (spec.side < 0 ? 'light' : 'heavy'), quality: spec.quality || 'high',
+          player: 'rider', muted: true,
+        }
+      : stageCfg({
+        layer: spec.layer, target: spec.target, carrier: spec.carrier, loopMs: 2000,
+      });
     await page.eval(`(async () => {
       const dbg = window.__game;
+      const G = dbg.G;
       const cfg = ${JSON.stringify(cfg)};
       const eq = ${JSON.stringify(spec.equip || null)};
       const sleep = ms => new Promise(r => setTimeout(r, ms));
-      if (dbg.setQuality) dbg.setQuality('ultra');
-      dbg.previewStage(null);
       if (dbg.unlockAllAch) { try { dbg.unlockAllAch(); } catch (e) {} }
-      if (eq && dbg.achSetPreview) { try { dbg.achSetPreview(eq.slot, eq.id); } catch (e) {} }
-      if (eq && dbg.equipCosmetic) dbg.equipCosmetic(eq.slot, eq.id);
-      dbg.previewStage(cfg);
-      if (dbg.previewFreezeSim) dbg.previewFreezeSim(true);
-      if (dbg.previewResetEffect) dbg.previewResetEffect({ layer: cfg.layer, target: cfg.target });
-      await sleep(160);
+      if (${spec.gameplay ? 'true' : 'false'}) {
+        dbg.freeze(false);
+        dbg.previewStage && dbg.previewStage(null);
+        dbg.previewSetMuted && dbg.previewSetMuted(true);
+        ${raceSetupScript(spec)}
+      } else {
+        if (dbg.setQuality) dbg.setQuality(${JSON.stringify(spec.quality || 'ultra')});
+        dbg.previewStage(null);
+        if (eq && dbg.achSetPreview) { try { dbg.achSetPreview(eq.slot, eq.id); } catch (e) {} }
+        if (eq && dbg.equipCosmetic) dbg.equipCosmetic(eq.slot, eq.id);
+        dbg.previewStage(cfg);
+        if (dbg.previewFreezeSim) dbg.previewFreezeSim(true);
+        if (dbg.previewResetEffect) dbg.previewResetEffect({ layer: cfg.layer, target: cfg.target });
+        await sleep(160);
+      }
       return true;
     })()`);
     const targetsSorted = spec.targets.slice().sort((a, b) => a - b);
@@ -241,13 +255,15 @@ export async function captureSequences({ page, outRoot, releaseDirRel, currentHt
     const capture = await page.eval(`(async () => {
       const dbg = window.__game, G = dbg.G, p = G.player;
       const canvas = document.getElementById('gl');
+      const gameplay = ${spec.gameplay ? 'true' : 'false'};
+      const side = ${JSON.stringify(spec.side ?? 0)};
       const targets = ${JSON.stringify(targetsSorted)};
       const preT = targets.find(t => t < 0);
       const postTargets = targets.filter(t => t >= 0).slice().sort((a, b) => a - b);
-      if (typeof dbg.previewResetEffect === 'function') dbg.previewResetEffect({ layer: ${JSON.stringify(spec.layer)}, target: ${JSON.stringify(spec.target)} });
+      if (!gameplay && typeof dbg.previewResetEffect === 'function') dbg.previewResetEffect({ layer: ${JSON.stringify(spec.layer)}, target: ${JSON.stringify(spec.target)} });
       const shots = [], samples = [], preBuf = [];
       let T0 = null;
-      let triggerPerf = 0, triggerSimTime = 0, triggered = false;
+      let triggerPerf = 0, triggerSimTime = 0, triggered = false, triggerEpochMs = null;
       const postLeft = postTargets.slice();
       const snapStats = st => ({
         parts: dbg.PARTS ? dbg.PARTS.count : null,
@@ -259,34 +275,71 @@ export async function captureSequences({ page, outRoot, releaseDirRel, currentHt
       const readCanvas = () => canvas.toDataURL('image/jpeg', 0.9);
       await new Promise(resolve => {
         let watchdog = 0;
-        const tick = () => {
-          const now = performance.now();
+        let prevPerf = performance.now(), prevSim = null;
+        let fired = false, hits0 = (G.stats && G.stats.hits) || 0, attackT = 0;
+        let restoreRaf = null;
+        let vclock = false;
+        const finish = ok => {
+          if (restoreRaf) { try { restoreRaf(); } catch (e) {} restoreRaf = null; }
+          resolve(ok);
+        };
+        const tick = (ts) => {
+          const now = vclock && typeof ts === 'number' ? ts : performance.now();
           let st = null;
           if (typeof dbg.__fxStats === 'function') { try { st = dbg.__fxStats(); } catch (e) { st = null; } }
           const simTime = st && st.simTime != null ? st.simTime : null;
-          if (!triggered) {
-            if (T0 == null) T0 = now + 140;
-            // keep a rolling pre-trigger frame buffer near T0-50 (no stale frame reuse)
-            if (now >= T0 - 82) {
-              preBuf.push({ perf: +now.toFixed(2), simTime, dataUrl: readCanvas(), stats: snapStats(st) });
-              if (preBuf.length > 8) preBuf.shift();
-            }
-            if (now >= T0) {
-              const want = now - 50;
-              let best = null, bestD = Infinity;
-              for (const c of preBuf) { const d = Math.abs(c.perf - want); if (d < bestD) { bestD = d; best = c; } }
-              const late = now > T0 + 24;
-              if (preT != null && (late || !best || bestD > 22)) {
-                // a hitch moved us past the pre-roll window; re-anchor and try again
-                T0 = now + 140; preBuf.length = 0;
-              } else {
-                triggered = true;
-                triggerPerf = now;
-                triggerSimTime = simTime != null ? simTime : 0;
-                if (preT != null && best) {
-                  shots.push({ target: preT, perf: best.perf, simTime: best.simTime, dataUrl: best.dataUrl, stats: best.stats });
+          if (!gameplay) {
+            if (!triggered) {
+              if (T0 == null) T0 = now + 140;
+              if (now >= T0 - 82) {
+                preBuf.push({ perf: +now.toFixed(2), simTime, dataUrl: readCanvas(), stats: snapStats(st) });
+                if (preBuf.length > 8) preBuf.shift();
+              }
+              if (now >= T0) {
+                const want = now - 50;
+                let best = null, bestD = Infinity;
+                for (const c of preBuf) { const d = Math.abs(c.perf - want); if (d < bestD) { bestD = d; best = c; } }
+                const late = now > T0 + 24;
+                if (preT != null && (late || !best || bestD > 22)) {
+                  T0 = now + 140; preBuf.length = 0;
+                } else {
+                  triggered = true;
+                  triggerPerf = now;
+                  triggerEpochMs = performance.timeOrigin + performance.now();
+                  triggerSimTime = simTime != null ? simTime : 0;
+                  if (preT != null && best) {
+                    shots.push({ target: preT, perf: best.perf, simTime: best.simTime, dataUrl: best.dataUrl, stats: best.stats });
+                  }
+                  ${spec.trigger};
                 }
-                ${spec.trigger};
+              }
+            }
+          } else {
+            if (!triggered) {
+              const hits = (G.stats && G.stats.hits) || 0;
+              if (fired && hits > hits0) {
+                triggered = true;
+                triggerPerf = prevPerf;
+                triggerEpochMs = performance.timeOrigin + performance.now();
+                triggerSimTime = prevSim != null ? prevSim : (simTime != null ? simTime : 0);
+                let best = null, bestD = Infinity;
+                for (const c of preBuf) { const d = Math.abs(c.perf - (triggerPerf - 50)); if (d < bestD) { bestD = d; best = c; } }
+                if (preT != null && best) shots.push({ target: preT, perf: best.perf, simTime: best.simTime, dataUrl: best.dataUrl, stats: best.stats });
+              } else {
+                preBuf.push({ perf: +now.toFixed(2), simTime, dataUrl: readCanvas(), stats: snapStats(st) });
+                if (preBuf.length > 16) preBuf.shift();
+                if (!fired) {
+                  if (attackT === 0) attackT = now + 120;
+                  if (now >= attackT) { hits0 = hits; fired = true; ${spec.trigger}; }
+                } else {
+                  // Keep the overtaken target in strike range during windup (high speed AI pace lags);
+                  // only positions the target, the real attack -> hitEnemy -> fxImpactEvent path runs.
+                  const a0 = G.ais && G.ais[0];
+                  if (a0 && a0.alive) { a0.z = p.z + 1.55; a0.lat = p.lat + (side < 0 ? -1.05 : 1.05); a0.speed = p.speed; a0.latVel = 0; a0.invuln = 0; a0.blockChance = 0; }
+                  if (!p.attackAnim && !(p.attackCooldown > 0.02) && !(G.fx.hitStop > 0) && now - attackT > 80) {
+                    ${spec.trigger};
+                  }
+                }
               }
             }
           }
@@ -298,21 +351,69 @@ export async function captureSequences({ page, outRoot, releaseDirRel, currentHt
             }
             if (!postLeft.length) {
               samples.push({ perf: +now.toFixed(2), simTime, simAgeMs: +simAge.toFixed(2), relMs: +(now - triggerPerf).toFixed(2), stats: snapStats(st) });
-              resolve(true);
+              finish(true);
               return;
             }
           }
           samples.push({ perf: +now.toFixed(2), simTime, relMs: triggered ? +(now - triggerPerf).toFixed(2) : null, stats: snapStats(st) });
-          if (++watchdog > 260) { resolve(false); return; }
-          requestAnimationFrame(tick);
+          prevPerf = now; prevSim = simTime;
+          if (++watchdog > (gameplay ? 700 : 420)) { finish(false); return; }
+          window.requestAnimationFrame(tick);
         };
-        requestAnimationFrame(tick);
+        {
+          // Deterministic clock: the game keeps its real _frame loop (preview or race update ->
+          // updateParticles -> renderFrame), but on slow software-GL hosts we drive rAF
+          // callbacks at a fixed virtual 60Hz timestamp so each rendered frame is exactly
+          // 1/60s of game time (incl. real hitstop slow visual dt). No synthetic update/render
+          // substitutes; every frame is produced by the real frame loop.
+          const origRAF = window.requestAnimationFrame.bind(window);
+          const origCAF = window.cancelAnimationFrame.bind(window);
+          const pending = new Map();
+          let nextId = 0, frameNo = 0, stopped = false, gameCb = null, baseTs = 0;
+          window.requestAnimationFrame = cb => {
+            const id = ++nextId; pending.set(id, cb);
+            if (!gameCb && cb && cb.name === '_frame') gameCb = cb;
+            return id;
+          };
+          window.cancelAnimationFrame = id => { pending.delete(id); };
+          restoreRaf = () => {
+            if (stopped) return; stopped = true;
+            window.requestAnimationFrame = origRAF; window.cancelAnimationFrame = origCAF;
+            pending.clear();
+            // No loop restart: next sequence spec reloads the page (currentGameUrl=null).
+          };
+          const step = () => {
+            if (stopped) return;
+            const batch = [...pending.entries()]; pending.clear();
+            const ts = baseTs + (frameNo++) * (1000 / 60);
+            for (const [, cb] of batch) { if (stopped) break; try { cb(ts); } catch (e) {} }
+            if (!stopped) setTimeout(step, 0);
+          };
+          const waitGame = () => {
+            if (stopped) return;
+            if (pending.size > 0 && gameCb) {
+              vclock = true;
+              baseTs = performance.now() - 1000;
+              window.requestAnimationFrame(tick);
+              setTimeout(step, 0);
+              return;
+            }
+            setTimeout(waitGame, 5);
+          };
+          waitGame();
+        }
       });
       return {
         triggerPerf: +triggerPerf.toFixed(2), triggerSimTime: +(triggerSimTime || 0).toFixed(4),
-        triggerEpochMs: triggerPerf ? performance.timeOrigin + triggerPerf : null,
+        triggerEpochMs: triggerEpochMs || null,
         shots, samples,
-        stage: typeof dbg.previewStageState === 'function' ? dbg.previewStageState() : null,
+        stage: gameplay ? {
+          mode: 'real-gameplay', state: G.state, quality: (dbg.getQuality ? dbg.getQuality() : null),
+          mapId: (dbg.mapInfo ? dbg.mapInfo().id : null),
+          playerZ: +(G.player.z || 0).toFixed(2), playerLat: +(G.player.lat || 0).toFixed(2), playerSpeed: +(G.player.speed || 0).toFixed(2),
+          side, attackClass: side < 0 ? 'light' : 'heavy',
+          aiHealth: G.ais && G.ais[0] ? +(G.ais[0].health || 0).toFixed(1) : null,
+        } : (typeof dbg.previewStageState === 'function' ? dbg.previewStageState() : null),
         stats: typeof dbg.__fxStats === 'function' ? dbg.__fxStats() : null,
       };
     })()`);
@@ -370,7 +471,10 @@ export async function captureSequences({ page, outRoot, releaseDirRel, currentHt
     if (!sequenceCoversTargets(framesMeta, targetsSorted)) {
       throw new Error(`sequence timing outside tolerance for ${spec.id}: ` + framesMeta.map(f => `${f.targetMs}@rel=${f.relMs}/simAge=${f.simAgeMs}`).join(', '));
     }
-    const selected = framesMeta.slice();
+    const wantContact = Array.isArray(spec.contactTargets) && spec.contactTargets.length ? spec.contactTargets : null;
+    const selected = wantContact
+      ? framesMeta.filter(f => wantContact.includes(f.targetMs))
+      : framesMeta.slice();
     const contactSamples = frameSamples;
     const subtitle = commit;
     const labelText = 'AFTER · ' + toLabel;
@@ -390,16 +494,21 @@ export async function captureSequences({ page, outRoot, releaseDirRel, currentHt
       commit: gitInfo.commit || commit, dirty: !!gitInfo.dirty, branch: gitInfo.branch || '',
       sourceTreeHash: gitInfo.sourceTreeHash || '', label: toLabel,
       target: spec.target, layer: spec.layer, carrier: spec.carrier,
+      gameplay: !!spec.gameplay, quality: spec.quality || (spec.gameplay ? 'high' : 'ultra'),
       cfg, trigger: spec.trigger, triggerInfo: trig, durationMs: spec.durationMs, phaseNote: spec.phaseNote,
       rawFrameCount: framesMeta.length, frameCount: framesMeta.length, frames: framesMeta, selected,
-      captureMode: 'continuous-single-trigger-raf-canvas-capture', frameSamples: contactSamples,
+      contactTargets: selected.map(f => f.targetMs),
+      captureMode: spec.gameplay ? 'gameplay-real-loop-fixed-60hz-virtual-clock-canvas-capture' : 'preview-real-loop-fixed-60hz-virtual-clock-canvas-capture',
+      frameSamples: contactSamples,
       contactPng: 'contact.png', contactHtml: 'contact.html', playerHtml: 'player.html',
       samples, stageState: capture.stage, finalStats: capture.stats,
       glErrors, consoleErrors,
       validation: { covered: true, toleranceMs: SEQ_TIME_TOL_MS, preToleranceMs: SEQ_PRE_TOL_MS },
       clockAlignment: {
         triggerPerf: trig.triggerPerf, triggerEpochMs: capture.triggerEpochMs, triggerSimTime: trig.triggerSimTime,
-        note: 'one continuous hit; real rAF advances preview sim (hitstop/slowmo visual dt); on each target crossing the same rAF callback (after game render) captures WebGL canvas via toDataURL; relMs = performance.now()-triggerPerf, simAgeMs = (fxStats.simTime-triggerSimTime)*1000 at that exact frame',
+        note: spec.gameplay
+          ? 'one continuous real gameplay hit (real attack -> hitEnemy -> fxImpactEvent) in real race mode; real game _frame loop (updateFlow/updateRace/updateParticles/renderFrame) runs on every frame; on slow software-GL hosts rAF callbacks are driven with a fixed virtual 60Hz timestamp (16.667ms per frame) so each rendered frame is exactly 1/60s of game time incl. real hitstop slow visual dt; trigger detected on the frame where G.stats.hits increments (game _frame runs before capture rAF callback); triggerSimTime = previous frame fxStats.simTime so simAgeMs equals visual age of newborn hit FX; frames captured via canvas.toDataURL; relMs = virtual frame timestamp - triggerPerf (previous frame timestamp); triggerPerf/triggerEpochMs are virtual clock ms (epoch null) for gameplay'
+          : 'one continuous preview-stage hit in the real game frame loop (previewUpdateFlow -> updateParticles -> renderFrame); on slow software-GL hosts rAF callbacks are driven with a fixed virtual 60Hz timestamp (16.667ms per frame) so each rendered frame is exactly 1/60s of game time incl. real hitstop/slowmo visual dt; on each target crossing the same rAF callback (after game render) captures WebGL canvas via toDataURL; relMs = virtual frame timestamp - triggerPerf, simAgeMs = (fxStats.simTime-triggerSimTime)*1000 at that exact frame',
       },
     };
     writeJson(path.join(dir, 'meta.json'), meta);
@@ -424,7 +533,7 @@ export async function captureSequences({ page, outRoot, releaseDirRel, currentHt
   cleanPageErrors(page, 'sequences');
   return {
     generatedAt: new Date().toISOString(),
-    note: '三段节奏由图序列展示：contact.png 为 3x3 采样接触表（每格来自同一次连续命中、真实 rAF 推进、目标仿真龄同步 canvas 读帧）；player.html 可逐帧/自动播放；meta.json 含真实 relMs、simAgeMs 与 rAF 样本。',
+    note: '三段节奏由图序列展示：contact.png 为 3x3 采样接触表（每格来自同一次连续命中、真实游戏帧循环按固定虚拟 60Hz 时钟推进、目标仿真龄同步 canvas 读帧）；player.html 可逐帧/自动播放；meta.json 含 relMs、simAgeMs 与帧样本。',
     items,
   };
 }

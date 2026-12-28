@@ -860,7 +860,7 @@ void main(){
   float rearAxis = smoothstep(0.60, 0.92, axisView);
   bool hasJetDir = dot(aJetDir, aJetDir) > 0.25;
   vec3 jetW = hasJetDir ? normalize(aJetDir) : vec3(0.0);
-  bool fgKind = kind > 15.5 && kind < 19.5;
+  bool fgKind = (kind > 15.5 && kind < 19.5) || (kind > 21.5 && kind < 23.5);
   if (fgKind) {
     // View-space pull-forward: keep core bursts / strike ring / crescent in front of the
     // rider torso (all within the same single instanced draw call; shards & sparks stay 3D).
@@ -928,6 +928,34 @@ void main(){
     vec2 stv = vec2(-sd.y, sd.x);
     float spd = length(aVel);
     float trailLen = aMisc.y * clamp(spd * 0.115, 0.9, 2.8);
+    float tt = clamp(corner.y * 0.5 + 0.5, 0.0, 1.0);
+    wp += uCamRight * (stv.x * corner.x * aMisc.x) + uCamUp * (stv.y * corner.x * aMisc.x);
+    wp += uCamRight * (-sd.x * tt * trailLen) + uCamUp * (-sd.y * tt * trailLen);
+  } else if (kind > 22.5 && kind < 23.5) {
+    // IMPACT_WEDGE: anchored root at hit point, hard wedge extends along strike jet axis
+    corner.y += 1.0;
+    vec3 dirW = jetW;
+    if (!hasJetDir) {
+      vec3 hb = normalize(vec3(-uCamForward.x, 0.0, -uCamForward.z));
+      dirW = normalize(hb + vec3(0.0, -0.055, 0.0));
+    }
+    vec3 rel = wp - uCamPos;
+    float depth = max(0.05, dot(rel, uCamForward));
+    vec2 pd = vec2(dot(dirW, uCamRight) - (dot(rel, uCamRight) / depth) * dot(dirW, uCamForward),
+                    dot(dirW, uCamUp) - (dot(rel, uCamUp) / depth) * dot(dirW, uCamForward));
+    float pl = length(pd);
+    vec2 wd = pl > 1e-4 ? pd / pl : vec2(0.0, -1.0);
+    vec2 side = vec2(-wd.y, wd.x);
+    wp += dirW * (corner.y * aMisc.y);
+    wp += uCamRight * (side.x * corner.x * aMisc.x * 0.55) + uCamUp * (side.y * corner.x * aMisc.x * 0.55);
+  } else if (kind > 23.5 && kind < 24.5) {
+    // KINETIC_STREAK: anchored head at particle pos, conical tail trails opposite screen velocity
+    float rx = dot(aVel, uCamRight), ry = dot(aVel, uCamUp);
+    float rl = length(vec2(rx, ry));
+    vec2 sd = rl > 1e-4 ? vec2(rx, ry) / rl : vec2(0.0, 1.0);
+    vec2 stv = vec2(-sd.y, sd.x);
+    float spd = length(aVel);
+    float trailLen = aMisc.y * clamp(spd * 0.085, 0.55, 1.9);
     float tt = clamp(corner.y * 0.5 + 0.5, 0.0, 1.0);
     wp += uCamRight * (stv.x * corner.x * aMisc.x) + uCamUp * (stv.y * corner.x * aMisc.x);
     wp += uCamRight * (-sd.x * tt * trailLen) + uCamUp * (-sd.y * tt * trailLen);
@@ -1114,7 +1142,7 @@ void main(){
       float ridge = 1.0 - smoothstep(0.025, 0.06, min(abs(r.x - r.y * 0.35), abs(r.y + r.x * 0.4)));
       a = shape * lvl * (0.86 + 0.18 * ridge);
       edgeMask = shape * ridge * 0.9;
-    } else {
+    } else if (vKind < 21.5) {
       // 21 WIND_SPARK: hard-edged velocity-stretched cone (thick head -> razor tail)
       float st = clamp(0.5 + 0.5 * vUV.y, 0.0, 1.0);
       float w = mix(1.0, 0.06, pow(st, 0.72));
@@ -1126,6 +1154,71 @@ void main(){
       a = max(body * (0.62 + 0.38 * (1.0 - st)) * seg, body * inner * head);
       hotCore = clamp(head * body * 0.85, 0.0, 0.85);
       edgeMask = body * smoothstep(0.5, 0.95, st) * (1.0 - inner) * 0.9;
+    } else if (vKind < 22.5) {
+      // 22 CONTACT_FLASH: compact asymmetric warm impact core, hard-organic lobes, no white blob
+      vec2 p = vUV;
+      float r = length(p);
+      float ang = atan(p.y, p.x);
+      float lobe = 0.88 + 0.10 * cos(ang * 2.0 + sd * 1.7) + 0.06 * sin(ang * 3.0 - sd * 2.3);
+      float body = 1.0 - smoothstep(lobe * 0.78, lobe * 0.96, r);
+      float inner = 1.0 - smoothstep(0.18, 0.46 + 0.04 * sin(sd * 5.0), r);
+      float dent = 1.0 - 0.32 * (1.0 - smoothstep(0.0, 0.22, abs(p.x * 0.85 - p.y * 0.5 - (fract(sd * 0.7) - 0.5) * 0.35)));
+      a = body * dent * (0.86 + 0.14 * inner);
+      hotCore = clamp(inner * body * 0.42, 0.0, 0.42);
+      edgeMask = body * (1.0 - inner) * smoothstep(0.55, 0.95, r) * 0.5;
+    } else if (vKind < 23.5) {
+      // 23 IMPACT_WEDGE: asymmetric hard-edge wedge, wide cut root at hit point -> pointed tip
+      float st = clamp(0.5 + 0.5 * vUV.y, 0.0, 1.0);
+      float skew = (fract(sd * 0.731) - 0.5) * 0.6 * (1.0 - st);
+      float w = mix(1.0, 0.045, pow(st, 0.66));
+      float sx = (vUV.x + skew) / max(w, 0.05);
+      float body = 1.0 - smoothstep(0.72, 0.90, abs(sx));
+      float notch = 1.0 - smoothstep(0.04, 0.14, abs(vUV.x + skew - (fract(sd * 0.37) - 0.5) * 0.35)) * smoothstep(0.25, 0.85, st) * 0.55;
+      float rootCut = smoothstep(-0.98, -0.86, vUV.y);
+      a = body * notch * rootCut * (0.86 + 0.14 * (1.0 - st));
+      edgeMask = body * smoothstep(0.45, 0.9, abs(sx)) * 0.8;
+      hotCore = 0.0;
+    } else if (vKind < 24.5) {
+      // 24 KINETIC_STREAK: conical streak, thick anchored head -> razor tail, analytic drag
+      float st = clamp(0.5 + 0.5 * vUV.y, 0.0, 1.0);
+      float w = mix(1.0, 0.05, pow(st, 0.68));
+      float sx = vUV.x / max(w, 0.04);
+      float body = 1.0 - smoothstep(0.74, 0.90, abs(sx));
+      float inner = 1.0 - smoothstep(0.18, 0.36, abs(sx));
+      float head = 1.0 - smoothstep(0.0, 0.10, st);
+      float taper = 1.0 - 0.55 * st;
+      a = body * taper * (0.82 + 0.18 * head) + body * inner * head * 0.35;
+      edgeMask = body * smoothstep(0.5, 0.95, st) * (1.0 - inner) * 0.85;
+      hotCore = 0.0;
+    } else if (vKind < 25.5) {
+      // 25 MATERIAL_SPARK: hard-edged irregular chip / spark fleck with flat facet
+      vec2 q = vUV;
+      float ang = fract(sd * 0.617) * 6.2831853;
+      float c = cos(ang), s = sin(ang);
+      vec2 r = vec2(c * q.x - s * q.y, s * q.x + c * q.y);
+      float k = abs(r.x) * 0.92 + abs(r.y) * ((r.x * r.y > 0.0) ? 1.08 : 0.74);
+      float shape = 1.0 - smoothstep(0.80, 0.88, k);
+      float chip = 1.0 - smoothstep(0.02, 0.10, abs(r.x * 0.9 - r.y * 0.42 + (fract(sd * 0.41) - 0.5) * 0.3));
+      float lvl = 0.66 + 0.30 * step(0.0, r.x * 0.65 + r.y * 0.35);
+      a = shape * lvl * (1.0 - 0.32 * chip);
+      edgeMask = shape * chip * 0.7;
+      hotCore = 0.0;
+    } else if (vKind < 26.5) {
+      // 26 MICRO_DEBRIS: dark non-emissive triangular chip with flat two-tone facet
+      vec2 q = vUV;
+      float tip = 0.95 - 1.889 * abs(q.x) - q.y;
+      float base = q.y + 0.75;
+      float m = smoothstep(0.0, 0.07, tip) * smoothstep(0.0, 0.07, base);
+      float flip = fract(sd * 0.713) < 0.5 ? 1.0 : -1.0;
+      float face = step(0.0, q.x * flip + q.y * 0.18);
+      float lvl = 0.60 + 0.38 * face;
+      float ridge = 1.0 - smoothstep(0.02, 0.07, abs(q.x * flip - q.y * 0.16));
+      a = m * lvl * (1.0 - 0.22 * ridge);
+      edgeMask = 0.0;
+      hotCore = 0.0;
+    } else {
+      // fallback flame blob
+      a = pow(max(0.0, 1.0 - d), 1.5) + exp(-d*d*7.0) * 0.6;
     }
     } else if (vKind > 6.5 && vKind < 7.5) {
       // blade slash: crescent arc sweeping across
@@ -2199,9 +2292,12 @@ function updateParticles(dt) {
     PARTS.vy[i] -= PARTS.grav[i] * dt;
     const kd = kindA[i] | 0;
     let d;
+    let analyticMul = 0;
+    let preVx = 0, preVy = 0, preVz = 0;
     if (kd >= 16) {
       // Cyber-impact particles: exponential air drag (sharp initial stretch, quick slow-down).
-      d = Math.exp(-PARTS.drag[i] * dt);
+      const dr = PARTS.drag[i];
+      d = Math.exp(-dr * dt);
       // Slipstream wind vector (-z world travel direction) + per-particle turbulence.
       const wX = windXA[i], wY = windYA[i], wZ = windZA[i], tb = turbA[i];
       if (wX !== 0 || wY !== 0 || wZ !== 0 || tb !== 0) {
@@ -2214,6 +2310,12 @@ function updateParticles(dt) {
         }
         PARTS.vx[i] += ax * dt; PARTS.vy[i] += ay * dt; PARTS.vz[i] += az * dt;
       }
+      // KINETIC_STREAK analytic-drag displacement: v0*(1-exp(-drag*t))/drag, exact
+      // across substeps (sum of per-step geometric series equals the closed form).
+      if (kd === FX_SHAPE.KINETIC_STREAK && dr > 1e-6 && PARTS.grav[i] === 0 && wX === 0 && wY === 0 && wZ === 0 && tb === 0) {
+        analyticMul = (1 - d) / dr;
+        preVx = PARTS.vx[i]; preVy = PARTS.vy[i]; preVz = PARTS.vz[i];
+      }
     } else {
       d = 1 - PARTS.drag[i] * dt; if (d < 0) d = 0;
     }
@@ -2225,14 +2327,26 @@ function updateParticles(dt) {
       // the last strafe delta to residual particles after boost ends or AI leaves LOD.
       const liveAnchor = A.tick[aid] === A.step;
       const adx = liveAnchor ? A.dx[aid] : 0, ady = liveAnchor ? A.dy[aid] : 0, adz = liveAnchor ? A.dz[aid] : 0;
-      PARTS.px[i] += adx + PARTS.vx[i] * dt;
-      PARTS.py[i] += ady + PARTS.vy[i] * dt;
-      PARTS.pz[i] += adz + PARTS.vz[i] * dt;
+      if (analyticMul > 0) {
+        PARTS.px[i] += adx + preVx * analyticMul;
+        PARTS.py[i] += ady + preVy * analyticMul;
+        PARTS.pz[i] += adz + preVz * analyticMul;
+      } else {
+        PARTS.px[i] += adx + PARTS.vx[i] * dt;
+        PARTS.py[i] += ady + PARTS.vy[i] * dt;
+        PARTS.pz[i] += adz + PARTS.vz[i] * dt;
+      }
       if (liveAnchor && (A.dirX[aid] !== 0 || A.dirY[aid] !== 0 || A.dirZ[aid] !== 0)) {
         jetXA[i] = A.dirX[aid]; jetYA[i] = A.dirY[aid]; jetZA[i] = A.dirZ[aid];
       }
     } else {
-      PARTS.px[i] += PARTS.vx[i] * dt; PARTS.py[i] += PARTS.vy[i] * dt; PARTS.pz[i] += PARTS.vz[i] * dt;
+      if (analyticMul > 0) {
+        PARTS.px[i] += preVx * analyticMul;
+        PARTS.py[i] += preVy * analyticMul;
+        PARTS.pz[i] += preVz * analyticMul;
+      } else {
+        PARTS.px[i] += PARTS.vx[i] * dt; PARTS.py[i] += PARTS.vy[i] * dt; PARTS.pz[i] += PARTS.vz[i] * dt;
+      }
     }
     PARTS.sx[i] += PARTS.gx[i] * dt; PARTS.sy[i] += PARTS.gy[i] * dt;
     PARTS.rot[i] += PARTS.rvel[i] * dt;
@@ -2309,7 +2423,7 @@ function prepareParticles(gl) {
         }
       } else {
         ph = fxPhaseScale(age, p1, p2, ov);
-        pa = fxPhaseAlpha(age, p1, p2, 1.5);
+        pa = fxPhaseAlpha(age, p1, p2, fpowA[i] > 0 ? fpowA[i] : 1.5);
       }
       sc = ph * (1.0 + (escaleA[i] - 1.0) * age);
       c0[0] = r0A[i]; c0[1] = g0A[i]; c0[2] = b0A[i];
@@ -2604,6 +2718,7 @@ function fxShieldAuraTick(dt) {
 // Layered descriptor emitter (zero-GC: numeric opts only, preallocated scratch).
 // Role/tier particle count scaling shared by burst mode and heavy activations in continuous mode.
 function _fxScaleCount(count, role, L, tier, q, isAuraSpec) {
+  if (L && L.tierLocked) return count > 0 ? (count | 0) : 0;
   if (role === FX_ROLE.SECONDARY) {
     if (tier === FX_TIER.HIGH) {
       count = Math.round(count * (q.secondaryScale ?? 0.6));
@@ -2632,6 +2747,10 @@ function _fxScaleCount(count, role, L, tier, q, isAuraSpec) {
 }
 function fxEmitLayered(spec, wx, wy, wz, opts) {
   if (!spec || !spec.layers) return 0;
+  const materialType = (opts && typeof opts.materialType === 'string' && opts.materialType) ? opts.materialType
+    : (typeof spec.materialType === 'string' && spec.materialType ? spec.materialType : 'rider');
+  const materialProfile = fxResolveMaterial(materialType);
+  const matCustom = !!(materialProfile && materialProfile.custom && Array.isArray(materialProfile.sparkRamp) && materialProfile.sparkRamp.length >= 3);
   const q = getQualityPreset();
   const tier = q.fxTier | 0;
   const heavy = opts && Number.isFinite(opts.heavy) ? opts.heavy : 0;
@@ -2742,6 +2861,15 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
     } else {
       r0 = 1; g0 = 1; b0 = 1; r1 = r0; g1 = g0; b1 = b0; r2 = r0; g2 = g0; b2 = b0;
     }
+    if (kind === FX_SHAPE.MATERIAL_SPARK && matCustom) {
+      const mr = materialProfile.sparkRamp;
+      r0 = mr[0][0]; g0 = mr[0][1]; b0 = mr[0][2];
+      r1 = mr[1][0]; g1 = mr[1][1]; b1 = mr[1][2];
+      r2 = mr[2][0]; g2 = mr[2][1]; b2 = mr[2][2];
+    }
+    const aEndL = L.phaseA !== undefined && Number.isFinite(L.phaseA) ? L.phaseA : aEnd;
+    const iEndL = L.phaseI !== undefined && Number.isFinite(L.phaseI) ? L.phaseI : iEnd;
+    const alphaPow = L.alphaPow !== undefined && L.alphaPow > 0 ? L.alphaPow : 0;
     const alpha = L.alpha !== undefined ? L.alpha : 1;
     const erosion = L.erosion || 0, disturb = L.disturb || 0, fresnel = L.fresnel || 0, distort = L.distort || 0;
     const mode = L.mode !== undefined ? (L.mode | 0) : 0;
@@ -2755,6 +2883,26 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
     const spread = L.spread !== undefined ? L.spread : 0.35;
     const backAxis = !!(L.back || spec.slot === 'fxBoost' || spec.backAxis);
     const follow = !!(L.follow && anchorId > 0 && anchorId < FX_ANCHOR_MAX && hasDir && FX_ANCHORS.tick[anchorId] === FX_ANCHORS.step);
+    const kineticDir = kind === FX_SHAPE.IMPACT_WEDGE || kind === FX_SHAPE.KINETIC_STREAK;
+    const kdirX = hasDir ? dirX : 1, kdirY = hasDir ? dirY : 0, kdirZ = hasDir ? dirZ : 0;
+    let t1x = 0, t1y = 0, t1z = 0, t2x = 0, t2y = 0, t2z = 0;
+    if (kineticDir) {
+      if (Math.abs(kdirY) > 0.98) { t1x = 1; t1y = 0; t1z = 0; }
+      else {
+        const tx = -kdirZ, tz = kdirX;
+        const tl = Math.sqrt(tx * tx + tz * tz) || 1;
+        t1x = tx / tl; t1y = 0; t1z = tz / tl;
+      }
+      t2x = kdirY * t1z - kdirZ * t1y;
+      t2y = kdirZ * t1x - kdirX * t1z;
+      t2z = kdirX * t1y - kdirY * t1x;
+    }
+    const axisMix = (kind === FX_SHAPE.KINETIC_STREAK && L.axisMix) ? L.axisMix : null;
+    const axisMainW = axisMix && Number.isFinite(axisMix.main) ? axisMix.main : 0.6667;
+    const axisTanW = axisMix && Number.isFinite(axisMix.tangent) ? axisMix.tangent : 0.1667;
+    const axisSpread = axisMix && Number.isFinite(axisMix.spreadDeg) ? axisMix.spreadDeg : 25;
+    const mainCount = kind === FX_SHAPE.KINETIC_STREAK ? Math.max(1, Math.min(count, Math.round(count * axisMainW))) : 0;
+    const tanCount = kind === FX_SHAPE.KINETIC_STREAK ? Math.max(0, Math.min(count - mainCount, Math.round(count * axisTanW))) : 0;
     for (let i = 0; i < count; i++) {
       if (ownerTag > 0 && ownerRoom <= (role === FX_ROLE.CORE ? ownerReserve : 0)) break;
       const tLife = lifeMin + Math.random() * (lifeMax - lifeMin);
@@ -2762,16 +2910,50 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
       const tSizeY = (sizeYMin + Math.random() * (sizeYMax - sizeYMin)) * scale * scaleY;
       const sp = speedMin + Math.random() * (speedMax - speedMin);
       const rx = Math.random() * 2 - 1, ry = Math.random() * 2 - 1, rz = Math.random() * 2 - 1;
-      let vx, vy, vz;
-      if (hasDir) {
-        if (follow) {
-          vx = dirX * sp + rx * sp * spread;
-          vy = dirY * sp + ry * sp * spread;
-          vz = dirZ * sp + rz * sp * spread;
+      let axX = dirX, axY = dirY, axZ = dirZ;
+      if (kineticDir) {
+        if (kind === FX_SHAPE.IMPACT_WEDGE) {
+          const fanA = count >= 3 ? (i === 0 ? -0.42 : (i === 1 ? 0.06 : 0.40)) : (i === 0 ? -0.34 : 0.36);
+          const ca = Math.cos(fanA), sa = Math.sin(fanA);
+          axX = kdirX * ca + t2x * sa; axY = kdirY * ca + t2y * sa; axZ = kdirZ * ca + t2z * sa;
+        } else if (i < mainCount) {
+          const phi = (Math.random() * 2 - 1) * (axisSpread * Math.PI / 180);
+          const cP = Math.cos(phi), sP = Math.sin(phi);
+          const useV = Math.random() < 0.5;
+          const pxn = useV ? t2x : t1x, pyn = useV ? t2y : t1y, pzn = useV ? t2z : t1z;
+          const sideS = Math.random() < 0.5 ? -1 : 1;
+          axX = kdirX * cP + pxn * sP * sideS;
+          axY = kdirY * cP + pyn * sP * sideS;
+          axZ = kdirZ * cP + pzn * sP * sideS;
+        } else if (i < mainCount + tanCount) {
+          const tAng = Math.random() * TAU;
+          const cT = Math.cos(tAng), sT = Math.sin(tAng);
+          axX = t1x * cT + t2x * sT; axY = t1y * cT + t2y * sT; axZ = t1z * cT + t2z * sT;
         } else {
-          vx = baseVx + dirX * sp + rx * sp * spread;
-          vy = baseVy + dirY * sp + ry * sp * spread;
-          vz = baseVz + dirZ * sp + rz * sp * spread;
+          axX = -kdirX; axY = -kdirY; axZ = -kdirZ;
+        }
+        const al = Math.sqrt(axX * axX + axY * axY + axZ * axZ) || 1;
+        axX /= al; axY /= al; axZ /= al;
+      }
+      let vx, vy, vz;
+      if (kineticDir) {
+        if (kind === FX_SHAPE.IMPACT_WEDGE) { vx = 0; vy = 0; vz = 0; }
+        else {
+          const kspread = kind === FX_SHAPE.KINETIC_STREAK ? 0.08 : spread;
+          vx = axX * sp + rx * sp * kspread;
+          vy = axY * sp + ry * sp * kspread;
+          vz = axZ * sp + rz * sp * kspread;
+        }
+      } else if (hasDir) {
+        const spreadUse = (kind === FX_SHAPE.MATERIAL_SPARK && materialProfile && Number.isFinite(materialProfile.sparkScatter)) ? spread * materialProfile.sparkScatter : spread;
+        if (follow) {
+          vx = dirX * sp + rx * sp * spreadUse;
+          vy = dirY * sp + ry * sp * spreadUse;
+          vz = dirZ * sp + rz * sp * spreadUse;
+        } else {
+          vx = baseVx + dirX * sp + rx * sp * spreadUse;
+          vy = baseVy + dirY * sp + ry * sp * spreadUse;
+          vz = baseVz + dirZ * sp + rz * sp * spreadUse;
         }
       } else {
         const ang = Math.random() * TAU, el = (Math.random() - 0.35) * 1.3;
@@ -2786,7 +2968,7 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
       const alignBack = backAxis && (kind === 1 || kind === 13) && (!Number.isFinite(fixedRot) || fixedRot === 0);
       const rot = alignBack ? -1.0 + (Math.random() - 0.5) * 0.2
         : (Number.isFinite(fixedRot) ? fixedRot + (Math.random() - 0.5) * 0.2 : Math.random() * TAU);
-      const alignJet = hasDir && (kind === 15 || alignBack || kind === 18 || kind === 19);
+      const alignJet = kineticDir || (hasDir && (kind === 15 || alignBack || kind === 18 || kind === 19));
       const rotVel = kind >= 16 ? spin * (0.65 + Math.random() * 0.7) : 0;
       const ovEnc = instant ? -Math.abs(overshoot || 1) : overshoot;
       // Compensate the particle's FULL first-frame velocity (carrier + launch + spread) so the
@@ -2804,9 +2986,13 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
       const idx = _pSpawnFxRaw(sx0, sy0, sz0, vx, vy, vz, tLife, tSize, tSizeY,
         r0, g0, b0, alpha, kind, gravity, drag, growX, growY, rot, rotVel, endScale,
         prio, mode, erosion, disturb, seed, fresnel, distort, flow,
-        aEnd, iEnd, ovEnc, r0, g0, b0, r1, g1, b1, r2, g2, b2, ownerTag);
+        aEndL, iEndL, ovEnc, r0, g0, b0, r1, g1, b1, r2, g2, b2, ownerTag);
       if (idx >= 0) {
-        if (alignJet) { PARTS.jetX[idx] = dirX; PARTS.jetY[idx] = dirY; PARTS.jetZ[idx] = dirZ; }
+        if (alphaPow > 0) PARTS.fpow[idx] = alphaPow;
+        if (alignJet) {
+          if (kineticDir) { PARTS.jetX[idx] = axX; PARTS.jetY[idx] = axY; PARTS.jetZ[idx] = axZ; }
+          else { PARTS.jetX[idx] = dirX; PARTS.jetY[idx] = dirY; PARTS.jetZ[idx] = dirZ; }
+        }
         if (kind === 21 && (windX !== 0 || windY !== 0 || windZ !== 0)) {
           PARTS.windX[idx] = windX; PARTS.windY[idx] = windY; PARTS.windZ[idx] = windZ;
         }
@@ -3586,3 +3772,9 @@ function fxGetStats() {
     coreEvictions: FX_FRAME.coreEvictions,
   };
 }
+
+// Debug/contract hooks exposed on render state (read-only helpers for tests; no hot-path cost).
+R.fxResolveMaterial = fxResolveMaterial;
+R.fxRegisterMaterial = fxRegisterMaterial;
+R.fxDragDisplacement = fxDragDisplacement;
+R.fxEmitLayered = fxEmitLayered;
