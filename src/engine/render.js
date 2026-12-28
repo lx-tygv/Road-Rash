@@ -963,10 +963,17 @@ void main(){
     float pl = length(pd);
     vec2 wd = pl > 1e-4 ? pd / pl : vec2(0.0, -1.0);
     vec2 side = vec2(-wd.y, wd.x);
-    wp += dirW * (corner.y * aMisc.y);
+    // R6 soft halo: expand the wedge quad 1.45x wide / 1.10x long while remapping vUV so the
+    // hard blade keeps its exact R5 world footprint; the padding carries a warm outer glow.
+    // R6 soft halo: expand the wedge quad 1.38x wide / 1.08x long in world space, with uv
+    // carrying the padded coordinates ([-gw,gw] x [-gh,gh]). The R5 blade shape maps to
+    // |uv.x|<=1, st in [0,1] inside this quad; the padding outside carries the warm glow.
+    float gw = 1.30, gh = 1.06;
+    uv = vec2(corner.x * gw, corner.y * gh);
+    wp += dirW * ((uv.y + 1.0) * aMisc.y);
     // R5: slimmer blade (0.34 vs 0.38) + shorter wedge + wider fan opens negative space
     // between the 2-3 peak shards so every silhouette stays separately readable.
-    wp += uCamRight * (side.x * corner.x * aMisc.x * 0.32) + uCamUp * (side.y * corner.x * aMisc.x * 0.32);
+    wp += uCamRight * (side.x * uv.x * aMisc.x * 0.32) + uCamUp * (side.y * uv.x * aMisc.x * 0.32);
   } else if (kind > 23.5 && kind < 24.5) {
     // KINETIC_STREAK: anchored head at particle pos, conical tail trails opposite screen velocity
     float rx = dot(aVel, uCamRight), ry = dot(aVel, uCamUp);
@@ -1028,10 +1035,13 @@ void main(){
   // near-clip plane so they draw over the rider torso regardless of helmet/shoulder depth,
   // while shards & sparks stay depth-tested in normal 3D. Still one instanced draw call.
   if (fgKind) gl_Position.z = -0.999 * gl_Position.w;
-  // R5: L4 ember chips stay readable at +200ms in real races — a small depth pull keeps the
-  // dark-orange fragments from being swallowed by rider/road geometry when the gameplay
-  // camera carry parks them at rider depth (same single draw call; no size/position change).
-  if (kind > 25.5 && kind < 26.5) gl_Position.z -= 0.03 * gl_Position.w;
+  // R6: L4 ember chips only get the forward depth pull in late life (age > 0.52), so
+  // +50/+80ms fragments stay depth-tested normally and never paint over the victim torso,
+  // while +200ms embers clear rider/road occlusion in real races (same single draw call).
+  if (kind > 25.5 && kind < 26.5) {
+    float agePull = smoothstep(0.52, 0.84, aFx.x);
+    gl_Position.z -= 0.035 * agePull * gl_Position.w;
+  }
 }`;
 
 const FS_PARTICLE = `#version 300 es
@@ -1221,6 +1231,15 @@ void main(){
       a = body * notch * rootCut * (0.68 + 0.32 * (1.0 - st)) * tipTaper * rootLift;
       a += innerLine * notch * rootCut * 0.24;
       edgeMask = clamp(rimBand * 0.95 + innerLine * 0.60, 0.0, 1.0);
+      // R6 soft amber bloom: volumetric outer glow hugging the blade silhouette (wedge-shaped,
+      // low intensity; never a ring, star or white ball).
+      float haloLat = exp(-pow(max(abs(sx) - 0.80, 0.0) / 0.26, 2.0));
+      // Halo hugs the outer blade half and fades at the contact root so it never puffs over
+      // the victim's helmet/shoulder at the hit point.
+      float haloLong = smoothstep(-0.30, 0.20, vUV.y) * (1.0 - smoothstep(1.0, 1.055, vUV.y));
+      float halo = haloLat * haloLong * (0.72 + 0.28 * (1.0 - st));
+      a = min(a + halo * 0.12 * (1.0 - body), 1.35);
+      edgeMask = clamp(edgeMask + halo * 0.14 * (1.0 - body), 0.0, 1.0);
       hotCore = 0.0;
     } else if (vKind < 24.5) {
       // 24 KINETIC_STREAK: conical streak, thick anchored head -> razor tail, analytic drag
@@ -1248,17 +1267,27 @@ void main(){
       edgeMask = body * (1.0 - head) * smoothstep(0.50, 0.95, st) * 0.7;
       hotCore = clamp(head * body * 0.34, 0.0, 0.34);
     } else if (vKind < 26.5) {
-      // 26 MICRO_DEBRIS: dark non-emissive triangular chip, two-tone material flip + thick lit
-      // rim and semi-transparent warm fill so it reads as a solid chip instead of a hollow icon.
+      // 26 MICRO_DEBRIS: irregular chipped shard (seed-perturbed 3-vertex polygon with edge
+      // wobble) instead of a regular equilateral icon; two-tone material flip animates over
+      // lifetime, with thick lit rim and semi-transparent warm fill.
       vec2 q = vUV;
-      float tip = 0.95 - 1.889 * abs(q.x) - q.y;
-      float base = q.y + 0.75;
-      float m = smoothstep(0.0, 0.07, tip) * smoothstep(0.0, 0.07, base);
-      float flip = fract(sd * 0.713) < 0.5 ? 1.0 : -1.0;
-      float ridge = 1.0 - smoothstep(0.02, 0.07, abs(q.x * flip - q.y * 0.16));
-      float inner = smoothstep(0.16, 0.38, min(tip * 0.46, base));
+      float s1 = fract(sd * 0.731), s2 = fract(sd * 1.137), s3 = fract(sd * 0.419), s4 = fract(sd * 0.913);
+      float wob = 0.045 * sin(q.y * 7.3 + sd * 5.1) + 0.035 * sin(q.x * 9.1 - sd * 3.7);
+      vec2 qq = q + vec2(wob, wob * 0.7);
+      vec2 vA = vec2((s1 - 0.5) * 0.52, 0.90 + (s3 - 0.5) * 0.16);
+      vec2 vB = vec2(-0.88 + s4 * 0.16, -0.72 + (s2 - 0.5) * 0.22);
+      vec2 vC = vec2(0.84 - s2 * 0.18, -0.70 + (s4 - 0.5) * 0.24);
+      vec2 eAB = vB - vA, eBC = vC - vB, eCA = vA - vC;
+      float dAB = (eAB.x * (qq.y - vA.y) - eAB.y * (qq.x - vA.x)) / max(length(eAB), 1e-4);
+      float dBC = (eBC.x * (qq.y - vB.y) - eBC.y * (qq.x - vB.x)) / max(length(eBC), 1e-4);
+      float dCA = (eCA.x * (qq.y - vC.y) - eCA.y * (qq.x - vC.x)) / max(length(eCA), 1e-4);
+      float inside = min(dAB, min(dBC, dCA));
+      float m = smoothstep(0.0, 0.065, inside);
+      float flip = fract(sd * 0.713 + vFx.x * 0.65) < 0.5 ? 1.0 : -1.0;
+      float ridge = 1.0 - smoothstep(0.02, 0.075, abs(q.x * flip - (q.y + 0.05) * 0.20 + (s1 - 0.5) * 0.34));
+      float inner = smoothstep(0.055, 0.20, inside);
       float rim = clamp(1.0 - inner + ridge * 0.25, 0.0, 1.0);
-      a = m * mix(0.68, 1.0, rim);
+      a = m * mix(0.66, 1.0, rim);
       edgeMask = clamp((1.0 - inner) * 0.95 + ridge * 0.28, 0.0, 1.0) * m;
       hotCore = 0.0;
     } else {
@@ -1403,15 +1432,15 @@ void main(){
         // darkened, and the lit rim/crease lifts to a warm ember edge; late-life ember glow lets
         // the last sparse triangles read at +200ms without turning them emissive or blob-like.
         vec2 qd = vUV;
-        float flipC = fract(vFx.w * 0.713) < 0.5 ? 1.0 : -1.0;
+        float flipC = fract(vFx.w * 0.713 + vFx.x * 0.65) < 0.5 ? 1.0 : -1.0;
         float faceC = step(0.0, qd.x * flipC + qd.y * 0.18);
         float ageE = clamp(vFx.x, 0.0, 1.0);
         float glowE = smoothstep(0.35, 0.88, ageE);
         // R5: warm dark-orange semi-transparent fill (readable ember at +200ms without
         // emission) + thicker warm rim capped below 0.9 so it never becomes a bright blob.
-        vec3 fillC = rgb * 1.25 + vec3(0.11, 0.045, 0.015) + glowE * vec3(0.11, 0.045, 0.015);
+        vec3 fillC = rgb * 1.25 + vec3(0.11, 0.045, 0.015) + glowE * vec3(0.15, 0.062, 0.021);
         vec3 shadeC = fillC * 0.52;
-        vec3 rimC = min(fillC * (1.28 + 0.40 * glowE) + vec3(0.12, 0.060, 0.026) + glowE * vec3(0.08, 0.035, 0.012), vec3(0.82 + 0.12 * glowE, 0.48, 0.24));
+        vec3 rimC = min(fillC * (1.30 + 0.42 * glowE) + vec3(0.12, 0.060, 0.026) + glowE * vec3(0.11, 0.045, 0.016), vec3(0.86 + 0.10 * glowE, 0.50, 0.25));
         rgb = mix(mix(shadeC, fillC, faceC), rimC, clamp(edgeMask, 0.0, 1.0) * 0.86);
         rgb = mix(rgb, rimC, glowE * 0.22);
         rgb = min(rgb, vec3(1.35));
@@ -1452,6 +1481,9 @@ void main(){
         }
         rgb = min(gcol, vec3(1.35));
       }
+      // R6: fast tier has no HDR/bloom; keep the amber strike readable with a modest warm lift
+      // (still warm-coloured, never white-hot).
+      if (uFxTier < 0.5) rgb *= 1.3;
     } else if (vFx2.w > 0.5) {
       // Sharp neon magenta #FF007F eroded-edge / outer-rim tint, capped to role peak.
       vec3 mag = vec3(peak, 0.0, peak * 0.5);
@@ -2531,6 +2563,19 @@ function prepareParticles(gl) {
       } else {
         ph = fxPhaseScale(age, p1, p2, ov);
         pa = fxPhaseAlpha(age, p1, p2, fpowA[i] > 0 ? fpowA[i] : 1.5);
+        if (kindA[i] === FX_SHAPE.MICRO_DEBRIS) {
+          // R6 early-life alpha ramp: +17ms chips silhouette (0.34x) then climb to full by
+          // ~125ms so +50/+80ms fragments never read as solid orange over the rider torso.
+          const ageS = age * ml;
+          let eu = (ageS - 0.015) / 0.095;
+          eu = eu < 0 ? 0 : eu > 1 ? 1 : eu;
+          pa *= 0.46 + 0.54 * (eu * eu * (3 - 2 * eu));
+          // R6 late-life ember lift: the R5 analytical fade (alphaPow 0.5) keeps t80/t200
+          // redlines, while this lift keeps the last 3 chips readable dark-orange at +200ms.
+          let lu = (age - 0.62) / 0.28;
+          lu = lu < 0 ? 0 : lu > 1 ? 1 : lu;
+          pa *= 1.0 + 3.2 * (lu * lu * (3 - 2 * lu));
+        }
       }
       sc = ph * (1.0 + (escaleA[i] - 1.0) * age);
       c0[0] = r0A[i]; c0[1] = g0A[i]; c0[2] = b0A[i];
@@ -3085,6 +3130,12 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
             axZ = kdirZ * cP + pzn * sP * sideS;
           }
         }
+        if (kind === FX_SHAPE.MICRO_DEBRIS) {
+          // R6: keep chip trajectories off the victim torso/shoulder line — soften downward
+          // cone components and bias slightly upward along the force fan.
+          if (axY < 0) axY *= 0.35;
+          axY += 0.16;
+        }
         const al = Math.sqrt(axX * axX + axY * axY + axZ * axZ) || 1;
         axX /= al; axY /= al; axZ /= al;
       }
@@ -3096,14 +3147,14 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
           vx = axX * sp + rx * sp * kspread;
           vy = axY * sp + ry * sp * kspread;
           vz = axZ * sp + rz * sp * kspread;
-          // R5 gameplay camera carry: in real races the camera advances with the rider, so
+          // R6 gameplay camera carry: in real races the camera advances with the rider, so
           // world-anchored ember chips fall behind the camera at highspeed (70) and the
-          // +200ms anchor goes empty. L4 drag (~1.2) decays the carry by the same factor
-          // as the camera travel over the 0.283s capture, so 1.25x rider speed keeps the
-          // 3 late embers at their spawn depth in frame at 70 as well as 24; isolated /
-          // pilot preview stages keep the pure world-space debris (carry=0).
+          // +200ms anchor goes empty. With L4 drag 12 the carry must match the camera travel
+          // at the +200ms anchor: c = drag*t/(1-exp(-drag*t)) ≈ 2.7 at t=0.21s (the R5 1.25
+          // factor was tuned for drag 2.2 and would let chips drop off-screen at drag 12).
+          // Isolated / pilot preview stages keep the pure world-space debris (carry=0).
           if (kind === FX_SHAPE.MICRO_DEBRIS && !PREVIEW.enabled && typeof G !== 'undefined' && G && G.state === 'race' && G.player && G.player.alive) {
-            const carry = (G.player.speed || 0) * 1.25;
+            const carry = (G.player.speed || 0) * 2.7;
             if (carry > 0) vz += carry;
           }
         }
@@ -3164,6 +3215,13 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
         const oa = Math.random() * TAU;
         const oc = Math.cos(oa) * rad, os = Math.sin(oa) * rad;
         sx0 += b1x * oc + b2x * os; sy0 += b1y * oc + b2y * os; sz0 += b1z * oc + b2z * os;
+        if (kind === FX_SHAPE.MICRO_DEBRIS && kineticDir) {
+          // R6 outward root offset: start chips forward of the contact point and above the
+          // shoulder line so +50/+80ms fragments clear the victim torso silhouette.
+          sx0 += kdirX * 0.20 * scale;
+          sy0 += kdirY * 0.20 * scale + 0.10 * scale;
+          sz0 += kdirZ * 0.20 * scale;
+        }
       }
       // R5 peak-frame hierarchy: secondary wedges lift to opposite sides of the contact root
       // along t2 (-0.36*scale) and stagger FORWARD away from the victim shoulder (+0.14*scale

@@ -167,12 +167,12 @@ const FX_KINETIC_RAMP_CORE_HEAVY = [[1.88, 1.82, 1.68], [1.44, 1.27, 0.88], [1.0
 // R5 heat ramps: amber-white hot root -> amber/orange body -> ember tip (all inside ceilings).
 // Light/heavy tiers split the ramps slightly (heavy <= 1.35 secondary) so a heavy strike
 // reads warmer/brighter than a light one while keeping the same amber palette.
-const FX_KINETIC_RAMP_WEDGE_LIGHT = [[1.16, 0.69, 0.25], [0.94, 0.41, 0.10], [0.63, 0.21, 0.07]];
-const FX_KINETIC_RAMP_WEDGE_HEAVY = [[1.30, 0.78, 0.29], [1.08, 0.48, 0.11], [0.72, 0.23, 0.08]];
-const FX_KINETIC_RAMP_STREAK_LIGHT = [[0.98, 0.63, 0.22], [0.84, 0.38, 0.09], [0.60, 0.19, 0.06]];
-const FX_KINETIC_RAMP_STREAK_HEAVY = [[1.18, 0.77, 0.29], [1.00, 0.46, 0.11], [0.72, 0.22, 0.06]];
-const FX_KINETIC_RAMP_SPARK_LIGHT = [[1.14, 0.75, 0.32], [0.96, 0.63, 0.18], [0.74, 0.25, 0.07]];
-const FX_KINETIC_RAMP_SPARK_HEAVY = [[1.34, 0.92, 0.42], [1.14, 0.76, 0.22], [0.88, 0.30, 0.08]];
+const FX_KINETIC_RAMP_WEDGE_LIGHT = [[1.20, 0.715, 0.26], [0.97, 0.425, 0.103], [0.65, 0.217, 0.072]];
+const FX_KINETIC_RAMP_WEDGE_HEAVY = [[1.34, 0.81, 0.30], [1.12, 0.50, 0.118], [0.75, 0.24, 0.088]];
+const FX_KINETIC_RAMP_STREAK_LIGHT = [[1.02, 0.65, 0.228], [0.87, 0.395, 0.093], [0.62, 0.197, 0.062]];
+const FX_KINETIC_RAMP_STREAK_HEAVY = [[1.22, 0.81, 0.305], [1.04, 0.48, 0.116], [0.74, 0.232, 0.068]];
+const FX_KINETIC_RAMP_SPARK_LIGHT = [[1.18, 0.775, 0.33], [0.99, 0.65, 0.186], [0.765, 0.258, 0.072]];
+const FX_KINETIC_RAMP_SPARK_HEAVY = [[1.34, 0.94, 0.44], [1.18, 0.80, 0.235], [0.90, 0.315, 0.088]];
 const FX_KINETIC_RAMP_SPARK = FX_KINETIC_RAMP_SPARK_LIGHT;
 const FX_KINETIC_RAMP_DEBRIS = [[0.404, 0.145, 0.102], [0.32, 0.12, 0.08], [0.26, 0.115, 0.075]];
 // Reserved material interface (default rider, generic fallback, extensible by registration).
@@ -216,19 +216,21 @@ function fxMakeKineticLayers(heavy, ramps) {
     { layer: 'L0', name: 'contact-flash', role: FX_ROLE.CORE, kind: FX_SHAPE.CONTACT_FLASH, count: 1, life: heavyN ? [0.032, 0.044] : [0.028, 0.040], size: heavyN ? [0.098, 0.108] : [0.092, 0.104], sizeY: heavyN ? [0.098, 0.108] : [0.092, 0.104], speed: [0, 0], ramp: coreRamp, alpha: heavyN ? 1.0 : 0.94, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.86, spin: 0, alphaPow: 1.6, phaseI: 0.38, tierLocked: true, kineticLayer: 'L0' },
     // L1 Impact Wedge: 2-3 wedges with clear hierarchy — 1 main wedge along the force axis + 1-2
     // smaller secondary wedges lifted to opposite sides at wider angle, leaving negative gaps; 42-64ms.
-    { layer: 'L1', name: 'impact-wedge', role: FX_ROLE.SECONDARY, kind: FX_SHAPE.IMPACT_WEDGE, count: heavyN ? 3 : 2, life: heavyN ? [0.048, 0.064] : [0.042, 0.060], size: heavyN ? [0.20, 0.225] : [0.19, 0.205], sizeY: heavyN ? [0.30, 0.34] : [0.255, 0.315], speed: [0, 0], ramp: wedgeRamp, alpha: heavyN ? 1.0 : 0.86, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.88, spin: 0, alphaPow: 1.8, phaseI: 0.32, tierLocked: true, kineticLayer: 'L1' }, 
+    { layer: 'L1', name: 'impact-wedge', role: FX_ROLE.SECONDARY, kind: FX_SHAPE.IMPACT_WEDGE, count: heavyN ? 3 : 2, life: heavyN ? [0.048, 0.064] : [0.042, 0.060], size: heavyN ? [0.205, 0.23] : [0.19, 0.205], sizeY: heavyN ? [0.305, 0.345] : [0.255, 0.315], speed: [0, 0], ramp: wedgeRamp, alpha: heavyN ? 1.0 : 0.86, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.88, spin: 0, alphaPow: 1.8, phaseI: 0.32, tierLocked: true, kineticLayer: 'L1' }, 
     // L2 Kinetic Streaks: 9 thin conical trails with exact analytic drag displacement; 55-115ms.
     // 7 main lines sit inside +/-30deg of the force axis, 2 tangent lines are shortened to dashes.
     { layer: 'L2', name: 'kinetic-streaks', role: FX_ROLE.SECONDARY, kind: FX_SHAPE.KINETIC_STREAK, count: 9, life: heavyN ? [0.100, 0.115] : [0.095, 0.115], size: heavyN ? [0.018, 0.026] : [0.016, 0.024], sizeY: heavyN ? [0.36, 0.56] : [0.32, 0.50], speed: heavyN ? [26, 46] : [22, 40], ramp: streakRamp, alpha: heavyN ? 1.0 : 0.80, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 0, drag: 5.0, growX: 0, growY: 0, endScale: 0.62, spin: 0, alphaPow: 2.5, phaseI: 0.10, tierLocked: true, kineticLayer: 'L2', axisMix: streakMix, dragModel: 'analytic', dragFormula: 'v0*(1-exp(-drag*age))/drag' },
     // L3 Material Sparks: 5/6 bright self-lit amber sparks with gravity-arcing velocity tails,
     // 80-150ms, launched inside the +/-35deg force cone, default rider material + reserved interface.
     // R4: larger head + ~30% longer tail + brighter hot-head ramp for readable motion at +35/+50/+80ms.
-    { layer: 'L3', name: 'material-sparks', role: FX_ROLE.SECONDARY, kind: FX_SHAPE.MATERIAL_SPARK, count: heavyN ? 6 : 5, life: heavyN ? [0.085, 0.130] : [0.080, 0.118], size: heavyN ? [0.058, 0.078] : [0.050, 0.060], sizeY: heavyN ? [0.34, 0.50] : [0.28, 0.40], speed: heavyN ? [24, 38] : [20, 32], ramp: sparkRamp, alpha: 1.0, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 14, drag: 1.8, growX: 0, growY: 0, endScale: 0.50, spin: 9, alphaPow: 4.5, phaseI: 0.10, tierLocked: true, kineticLayer: 'L3', material: 'spark', spread: heavyN ? 0.48 : 0.44 },
-    // L4 Micro Debris: 4/5 dark non-emissive tumbling triangle chips, 215-220ms, launched along
+    { layer: 'L3', name: 'material-sparks', role: FX_ROLE.SECONDARY, kind: FX_SHAPE.MATERIAL_SPARK, count: heavyN ? 6 : 5, life: heavyN ? [0.085, 0.130] : [0.080, 0.118], size: heavyN ? [0.060, 0.082] : [0.050, 0.060], sizeY: heavyN ? [0.34, 0.50] : [0.28, 0.40], speed: heavyN ? [24, 38] : [20, 32], ramp: sparkRamp, alpha: 1.0, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 14, drag: 1.8, growX: 0, growY: 0, endScale: 0.50, spin: 9, alphaPow: 4.5, phaseI: 0.10, tierLocked: true, kineticLayer: 'L3', material: 'spark', spread: heavyN ? 0.48 : 0.44 },
+    // L4 Micro Debris: 4/5 dark non-emissive tumbling chip shards, 215-220ms, launched along
     // the force cone with gravity/drag/spin; one short reverse chip keeps the +17ms silhouette
-    // asymmetric. R4: larger chips, slightly slower drift so +200ms embers stay in frame, and
-    // late-life spans the full 215-220ms window (no chip expires before the +200ms anchor).
-    { layer: 'L4', name: 'micro-debris', role: FX_ROLE.AMBIENT, kind: FX_SHAPE.MICRO_DEBRIS, count: heavyN ? 5 : 4, life: [0.215, 0.220], size: heavyN ? [0.27, 0.35] : [0.22, 0.29], sizeY: heavyN ? [0.22, 0.29] : [0.17, 0.23], speed: heavyN ? [8, 13] : [7, 11], ramp: debrisRamp, alpha: heavyN ? 0.66 : 0.60, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 1, flow: 0, gravity: 11, drag: 2.2, growX: 0, growY: 0, endScale: 0.92, spin: 24, alphaPow: 0.5, phaseI: 0.02, tierLocked: true, kineticLayer: 'L4', nonEmissive: true, material: 'debris', spread: heavyN ? 0.55 : 0.50 },
+    // asymmetric. R6: higher early speed + drag (clears the victim torso/shoulder by +50ms while
+    // holding the same ~1.6-2.3m screen-space drift at +200ms), plus render.js early-life alpha
+    // ramp (never solid orange over the rider at +50/+80ms) and late-life ember lift (readable
+    // dark-orange embers at +200ms, 3 chips remain) while keeping the R5 analytical redlines.
+    { layer: 'L4', name: 'micro-debris', role: FX_ROLE.AMBIENT, kind: FX_SHAPE.MICRO_DEBRIS, count: heavyN ? 5 : 4, life: [0.215, 0.220], size: heavyN ? [0.27, 0.35] : [0.22, 0.29], sizeY: heavyN ? [0.22, 0.29] : [0.17, 0.23], speed: heavyN ? [20, 30] : [17, 25], ramp: debrisRamp, alpha: heavyN ? 0.66 : 0.60, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 1, flow: 0, gravity: 11, drag: 12.0, growX: 0, growY: 0, endScale: 0.92, spin: 24, alphaPow: 0.5, phaseI: 0.02, tierLocked: true, kineticLayer: 'L4', nonEmissive: true, material: 'debris', spread: heavyN ? 0.50 : 0.46 },
   ];
 }
 const FX_KINETIC_META = {

@@ -353,6 +353,15 @@ try {
     assert(l4L.size[0] >= 0.22 - 1e-9 && l4L.sizeY[0] >= 0.17 - 1e-9, 'R5 light L4 ember chips must be larger at +200ms', l4L.size);
     assert(l4H.size[0] >= 0.25 - 1e-9 && l4H.sizeY[0] >= 0.20 - 1e-9, 'R5 heavy L4 ember chips must be larger at +200ms', l4H.size);
     assert(l4L.alphaPow <= 0.5 + 1e-9 && l4H.alphaPow <= 0.5 + 1e-9 && l4L.alpha >= 0.6 && l4H.alpha >= 0.6, 'R5 L4 ember fade/dark contract drifted', { light: [l4L.alpha, l4L.alphaPow], heavy: [l4H.alpha, l4H.alphaPow] });
+    // R6: early-speed / drag ember release (clears torso by +50ms, holds 3 embers at +200ms),
+    // low late-life alphaPow for readable dark-orange embers, and heavier heavy-strike amber
+    // hierarchy (wedge/spark size + ramp) so heavy/light visual ratio stays in 1.3-1.5x.
+    assert(l4L.speed[0] >= 17 - 1e-9 && l4H.speed[0] >= 20 - 1e-9 && l4L.drag >= 10 && l4H.drag >= 10, 'R6 L4 ember early release / drag contract drifted', { light: [l4L.speed, l4L.drag], heavy: [l4H.speed, l4H.drag] });
+    assert(l4L.alphaPow >= 0.40 - 1e-9 && l4L.alphaPow <= 0.5 + 1e-9 && l4H.alphaPow >= 0.40 - 1e-9 && l4H.alphaPow <= 0.5 + 1e-9, 'R6 L4 analytical fade power must stay in 0.40-0.50 (t80 redline)', { light: l4L.alphaPow, heavy: l4H.alphaPow });
+    const l1L = lightSpec.layers.find(l => l.kineticLayer === 'L1'), l1H = heavySpec.layers.find(l => l.kineticLayer === 'L1');
+    const l3L = lightSpec.layers.find(l => l.kineticLayer === 'L3'), l3H = heavySpec.layers.find(l => l.kineticLayer === 'L3');
+    assert(l1H.size[0] >= 0.205 - 1e-9 && l3H.size[0] >= 0.060 - 1e-9 && l1H.size[0] > l1L.size[0] && l3H.size[0] > l3L.size[0], 'R6 heavy peak amber hierarchy size drifted', { l1: [l1L.size, l1H.size], l3: [l3L.size, l3H.size] });
+    assert(l1H.size[0] <= 0.25 && l3H.size[0] <= 0.09, 'R6 heavy peak sizes must stay within R5 budget range', { l1H: l1H.size, l3H: l3H.size });
   }
   // R2 readability coverage: main bodies/wedges are large enough to read at 800x450, sparks
   // are velocity-stretched + gravity-driven, debris chips tumble and stay dark/non-emissive.
@@ -594,8 +603,35 @@ try {
       dbg.previewResetEffect({ layer: 'fx', target });
       await new Promise(r => requestAnimationFrame(r));
       const postReset = dbg.__fxStats().partsCount;
+      // R6 deterministic +200ms ember probe: synchronous fixed-step (12 x 1/60s = 200ms)
+      // never depends on rAF cadence / slow software GL frame skips. 40 repeats per strike
+      // verify exactly 3 readable L4 chips at +200ms; repeat 0 also records the +133ms
+      // (L0-L2 gone) and +250ms (FX fully recycled) deterministic anchors.
+      const det = { repeats: 40, passes: 0, fails: 0, anchor200: null, t120Kinds: null, t120AtMs: 133.33, t240Parts: null, t240AtMs: 250.0 };
+      for (let rep = 0; rep < det.repeats; rep++) {
+        dbg.previewResetEffect({ layer: 'fx', target });
+        dbg.previewRiderFx('combat');
+        for (let st = 0; st < 8; st++) dbg.__fxUpdateParticles(1 / 60);
+        if (rep === 0) {
+          const k120 = {};
+          for (let i = 0; i < P.count; i++) { const k = P.kind[i] | 0; k120[k] = (k120[k] || 0) + 1; }
+          det.t120Kinds = k120;
+        }
+        for (let st = 8; st < 12; st++) dbg.__fxUpdateParticles(1 / 60);
+        const kinds = {};
+        for (let i = 0; i < P.count; i++) { const k = P.kind[i] | 0; kinds[k] = (kinds[k] || 0) + 1; }
+        if (kinds[26] === 3 && !kinds[22] && !kinds[23] && !kinds[24] && !kinds[25]) det.passes++;
+        else det.fails++;
+        if (rep === 0) {
+          const st = dbg.__fxStats();
+          det.anchor200 = { ageMs: 200.0, kinds, parts: st.partsCount, core: st.coreCount, sec: st.secondaryCount, amb: st.ambientCount, activeLights: st.activeLights, fallback: true };
+          for (let st2 = 12; st2 < 15; st2++) dbg.__fxUpdateParticles(1 / 60);
+          det.t240Parts = dbg.PARTS.count;
+        }
+      }
+      dbg.previewResetEffect({ layer: 'fx', target });
       return {
-        target, kinds0, buckets, l0Diameter, dragSamples, dragMaxErr, samples, postReset,
+        target, kinds0, buckets, l0Diameter, dragSamples, dragMaxErr, samples, postReset, deterministic: det,
         s0: { core: s0.coreCount, secondary: s0.secondaryCount, ambient: s0.ambientCount, parts: s0.partsCount, activeLights: s0.activeLights, light: s0.lights && s0.lights[0] ? { fade: s0.lights[0].fade, life: s0.lights[0].life, maxLife: s0.lights[0].maxLife, age: s0.lights[0].age, env: s0.lights[0].env } : null },
       };
     };
@@ -623,7 +659,16 @@ try {
       assert(t120.length > 0 && t120.every(s => !s.kinds[22] && !s.kinds[23] && !s.kinds[24]), `${which} L0-L2 residue after ~120ms`, t120.slice(0, 3));
       const t200 = cr.samples.filter(s => s.ageMs >= 185);
       assert(t200.length > 0 && t200.every(s => !s.kinds[22] && !s.kinds[23] && !s.kinds[24] && !s.kinds[25]), `${which} L0-L3 residue after ~185ms`, t200.slice(0, 3));
-      const anc200 = cr.samples.filter(s => s.ageMs >= 195 && s.ageMs <= 210);
+      // R6: deterministic fixed-step ember probe (no rAF frame-skip dependency); repeats >=30.
+      const det = cr.deterministic;
+      assert(det && det.repeats >= 30 && det.passes === det.repeats && det.fails === 0, `${which} R6 deterministic +200ms ember probe must pass all >=30 repeats`, det && { repeats: det.repeats, passes: det.passes, fails: det.fails, anchor: det.anchor200 });
+      assert(det.anchor200 && det.anchor200.kinds[26] === 3 && !det.anchor200.kinds[22] && !det.anchor200.kinds[23] && !det.anchor200.kinds[24] && !det.anchor200.kinds[25], `${which} R6 deterministic +200ms anchor must leave exactly 3 L4 chips`, det.anchor200);
+      assert(det.t120Kinds && !det.t120Kinds[22] && !det.t120Kinds[23] && !det.t120Kinds[24], `${which} R6 deterministic +133ms L0-L2 already gone`, det.t120Kinds);
+      assert(det.t240Parts === 0, `${which} R6 deterministic +250ms FX must be fully recycled`, det.t240Parts);
+      // R6: widen the rAF window to [190,214]ms and fall back to the deterministic exact-200ms
+      // sample if a slow software-GL frame skipped the window; the >=3 / ===3 assertions stay.
+      let anc200 = cr.samples.filter(s => s.ageMs >= 190 && s.ageMs <= 214);
+      if (anc200.length === 0) anc200 = [det.anchor200];
       assert(anc200.length > 0 && anc200.every(s => s.kinds[26] >= 3), `${which} R4 +200ms ember anchor needs >=3 readable L4 chips`, anc200.slice(0, 3));
       assert(anc200.every(s => s.kinds[26] === 3), `${which} R5 +200ms ember anchor must leave exactly 3 readable L4 chips (1-3 budget)`, anc200.slice(0, 3));
       const t240 = cr.samples.filter(s => s.ageMs >= 240);
