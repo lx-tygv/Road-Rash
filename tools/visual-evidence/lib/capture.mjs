@@ -119,6 +119,13 @@ export async function captureStages({ page, outRoot, releaseDirRel, currentHtml,
               colors: freq.size, nonzero,
             },
           };
+          const probePlan = ${JSON.stringify(envTargetProbePlan({ id: spec.target || spec.id, components: Array.isArray(spec.components) ? spec.components : [] }))};
+          if (dbg.previewEnvTargetProbes && typeof dbg.previewEnvTargetProbes === 'function') {
+            try { envVisibility.targetProbes = dbg.previewEnvTargetProbes(probePlan); }
+            catch (pe) { envVisibility.targetProbes = { version: 1, error: String(pe && pe.message || pe), probes: [], pass: false }; }
+          } else {
+            envVisibility.targetProbes = { version: 1, error: 'previewEnvTargetProbes hook missing', probes: [], pass: false };
+          }
         } catch (e) {
           envVisibility = { layer: 'env', id: ${JSON.stringify(spec.target || spec.id)}, error: String(e && e.message || e) };
         }
@@ -471,17 +478,136 @@ export function envExpectedMap(entry) {
   return m ? m[1] : 'neon';
 }
 
+export const ENV_PROBE_THRESHOLD = Object.freeze({ pixelDelta: 8, minChangedPixels: 100, minDiffPct: 0.02 });
+
+// Per-entry target-pixel probes. Each probe disables a catalog component (or
+// its smallest preview-only target token) and diffs the enabled frame against
+// a control frame with the rest of the stage kept in place. Shared component
+// groups are marked shared and documented in the manifest note.
+export function envTargetProbePlan(entry) {
+  const id = (entry && (entry.id || entry.target)) || '';
+  const st = entry && entry.preview && entry.preview.stage ? entry.preview.stage : {};
+  const comps = Array.isArray(entry && entry.components) ? entry.components : (Array.isArray(st.components) ? st.components : []);
+  const mk = (component, disabledComponents, shared, note) => ({
+    component,
+    disabledComponents: disabledComponents.slice(),
+    shared: !!shared,
+    note,
+    ...ENV_PROBE_THRESHOLD,
+  });
+  if (/^env\.[a-z]+\.atmosphere$/.test(id)) {
+    return [mk('atmosphere', ['sky', 'clouds', 'moon', 'stars', 'rain', 'lightning'], true, 'whole atmosphere sky/rain/lightning group disabled; backdrop preserved')];
+  }
+  if (/^env\.[a-z]+\.sky$/.test(id)) {
+    return [mk('sky', ['sky', 'clouds', 'moon', 'stars'], true, 'whole sky layer disabled; backdrop preserved (sky/theme share this set)')];
+  }
+  if (/^env\.[a-z]+\.theme$/.test(id)) {
+    return [mk('theme', ['sky', 'clouds', 'moon', 'stars'], true, 'sky/theme share preview component set; whole sky layer disabled; backdrop preserved')];
+  }
+  const fixed = {
+    'env.sky.gradient-stars': ['stars', ['stars'], false, 'star mask disabled; sky base/backdrop preserved'],
+    'env.sky.clouds': ['clouds', ['clouds'], false, 'cloud mask disabled; sky base/backdrop preserved'],
+    'env.sky.moon': ['moon', ['moon'], false, 'moon mask disabled; sky base/backdrop preserved'],
+    'env.sky.lightning-veins': ['lightning', ['lightning'], true, 'lightning mask and lightning particles disabled; sky base/rain preserved'],
+    'env.weather.gpu-rain': ['rain', ['rain'], true, 'rain layer disabled; backdrop preserved'],
+    'env.weather.rain-streaks': ['rain', ['rain'], true, 'rain layer disabled; backdrop preserved (rain shared with gpu-rain)'],
+    'env.weather.storm-lightning': ['lightning', ['lightning'], true, 'lightning mask/particles disabled; rain preserved'],
+    'env.road.wet-puddles': ['road-puddles', ['road-puddles'], true, 'road puddle/shader mask disabled; base road preserved'],
+    'env.road.reflections': ['road-puddles', ['road-puddles'], true, 'shared road puddle/reflection mask token; base road preserved; shared with wet-puddles/rain-rings'],
+    'env.road.rain-rings': ['road-puddles', ['road-puddles'], true, 'shared road puddle/rain-ring mask token; base road preserved; shared with wet-puddles/reflections'],
+    'env.road.lane-markings': ['road-lane', ['road-lane'], false, 'road lane mask disabled; base road preserved'],
+    'env.road.tunnel-hazard': ['road-tunnel', ['road-tunnel'], false, 'road tunnel hazard mask disabled; base road preserved'],
+    'env.road.finish-checker': ['road-finish', ['road-finish'], false, 'finish checker mask disabled; base road preserved'],
+    'env.signs.neon-atlas': ['signs', ['signs'], true, 'signs batch disabled; road/backdrop preserved'],
+    'env.signs.flicker-glitch': ['signs', ['signs'], true, 'signs batch disabled; same shared signs component as neon-atlas'],
+    'env.billboards.glitch-mode': ['board-glitch', ['board-glitch'], true, 'glitch-mode billboard batch disabled'],
+    'env.billboards.holo-mode': ['board-holo', ['board-holo'], true, 'holo-mode billboard batch disabled'],
+    'env.billboards.warning-mode': ['board-warning', ['board-warning'], true, 'warning-mode billboard batch disabled'],
+    'env.billboards.ring-mode': ['board-ring', ['board-ring'], true, 'ring-mode billboard batch disabled'],
+    'env.holo.shader': ['holo', ['holo'], true, 'whole holo batch disabled; shared holo shader component group'],
+    'env.holo.dragons': ['holo-dragons', ['holo-dragons'], true, 'extraHolo dragon meshes disabled; rings/koi preserved'],
+    'env.holo.rings': ['holo-rings', ['holo-rings'], true, 'chunk holo ring meshes disabled; dragons/koi preserved'],
+    'env.neon.holo-dragons': ['holo-dragons', ['holo-dragons'], true, 'shared holo dragons token; rings/koi preserved'],
+    'env.neon.koi-hologram': ['holo-koi', ['holo-koi'], true, 'koi hologram meshes disabled; rings/dragons preserved'],
+    'env.neon.districts': ['districts.sky-rain', ['sky', 'clouds', 'moon', 'stars', 'rain'], true, 'sky and rain tokens disabled in districts stage; backdrop preserved'],
+    'env.neon.maglev-train': ['maglev', ['maglev'], false, 'preview maglev train disabled; backdrop preserved'],
+    'env.chixiu.billboards': ['boards', ['boards'], true, 'billboard batch disabled; backdrop preserved'],
+    'env.city.windows': ['city-windows', ['city-windows'], true, 'city window mask disabled; city base/backdrop preserved'],
+    'env.city.shop-glow': ['city-shop', ['city-shop'], true, 'city shop mask disabled; city base/backdrop preserved'],
+    'env.city.facade-neon': ['city-neon', ['city-neon'], true, 'city neon mask disabled; city base/backdrop preserved'],
+    'env.youchao.leviathan': ['holo', ['holo'], true, 'leviathan holo group disabled; props/staticScene stays drawn; holo group shared'],
+  };
+  if (fixed[id]) return [mk(...fixed[id])];
+  if (comps.includes('holo')) return [mk('holo', ['holo'], true, 'fallback holo component group disabled; other components preserved')];
+  if (comps.includes('props')) return [mk('props', ['props'], true, 'merged props/staticScene group disabled; road/city/sky components preserved')];
+  if (comps.includes('rain')) return [mk('rain', ['rain'], true, 'rain layer disabled; other components preserved')];
+  if (comps.length) return [mk(comps.join('+'), comps.slice(), true, 'fallback component group disabled')];
+  return [mk('env', ['props', 'holo', 'signs', 'boards', 'rain'], true, 'fallback env target tokens disabled')];
+}
+
+// Pure evaluator used by tests and contract checks; mirrors the page-side diff
+// in src/engine/main.js previewEnvProbeDiff.
+export function computeEnvProbeDiff(enabled, control, width, height, pixelDelta = ENV_PROBE_THRESHOLD.pixelDelta) {
+  const n = width * height;
+  let changed = 0, minX = width, minY = height, maxX = -1, maxY = -1, maxDelta = 0;
+  let sumAbs = 0, controlSum = 0, controlMax = 0, enabledSum = 0;
+  for (let i = 0, j = 0; i < n; i++, j += 4) {
+    const dr = Math.abs(enabled[j] - control[j]);
+    const dg = Math.abs(enabled[j + 1] - control[j + 1]);
+    const db = Math.abs(enabled[j + 2] - control[j + 2]);
+    const d = Math.max(dr, dg, db);
+    if (d > maxDelta) maxDelta = d;
+    sumAbs += d;
+    const cl = (control[j] + control[j + 1] + control[j + 2]) / 3;
+    controlSum += cl; if (cl > controlMax) controlMax = cl;
+    enabledSum += (enabled[j] + enabled[j + 1] + enabled[j + 2]) / 3;
+    if (d > pixelDelta) {
+      changed++;
+      const x = i % width, y = (i - x) / width;
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+    }
+  }
+  return {
+    changedPixels: changed,
+    diffPct: +(changed / n * 100).toFixed(4),
+    bbox: changed ? { x: minX, y: height - 1 - maxY, w: maxX - minX + 1, h: maxY - minY + 1 } : { x: 0, y: 0, w: 0, h: 0 },
+    maxDelta,
+    meanDeltaAll: +(sumAbs / n).toFixed(3),
+    controlMean: +(controlSum / n).toFixed(2),
+    controlMax: +controlMax.toFixed(1),
+    enabledMean: +(enabledSum / n).toFixed(2),
+  };
+}
+
+export function evaluateEnvTargetProbe(probe, enabled, control, width, height) {
+  const pixelDelta = Number.isFinite(probe && probe.pixelDelta) ? probe.pixelDelta : ENV_PROBE_THRESHOLD.pixelDelta;
+  const minChangedPixels = Number.isFinite(probe && probe.minChangedPixels) ? probe.minChangedPixels : ENV_PROBE_THRESHOLD.minChangedPixels;
+  const minDiffPct = Number.isFinite(probe && probe.minDiffPct) ? probe.minDiffPct : ENV_PROBE_THRESHOLD.minDiffPct;
+  const diff = computeEnvProbeDiff(enabled, control, width, height, pixelDelta);
+  const pass = diff.changedPixels >= minChangedPixels && diff.diffPct >= minDiffPct;
+  return { ...diff, pixelDelta, minChangedPixels, minDiffPct, pass, reason: pass ? 'target pixels changed' : 'target pixels not detected' };
+}
+
 export function envVisibilityIssue(report, id) {
   if (!report || typeof report !== 'object') return `env visibility probe missing for ${id}`;
   if (report.error) return `env visibility probe failed for ${id}: ${report.error}`;
   if (!report.mapMatches) {
     return `env wrong map for ${id}: expected ${report.expectedMap}, got ${report.mapId || '(none)'}`;
   }
+  const tp = report.targetProbes;
+  if (!tp || typeof tp !== 'object') return `env target-pixel probe missing for ${id}`;
+  if (tp.error) return `env target-pixel probe failed for ${id}: ${tp.error}`;
+  if (!Array.isArray(tp.probes) || tp.probes.length === 0) return `env target-pixel probes missing for ${id}`;
+  const failed = tp.probes.filter(p => !p || p.pass !== true);
+  if (failed.length) {
+    const detail = failed.map(p => `${p && p.component || 'target'} changedPixels=${p && p.changedPixels} diffPct=${p && p.diffPct}% bbox=${JSON.stringify(p && p.bbox)} maxDelta=${p && p.maxDelta} disabled=${(p && p.disabledComponents || []).join(',')}`).join('; ');
+    return `env target not visible for ${id}: target-pixel probe failed (${detail})`;
+  }
   const p = report.pixel;
   if (!p || !p.samples) return `env pixel probe missing for ${id}`;
-  // Empty preview stages are dark background + horizon line (mean<10, max<140,
-  // nonBg<5%) while neon road/puddle cards can also stay under max=140 but have
-  // substantial non-background content; keep the two checks composable.
+  // Retain the original near-empty guard as a secondary guard after per-target
+  // control diff; it also catches a totally dark frame where both renders fail.
   if (p.mean < 9 || p.max < 50 || p.nonBgPct < 0.5 || (p.max < 140 && p.nonBgPct < 5)) {
     const comps = Array.isArray(report.components) ? report.components.join(',') : '';
     return `env target not visible for ${id}: map=${report.mapId} mean=${p.mean} max=${p.max} bright=${p.brightPct}% nonBg=${p.nonBgPct}% colors=${p.colors} components=${comps}`;
@@ -752,6 +878,13 @@ export async function captureGenericStage({ page, serverUrl, outRoot, releaseDir
             colors: freq.size, nonzero,
           },
         };
+        const probePlan = ${JSON.stringify(envTargetProbePlan(entry))};
+        if (dbg.previewEnvTargetProbes && typeof dbg.previewEnvTargetProbes === 'function') {
+          try { envVisibility.targetProbes = dbg.previewEnvTargetProbes(probePlan); }
+          catch (pe) { envVisibility.targetProbes = { version: 1, error: String(pe && pe.message || pe), probes: [], pass: false }; }
+        } else {
+          envVisibility.targetProbes = { version: 1, error: 'previewEnvTargetProbes hook missing', probes: [], pass: false };
+        }
       } catch (e) {
         envVisibility = { layer: 'env', id: ${JSON.stringify(id)}, expectedMap: ${JSON.stringify(expectedMap)}, error: String(e && e.message || e) };
       }

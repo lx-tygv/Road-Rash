@@ -982,7 +982,7 @@ function renderFrame(dtReal, nowMs) {
     if (PREVIEW.background) drawPreviewPlate();
     else drawPreviewBackdrop(1);
     drawPreviewEnvStage(cam, fxU, cMin, cMax);
-    if ((PREVIEW.components || []).includes('maglev')) drawPreviewMaglev(cam, fxU);
+    if ((PREVIEW.components || []).includes('maglev') && !previewProbeOff('maglev')) drawPreviewMaglev(cam, fxU);
   } else if (previewLayer === 'fx' || previewLayer === 'cosmetic') {
     if (PREVIEW.background) drawPreviewPlate();
     else drawPreviewBackdrop(2);
@@ -1337,6 +1337,7 @@ function previewStageState() {
     compare: !!(PREVIEW.enabled && PREVIEW.layer === 'post' && PREVIEW.postMode === 'compare'),
     simFrozen: !!(PREVIEW.enabled && PREVIEW.simFrozen),
     emittersOn: PREVIEW.emittersOn !== false,
+    probeDisabled: Array.isArray(PREVIEW.probeDisabled) ? PREVIEW.probeDisabled.slice() : [],
     speedLines: !PREVIEW.enabled || (PREVIEW.layer === 'post' && PREVIEW.target === 'post.speed-lines'),
   };
 }
@@ -1348,7 +1349,7 @@ function previewStage(cfg) {
     PREVIEW.layer = ''; PREVIEW.target = ''; PREVIEW.background = false;
     PREVIEW.carrier = 'none'; PREVIEW.components = []; PREVIEW.context = ''; PREVIEW.targetSelector = ''; PREVIEW.contextSelector = '';
     PREVIEW.muted = false; PREVIEW.postMode = 'pulse'; PREVIEW.pulseLoopMs = 2000; PREVIEW.pulseT = 0; PREVIEW.simFrozen = false;
-    PREVIEW.emittersOn = true;
+      PREVIEW.emittersOn = true; PREVIEW.probeDisabled = [];
     PREVIEW.plateStyle = 'dim';
     previewApplyMuteGain();
     previewApplyDomStage();
@@ -1415,6 +1416,7 @@ function previewStage(cfg) {
     PREVIEW.simFrozen = false;
     PREVIEW.emittersOn = true;
     PREVIEW._holdAdv = 0;
+    PREVIEW.probeDisabled = [];
   }
   if (typeof cfg.muted === 'boolean') {
     PREVIEW.muted = cfg.muted;
@@ -1442,6 +1444,7 @@ function previewSetMuted(v) {
 }
 
 function previewResetEffect(opts) {
+  PREVIEW.probeDisabled = [];
   PREVIEW._keepT = 0; PREVIEW._emitT = 0; PREVIEW._holdAdv = 0;
   PREVIEW._titleFxT = 0; PREVIEW._fwT = 0; PREVIEW._fwIdx = 0;
   if (typeof PARTS !== 'undefined' && PARTS) PARTS.count = 0;
@@ -2013,6 +2016,81 @@ function previewPostParams() {
 // ---------------------------------------------------------------------------
 // Debug / test hooks
 // ---------------------------------------------------------------------------
+let _pvProbeA = null, _pvProbeB = null;
+function previewEnvProbeDiff(a, b, w, h, pixelDelta) {
+  const n = w * h;
+  let changed = 0, minX = w, minY = h, maxX = -1, maxY = -1, maxDelta = 0;
+  let sumAbs = 0, controlSum = 0, controlMax = 0, enabledSum = 0;
+  for (let i = 0, j = 0; i < n; i++, j += 4) {
+    const dr = Math.abs(a[j] - b[j]);
+    const dg = Math.abs(a[j + 1] - b[j + 1]);
+    const db = Math.abs(a[j + 2] - b[j + 2]);
+    const d = Math.max(dr, dg, db);
+    if (d > maxDelta) maxDelta = d;
+    sumAbs += d;
+    const cl = (b[j] + b[j + 1] + b[j + 2]) / 3;
+    controlSum += cl; if (cl > controlMax) controlMax = cl;
+    enabledSum += (a[j] + a[j + 1] + a[j + 2]) / 3;
+    if (d > pixelDelta) {
+      changed++;
+      const x = i % w, y = (i - x) / w;
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+    }
+  }
+  return {
+    changedPixels: changed,
+    diffPct: +(changed / n * 100).toFixed(4),
+    bbox: changed ? { x: minX, y: h - 1 - maxY, w: maxX - minX + 1, h: maxY - minY + 1 } : { x: 0, y: 0, w: 0, h: 0 },
+    maxDelta,
+    meanDeltaAll: +(sumAbs / n).toFixed(3),
+    controlMean: +(controlSum / n).toFixed(2),
+    controlMax: +controlMax.toFixed(1),
+    enabledMean: +(enabledSum / n).toFixed(2),
+  };
+}
+
+function previewEnvTargetProbes(probes) {
+  if (!PREVIEW.enabled || PREVIEW.layer !== 'env') throw new Error('previewEnvTargetProbes requires active env preview stage');
+  if (!Array.isArray(probes) || probes.length === 0) throw new Error('previewEnvTargetProbes requires non-empty probes');
+  const gl = R.gl, w = R.dw, h = R.dh;
+  if (!_pvProbeA || _pvProbeA.length !== w * h * 4) _pvProbeA = new Uint8Array(w * h * 4);
+  if (!_pvProbeB || _pvProbeB.length !== w * h * 4) _pvProbeB = new Uint8Array(w * h * 4);
+  const results = [];
+  try {
+    for (const probe of probes) {
+      if (!probe || typeof probe !== 'object') throw new Error('invalid env probe');
+      const pixelDelta = Number.isFinite(probe.pixelDelta) ? probe.pixelDelta : 8;
+      const minChangedPixels = Number.isFinite(probe.minChangedPixels) ? probe.minChangedPixels : 100;
+      const minDiffPct = Number.isFinite(probe.minDiffPct) ? probe.minDiffPct : 0.02;
+      PREVIEW.probeDisabled = [];
+      renderFrame(0, performance.now());
+      renderFrame(0, performance.now());
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, _pvProbeA);
+      PREVIEW.probeDisabled = Array.isArray(probe.disabledComponents) ? probe.disabledComponents.slice() : [];
+      renderFrame(0, performance.now());
+      renderFrame(0, performance.now());
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, _pvProbeB);
+      const diff = previewEnvProbeDiff(_pvProbeA, _pvProbeB, w, h, pixelDelta);
+      const pass = diff.changedPixels >= minChangedPixels && diff.diffPct >= minDiffPct;
+      results.push({ ...probe, pixelDelta, minChangedPixels, minDiffPct, ...diff, pass, reason: pass ? 'target pixels changed' : 'target pixels not detected' });
+    }
+  } finally {
+    PREVIEW.probeDisabled = [];
+    renderFrame(0, performance.now());
+    renderFrame(0, performance.now());
+  }
+  const first = results[0] || {};
+  return {
+    version: 1,
+    algorithm: 'disabled-component-control-diff-v1',
+    width: w, height: h,
+    threshold: { pixelDelta: first.pixelDelta, minChangedPixels: first.minChangedPixels, minDiffPct: first.minDiffPct },
+    probes: results,
+    pass: results.length > 0 && results.every(r => r.pass),
+  };
+}
+
 function exposeDebug() {
   const dbg = window.__game = {
     G, MP, R, CAM, INPUT, AUDIO, SFX, WORLD, PARTS, uiUpdateHUD,
@@ -2146,6 +2224,7 @@ function exposeDebug() {
     previewRoadMasks,
     previewCityMasks,
     previewBoardMode,
+    previewEnvTargetProbes,
     previewWaitPlate,
     previewFreezeSim,
     previewSetEmitterEnabled,

@@ -1,0 +1,57 @@
+{
+  "release": "r0008",
+  "description": "Real r0008 empty-stage screenshots downsampled 8x to 160x90 raw RGB fixtures for target-pixel probe regression tests",
+  "width": 160,
+  "height": 90,
+  "sourceSize": [
+    1280,
+    720
+  ],
+  "fixtures": [
+    {
+      "id": "env.signs.neon-atlas",
+      "file": "env_signs_neon-atlas.rgb",
+      "bytes": 43200,
+      "source": "artifacts/visual-evidence/releases/r0008/stages/auto__env.signs.neon-atlas__after.png",
+      "sourceSha256": "36492e740bd7295a347d2abe35efdbad4ce96f242faa4c908218865c6acbacb3",
+      "meanLum": 17.36,
+      "maxLum": 77.2
+    },
+    {
+      "id": "env.billboards.glitch-mode",
+      "file": "env_billboards_glitch-mode.rgb",
+      "bytes": 43200,
+      "source": "artifacts/visual-evidence/releases/r0008/stages/auto__env.billboards.glitch-mode__after.png",
+      "sourceSha256": "b8298d853042a4141360c6cc02af09021eee3ad2f88c8ef07087432c59d22a79",
+      "meanLum": 17.35,
+      "maxLum": 77.1
+    },
+    {
+      "id": "env.neon.maglev-train",
+      "file": "env_neon_maglev-train.rgb",
+      "bytes": 43200,
+      "source": "artifacts/visual-evidence/releases/r0008/stages/auto__env.neon.maglev-train__after.png",
+      "sourceSha256": "ae1bbaff2876558d21dec18d89dc2aecf8d345c67e6bf7c87836428a1635e348",
+      "meanLum": 17.83,
+      "maxLum": 77.9
+    },
+    {
+      "id": "env.holo.shader",
+      "file": "env_holo_shader.rgb",
+      "bytes": 43200,
+      "source": "artifacts/visual-evidence/releases/r0008/stages/auto__env.holo.shader__after.png",
+      "sourceSha256": "164fdf679e0cdc1a7c0b6ea1770ac7b0e3eda25ea5cb82349c12e7f2e9c1e1e5",
+      "meanLum": 17.96,
+      "maxLum": 83.1
+    },
+    {
+      "id": "env.neon.koi-hologram",
+      "file": "env_neon_koi-hologram.rgb",
+      "bytes": 43200,
+      "source": "artifacts/visual-evidence/releases/r0008/stages/auto__env.neon.koi-hologram__after.png",
+      "sourceSha256": "ba1764030a658b3d11d88f838aadbfe8cf927785958d3715cece6d2e2dc7dfad",
+      "meanLum": 17.82,
+      "maxLum": 78.1
+    }
+  ]
+}

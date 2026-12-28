@@ -20,7 +20,7 @@ import {
 import { writeIndex } from '../../tools/visual-evidence/lib/index-render.mjs';
 import { planCapture } from '../../tools/visual-evidence/lib/detect.mjs';
 import { STAGE_SPECS, RACE_COVERS } from '../../tools/visual-evidence/lib/scenarios.mjs';
-import { uiVisibilityIssue, envExpectedMap, envVisibilityIssue } from '../../tools/visual-evidence/lib/capture.mjs';
+import { uiVisibilityIssue, envExpectedMap, envVisibilityIssue, envTargetProbePlan, computeEnvProbeDiff, evaluateEnvTargetProbe, ENV_PROBE_THRESHOLD } from '../../tools/visual-evidence/lib/capture.mjs';
 import { CAPTURE_WIDTH, CAPTURE_HEIGHT } from '../../tools/visual-evidence/lib/browser.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -526,21 +526,154 @@ try {
   const resetAt = controllerSrc.indexOf("localStorage.setItem('baoli_moto_map_v1', 'neon')");
   const navAt = controllerSrc.indexOf('await navigateFrame(frame, url, signal, 12000)');
   assert.ok(resetAt > 0 && navAt > resetAt, 'preview frame load must reset persisted map selection to neon before navigation');
+  function passingEnvTargetProbes(component = 'sky') {
+    return {
+      version: 1, algorithm: 'disabled-component-control-diff-v1',
+      threshold: { ...ENV_PROBE_THRESHOLD },
+      probes: [{
+        component, disabledComponents: [component], shared: false, note: 'test probe',
+        ...ENV_PROBE_THRESHOLD, changedPixels: 500, diffPct: 1.25,
+        bbox: { x: 20, y: 30, w: 40, h: 20 }, maxDelta: 120, meanDeltaAll: 1.2,
+        controlMean: 12, controlMax: 60, enabledMean: 21, pass: true, reason: 'target pixels changed',
+      }],
+      pass: true,
+    };
+  }
   assert.equal(envVisibilityIssue({
     mapId: 'neon', expectedMap: 'neon', mapMatches: true,
     pixel: { samples: 1000, mean: 20, max: 180, brightPct: 3, nonBgPct: 12, colors: 80 },
+    targetProbes: passingEnvTargetProbes(),
   }, 'env.demo'), '', 'visible env stage on expected map should pass');
   const envGoodRoad = {
     mapId: 'neon', expectedMap: 'neon', mapMatches: true,
     pixel: { samples: 1000, mean: 15, max: 120, brightPct: 0.1, nonBgPct: 20, colors: 60 },
+    targetProbes: passingEnvTargetProbes('road-puddles'),
   };
   assert.equal(envVisibilityIssue(envGoodRoad, 'env.road.reflections'), '', 'dark neon road with rich non-bg pixels should pass');
   assert.match(envVisibilityIssue({ ...envGoodRoad, mapMatches: false, mapId: 'chixiu' }, 'env.signs.neon-atlas'), /wrong map.*expected neon.*chixiu/, 'wrong persisted map must fail');
   assert.match(envVisibilityIssue({
     mapId: 'neon', expectedMap: 'neon', mapMatches: true,
     pixel: { samples: 1000, mean: 7, max: 123, brightPct: 0.4, nonBgPct: 1.2, colors: 50 },
-  }, 'env.billboards.holo-mode'), /target not visible/, 'near-empty horizon-line frame must fail');
+    targetProbes: passingEnvTargetProbes(),
+  }, 'env.billboards.holo-mode'), /target not visible/, 'near-empty horizon-line frame must fail as secondary guard');
+  assert.match(envVisibilityIssue({ ...envGoodRoad, targetProbes: undefined }, 'env.demo'), /target-pixel probe missing/, 'missing target-pixel probe must fail');
+  assert.match(envVisibilityIssue({
+    ...envGoodRoad,
+    targetProbes: { ...passingEnvTargetProbes(), pass: false, probes: [{ ...passingEnvTargetProbes().probes[0], pass: false, changedPixels: 0, diffPct: 0, maxDelta: 0, bbox: { x: 0, y: 0, w: 0, h: 0 }, reason: 'target pixels not detected' }] },
+  }, 'env.signs.neon-atlas'), /target-pixel probe failed.*changedPixels=0/, 'failed target-pixel probe must fail even when pixel stats are rich');
   assert.match(envVisibilityIssue(null, 'env.demo'), /probe missing/, 'missing env probe must fail');
+
+  // 9c. Every env entry has a non-empty per-target probe plan; shared tokens are recorded.
+  for (const entry of envEntries) {
+    const plan = envTargetProbePlan(entry);
+    assert.equal(plan.length, 1, 'one target probe per env entry: ' + entry.id);
+    assert.ok(plan[0].component && plan[0].component.length > 0, 'probe component missing: ' + entry.id);
+    assert.ok(Array.isArray(plan[0].disabledComponents) && plan[0].disabledComponents.length > 0, 'probe disabled components missing: ' + entry.id);
+    assert.equal(plan[0].pixelDelta, ENV_PROBE_THRESHOLD.pixelDelta);
+    assert.equal(plan[0].minChangedPixels, ENV_PROBE_THRESHOLD.minChangedPixels);
+    assert.equal(plan[0].minDiffPct, ENV_PROBE_THRESHOLD.minDiffPct);
+  }
+  const glitchPlan = envTargetProbePlan(envEntries.find(e => e.id === 'env.billboards.glitch-mode'))[0];
+  assert.deepEqual(glitchPlan.disabledComponents, ['board-glitch'], 'billboard probe must disable its own mode token');
+  const leviathanPlan = envTargetProbePlan(envEntries.find(e => e.id === 'env.youchao.leviathan'))[0];
+  assert.deepEqual(leviathanPlan.disabledComponents, ['holo'], 'leviathan probe disables holo group, keeps props');
+  assert.equal(leviathanPlan.shared, true, 'leviathan holo shared flag must be recorded');
+  const leviathanComponents = envEntries.find(e => e.id === 'env.youchao.leviathan').preview.stage.components;
+  assert.ok(leviathanComponents.includes('props') && !leviathanPlan.disabledComponents.includes('props'), 'leviathan probe must keep props base drawn');
+
+  // 9d. Pure diff evaluator boundary + road-only counterexample (base/road
+  // present, target absent => enabled == control => FAIL).
+  function makeRgbaFrame(width, height, fill = [12, 14, 18]) {
+    const buf = new Uint8Array(width * height * 4);
+    for (let i = 0; i < width * height; i++) {
+      buf[i * 4] = fill[0]; buf[i * 4 + 1] = fill[1]; buf[i * 4 + 2] = fill[2]; buf[i * 4 + 3] = 255;
+    }
+    return buf;
+  }
+  function paintRect(buf, width, x0, y0, rw, rh, color) {
+    for (let y = y0; y < y0 + rh; y++) for (let x = x0; x < x0 + rw; x++) {
+      const i = (y * width + x) * 4;
+      buf[i] = color[0]; buf[i + 1] = color[1]; buf[i + 2] = color[2]; buf[i + 3] = 255;
+    }
+  }
+  const probe = envTargetProbePlan(envEntries.find(e => e.id === 'env.road.reflections'))[0];
+  const rw = 64, rh = 48;
+  const roadOnly = makeRgbaFrame(rw, rh, [10, 12, 16]);
+  // Bright road wedge + horizon line remain in both enabled and control frames
+  // while the target reflection layer is disabled (identical frames => no diff).
+  paintRect(roadOnly, rw, 6, 30, 52, 14, [160, 160, 160]);
+  paintRect(roadOnly, rw, 0, 22, rw, 2, [120, 140, 220]);
+  paintRect(roadOnly, rw, 0, 0, rw, 10, [60, 70, 90]);
+  const roadOnlyDiff = computeEnvProbeDiff(roadOnly, roadOnly, rw, rh, ENV_PROBE_THRESHOLD.pixelDelta);
+  assert.equal(roadOnlyDiff.changedPixels, 0, 'road-only frames differ nowhere when target removed');
+  const roadOnlyResult = evaluateEnvTargetProbe(probe, roadOnly, roadOnly, rw, rh);
+  assert.equal(roadOnlyResult.pass, false, 'road wedge/底图 present but target removed must FAIL');
+  assert.equal(roadOnlyResult.reason, 'target pixels not detected');
+  // Old pixel guard would have accepted this bright road-only frame, proving
+  // the new per-target diff is stricter than whole-frame brightness stats.
+  let roadLumSum = 0, roadMax = 0;
+  for (let i = 0; i < rw * rh; i++) {
+    const l = 0.2126 * roadOnly[i * 4] + 0.7152 * roadOnly[i * 4 + 1] + 0.0722 * roadOnly[i * 4 + 2];
+    roadLumSum += l; if (l > roadMax) roadMax = l;
+  }
+  assert.ok(roadLumSum / (rw * rh) > 9 && roadMax > 50, 'road-only counterexample has rich non-empty background pixels');
+  const roadGood = roadOnly.slice();
+  // Input buffers follow GL readPixels orientation (row 0 = bottom), so a
+  // top-left patch at y=12..23 occupies bottom-up rows 24..35.
+  paintRect(roadGood, rw, 20, 24, 16, 12, [90, 220, 250]); // 192 changed pixels
+  const roadGoodResult = evaluateEnvTargetProbe(probe, roadGood, roadOnly, rw, rh);
+  assert.equal(roadGoodResult.pass, true, 'visible target patch with road base should PASS');
+  assert.equal(roadGoodResult.changedPixels, 192);
+  assert.deepEqual(roadGoodResult.bbox, { x: 20, y: 12, w: 16, h: 12 });
+  // Threshold boundary: 99 changed pixels fails, 100 passes on a 100x100 frame.
+  const bw = 100, bh = 100;
+  const base = makeRgbaFrame(bw, bh, [5, 5, 8]);
+  const diff99 = base.slice(), diff100 = base.slice();
+  paintRect(diff99, bw, 0, 0, 99, 1, [200, 200, 200]);
+  paintRect(diff100, bw, 0, 0, 100, 1, [200, 200, 200]);
+  assert.equal(evaluateEnvTargetProbe(probe, diff99, base, bw, bh).pass, false, '99 changed pixels must fail minChangedPixels=100');
+  assert.equal(evaluateEnvTargetProbe(probe, diff100, base, bw, bh).pass, true, '100 changed pixels must pass');
+
+  // 9e. Real r0008 empty-stage fixtures (downsampled raw RGB, provenance in
+  // meta.json) must FAIL the new target-pixel probe; enabled == control because
+  // the target component was absent in the captured stage.
+  const fixtureDir = path.join(repoRoot, 'tests', 'fixtures', 'env-empty-r0008');
+  const fixtureMeta = JSON.parse(fs.readFileSync(path.join(fixtureDir, 'meta.json'), 'utf8'));
+  assert.equal(fixtureMeta.release, 'r0008');
+  assert.equal(fixtureMeta.fixtures.length, 5, 'five real r0008 empty-stage fixtures must stay committed');
+  for (const f of fixtureMeta.fixtures) {
+    const rgb = fs.readFileSync(path.join(fixtureDir, f.file));
+    assert.equal(rgb.length, fixtureMeta.width * fixtureMeta.height * 3, 'rgb fixture size: ' + f.file);
+    assert.match(f.sourceSha256, /^[0-9a-f]{64}$/, 'fixture provenance sha256: ' + f.file);
+    const rgba = new Uint8Array(fixtureMeta.width * fixtureMeta.height * 4);
+    for (let i = 0; i < fixtureMeta.width * fixtureMeta.height; i++) {
+      rgba[i * 4] = rgb[i * 3]; rgba[i * 4 + 1] = rgb[i * 3 + 1]; rgba[i * 4 + 2] = rgb[i * 3 + 2]; rgba[i * 4 + 3] = 255;
+    }
+    const entry = envEntries.find(e => e.id === f.id);
+    assert.ok(entry, 'fixture entry missing from catalog: ' + f.id);
+    const targetProbe = envTargetProbePlan(entry)[0];
+    const result = evaluateEnvTargetProbe(targetProbe, rgba, rgba, fixtureMeta.width, fixtureMeta.height);
+    assert.equal(result.pass, false, 'real r0008 empty stage must FAIL target probe: ' + f.id);
+    assert.equal(result.changedPixels, 0, 'real r0008 empty stage has no target diff: ' + f.id);
+    assert.equal(result.reason, 'target pixels not detected');
+    const stats = { sum: 0, max: 0, bright: 0, freq: new Map() };
+    for (let i = 0; i < fixtureMeta.width * fixtureMeta.height; i++) {
+      const r = rgba[i * 4], g = rgba[i * 4 + 1], b = rgba[i * 4 + 2];
+      const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      stats.sum += l; if (l > stats.max) stats.max = l; if (l > 90) stats.bright++;
+      const q = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+      stats.freq.set(q, (stats.freq.get(q) || 0) + 1);
+    }
+    const n = fixtureMeta.width * fixtureMeta.height;
+    assert.ok(stats.sum / n > 9 && stats.max > 50, 'fixture is real dark stage with horizon, not all-black: ' + f.id);
+    const issue = envVisibilityIssue({
+      layer: 'env', id: f.id, expectedMap: 'neon', mapId: 'neon', mapMatches: true,
+      components: entry.preview.stage.components,
+      pixel: { samples: n, mean: +(stats.sum / n).toFixed(2), max: +stats.max.toFixed(1), brightPct: +(100 * stats.bright / n).toFixed(2), nonBgPct: 0, colors: stats.freq.size },
+      targetProbes: { version: 1, probes: [{ ...targetProbe, ...result }], pass: false },
+    }, f.id);
+    assert.match(issue, /target-pixel probe failed.*changedPixels=0/, 'envVisibilityIssue must reject real r0008 fixture: ' + f.id);
+  }
 
   console.log('VISUAL EVIDENCE TOOL TEST OK', JSON.stringify({
     migration: r1.id, releases: manifest.releases.length, verifyFiles: okVerify.checkedFiles,

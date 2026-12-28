@@ -29,7 +29,11 @@ const PREVIEW = {
   plateLoaded: false, plateLoading: false, plateError: '', plateReqId: 0,
   plateWaiters: [],
   postMode: 'pulse', pulseLoopMs: 2000, pulseT: 0, simFrozen: false, emittersOn: true,
+  probeDisabled: [],
 };
+function previewProbeOff(name) {
+  return !!(PREVIEW.probeDisabled && PREVIEW.probeDisabled.includes(name));
+}
 function previewIsolated(layer) {
   return !!(PREVIEW.enabled && (!layer || PREVIEW.layer === layer));
 }
@@ -50,9 +54,11 @@ function previewPulseEnv(phase) {
 function previewSkyMasks() {
   if (!previewIsolated('env')) return _PV_MASK_ALL4;
   const c = PREVIEW.components || _PV_NO_COMPONENTS;
-  if (c.includes('sky') || c.includes('atmosphere') || c.includes('theme')) return _PV_MASK_ALL4;
-  const stars = c.includes('stars'), clouds = c.includes('clouds');
-  const moon = c.includes('moon'), lightning = c.includes('lightning');
+  const fullSky = c.includes('sky') || c.includes('atmosphere') || c.includes('theme');
+  const stars = !previewProbeOff('stars') && (fullSky ? !previewProbeOff('sky') : c.includes('stars'));
+  const clouds = !previewProbeOff('clouds') && (fullSky ? !previewProbeOff('sky') : c.includes('clouds'));
+  const moon = !previewProbeOff('moon') && (fullSky ? !previewProbeOff('sky') : c.includes('moon'));
+  const lightning = !previewProbeOff('lightning') && (fullSky ? !previewProbeOff('sky') : c.includes('lightning'));
   if (!stars && !clouds && !moon && !lightning) return _PV_MASK_ZERO4;
   _PV_MASK_SKY4[0] = stars ? 1 : 0;
   _PV_MASK_SKY4[1] = clouds ? 1 : 0;
@@ -63,32 +69,32 @@ function previewSkyMasks() {
 function previewRoadMasks() {
   if (!previewIsolated('env')) return _PV_MASK_ALL4;
   const c = PREVIEW.components || _PV_NO_COMPONENTS;
-  const puddles = c.includes('road-puddles'), lane = c.includes('road-lane');
-  const tunnel = c.includes('road-tunnel'), finish = c.includes('road-finish');
-  if (!puddles && !lane && !tunnel && !finish) return _PV_MASK_ALL4;
-  _PV_MASK_ROAD4[0] = puddles ? 1 : 0;
-  _PV_MASK_ROAD4[1] = lane ? 1 : 0;
-  _PV_MASK_ROAD4[2] = tunnel ? 1 : 0;
-  _PV_MASK_ROAD4[3] = finish ? 1 : 0;
+  const hasSpec = c.includes('road-puddles') || c.includes('road-lane') || c.includes('road-tunnel') || c.includes('road-finish');
+  if (!hasSpec) return _PV_MASK_ALL4;
+  _PV_MASK_ROAD4[0] = (c.includes('road-puddles') && !previewProbeOff('road-puddles')) ? 1 : 0;
+  _PV_MASK_ROAD4[1] = (c.includes('road-lane') && !previewProbeOff('road-lane')) ? 1 : 0;
+  _PV_MASK_ROAD4[2] = (c.includes('road-tunnel') && !previewProbeOff('road-tunnel')) ? 1 : 0;
+  _PV_MASK_ROAD4[3] = (c.includes('road-finish') && !previewProbeOff('road-finish')) ? 1 : 0;
   return _PV_MASK_ROAD4;
 }
 function previewCityMasks() {
   if (!previewIsolated('env')) return _PV_MASK_ALL3;
   const c = PREVIEW.components || _PV_NO_COMPONENTS;
-  const windows = c.includes('city-windows'), shop = c.includes('city-shop'), neon = c.includes('city-neon');
-  if (!windows && !shop && !neon) return _PV_MASK_ALL3;
-  _PV_MASK_CITY3[0] = windows ? 1 : 0;
-  _PV_MASK_CITY3[1] = shop ? 1 : 0;
-  _PV_MASK_CITY3[2] = neon ? 1 : 0;
+  const hasSpec = c.includes('city-windows') || c.includes('city-shop') || c.includes('city-neon');
+  if (!hasSpec) return _PV_MASK_ALL3;
+  _PV_MASK_CITY3[0] = (c.includes('city-windows') && !previewProbeOff('city-windows')) ? 1 : 0;
+  _PV_MASK_CITY3[1] = (c.includes('city-shop') && !previewProbeOff('city-shop')) ? 1 : 0;
+  _PV_MASK_CITY3[2] = (c.includes('city-neon') && !previewProbeOff('city-neon')) ? 1 : 0;
   return _PV_MASK_CITY3;
 }
 function previewBoardMode() {
   if (!previewIsolated('env')) return -1;
   const c = PREVIEW.components || _PV_NO_COMPONENTS;
-  if (c.includes('board-glitch')) return 0;
-  if (c.includes('board-holo')) return 1;
-  if (c.includes('board-warning')) return 2;
-  if (c.includes('board-ring')) return 3;
+  if (previewProbeOff('boards')) return 99;
+  if (c.includes('board-glitch')) return previewProbeOff('board-glitch') ? 99 : 0;
+  if (c.includes('board-holo')) return previewProbeOff('board-holo') ? 99 : 1;
+  if (c.includes('board-warning')) return previewProbeOff('board-warning') ? 99 : 2;
+  if (c.includes('board-ring')) return previewProbeOff('board-ring') ? 99 : 3;
   return -1;
 }
 
@@ -3176,8 +3182,9 @@ function drawPreviewEnvStage(cam, fxU, cMin, cMax) {
   const gl = R.gl;
   const comps = PREVIEW.components || [];
   const has = (...names) => names.some(n => comps.includes(n));
-  if (has('sky', 'stars', 'clouds', 'moon', 'lightning', 'theme', 'atmosphere')) drawSky(cam, fxU);
-  if (has('rain')) {
+  const off = previewProbeOff;
+  if (has('sky', 'stars', 'clouds', 'moon', 'lightning', 'theme', 'atmosphere') && !off('sky')) drawSky(cam, fxU);
+  if (has('rain') && !off('rain')) {
     const rf = Object.assign({}, fxU, { rainAmount: Math.max(0.85, fxU.rainAmount || 0) });
     drawRain(cam, rf);
   }
@@ -3217,7 +3224,7 @@ function drawPreviewEnvStage(cam, fxU, cMin, cMax) {
       R.stats.calls++;
     }
   }
-  if (has('props')) {
+  if (has('props') && !off('props')) {
     const p = R.programs.scene;
     gl.useProgram(p.program); setSceneGlobals(p, cam, fxU);
     uM4(p, 'uModel', IDENTITY_M4); u3f(p, 'uTint', _WHITE3); u1f(p, 'uEmisBoost', fxU.emisBoost ?? 1.0);
@@ -3235,7 +3242,8 @@ function drawPreviewEnvStage(cam, fxU, cMin, cMax) {
       }
     }
   }
-  if (has('boards', 'board-glitch', 'board-holo', 'board-warning', 'board-ring')) {
+  if (has('boards', 'board-glitch', 'board-holo', 'board-warning', 'board-ring') &&
+      !off('boards') && !off('board-glitch') && !off('board-holo') && !off('board-warning') && !off('board-ring')) {
     const p = R.programs.board;
     gl.useProgram(p.program); setSceneGlobals(p, cam, fxU);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, WORLD.atlasTex); u1i(p, 'uAtlas', 0);
@@ -3248,7 +3256,7 @@ function drawPreviewEnvStage(cam, fxU, cMin, cMax) {
       R.stats.calls++;
     }
   }
-  if (has('signs')) {
+  if (has('signs') && !off('signs')) {
     const p = R.programs.sign;
     gl.useProgram(p.program); setSceneGlobals(p, cam, fxU);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, WORLD.atlasTex); u1i(p, 'uAtlas', 0);
@@ -3263,7 +3271,7 @@ function drawPreviewEnvStage(cam, fxU, cMin, cMax) {
     }
     gl.depthMask(true); gl.disable(gl.BLEND);
   }
-  if (has('holo')) {
+  if (has('holo') && !off('holo')) {
     const p = R.programs.holo;
     gl.useProgram(p.program); setSceneGlobals(p, cam, fxU);
     u1f(p, 'uHoloBoost', fxU.holoBoost ?? 1.0);
@@ -3276,10 +3284,10 @@ function drawPreviewEnvStage(cam, fxU, cMin, cMax) {
     for (let c = cMin; c <= cMax; c++) {
       const ch = WORLD.chunks[c];
       if (!ch) continue;
-      if (ch.holo) drawHolo(ch.holo);
-      if (ch.extraHolo) for (const h of ch.extraHolo) drawHolo(h.mesh);
+      if (ch.holo && !off('holo-rings')) drawHolo(ch.holo);
+      if (ch.extraHolo && !off('holo-dragons')) for (const h of ch.extraHolo) drawHolo(h.mesh);
     }
-    if (WORLD.koi && WORLD.koi.mesh && cam.pos[2] > 2650 && cam.pos[2] < 4150) {
+    if (WORLD.koi && WORLD.koi.mesh && !off('holo-koi') && cam.pos[2] > 2650 && cam.pos[2] < 4150) {
       const t = fxU.time;
       for (let i = 0; i < 3; i++) {
         const kz = 3055 + i * 300 + 70 * Math.sin(t * 0.045 + i * 1.8);
@@ -3302,7 +3310,7 @@ function drawPreviewEnvStage(cam, fxU, cMin, cMax) {
     }
     gl.depthMask(true); gl.disable(gl.BLEND);
   }
-  if (has('lightning')) drawParticles(cam);
+  if (has('lightning') && !off('lightning')) drawParticles(cam);
 }
 
 function drawParticles(cam) {
