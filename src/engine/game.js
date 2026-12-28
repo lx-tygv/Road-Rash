@@ -834,7 +834,7 @@ function fxLight(x, y, z, lightArr, colorArr, lightExp) {
   // Combat-impact lights: 1 = exponential decay envelope (full at 0ms, cuts to zero by life ~90ms).
   slot.env = lightExp ? 1 : 0; slot.age = 0;
 }
-function fxApplyFeedback(fb, wx, wy, wz, personal, lightExp) {
+function fxApplyFeedback(fb, wx, wy, wz, personal, lightExp, emit) {
   if (!fb) return;
   if (personal !== 0) {
     if (fb.hitstop > 0) fxHitStop(fb.hitstop);
@@ -844,12 +844,14 @@ function fxApplyFeedback(fb, wx, wy, wz, personal, lightExp) {
     if (fb.flash > 0) fxHitFlash(fb.flash);
     if (fb.chroma > 0) fxChroma(fb.chroma);
   }
-  if (fb.light && fb.light[0] > 0 && fb.light[1] > 0) fxLight(wx, wy, wz, fb.light, fb.lightColor, lightExp);
+  // Only the emitting call lights the scene; personal-only follow-up (emit=0) keeps hitstop/shake/flash/chroma.
+  if (emit !== 0 && fb.light && fb.light[0] > 0 && fb.light[1] > 0) fxLight(wx, wy, wz, fb.light, fb.lightColor, lightExp);
 }
 function fxImpactEvent(spec, wx, wy, wz, opts) {
   if (!spec) return 0;
   const personal = opts && Number.isFinite(opts.personal) ? opts.personal : 1;
-  fxApplyFeedback(spec.feedback, wx, wy, wz, personal, spec.lightExp ? 1 : 0);
+  const emit = opts && opts.emit === 0 ? 0 : 1;
+  fxApplyFeedback(spec.feedback, wx, wy, wz, personal, spec.lightExp ? 1 : 0, emit);
   if (opts && opts.emit === 0) return 0;
   return fxEmitLayered(spec, wx, wy, wz, opts);
 }

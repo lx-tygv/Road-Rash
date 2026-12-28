@@ -1186,8 +1186,9 @@ void main(){
       float body = 1.0 - smoothstep(0.72, 0.90, abs(sx));
       float notch = 1.0 - smoothstep(0.04, 0.14, abs(vUV.x + skew - (fract(sd * 0.37) - 0.5) * 0.35)) * smoothstep(0.25, 0.85, st) * 0.55;
       float rootCut = smoothstep(-0.98, -0.86, vUV.y);
-      a = body * notch * rootCut * (0.86 + 0.14 * (1.0 - st));
-      edgeMask = body * smoothstep(0.45, 0.9, abs(sx)) * 0.8;
+      // Root-weighted alpha + lit edge: bright root tapering into an ember tip, never a flat sheet.
+      a = body * notch * rootCut * (0.80 + 0.20 * (1.0 - st));
+      edgeMask = body * smoothstep(0.40, 0.92, abs(sx)) * 0.9;
       hotCore = 0.0;
     } else if (vKind < 24.5) {
       // 24 KINETIC_STREAK: conical streak, thick anchored head -> razor tail, analytic drag
@@ -1197,9 +1198,9 @@ void main(){
       float body = 1.0 - smoothstep(0.74, 0.90, abs(sx));
       float inner = 1.0 - smoothstep(0.18, 0.36, abs(sx));
       float head = 1.0 - smoothstep(0.0, 0.10, st);
-      float taper = 1.0 - 0.55 * st;
+      float taper = 1.0 - 0.64 * st;
       a = body * taper * (0.82 + 0.18 * head) + body * inner * head * 0.35;
-      edgeMask = body * smoothstep(0.5, 0.95, st) * (1.0 - inner) * 0.85;
+      edgeMask = body * smoothstep(0.42, 0.95, st) * (1.0 - inner) * 0.9;
       hotCore = 0.0;
     } else if (vKind < 25.5) {
       // 25 MATERIAL_SPARK: bright glowing head + short tapered warm tail (velocity-stretched)
@@ -1358,18 +1359,25 @@ void main(){
       rgb = mix(rgb, hot, clamp(hotCore, 0.0, 1.0));
     }
     if (vKind > 21.5 && vKind < 26.5) {
-      // Kinetic edge treatment: lit warm rim on dark debris (capped <= 0.6, no emission),
+      // Kinetic edge treatment: lit warm rim on dark debris (capped <= 0.64, no emission),
       // subtle warm edge lift on glowing wedges/streaks/sparks that keeps preset theme hue.
       if (vKind > 25.5) {
         // Two-tone non-emissive chip: face uses the ramp colour at full value, shadow facet is
-        // darkened, and the lit rim/crease lifts to a warm edge (all <= 0.72, never glowing).
+        // darkened, and the lit rim/crease lifts to a warm ember edge (all <= 0.64, never glowing).
         vec2 qd = vUV;
         float flipC = fract(vFx.w * 0.713) < 0.5 ? 1.0 : -1.0;
         float faceC = step(0.0, qd.x * flipC + qd.y * 0.18);
         vec3 shadeC = rgb * 0.42;
-        vec3 rimC = min(rgb * 1.35 + vec3(0.16, 0.09, 0.045), vec3(0.72));
-        rgb = mix(mix(shadeC, rgb, faceC), rimC, clamp(edgeMask, 0.0, 1.0) * 0.95);
-      } else rgb = mix(rgb, rgb * 1.12 + vec3(0.08, 0.035, 0.008), clamp(edgeMask, 0.0, 1.0) * 0.55);
+        vec3 rimC = min(rgb * 1.35 + vec3(0.16, 0.085, 0.040), vec3(0.64));
+        rgb = mix(mix(shadeC, rgb, faceC), rimC, clamp(edgeMask, 0.0, 1.0) * 0.92);
+      } else {
+        // Spatial heat gradient along wedge/streak/spark: hot root -> darker ember tip,
+        // plus a warm lit edge layer so the main shape reads as layered neon glow, not flat paper.
+        float gst = clamp(0.5 + 0.5 * vUV.y, 0.0, 1.0);
+        float grad = mix(1.0, 0.45, smoothstep(0.05, 0.92, gst));
+        rgb *= grad;
+        rgb = mix(rgb, rgb * 1.20 + vec3(0.08, 0.035, 0.008), clamp(edgeMask, 0.0, 1.0) * 0.65);
+      }
     } else if (vFx2.w > 0.5) {
       // Sharp neon magenta #FF007F eroded-edge / outer-rim tint, capped to role peak.
       vec3 mag = vec3(peak, 0.0, peak * 0.5);
@@ -2914,7 +2922,7 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
     const spread = L.spread !== undefined ? L.spread : 0.35;
     const backAxis = !!(L.back || spec.slot === 'fxBoost' || spec.backAxis);
     const follow = !!(L.follow && anchorId > 0 && anchorId < FX_ANCHOR_MAX && hasDir && FX_ANCHORS.tick[anchorId] === FX_ANCHORS.step);
-    const kineticDir = kind === FX_SHAPE.IMPACT_WEDGE || kind === FX_SHAPE.KINETIC_STREAK;
+    const kineticDir = kind === FX_SHAPE.IMPACT_WEDGE || kind === FX_SHAPE.KINETIC_STREAK || kind === FX_SHAPE.MATERIAL_SPARK || kind === FX_SHAPE.MICRO_DEBRIS;
     const kdirX = hasDir ? dirX : 1, kdirY = hasDir ? dirY : 0, kdirZ = hasDir ? dirZ : 0;
     let t1x = 0, t1y = 0, t1z = 0, t2x = 0, t2y = 0, t2z = 0;
     if (kineticDir) {
@@ -2936,39 +2944,62 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
     const tanCount = kind === FX_SHAPE.KINETIC_STREAK ? Math.max(0, Math.min(count - mainCount, Math.round(count * axisTanW))) : 0;
     for (let i = 0; i < count; i++) {
       if (ownerTag > 0 && ownerRoom <= (role === FX_ROLE.CORE ? ownerReserve : 0)) break;
-      const tLife = lifeMin + Math.random() * (lifeMax - lifeMin);
-      const tSize = (sizeMin + Math.random() * (sizeMax - sizeMin)) * scale;
-      const tSizeY = (sizeYMin + Math.random() * (sizeYMax - sizeYMin)) * scale * scaleY;
-      const sp = speedMin + Math.random() * (speedMax - speedMin);
+      let tLife = lifeMin + Math.random() * (lifeMax - lifeMin);
+      let tSize = (sizeMin + Math.random() * (sizeMax - sizeMin)) * scale;
+      let tSizeY = (sizeYMin + Math.random() * (sizeYMax - sizeYMin)) * scale * scaleY;
+      let sp = speedMin + Math.random() * (speedMax - speedMin);
       const rx = Math.random() * 2 - 1, ry = Math.random() * 2 - 1, rz = Math.random() * 2 - 1;
       let axX = dirX, axY = dirY, axZ = dirZ;
       if (kineticDir) {
         if (kind === FX_SHAPE.IMPACT_WEDGE) {
-          const fanA = count >= 3 ? (i === 0 ? -0.58 : (i === 1 ? 0.04 : 0.60)) : (i === 0 ? -0.46 : 0.50);
+          // One dominant main wedge along the force axis + 1-2 smaller offset wedges leave gaps.
+          const fanA = count >= 3 ? (i === 0 ? 0.0 : (i === 1 ? 0.62 : -0.62)) : (i === 0 ? 0.0 : 0.56);
           const ca = Math.cos(fanA), sa = Math.sin(fanA);
           axX = kdirX * ca + t2x * sa; axY = kdirY * ca + t2y * sa; axZ = kdirZ * ca + t2z * sa;
-        } else if (i < mainCount) {
-          const phi = (Math.random() * 1.6 - 0.8) * (axisSpread * Math.PI / 180);
-          const cP = Math.cos(phi), sP = Math.sin(phi);
-          const useV = Math.random() < 0.7;
-          const pxn = useV ? t2x : t1x, pyn = useV ? t2y : t1y, pzn = useV ? t2z : t1z;
-          const sideS = Math.random() < 0.5 ? -1 : 1;
-          axX = kdirX * cP + pxn * sP * sideS;
-          axY = kdirY * cP + pyn * sP * sideS;
-          axZ = kdirZ * cP + pzn * sP * sideS;
-        } else if (i < mainCount + tanCount) {
-          // Tangent-bucket streaks stay exactly perpendicular to the force axis (dot=0);
-          // bias most toward t1 (camera depth) so they foreshorten into short depth streaks
-          // instead of adding vertical spokes that would read as a radial star.
-          const tAng = Math.random() * TAU;
-          const cT = Math.cos(tAng), sT = Math.sin(tAng);
-          const tanDepthBias = Math.random() < 0.75;
-          const sgn = tanDepthBias ? (cT < 0 ? -1 : 1) : (sT < 0 ? -1 : 1);
-          axX = (tanDepthBias ? t1x : t2x) * sgn;
-          axY = (tanDepthBias ? t1y : t2y) * sgn;
-          axZ = (tanDepthBias ? t1z : t2z) * sgn;
+          if (i > 0) { tSize *= 0.50; tSizeY *= 0.54; }
+        } else if (kind === FX_SHAPE.KINETIC_STREAK) {
+          if (i < mainCount) {
+            const phi = (Math.random() * 1.6 - 0.8) * (axisSpread * Math.PI / 180);
+            const cP = Math.cos(phi), sP = Math.sin(phi);
+            const useV = Math.random() < 0.7;
+            const pxn = useV ? t2x : t1x, pyn = useV ? t2y : t1y, pzn = useV ? t2z : t1z;
+            const sideS = Math.random() < 0.5 ? -1 : 1;
+            axX = kdirX * cP + pxn * sP * sideS;
+            axY = kdirY * cP + pyn * sP * sideS;
+            axZ = kdirZ * cP + pzn * sP * sideS;
+          } else if (i < mainCount + tanCount) {
+            // Tangent-bucket streaks stay exactly perpendicular to the force axis (dot=0);
+            // bias most toward t1 (camera depth) and shorten them into short dashes so they
+            // never widen the +17ms fan or read as a radial star.
+            const tAng = Math.random() * TAU;
+            const cT = Math.cos(tAng), sT = Math.sin(tAng);
+            const tanDepthBias = Math.random() < 0.75;
+            const sgn = tanDepthBias ? (cT < 0 ? -1 : 1) : (sT < 0 ? -1 : 1);
+            axX = (tanDepthBias ? t1x : t2x) * sgn;
+            axY = (tanDepthBias ? t1y : t2y) * sgn;
+            axZ = (tanDepthBias ? t1z : t2z) * sgn;
+            sp *= 0.42; tSize *= 0.72; tSizeY *= 0.38;
+          } else {
+            axX = -kdirX; axY = -kdirY; axZ = -kdirZ;
+          }
         } else {
-          axX = -kdirX; axY = -kdirY; axZ = -kdirZ;
+          // Material sparks & micro debris: force-direction cone. One short reverse-side
+          // debris chip keeps the peak silhouette asymmetric; all other chips follow force.
+          const isRev = kind === FX_SHAPE.MICRO_DEBRIS && i === count - 1;
+          if (isRev) {
+            axX = -kdirX; axY = -kdirY; axZ = -kdirZ;
+            sp *= 0.34; tSize *= 0.62; tSizeY *= 0.62; tLife *= 0.72;
+          } else {
+            const half = kind === FX_SHAPE.MATERIAL_SPARK ? Math.min(spread, 0.62) : Math.min(spread, 0.55);
+            const phi = (Math.random() * 2 - 1) * half;
+            const cP = Math.cos(phi), sP = Math.sin(phi);
+            const useV = Math.random() < 0.68;
+            const pxn = useV ? t2x : t1x, pyn = useV ? t2y : t1y, pzn = useV ? t2z : t1z;
+            const sideS = Math.random() < 0.5 ? -1 : 1;
+            axX = kdirX * cP + pxn * sP * sideS;
+            axY = kdirY * cP + pyn * sP * sideS;
+            axZ = kdirZ * cP + pzn * sP * sideS;
+          }
         }
         const al = Math.sqrt(axX * axX + axY * axY + axZ * axZ) || 1;
         axX /= al; axY /= al; axZ /= al;
@@ -2977,7 +3008,7 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
       if (kineticDir) {
         if (kind === FX_SHAPE.IMPACT_WEDGE) { vx = 0; vy = 0; vz = 0; }
         else {
-          const kspread = kind === FX_SHAPE.KINETIC_STREAK ? 0.08 : spread;
+          const kspread = kind === FX_SHAPE.KINETIC_STREAK ? 0.08 : 0.12;
           vx = axX * sp + rx * sp * kspread;
           vy = axY * sp + ry * sp * kspread;
           vz = axZ * sp + rz * sp * kspread;
@@ -3024,7 +3055,7 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
       // Kinetic spray spread: seed streaks & chips on a small ring around the contact point
       // so the burst fans outward as separate directional speed lines / chips instead of
       // overlapping at a single point (which would read as a radial star).
-      if ((kind === FX_SHAPE.KINETIC_STREAK || kind === FX_SHAPE.MICRO_DEBRIS) && hasDir) {
+      if ((kind === FX_SHAPE.KINETIC_STREAK || kind === FX_SHAPE.MICRO_DEBRIS || kind === FX_SHAPE.MATERIAL_SPARK) && hasDir) {
         let b1x, b1y, b1z, b2x, b2y, b2z;
         if (kineticDir) {
           b1x = t1x; b1y = t1y; b1z = t1z; b2x = t2x; b2y = t2y; b2z = t2z;
@@ -3035,7 +3066,7 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
           const bl2 = Math.sqrt(b2x * b2x + b2y * b2y + b2z * b2z) || 1;
           b2x /= bl2; b2y /= bl2; b2z /= bl2;
         }
-        const rad = (kind === FX_SHAPE.KINETIC_STREAK ? (0.06 + Math.random() * 0.32) : (0.06 + Math.random() * 0.24)) * scale;
+        const rad = (kind === FX_SHAPE.KINETIC_STREAK ? (0.06 + Math.random() * 0.32) : (kind === FX_SHAPE.MATERIAL_SPARK ? (0.04 + Math.random() * 0.16) : (0.05 + Math.random() * 0.18))) * scale;
         const oa = Math.random() * TAU;
         const oc = Math.cos(oa) * rad, os = Math.sin(oa) * rad;
         sx0 += b1x * oc + b2x * os; sy0 += b1y * oc + b2y * os; sz0 += b1z * oc + b2z * os;

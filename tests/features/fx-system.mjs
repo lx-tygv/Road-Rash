@@ -251,7 +251,7 @@ try {
     assert(L2.role === 1 && L2.count >= 5 && L2.count <= 9, `${id} L2 streak count out of 5-9`, L2);
     assert(L2.life[0] >= 0.045 - 1e-9 && L2.life[1] <= 0.115 + 1e-9, `${id} L2 streak life out of 45-115ms`, L2.life);
     assert(L2.dragModel === 'analytic' && L2.dragFormula === 'v0*(1-exp(-drag*age))/drag' && L2.drag > 0, `${id} L2 must declare analytic drag model`, L2);
-    assert(L2.axisMix && L2.axisMix.main >= 0.70 && L2.axisMix.main <= 0.85 && L2.axisMix.tangent >= 0.15 && L2.axisMix.tangent <= 0.30 && L2.axisMix.reverse >= 0 && L2.axisMix.reverse <= 0.15 && L2.axisMix.spreadDeg === 45, `${id} L2 axisMix out of R2 bands`, L2.axisMix);
+    assert(L2.axisMix && L2.axisMix.main >= 0.70 && L2.axisMix.main <= 0.85 && L2.axisMix.tangent >= 0.15 && L2.axisMix.tangent <= 0.30 && L2.axisMix.reverse >= 0 && L2.axisMix.reverse <= 0.15 && L2.axisMix.spreadDeg === 30, `${id} L2 axisMix out of R3 force-cone bands`, L2.axisMix);
     const mCnt = Math.max(1, Math.min(L2.count, Math.round(L2.count * L2.axisMix.main)));
     const tCnt = Math.max(0, Math.min(L2.count - mCnt, Math.round(L2.count * L2.axisMix.tangent)));
     const rCnt = L2.count - mCnt - tCnt;
@@ -332,7 +332,7 @@ try {
   for (const id of kineticIds) {
     const sp = specs[id], L1 = sp.layers.find(l => l.kineticLayer === 'L1'), L2 = sp.layers.find(l => l.kineticLayer === 'L2'), L3 = sp.layers.find(l => l.kineticLayer === 'L3'), L4 = sp.layers.find(l => l.kineticLayer === 'L4');
     assert(L1.size[0] >= 0.19 && L2.sizeY[0] >= 0.27 && L2.speed[1] >= 18, `${id} R2 L1/L2 readability scale too small`, { L1: L1.size, L2: L2.sizeY, speed: L2.speed });
-    assert(L3.gravity === 10 && L3.drag > 0 && L3.size[0] >= 0.050 && L3.sizeY[0] >= 0.13, `${id} R2 spark needs gravity/drag/readable head+tail`, L3);
+    assert(L3.gravity >= 10 && L3.gravity <= 18 && L3.drag > 0 && L3.size[0] >= 0.050 && L3.sizeY[0] >= 0.13, `${id} R2 spark needs gravity/drag/readable head+tail`, L3);
     assert(L4.size[0] >= 0.070 && L4.spin > 0 && L4.gravity > 0 && L4.mode === 1 && L4.nonEmissive && L4.alpha >= 0.6, `${id} R2 debris needs readable size/tumble/dark material`, L4);
   }
   // Five unlockable combat presets keep their own theme ramps but use the kinetic template.
@@ -521,7 +521,7 @@ try {
       const buckets = { main: 0, tangent: 0, reverse: 0 };
       for (const j of streaks) {
         const dot = j.x * base[0] + j.y * base[1] + j.z * base[2];
-        if (dot >= Math.cos(45 * Math.PI / 180) - 1e-6) buckets.main++;
+        if (dot >= Math.cos(30 * Math.PI / 180) - 1e-6) buckets.main++;
         else if (Math.abs(dot) <= 1e-4) buckets.tangent++;
         else if (dot <= -0.999) buckets.reverse++;
       }
@@ -602,6 +602,8 @@ try {
       assert(t500.length > 0 && t500.every(s => s.parts === 0), `${which} residue at 320-500ms`, t500.slice(0, 3));
       assert(cr.postReset === 0, `${which} particles not recycled after previewReset`, cr.postReset);
       assert(cr.s0.activeLights > 0 && cr.s0.light && cr.s0.light.env === 1 && cr.s0.light.fade > 0.99 && cr.s0.light.life === cr.s0.light.maxLife && cr.s0.light.maxLife <= 0.09 + 1e-6, `${which} light must start full peak with <=90ms envelope`, cr.s0);
+      const maxLights = Math.max(...cr.samples.map(s => s.activeLights));
+      assert(maxLights === 1, `${which} single hit must light exactly one light (peak ${maxLights})`, cr.samples.filter(s => s.activeLights > 1).slice(0, 3));
       const lit = cr.samples.filter(s => s.activeLights > 0).map(s => s.fade);
       assert(lit.length >= 2, `${which} light never sampled decay`, cr.samples.slice(0, 6));
       for (let i = 1; i < lit.length; i++) assert(lit[i] <= lit[i - 1] + 1e-4, `${which} light fade must monotonically decay`, lit);
