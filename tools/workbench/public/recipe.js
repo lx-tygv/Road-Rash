@@ -595,10 +595,17 @@ async function executeStep(iframe, step, signal) {
       if (ok === false) throw new Error(`previewTrigger(${JSON.stringify(step.action)}) returned false`);
       return;
     }
-    case 'lightning':
+    case 'lightning': {
+      const pst = typeof game.previewStageState === 'function' ? game.previewStageState() : null;
+      if (pst && pst.enabled && pst.target === 'fx.particle.shock-ring' && typeof game.previewTrigger === 'function') {
+        const ok = game.previewTrigger('fx.particle.shock-ring');
+        if (ok === false) throw new Error('previewTrigger("fx.particle.shock-ring") returned false');
+        return;
+      }
       requireFn(game, 'triggerPurpleLightning', step.op);
       game.triggerPurpleLightning(game.G.player);
       return;
+    }
     case 'finishNow':
       requireFn(game, 'finishNow', step.op);
       game.finishNow();
@@ -618,6 +625,12 @@ async function executeStep(iframe, step, signal) {
     case 'setPlayer': {
       const player = game.G.player;
       if (!player || typeof player !== 'object') throw new Error('G.player is not available');
+      const pst = typeof game.previewStageState === 'function' ? game.previewStageState() : null;
+      if (pst && pst.enabled && pst.target === 'fx.overdrive.activation' && step.key === 'overdrive' && typeof game.previewTrigger === 'function') {
+        const ok = game.previewTrigger('fx.overdrive.activation');
+        if (ok === false) throw new Error('previewTrigger("fx.overdrive.activation") returned false');
+        return;
+      }
       player[step.key] = step.value;
       return;
     }

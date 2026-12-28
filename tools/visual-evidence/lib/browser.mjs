@@ -8,6 +8,10 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const DEFAULT_CHROME = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+// Workbench capture viewport. 1280x720 keeps the desktop HUD breakpoint
+// (style.css hides .hud-bc at max-width:980px) active for UI stages.
+export const CAPTURE_WIDTH = 1280;
+export const CAPTURE_HEIGHT = 720;
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 export function mkdirp(dir) {
@@ -69,15 +73,21 @@ export class CDP {
     if (!this.handlers.has(method)) this.handlers.set(method, []);
     this.handlers.get(method).push(fn);
   }
-  send(method, params = {}) {
+  send(method, params = {}, timeoutMs = 30000) {
     return new Promise((resolve, reject) => {
       const id = ++this.id;
-      this.pending.set(id, { resolve, reject });
-      this.ws.send(JSON.stringify({ id, method, params }));
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error(`CDP timeout ${method} (${timeoutMs}ms)`));
+      }, timeoutMs);
+      const done = (fn, value) => { clearTimeout(timer); fn(value); };
+      this.pending.set(id, { resolve: v => done(resolve, v), reject: e => done(reject, e) });
+      try { this.ws.send(JSON.stringify({ id, method, params })); }
+      catch (err) { clearTimeout(timer); this.pending.delete(id); reject(err); }
     });
   }
-  async eval(expression) {
-    const r = await this.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true });
+  async eval(expression, timeoutMs = 30000) {
+    const r = await this.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true }, timeoutMs);
     if (r.exceptionDetails) throw new Error('EVAL: ' + (r.exceptionDetails.exception?.description || JSON.stringify(r.exceptionDetails)));
     return r.result?.value;
   }
@@ -90,7 +100,7 @@ export class CDP {
     fs.writeFileSync(file, Buffer.from(png.data, 'base64'));
   }
   async navigate(url) {
-    await this.send('Page.navigate', { url });
+    await this.send('Page.navigate', { url }, 15000);
     await sleep(120);
   }
   async navigateHTML(file) {
@@ -122,6 +132,14 @@ export class CDP {
   }
 }
 
+function killTree(proc) {
+  if (!proc || !proc.pid) return;
+  // Node's TerminateProcess path is synchronous and does not depend on the
+  // Windows taskkill/WMI services, which can hang or report critical errors.
+  try { proc.kill('SIGKILL'); } catch { /* ignore */ }
+  try { if (proc.exitCode === null) proc.unref(); } catch { /* ignore */ }
+}
+
 function launchChrome(chrome, port, userDir) {
   // chrome is validated by openBrowser() (absolute path from CHROME_PATH/default); no shell, args are fixed.
   // nosemgrep: javascript.lang.security.detect-child-process.detect-child-process
@@ -136,7 +154,7 @@ function launchChrome(chrome, port, userDir) {
     '--mute-audio',
     '--autoplay-policy=no-user-gesture-required',
     '--allow-file-access-from-files',
-    '--window-size=960,540',
+    `--window-size=${CAPTURE_WIDTH},${CAPTURE_HEIGHT}`,
     'about:blank',
   ], { stdio: 'ignore' });
 }
@@ -146,7 +164,13 @@ export async function openBrowser({ chrome = DEFAULT_CHROME } = {}) {
   const port = 9500 + Math.floor(Math.random() * 400);
   const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rr-visual-evidence-'));
   const proc = launchChrome(chrome, port, userDir);
-  await waitFor(async () => (await fetch(`http://127.0.0.1:${port}/json/version`)).ok, 15000, 'chrome');
+  try {
+    await waitFor(async () => (await fetch(`http://127.0.0.1:${port}/json/version`)).ok, 60000, 'chrome');
+  } catch (err) {
+    killTree(proc);
+    try { fs.rmSync(userDir, { recursive: true, force: true }); } catch { /* ignore */ }
+    throw err;
+  }
   const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
   const target = targets.find(t => t.type === 'page');
   const page = new CDP(new WebSocket(target.webSocketDebuggerUrl));
@@ -156,14 +180,20 @@ export async function openBrowser({ chrome = DEFAULT_CHROME } = {}) {
   });
   await page.send('Runtime.enable');
   await page.send('Page.enable');
-  await page.setViewport(960, 540);
+  await page.setViewport(CAPTURE_WIDTH, CAPTURE_HEIGHT);
   return {
     page,
     async close() {
+      try { await page.send('Browser.close', {}, 1200); } catch { /* ignore */ }
       try { page.ws.close(); } catch { /* ignore */ }
-      try { proc.kill(); } catch { /* ignore */ }
-      await sleep(250);
-      try { fs.rmSync(userDir, { recursive: true, force: true }); } catch { /* ignore */ }
+      killTree(proc);
+      await sleep(200);
+      try {
+        await Promise.race([
+          fs.promises.rm(userDir, { recursive: true, force: true }),
+          sleep(1500),
+        ]);
+      } catch { /* ignore locked temp profile */ }
     },
   };
 }

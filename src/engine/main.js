@@ -651,6 +651,14 @@ function buildCamera(dtReal) {
     lz = p.z + 11; lx = centerX(lz) - (p.lat * 0.55); ly = roadY(p.z + 4, 0) + 1.45;
     fov = 60;
     roll = 0.01 * Math.sin(G.time * 0.6);
+  } else if (PREVIEW.enabled && PREVIEW.target === 'fx.firework.celebration' && (state === 'finish' || state === 'results')) {
+    // Preview-only celebration framing: tilt the finish camera up so the real
+    // fireworks bursts sit in the upper frame together with the rider.
+    const cz = p.z - 8.5;
+    ex = centerX(cz) - p.lat * 0.3; ey = roadY(cz, p.lat) + 2.4; ez = cz;
+    lx = centerX(p.z + 14) - p.lat; ly = roadY(p.z, p.lat) + 5.2; lz = p.z + 14;
+    fov = 60;
+    roll = 0.01 * Math.sin(G.time * 0.5);
   } else if (state === 'finish' || state === 'results') {
     const t = state === 'finish' ? G.finishT : 3.35 + G.resultsT;
     const a = state === 'finish' ? 0.55 + t * 0.58 : 2.49 + G.resultsT * 0.34;
@@ -1012,7 +1020,9 @@ function renderFrame(dtReal, nowMs) {
       letterbox: f.letterbox,
       slowMo: f.slowVis || 0,
       chroma: clamp(f.chroma * 0.8, 0, 0.95),
-      exposure: 0.95,
+      exposure: (previewLayer === 'env' && !PREVIEW.background)
+        ? ((PREVIEW.components || []).includes('rain') ? 2.8 : 2.1)
+        : 0.95,
       fade: f.fade || 0,
       bloomThreshold: 1.08,
       streakBoost: clamp(f.boostVis * 0.42 + f.overdriveFlash * 0.24, 0, 0.9),
@@ -1428,6 +1438,7 @@ function previewSetMuted(v) {
 
 function previewResetEffect(opts) {
   PREVIEW._keepT = 0; PREVIEW._emitT = 0; PREVIEW._holdAdv = 0;
+  PREVIEW._titleFxT = 0; PREVIEW._fwT = 0; PREVIEW._fwIdx = 0;
   if (typeof PARTS !== 'undefined' && PARTS) PARTS.count = 0;
   if (typeof fxResetFrameStats === 'function') fxResetFrameStats();
   if (typeof fxResetRateAcc === 'function') fxResetRateAcc();
@@ -1674,6 +1685,37 @@ function previewTrigger(action) {
     btn.click();
     return true;
   }
+  if (id === 'fx.overdrive.activation') {
+    _ptResetPlayer(); p.speed = 55; p.alive = true;
+    p.overdriveT = 0; p.overdrive = 0; p.boosting = false; p._wasBoost = false;
+    if (typeof activateOverdrive !== 'function') return false;
+    activateOverdrive(p);
+    _previewTuneFx(id);
+    return true;
+  }
+  if (id === 'fx.particle.star-flare') {
+    _ptResetPlayer();
+    if (typeof fxGlow !== 'function') return false;
+    const cx = centerX(p.z) - p.lat, cy = roadY(p.z, p.lat);
+    const accent = (p.palette && p.palette.accent) || [1.0, 0.62, 0.22];
+    for (let i = 0; i < 8; i++) {
+      const a = i * 0.785 + 0.3;
+      fxGlow(cx + Math.cos(a) * 1.4, cy + 0.45 + (i % 4) * 0.34, p.z + Math.sin(a) * 1.5, 0.55, accent, 0.85, 0.55, { kind: 3, vy: 0.6, rotVel: 1, endScale: 0.3 });
+    }
+    return true;
+  }
+  if (id === 'fx.firework.celebration') {
+    if (typeof spawnFirework !== 'function') return false;
+    const slots = [[16, -7, 11], [27, 8, 15], [10, 6, 13], [38, -5, 18]];
+    for (const s of slots) spawnFirework(p.z + s[0], p.lat + s[1], s[2], 1.2);
+    return true;
+  }
+  if (id === 'fx.particle.shock-ring') {
+    _ptResetPlayer(); p.speed = 46;
+    if (typeof fxPurpleLightningAt !== 'function') return false;
+    fxPurpleLightningAt(p.z + 12, p.lat);
+    return true;
+  }
   if (id === 'ui.wardrobe.cheat-pulse') {
     if (typeof achActivateCheatUnlockAll === 'function') achActivateCheatUnlockAll();
     if (typeof UI !== 'undefined' && UI && (!UI.wardrobeOpen || UI.wdTab !== 'ach')) {
@@ -1837,6 +1879,33 @@ function previewUpdateFlow(dt) {
     } else if (emitOn && (tgt === 'fx.particle.streamline-ribbon' || tgt === 'fx.streamline.ribbons')) {
       PREVIEW._emitT = (PREVIEW._emitT || 0) + dt;
       if (PREVIEW._emitT >= 0.12) { PREVIEW._emitT = 0; if (typeof fxStreamlineAt === 'function') fxStreamlineAt(p); }
+    } else if (emitOn && tgt === 'fx.particle.star-flare') {
+      // Title updateFlow pauses while the preview sim is frozen; keep the real
+      // parked-bike fxGlow emitter running at the on-screen title orbit so the
+      // hold frame shows persistent sparks around the bike.
+      PREVIEW._titleFxT = (PREVIEW._titleFxT || 0) + dt;
+      if (PREVIEW._titleFxT >= 0.1) {
+        PREVIEW._titleFxT = 0;
+        if (typeof fxGlow === 'function') {
+          const cx = centerX(p.z) - p.lat, cy = roadY(p.z, p.lat);
+          const accent = (p.palette && p.palette.accent) || [1.0, 0.62, 0.22];
+          for (let i = 0; i < 2; i++) {
+            const a = Math.random() * Math.PI * 2;
+            fxGlow(cx + Math.cos(a) * 1.4, cy + 0.3 + Math.random() * 1.6, p.z + Math.sin(a) * 1.5, 0.55, accent, 0.85, 0.55, { kind: 3, vy: 0.6, rotVel: 1, endScale: 0.3 });
+          }
+        }
+      }
+    } else if (emitOn && tgt === 'fx.firework.celebration' && (state === 'finish' || state === 'results')) {
+      // updateFinish spawns fireworks far around the racer and pauses while the
+      // sim is frozen; anchor the same real spawnFirework bursts inside the
+      // finish-camera framing so the celebration stays readable during the hold.
+      PREVIEW._fwT = (PREVIEW._fwT || 0) - dt;
+      if (PREVIEW._fwT <= 0) {
+        PREVIEW._fwT = 0.11;
+        const slots = [[16, -7, 11], [27, 8, 15], [10, 6, 13], [38, -5, 18]];
+        const s = slots[(PREVIEW._fwIdx = (PREVIEW._fwIdx || 0) + 1) % slots.length];
+        if (typeof spawnFirework === 'function') spawnFirework(p.z + s[0], p.lat + s[1], s[2], 1.2);
+      }
     }
   }
   if (PREVIEW.layer === 'ui') {

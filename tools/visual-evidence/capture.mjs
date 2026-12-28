@@ -232,6 +232,28 @@ async function recordUpdate(opts) {
       if (plan.genericEntries.length) {
         const { startServer } = await import('../workbench/server.mjs');
         srv = await startServer({ root: ROOT, port: 0 });
+        // The workbench recomputes /api/catalog (git diff recent-changes) on
+        // every preview page load; cache that immutable JSON for this capture
+        // run so 190 generic stages do not pay the multi-second scan each time.
+        await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
+          const orig = window.fetch;
+          if (typeof orig !== 'function') return;
+          window.fetch = async function(input, init) {
+            const u = typeof input === 'string' ? input : ((input && input.url) || '');
+            try {
+              if (u.includes('/api/catalog')) {
+                let cached = null;
+                try { cached = localStorage.getItem('__ve_catalog_cache'); } catch (e) {}
+                if (cached) return new Response(cached, { status: 200, headers: { 'Content-Type': 'application/json' } });
+                const res = await orig.apply(this, arguments);
+                const text = await res.clone().text();
+                try { localStorage.setItem('__ve_catalog_cache', text); } catch (e) {}
+                return new Response(text, { status: res.status, statusText: res.statusText, headers: { 'Content-Type': 'application/json' } });
+              }
+            } catch (e) {}
+            return orig.apply(this, arguments);
+          };
+        })();` });
         const catalogById = new Map((catalog.entries || []).map(e => [e.id, e]));
         for (const entryId of plan.genericEntries) {
           const entry = catalogById.get(entryId);

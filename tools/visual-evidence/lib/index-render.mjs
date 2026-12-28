@@ -429,7 +429,7 @@ function renderSeqSide(rel, id, side, it) {
     </a>
     <div class="seq-side-body">
       <div class="seq-meta-row">
-        <span class="mono" style="color:var(--text-muted)">3×3 接触表 · 源帧 960×540</span>
+        <span class="mono" style="color:var(--text-muted)">3×3 接触表 · 源帧 1280×720</span>
         ${it.inheritedFrom ? `<span class="inherit-note mono">继承自 ${escapeHtml(it.inheritedFrom)} 的 after</span>` : '<span class="inherit-note mono">本版采样</span>'}
       </div>
       <div class="seq-actions">
@@ -729,7 +729,7 @@ function renderHelpModal(manifest, releases, affectedTotal) {
         </p>
         <div class="help-meta-grid">
           <div class="help-meta-card"><b>版本范围</b><span class="mono">共 ${releases.length} 版 · 基线 ${escapeHtml(baseline)} → 当前 ${escapeHtml(current)} · 累计受影响 ${affectedTotal} 条</span></div>
-          <div class="help-meta-card"><b>捕获档位与分辨率</b><span class="mono">实景 high / 序列 ultra · 960×540</span></div>
+          <div class="help-meta-card"><b>捕获档位与分辨率</b><span class="mono">实景 high / 序列 ultra · 1280×720</span></div>
           <div class="help-meta-card"><b>证据清单与文档</b><a href="manifest.json" class="mono">manifest.json</a> · <code>tools/visual-evidence/README.md</code></div>
         </div>
         <div style="display:grid;gap:7px">

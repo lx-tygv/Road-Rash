@@ -20,6 +20,8 @@ import {
 import { writeIndex } from '../../tools/visual-evidence/lib/index-render.mjs';
 import { planCapture } from '../../tools/visual-evidence/lib/detect.mjs';
 import { STAGE_SPECS, RACE_COVERS } from '../../tools/visual-evidence/lib/scenarios.mjs';
+import { uiVisibilityIssue } from '../../tools/visual-evidence/lib/capture.mjs';
+import { CAPTURE_WIDTH, CAPTURE_HEIGHT } from '../../tools/visual-evidence/lib/browser.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const catalogPath = path.join(repoRoot, 'tools', 'workbench', 'data', 'vfx.catalog.json');
@@ -492,6 +494,14 @@ try {
   const idxErr = brokenIndexVerify.errors.find(e => e.includes('index catalog section missing catalog entries'));
   assert.ok(idxErr && idxErr.includes(missingIndexId), 'index catalog missing entry error expected: ' + brokenIndexVerify.errors.join('; '));
   fs.writeFileSync(freshIndex, freshHtmlOriginal);
+
+  // 9. Generic capture viewport + UI visibility probe contract.
+  assert.equal(CAPTURE_WIDTH, 1280, 'capture viewport width must stay 1280 (960 hides HUD combo/near-gain)');
+  assert.equal(CAPTURE_HEIGHT, 720, 'capture viewport height must stay 720');
+  assert.equal(uiVisibilityIssue({ targetCount: 1, targetVisible: true }, 'ui.demo'), '', 'visible UI target should pass');
+  assert.match(uiVisibilityIssue({ targetCount: 0, targetSelector: '.hud-bc', targetVisible: false }, 'ui.demo'), /target selector missing/, 'missing UI target must fail');
+  assert.match(uiVisibilityIssue({ targetCount: 1, targetSelector: '.hud-bc', targetVisible: false, targets: [{ display: 'none', width: 0, height: 0 }] }, 'ui.demo'), /not visible.*display.*none/, 'hidden UI target must fail');
+  assert.match(uiVisibilityIssue(null, 'ui.demo'), /probe missing/, 'missing probe report must fail');
 
   console.log('VISUAL EVIDENCE TOOL TEST OK', JSON.stringify({
     migration: r1.id, releases: manifest.releases.length, verifyFiles: okVerify.checkedFiles,

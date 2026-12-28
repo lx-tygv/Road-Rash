@@ -4,7 +4,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { sleep, waitFor, mkdirp, writeJson } from './browser.mjs';
+import { sleep, waitFor, mkdirp, writeJson, CAPTURE_WIDTH, CAPTURE_HEIGHT } from './browser.mjs';
 import {
   stageCfg,
   raceSetupScript,
@@ -228,7 +228,7 @@ export async function captureSequences({ page, outRoot, releaseDirRel, currentHt
     })()`);
     page.frames = [];
     page.screencastOn = true;
-    await page.send('Page.startScreencast', { format: 'jpeg', quality: 88, maxWidth: 960, maxHeight: 540, everyNthFrame: 1 });
+    await page.send('Page.startScreencast', { format: 'jpeg', quality: 88, maxWidth: CAPTURE_WIDTH, maxHeight: CAPTURE_HEIGHT, everyNthFrame: 1 });
     await sleep(260);
     await page.eval(`(() => {
       const dbg = window.__game, G = dbg.G, p = G.player;
@@ -314,7 +314,7 @@ export async function captureSequences({ page, outRoot, releaseDirRel, currentHt
     await page.navigateHTML(path.join(dir, 'contact.html'));
     await waitFor(() => page.eval(`Array.from(document.images).every(im => im.complete && im.naturalWidth > 0)`), 8000, 'contact images ' + spec.id);
     await page.screenshot(path.join(dir, 'contact.png'));
-    await page.setViewport(960, 540);
+    await page.setViewport(CAPTURE_WIDTH, CAPTURE_HEIGHT);
     page.currentGameUrl = null;
     page.gameActive = false;
     const meta = {
@@ -363,17 +363,40 @@ const LAYER_GROUP = {
   ui: '自动收录 / UI',
 };
 
+// Catalog recipes end with a deliberate stage `wait` (e.g. logo-glitch 4950ms,
+// grade-glitch 4620ms, FX peaks 450/900ms). Discrete stages are retriggered
+// right before capture, so the post-retrigger wait must reproduce that recipe
+// wait plus a short screenshot settle; continuous stages already consumed the
+// recipe wait before reporting ready and only need the settle.
+const GENERIC_CAPTURE_SETTLE_MS = 150;
+function recipeWaitMs(entry) {
+  const steps = entry.preview && Array.isArray(entry.preview.steps) ? entry.preview.steps : [];
+  let ms = null;
+  for (const s of steps) if (s && s.op === 'wait' && Number.isFinite(s.ms)) ms = s.ms;
+  return ms;
+}
 function genericWaitMs(entry) {
+  const recipe = recipeWaitMs(entry);
+  if (recipe != null) return recipe + GENERIC_CAPTURE_SETTLE_MS;
   const layer = entry.layer || '';
   const id = entry.id || '';
-  const kind = entry.preview && entry.preview.stage && entry.preview.stage.kind;
-  if (kind === 'continuous') return 650;
   if (layer === 'post') return 40;
   if (layer === 'ui') return 220;
   if (layer === 'env') return 150;
   if (/shield/.test(id)) return 720;
   if (/lightning/.test(id)) return 80;
   return 140;
+}
+
+export function uiVisibilityIssue(report, id) {
+  if (!report || typeof report !== 'object') return `UI visibility probe missing for ${id}`;
+  if (report.error) return `UI visibility probe failed for ${id}: ${report.error}`;
+  if (!report.targetCount) return `UI target selector missing for ${id}: ${report.targetSelector || '(empty)'}`;
+  if (!report.targetVisible) {
+    const sample = Array.isArray(report.targets) ? report.targets.map(t => JSON.stringify(t)).join('; ') : '';
+    return `UI target not visible for ${id}: ${report.targetSelector || '(empty)'} ${sample}`;
+  }
+  return '';
 }
 
 export function buildGenericStageSpec(entry) {
@@ -400,7 +423,7 @@ export async function captureGenericStage({ page, serverUrl, outRoot, releaseDir
   const url = `${serverUrl}/preview.html?id=${encodeURIComponent(id)}&capture=1&bg=0&loop=0&sound=0`;
   await page.resetErrors();
   await page.navigate(url);
-  await waitFor(() => page.eval(`window.__previewState && (window.__previewState.status === 'ready' || window.__previewState.status === 'error')`), 20000, 'preview ready ' + id);
+  await waitFor(() => page.eval(`window.__previewState && (window.__previewState.status === 'ready' || window.__previewState.status === 'error')`), 120000, 'preview ready ' + id);
   const state0 = await page.eval(`window.__previewState`);
   if (!state0 || state0.status === 'error' || !state0.stageActive || state0.fallback) {
     throw new Error(`generic stage ${id} failed: ${state0 ? (state0.message || state0.status) : 'no state'}`);
@@ -414,7 +437,65 @@ export async function captureGenericStage({ page, serverUrl, outRoot, releaseDir
     if (!retrig || !retrig.ok) throw new Error(`generic stage ${id} retrigger failed: ${retrig && retrig.error}`);
     await sleep(waitMsOverride != null ? waitMsOverride : genericWaitMs(entry));
   } else {
-    await sleep(waitMsOverride != null ? waitMsOverride : genericWaitMs(entry));
+    await sleep(waitMsOverride != null ? waitMsOverride : GENERIC_CAPTURE_SETTLE_MS);
+  }
+  let targetVisibility = null;
+  if (entry.layer === 'ui') {
+    const stageSpec = entry.preview && entry.preview.stage ? entry.preview.stage : {};
+    targetVisibility = await page.eval(`(() => {
+      const frame = document.querySelector('#preview-frame');
+      const win = frame && frame.contentWindow;
+      const doc = frame && frame.contentDocument;
+      const targetSelector = ${JSON.stringify(stageSpec.targetSelector || '')};
+      const contextSelector = ${JSON.stringify(stageSpec.contextSelector || '')};
+      if (!win || !doc) return { error: 'preview frame unavailable', targetSelector, contextSelector };
+      function describe(el) {
+        if (!el) return { exists: false, visible: false };
+        let node = el, opacity = 1, block = '';
+        while (node && node.nodeType === 1) {
+          const cs = win.getComputedStyle(node);
+          if (cs.display === 'none') { block = 'display:none'; break; }
+          opacity *= parseFloat(cs.opacity || '1');
+          node = node.parentElement;
+        }
+        const cs = win.getComputedStyle(el);
+        // visibility is inheritable but a single descendant may opt back into
+        // visibility:visible inside a hidden stage-isolation ancestor, so only
+        // the element's own computed visibility is authoritative here.
+        if (!block && (cs.visibility === 'hidden' || cs.visibility === 'collapse')) block = 'visibility:' + cs.visibility;
+        const r = el.getBoundingClientRect();
+        const vw = win.innerWidth || 0, vh = win.innerHeight || 0;
+        const intersects = r.right > 0 && r.bottom > 0 && r.left < vw && r.top < vh;
+        // Thin decorative UI strokes (e.g. 2px banner lines at DPR1) can measure
+        // slightly under 2px; any non-zero box intersecting the viewport counts.
+        const visible = !block && opacity > 0.01 && r.width >= 1 && r.height >= 1 && intersects;
+        return {
+          exists: true, visible, block, display: cs.display, visibility: cs.visibility,
+          opacity: +opacity.toFixed(3), width: +r.width.toFixed(1), height: +r.height.toFixed(1),
+          x: +r.left.toFixed(1), y: +r.top.toFixed(1), viewport: [vw, vh], intersects,
+        };
+      }
+      let targets = [], contexts = [];
+      try { targets = targetSelector ? Array.from(doc.querySelectorAll(targetSelector)) : []; }
+      catch (e) { return { error: 'invalid target selector: ' + String(e && e.message || e), targetSelector, contextSelector }; }
+      try { contexts = contextSelector ? Array.from(doc.querySelectorAll(contextSelector)) : []; }
+      catch (e) { return { error: 'invalid context selector: ' + String(e && e.message || e), targetSelector, contextSelector }; }
+      const targetChecks = targets.map(describe);
+      const contextChecks = contexts.map(describe);
+      return {
+        ok: targetChecks.some(t => t.visible),
+        targetSelector, contextSelector,
+        targetCount: targets.length, targetVisible: targetChecks.some(t => t.visible),
+        targets: targetChecks.slice(0, 6),
+        contextCount: contexts.length, contextVisible: contextChecks.some(c => c.visible),
+        contexts: contextChecks.slice(0, 4),
+      };
+    })()`);
+    const issue = uiVisibilityIssue(targetVisibility, id);
+    if (issue) {
+      cleanPageErrors(page, 'generic stage ' + id);
+      throw new Error(issue);
+    }
   }
   const info = await page.eval(`(() => {
     const frame = document.querySelector('#preview-frame');
@@ -451,7 +532,7 @@ export async function captureGenericStage({ page, serverUrl, outRoot, releaseDir
     spec,
     shot: {
       before: before || null,
-      after: { file: rel, commit, label: toLabel, ...info },
+      after: { file: rel, commit, label: toLabel, targetVisibility, ...info },
     },
   };
 }

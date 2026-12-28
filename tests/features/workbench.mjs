@@ -2429,6 +2429,97 @@ try {
   assert(speedIsolation['fx.nitro.flame-plume'].parts > 0, 'nitro flame plume particles missing: ' + speedIsolation['fx.nitro.flame-plume'].parts);
   evidence.speedIsolation = speedIsolation;
 
+  // Preview trigger regressions: title star-flare emission while frozen,
+  // overdrive activation burst retriggering, lightning shock ring at the
+  // preview player, finish fireworks advance/visibility, and 1280px HUD.
+  const previewFixRegression = await page.eval(`(async () => {
+    const ifr = document.createElement('iframe');
+    ifr.id = 'wb-preview-fix-regression';
+    ifr.style.cssText = 'position:fixed;left:0;top:0;width:1280px;height:720px;border:0;z-index:99999;background:#181a1e;';
+    document.body.appendChild(ifr);
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const waitReady = async (id) => {
+      const deadline = Date.now() + 25000;
+      for (;;) {
+        const st = ifr.contentWindow && ifr.contentWindow.__previewState;
+        if (st && st.status === 'ready') return st;
+        if (st && st.status === 'error') throw new Error('preview fix regression error (' + id + '): ' + st.message);
+        if (Date.now() >= deadline) throw new Error('preview fix regression ready timeout: ' + id);
+        await sleep(80);
+      }
+    };
+    const load = async (id) => {
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('preview fix regression load timeout: ' + id)), 15000);
+        ifr.addEventListener('load', () => { clearTimeout(timer); resolve(); }, { once: true });
+        ifr.src = '/preview.html?id=' + encodeURIComponent(id) + '&controls=0&bg=0&loop=0&sound=0';
+      });
+      await waitReady(id);
+      return ifr.contentDocument.getElementById('preview-frame').contentWindow;
+    };
+    const partsOf = (inner) => inner.__game && inner.__game.PARTS && typeof inner.__game.PARTS.count === 'number' ? inner.__game.PARTS.count : -1;
+    const out = {};
+    {
+      const inner = await load('fx.particle.star-flare');
+      await sleep(750);
+      out.starFlare = { parts: partsOf(inner), state: inner.__game.G.state, target: inner.__game.previewStageState().target };
+    }
+    {
+      const inner = await load('fx.overdrive.activation');
+      await ifr.contentWindow.__previewSession.retriggerTarget();
+      await sleep(180);
+      const first = partsOf(inner);
+      await ifr.contentWindow.__previewSession.retriggerTarget();
+      await sleep(120);
+      out.overdrive = { first, second: partsOf(inner), target: inner.__game.previewStageState().target };
+    }
+    {
+      const inner = await load('fx.particle.shock-ring');
+      await ifr.contentWindow.__previewSession.retriggerTarget();
+      await sleep(110);
+      out.shockRing = { parts: partsOf(inner), target: inner.__game.previewStageState().target };
+    }
+    {
+      const inner = await load('fx.firework.celebration');
+      await sleep(650);
+      out.firework = { parts: partsOf(inner), state: inner.__game.G.state, target: inner.__game.previewStageState().target };
+    }
+    {
+      const inner = await load('ui.hud.combo-pulse');
+      await ifr.contentWindow.__previewSession.retriggerTarget();
+      await sleep(140);
+      const doc = inner.document;
+      const el = doc.querySelector('#combo-box');
+      const num = doc.querySelector('#combo-box .combo-num');
+      const cs = inner.getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      out.combo = {
+        display: cs.display, visibility: cs.visibility, opacity: cs.opacity,
+        width: r.width, height: r.height, intersects: r.right > 0 && r.bottom > 0 && r.left < inner.innerWidth && r.top < inner.innerHeight,
+        num: num ? num.textContent.trim() : '',
+        viewport: [inner.innerWidth, inner.innerHeight],
+        target: inner.__game.previewStageState().target,
+      };
+    }
+    ifr.remove();
+    return out;
+  })()`);
+  assert.equal(previewFixRegression.starFlare.state, 'title', 'star-flare preview should hold title state');
+  assert(previewFixRegression.starFlare.parts > 0, 'star-flare title emitter should emit during frozen preview wait: ' + previewFixRegression.starFlare.parts);
+  assert.equal(previewFixRegression.overdrive.target, 'fx.overdrive.activation', 'overdrive preview target');
+  assert(previewFixRegression.overdrive.first > 10, 'overdrive activation burst missing after retrigger: ' + previewFixRegression.overdrive.first);
+  assert(previewFixRegression.overdrive.second > 10, 'overdrive activation burst missing after second retrigger: ' + previewFixRegression.overdrive.second);
+  assert.equal(previewFixRegression.shockRing.target, 'fx.particle.shock-ring', 'shock-ring preview target');
+  assert(previewFixRegression.shockRing.parts > 20, 'shock-ring should spawn a visible ring/bolt at the preview player: ' + previewFixRegression.shockRing.parts);
+  assert.equal(previewFixRegression.firework.state, 'finish', 'firework preview should hold finish state');
+  assert(previewFixRegression.firework.parts > 50, 'firework preview should keep bursts alive while frozen: ' + previewFixRegression.firework.parts);
+  assert.equal(previewFixRegression.combo.target, 'ui.hud.combo-pulse', 'combo preview target');
+  assert.equal(previewFixRegression.combo.display, 'block', 'combo HUD must stay visible at 1280px capture viewport: ' + JSON.stringify(previewFixRegression.combo));
+  assert(previewFixRegression.combo.width > 40 && previewFixRegression.combo.height > 10, 'combo HUD has no layout box: ' + JSON.stringify(previewFixRegression.combo));
+  assert.equal(previewFixRegression.combo.intersects, true, 'combo HUD must intersect viewport: ' + JSON.stringify(previewFixRegression.combo));
+  assert.deepEqual(previewFixRegression.combo.viewport, [1280, 720], 'preview HUD regression viewport');
+  evidence.previewFixRegression = previewFixRegression;
+
   // Five-layer isolated stage verification (post/fx/cosmetic/env/ui real entries).
   const layerChecks = [];
   const layerEntries = [
