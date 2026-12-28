@@ -266,6 +266,10 @@ try {
     assert(L4.role === 2 && L4.count >= 3 && L4.count <= 6 && L4.mode === 1, `${id} L4 dark debris count/mode invalid`, L4);
     assert(L4.life[0] >= 0.090 - 1e-9 && L4.life[1] <= 0.220 + 1e-9, `${id} L4 debris life out of 90-220ms`, L4.life);
     assert(L4.nonEmissive === true && L4.gravity > 0 && L4.drag > 0, `${id} L4 debris must be non-emissive with gravity/drag`, L4);
+    // R4: visible separation (thin streaks, tightened spark envelope) + readable +200ms ember tail.
+    assert(L2.size[1] <= 0.026 + 1e-9, `${id} R4 L2 streak width must stay <=0.026 (thin speed lines)`, L2.size);
+    assert(L3.size[0] >= 0.050 - 1e-9 && L3.sizeY[0] >= 0.28 - 1e-9 && L3.life[1] <= 0.130 + 1e-9, `${id} R4 L3 spark head/tail/life envelope out of bounds`, L3);
+    assert(L4.life[0] >= 0.215 - 1e-9 && L4.life[1] <= 0.220 + 1e-9 && L4.size[0] >= 0.19 - 1e-9 && L4.alphaPow <= 0.5 + 1e-9, `${id} R4 L4 ember must span 215-220ms with late fade and readable size`, L4);
     const maxLifeMs = Math.max(...sp.layers.map(l => l.life[1])) * 1000;
     assert(maxLifeMs >= 200 - 1e-6 && maxLifeMs <= 240 + 1e-6, `${id} total visible duration must be 200-240ms, got ${maxLifeMs}`, maxLifeMs);
     assert(sp.budget && sp.budget.visibleElementsMin === 14 && sp.budget.visibleElementsMax === 26 && sp.budget.drawCallsAddedMax === 4 && sp.budget.fullscreenPasses === 0 && sp.budget.recycleMs === 500 && sp.budget.totalDurationMs[0] === 200 && sp.budget.totalDurationMs[1] === 240, `${id} budget metadata mismatch`, sp.budget);
@@ -596,6 +600,8 @@ try {
       assert(t120.length > 0 && t120.every(s => !s.kinds[22] && !s.kinds[23] && !s.kinds[24]), `${which} L0-L2 residue after ~120ms`, t120.slice(0, 3));
       const t200 = cr.samples.filter(s => s.ageMs >= 185);
       assert(t200.length > 0 && t200.every(s => !s.kinds[22] && !s.kinds[23] && !s.kinds[24] && !s.kinds[25]), `${which} L0-L3 residue after ~185ms`, t200.slice(0, 3));
+      const anc200 = cr.samples.filter(s => s.ageMs >= 195 && s.ageMs <= 210);
+      assert(anc200.length > 0 && anc200.every(s => s.kinds[26] >= 3), `${which} R4 +200ms ember anchor needs >=3 readable L4 chips`, anc200.slice(0, 3));
       const t240 = cr.samples.filter(s => s.ageMs >= 240);
       assert(t240.length > 0 && t240.every(s => s.parts === 0 && s.core === 0 && s.sec === 0 && s.amb === 0), `${which} particles not fully gone by 240ms`, t240.slice(0, 3));
       const t500 = cr.samples.filter(s => s.ageMs >= 320);

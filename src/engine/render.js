@@ -931,6 +931,23 @@ void main(){
     float tt = clamp(corner.y * 0.5 + 0.5, 0.0, 1.0);
     wp += uCamRight * (stv.x * corner.x * aMisc.x) + uCamUp * (stv.y * corner.x * aMisc.x);
     wp += uCamRight * (-sd.x * tt * trailLen) + uCamUp * (-sd.y * tt * trailLen);
+  } else if (kind > 21.5 && kind < 22.5) {
+    // CONTACT_FLASH: compact contact light elongated along the strike axis (not a round bead);
+    // vUV.y +1 points along the force direction so the shader can flare forward.
+    vec3 dirW = jetW;
+    if (!hasJetDir) {
+      vec3 hb = normalize(vec3(-uCamForward.x, 0.0, -uCamForward.z));
+      dirW = normalize(hb + vec3(0.0, -0.055, 0.0));
+    }
+    vec3 rel = wp - uCamPos;
+    float depth = max(0.05, dot(rel, uCamForward));
+    vec2 pd = vec2(dot(dirW, uCamRight) - (dot(rel, uCamRight) / depth) * dot(dirW, uCamForward),
+                    dot(dirW, uCamUp) - (dot(rel, uCamUp) / depth) * dot(dirW, uCamForward));
+    float pl = length(pd);
+    vec2 wd = pl > 1e-4 ? pd / pl : vec2(1.0, 0.0);
+    vec2 side = vec2(-wd.y, wd.x);
+    wp += dirW * (corner.y * aMisc.y * 0.80);
+    wp += uCamRight * (side.x * corner.x * aMisc.x * 0.52) + uCamUp * (side.y * corner.x * aMisc.x * 0.52);
   } else if (kind > 22.5 && kind < 23.5) {
     // IMPACT_WEDGE: anchored root at hit point, hard wedge extends along strike jet axis
     corner.y += 1.0;
@@ -947,7 +964,8 @@ void main(){
     vec2 wd = pl > 1e-4 ? pd / pl : vec2(0.0, -1.0);
     vec2 side = vec2(-wd.y, wd.x);
     wp += dirW * (corner.y * aMisc.y);
-    wp += uCamRight * (side.x * corner.x * aMisc.x * 0.55) + uCamUp * (side.y * corner.x * aMisc.x * 0.55);
+    // R4: slimmer blade (0.38 vs 0.55) opens negative space between the 2-3 peak shards.
+    wp += uCamRight * (side.x * corner.x * aMisc.x * 0.38) + uCamUp * (side.y * corner.x * aMisc.x * 0.38);
   } else if (kind > 23.5 && kind < 24.5) {
     // KINETIC_STREAK: anchored head at particle pos, conical tail trails opposite screen velocity
     float rx = dot(aVel, uCamRight), ry = dot(aVel, uCamUp);
@@ -984,7 +1002,7 @@ void main(){
     vec2 sd = rl > 1e-4 ? vec2(rx, ry) / rl : vec2(0.0, 1.0);
     vec2 stv = vec2(-sd.y, sd.x);
     float spd = length(aVel);
-    float trailLen = aMisc.y * clamp(spd * 0.055, 0.6, 1.4);
+    float trailLen = aMisc.y * clamp(spd * 0.065, 0.72, 1.65);
     float tt = clamp(corner.y * 0.5 + 0.5, 0.0, 1.0);
     wp += uCamRight * (stv.x * corner.x * aMisc.x) + uCamUp * (stv.y * corner.x * aMisc.x);
     wp += uCamRight * (-sd.x * tt * trailLen) + uCamUp * (-sd.y * tt * trailLen);
@@ -1166,17 +1184,18 @@ void main(){
       hotCore = clamp(head * body * 0.85, 0.0, 0.85);
       edgeMask = body * smoothstep(0.5, 0.95, st) * (1.0 - inner) * 0.9;
     } else if (vKind < 22.5) {
-      // 22 CONTACT_FLASH: compact asymmetric warm impact core, hard-organic lobes, no white blob
+      // 22 CONTACT_FLASH: directional warm contact light — elongated along strike axis with a
+      // forward flare and uneven lobes; reads as light spilling off the hit, never a round bead.
       vec2 p = vUV;
-      float r = length(p);
-      float ang = atan(p.y, p.x);
-      float lobe = 0.88 + 0.10 * cos(ang * 2.0 + sd * 1.7) + 0.06 * sin(ang * 3.0 - sd * 2.3);
-      float body = 1.0 - smoothstep(lobe * 0.78, lobe * 0.96, r);
-      float inner = 1.0 - smoothstep(0.18, 0.46 + 0.04 * sin(sd * 5.0), r);
-      float dent = 1.0 - 0.32 * (1.0 - smoothstep(0.0, 0.22, abs(p.x * 0.85 - p.y * 0.5 - (fract(sd * 0.7) - 0.5) * 0.35)));
-      a = body * dent * (0.86 + 0.14 * inner);
-      hotCore = clamp(inner * body * 0.22, 0.0, 0.22);
-      edgeMask = body * (1.0 - inner) * smoothstep(0.55, 0.95, r) * 0.5;
+      float r = length(p * vec2(1.18, 0.80));
+      float lobe = 0.90 + 0.08 * cos(p.y * 3.2 + sd * 1.9) + 0.05 * sin(p.x * 4.5 - sd * 2.3);
+      float body = 1.0 - smoothstep(lobe * 0.72, lobe * 0.94, r);
+      float inner = 1.0 - smoothstep(0.18, 0.42 + 0.04 * sin(sd * 5.0), length(p * vec2(1.75, 0.92)));
+      float flare = (1.0 - smoothstep(0.10, 0.55, abs(p.x))) * smoothstep(0.10, 0.86, p.y) * (1.0 - smoothstep(0.86, 1.0, p.y)) * 0.45;
+      float dent = 1.0 - 0.25 * (1.0 - smoothstep(0.0, 0.20, abs(p.x * 0.90 - p.y * 0.45 - (fract(sd * 0.7) - 0.5) * 0.30)));
+      a = clamp(body * dent * (0.78 + 0.12 * inner) + body * flare, 0.0, 1.25);
+      hotCore = clamp(inner * body * 0.16, 0.0, 0.16);
+      edgeMask = body * (1.0 - inner) * smoothstep(0.50, 0.95, r) * 0.55;
     } else if (vKind < 23.5) {
       // 23 IMPACT_WEDGE: asymmetric hard-edge wedge, wide cut root at hit point -> pointed tip
       float st = clamp(0.5 + 0.5 * vUV.y, 0.0, 1.0);
@@ -1184,11 +1203,14 @@ void main(){
       float w = mix(1.0, 0.045, pow(st, 0.66));
       float sx = (vUV.x + skew) / max(w, 0.05);
       float body = 1.0 - smoothstep(0.72, 0.90, abs(sx));
-      float notch = 1.0 - smoothstep(0.04, 0.14, abs(vUV.x + skew - (fract(sd * 0.37) - 0.5) * 0.35)) * smoothstep(0.25, 0.85, st) * 0.55;
+      float notch = 1.0 - smoothstep(0.03, 0.12, abs(vUV.x + skew - (fract(sd * 0.37) - 0.5) * 0.35)) * smoothstep(0.22, 0.78, st) * 0.72;
       float rootCut = smoothstep(-0.98, -0.86, vUV.y);
-      // Root-weighted alpha + lit edge: bright root tapering into an ember tip, never a flat sheet.
-      a = body * notch * rootCut * (0.80 + 0.20 * (1.0 - st));
-      edgeMask = body * smoothstep(0.40, 0.92, abs(sx)) * 0.9;
+      // Root-weighted alpha + lit edge + transparent tip: dim contact root (so overlapping
+      // shards do not sum to white at the shoulder) -> bright blade -> transparent ember tip.
+      float tipTaper = 1.0 - smoothstep(0.80, 1.0, st) * 0.42;
+      float rootLift = mix(0.62, 1.0, smoothstep(0.0, 0.20, st));
+      a = body * notch * rootCut * (0.68 + 0.32 * (1.0 - st)) * tipTaper * rootLift;
+      edgeMask = body * smoothstep(0.35, 0.90, abs(sx)) * 0.9;
       hotCore = 0.0;
     } else if (vKind < 24.5) {
       // 24 KINETIC_STREAK: conical streak, thick anchored head -> razor tail, analytic drag
@@ -1198,22 +1220,23 @@ void main(){
       float body = 1.0 - smoothstep(0.74, 0.90, abs(sx));
       float inner = 1.0 - smoothstep(0.18, 0.36, abs(sx));
       float head = 1.0 - smoothstep(0.0, 0.10, st);
-      float taper = 1.0 - 0.64 * st;
-      a = body * taper * (0.82 + 0.18 * head) + body * inner * head * 0.35;
+      float taper = 1.0 - 0.78 * st;
+      a = body * taper * (0.82 + 0.18 * head) + body * inner * head * 0.30;
       edgeMask = body * smoothstep(0.42, 0.95, st) * (1.0 - inner) * 0.9;
       hotCore = 0.0;
     } else if (vKind < 25.5) {
       // 25 MATERIAL_SPARK: bright glowing head + short tapered warm tail (velocity-stretched)
       float st = clamp(0.5 + 0.5 * vUV.y, 0.0, 1.0);
-      float w = mix(1.0, 0.12, pow(st, 0.85));
+      float w = mix(1.0, 0.14, pow(st, 0.80));
       float sx = vUV.x / max(w, 0.05);
-      float body = 1.0 - smoothstep(0.68, 0.92, abs(sx));
-      float head = 1.0 - smoothstep(0.24, 0.48, st);
-      float taper = 1.0 - 0.45 * st;
-      float fleck = 0.86 + 0.14 * step(0.0, vUV.x);
-      a = body * taper * (0.72 + 0.28 * head) * fleck;
-      edgeMask = body * (1.0 - head) * smoothstep(0.55, 0.95, st) * 0.5;
-      hotCore = clamp(head * body * 0.55, 0.0, 0.55);
+      float body = 1.0 - smoothstep(0.70, 0.94, abs(sx));
+      float head = 1.0 - smoothstep(0.22, 0.46, st);
+      float taper = 1.0 - 0.58 * st;
+      float fleck = 0.90 + 0.10 * step(0.0, vUV.x);
+      float tailCut = 1.0 - smoothstep(0.80, 1.0, st) * 0.35;
+      a = body * taper * (0.80 + 0.20 * head) * fleck * tailCut;
+      edgeMask = body * (1.0 - head) * smoothstep(0.50, 0.95, st) * 0.7;
+      hotCore = clamp(head * body * 0.34, 0.0, 0.34);
     } else if (vKind < 26.5) {
       // 26 MICRO_DEBRIS: dark non-emissive triangular chip, two-tone facet + lit rim (no glow)
       vec2 q = vUV;
@@ -1354,8 +1377,10 @@ void main(){
     float peak = max(max(rgb.r, rgb.g), rgb.b);
     if (hotCore > 0.001) {
       // Kinetic impact kinds keep a warm amber-white hot core (never a pure white blob);
-      // legacy stylized kinds keep the saturated white core (peak 2.2, no pink wash).
-      vec3 hot = (vKind > 21.5 && vKind < 26.5) ? vec3(2.15, 1.82, 1.22) : vec3(2.2, 2.2, 2.2);
+      // sparks use a golden-amber hot head so L3 reads as embers, not white shards.
+      vec3 hot = (vKind > 21.5 && vKind < 26.5)
+        ? ((vKind > 24.5 && vKind < 25.5) ? vec3(1.90, 1.24, 0.50) : vec3(2.15, 1.82, 1.22))
+        : vec3(2.2, 2.2, 2.2);
       rgb = mix(rgb, hot, clamp(hotCore, 0.0, 1.0));
     }
     if (vKind > 21.5 && vKind < 26.5) {
@@ -1363,20 +1388,48 @@ void main(){
       // subtle warm edge lift on glowing wedges/streaks/sparks that keeps preset theme hue.
       if (vKind > 25.5) {
         // Two-tone non-emissive chip: face uses the ramp colour at full value, shadow facet is
-        // darkened, and the lit rim/crease lifts to a warm ember edge (all <= 0.64, never glowing).
+        // darkened, and the lit rim/crease lifts to a warm ember edge; late-life ember glow lets
+        // the last sparse triangles read at +200ms without turning them emissive or blob-like.
         vec2 qd = vUV;
         float flipC = fract(vFx.w * 0.713) < 0.5 ? 1.0 : -1.0;
         float faceC = step(0.0, qd.x * flipC + qd.y * 0.18);
+        float ageE = clamp(vFx.x, 0.0, 1.0);
+        float glowE = smoothstep(0.35, 0.88, ageE);
         vec3 shadeC = rgb * 0.42;
-        vec3 rimC = min(rgb * 1.35 + vec3(0.16, 0.085, 0.040), vec3(0.64));
+        vec3 rimC = min(rgb * (1.35 + 0.50 * glowE) + vec3(0.16, 0.085, 0.040) + glowE * vec3(0.16, 0.07, 0.022), vec3(0.68 + 0.34 * glowE, 0.50, 0.26));
         rgb = mix(mix(shadeC, rgb, faceC), rimC, clamp(edgeMask, 0.0, 1.0) * 0.92);
-      } else {
-        // Spatial heat gradient along wedge/streak/spark: hot root -> darker ember tip,
-        // plus a warm lit edge layer so the main shape reads as layered neon glow, not flat paper.
+        rgb = mix(rgb, rimC, glowE * 0.32);
+        rgb = mix(rgb, rgb * 1.42 + vec3(0.060, 0.024, 0.008) * glowE, glowE * 0.60 * faceC);
+      } else if (vKind > 21.5 && vKind < 22.5) {
+        // 22 Contact light: hot contact centre -> amber rim -> ember forward flare (never a bead).
         float gst = clamp(0.5 + 0.5 * vUV.y, 0.0, 1.0);
-        float grad = mix(1.0, 0.45, smoothstep(0.05, 0.92, gst));
-        rgb *= grad;
-        rgb = mix(rgb, rgb * 1.20 + vec3(0.08, 0.035, 0.008), clamp(edgeMask, 0.0, 1.0) * 0.65);
+        // Outer halo stays amber; only the small inner contact spot mixes toward warm white.
+        float heat = 1.0 - smoothstep(0.04, 0.34, length(vUV * vec2(1.32, 0.86)));
+        rgb = mix(vec3(1.35, 0.74, 0.24), rgb, clamp(heat * 0.88, 0.0, 1.0));
+        rgb = mix(rgb, vec3(1.45, 1.04, 0.52), 0.20 * heat * smoothstep(0.0, 0.45, gst + 0.22));
+        rgb = mix(rgb, vec3(1.35, 0.68, 0.22), smoothstep(0.55, 1.0, gst) * 0.42);
+        rgb = mix(rgb, vec3(1.35, 0.82, 0.36), clamp(edgeMask, 0.0, 1.0) * 0.45);
+        rgb = min(rgb, vec3(2.2));
+      } else {
+        // 23/24/25 heat gradient along length: hot root -> amber body -> orange-red ember tip,
+        // plus a lit warm edge; alpha tails fade out in shape/cov so the tip reads transparent,
+        // not a flat solid sheet. Root colours derive from each theme ramp to keep preset hues.
+        float gst = clamp(0.5 + 0.5 * vUV.y, 0.0, 1.0);
+        vec3 hotC = min(rgb * 1.12 + vec3(0.06, 0.026, 0.008), vec3(1.35, 0.88, 0.40));
+        vec3 emberC = rgb * vec3(0.78, 0.50, 0.38);
+        vec3 gcol = mix(hotC, rgb, smoothstep(0.0, 0.36, gst));
+        gcol = mix(gcol, emberC, smoothstep(0.46, 0.94, gst));
+        if (vKind > 22.5 && vKind < 23.5) {
+          cov *= mix(1.0, 0.42, smoothstep(0.52, 1.0, gst));
+          gcol = mix(gcol, min(gcol * 1.16 + vec3(0.06, 0.025, 0.006), vec3(1.35)), clamp(edgeMask, 0.0, 1.0) * 0.60);
+        } else if (vKind > 23.5 && vKind < 24.5) {
+          cov *= mix(1.0, 0.32, smoothstep(0.35, 1.0, gst));
+          gcol = mix(gcol, min(gcol * 1.18 + vec3(0.05, 0.020, 0.006), vec3(1.35)), clamp(edgeMask, 0.0, 1.0) * 0.55);
+        } else {
+          cov *= mix(1.0, 0.45, smoothstep(0.55, 1.0, gst));
+          gcol = mix(gcol, min(gcol * 1.22 + vec3(0.06, 0.030, 0.010), vec3(1.35)), clamp(edgeMask, 0.0, 1.0) * 0.60);
+        }
+        rgb = min(gcol, vec3(1.35));
       }
     } else if (vFx2.w > 0.5) {
       // Sharp neon magenta #FF007F eroded-edge / outer-rim tint, capped to role peak.
@@ -2438,7 +2491,7 @@ function prepareParticles(gl) {
       // Three-phase scale/alpha + hot->theme->dark ramp, sampled via fx.js pure helpers.
       // Negative overshoot encodes per-layer instant full-peak envelope (no anticipation):
       // hold overshoot peak for `hold=iEnd` of life, then non-linear shrink + power fade.
-      const p3v = p3A[i];
+        const p3v = p3A[i];
       const inst = p3v < 0;
       const ov = inst ? -p3v : p3v;
       let ph, pa;
@@ -2449,7 +2502,10 @@ function prepareParticles(gl) {
         } else {
           const u = (age - hold) / Math.max(1e-4, 1 - hold);
           ph = ov - (ov - 0.32) * fxEaseInOutSine(u);
-          pa = Math.pow(clamp(1 - u, 0, 1), 1.6);
+          // R4: ember debris honors its slow layer fade power (0.5) so the last chips stay
+          // readable at +200ms; broad neon layers keep the established 1.6 envelope fade.
+          const fadePow = (kindA[i] === FX_SHAPE.MICRO_DEBRIS && fpowA[i] > 0) ? fpowA[i] : 1.6;
+          pa = Math.pow(clamp(1 - u, 0, 1), fadePow);
         }
       } else {
         ph = fxPhaseScale(age, p1, p2, ov);
@@ -2953,10 +3009,11 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
       if (kineticDir) {
         if (kind === FX_SHAPE.IMPACT_WEDGE) {
           // One dominant main wedge along the force axis + 1-2 smaller offset wedges leave gaps.
-          const fanA = count >= 3 ? (i === 0 ? 0.0 : (i === 1 ? 0.62 : -0.62)) : (i === 0 ? 0.0 : 0.56);
+          // R4: wider fan angles and a smaller secondary footprint separate the peak-frame shards.
+          const fanA = count >= 3 ? (i === 0 ? 0.0 : (i === 1 ? 1.02 : -1.02)) : (i === 0 ? 0.0 : 0.88);
           const ca = Math.cos(fanA), sa = Math.sin(fanA);
           axX = kdirX * ca + t2x * sa; axY = kdirY * ca + t2y * sa; axZ = kdirZ * ca + t2z * sa;
-          if (i > 0) { tSize *= 0.50; tSizeY *= 0.54; }
+          if (i > 0) { tSize *= 0.36; tSizeY *= 0.42; }
         } else if (kind === FX_SHAPE.KINETIC_STREAK) {
           if (i < mainCount) {
             const phi = (Math.random() * 1.6 - 0.8) * (axisSpread * Math.PI / 180);
@@ -3071,8 +3128,18 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
         const oc = Math.cos(oa) * rad, os = Math.sin(oa) * rad;
         sx0 += b1x * oc + b2x * os; sy0 += b1y * oc + b2y * os; sz0 += b1z * oc + b2z * os;
       }
+      // R4 peak-frame hierarchy: secondary wedges lift to opposite sides of the contact root
+      // along t2 (slight backward root bias) and dim to 58%, so the peak reads as one dominant
+      // amber blade + 1-2 separated smaller shards with visible negative gaps instead of one fan.
+      if (kind === FX_SHAPE.IMPACT_WEDGE && i > 0) {
+        const ws = (i === 1 ? 1 : -1) * 0.20 * scale;
+        sx0 += t2x * ws - kdirX * 0.07 * scale;
+        sy0 += t2y * ws - kdirY * 0.07 * scale;
+        sz0 += t2z * ws - kdirZ * 0.07 * scale;
+      }
+      const partAlpha = (kind === FX_SHAPE.IMPACT_WEDGE && i > 0) ? alpha * 0.50 : alpha;
       const idx = _pSpawnFxRaw(sx0, sy0, sz0, vx, vy, vz, tLife, tSize, tSizeY,
-        r0, g0, b0, alpha, kind, gravity, drag, growX, growY, rot, rotVel, endScale,
+        r0, g0, b0, partAlpha, kind, gravity, drag, growX, growY, rot, rotVel, endScale,
         prio, mode, erosion, disturb, seed, fresnel, distort, flow,
         aEndL, iEndL, ovEnc, r0, g0, b0, r1, g1, b1, r2, g2, b2, ownerTag);
       if (idx >= 0) {
