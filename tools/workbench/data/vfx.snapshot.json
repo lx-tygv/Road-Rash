@@ -14200,26 +14200,6 @@
             "op": "setQuality"
           },
           {
-            "keys": [
-              "KeyE"
-            ],
-            "op": "keys"
-          },
-          {
-            "ms": 350,
-            "op": "wait"
-          },
-          {
-            "keys": [
-              "KeyE"
-            ],
-            "op": "keys"
-          },
-          {
-            "ms": 350,
-            "op": "wait"
-          },
-          {
             "op": "start"
           },
           {
@@ -14331,7 +14311,7 @@
           {
             "lat": 0,
             "op": "warp",
-            "z": 3200
+            "z": 1420
           },
           {
             "ms": 450,
@@ -14413,26 +14393,6 @@
             "op": "setQuality"
           },
           {
-            "keys": [
-              "KeyE"
-            ],
-            "op": "keys"
-          },
-          {
-            "ms": 350,
-            "op": "wait"
-          },
-          {
-            "keys": [
-              "KeyE"
-            ],
-            "op": "keys"
-          },
-          {
-            "ms": 350,
-            "op": "wait"
-          },
-          {
             "op": "start"
           },
           {
@@ -14449,7 +14409,7 @@
           {
             "lat": 0,
             "op": "warp",
-            "z": 2650
+            "z": 1700
           },
           {
             "holdMs": 400,
@@ -14538,26 +14498,6 @@
             "op": "setQuality"
           },
           {
-            "keys": [
-              "KeyE"
-            ],
-            "op": "keys"
-          },
-          {
-            "ms": 350,
-            "op": "wait"
-          },
-          {
-            "keys": [
-              "KeyE"
-            ],
-            "op": "keys"
-          },
-          {
-            "ms": 350,
-            "op": "wait"
-          },
-          {
             "op": "start"
           },
           {
@@ -14574,7 +14514,7 @@
           {
             "lat": 0,
             "op": "warp",
-            "z": 1130
+            "z": 3120
           },
           {
             "holdMs": 400,
@@ -17324,10 +17264,6 @@
           {
             "op": "waitState",
             "state": "finish"
-          },
-          {
-            "ms": 350,
-            "op": "wait"
           }
         ],
         "url": "state=race&invuln=1&z=300&w=1"
@@ -30433,6 +30369,6 @@
       }
     }
   },
-  "fingerprint": "sha256:89b8976f98f481c547505ce6b60eb766c7defb5677f26c036c919ee528f10477",
+  "fingerprint": "sha256:13ccfaa6cb48e04f06f8487a362268b9f7abaf9b2d086480417fc23a536daee6",
   "schemaVersion": 1
 }

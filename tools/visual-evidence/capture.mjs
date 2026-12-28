@@ -13,6 +13,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
   DEFAULT_OUT_REL,
@@ -124,7 +125,30 @@ function buildFromMeta(prev, fromRefOverride) {
   return { commit: 'no-previous-release', label: '无上一版归档', dirty: false, releaseId: null };
 }
 
+function preflightFullCapture() {
+  // A full release is the reproducibility record for HEAD: rebuild the tracked
+  // bundle from the current source, then refuse to capture from a dirty tree or
+  // a bundle that differs from the committed build output.
+  const build = spawnSync(process.execPath, ['build.mjs'], { cwd: ROOT, encoding: 'utf8' });
+  if (build.status !== 0) {
+    const detail = (build.stderr || build.stdout || '').trim().slice(0, 1200);
+    throw new Error(`full capture preflight: node build.mjs failed (status=${build.status}): ${detail}`);
+  }
+  const status = spawnSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: ROOT, encoding: 'utf8' });
+  if (status.status !== 0) throw new Error('full capture preflight: git status failed: ' + (status.stderr || '').trim());
+  const dirty = (status.stdout || '').trim();
+  if (dirty) {
+    throw new Error('full capture preflight: tracked tree is dirty; commit the fixes first so the release matches HEAD:\n' + dirty);
+  }
+  const diff = spawnSync('git', ['diff', '--exit-code', 'HEAD', '--', 'Road Rash.html'], { cwd: ROOT, encoding: 'utf8' });
+  if (diff.status !== 0) {
+    throw new Error('full capture preflight: Road Rash.html differs from HEAD after build; commit or rebuild before capture');
+  }
+  console.log('[preflight] node build.mjs ok; tracked tree clean; Road Rash.html matches HEAD');
+}
+
 async function recordUpdate(opts) {
+  if (opts.all && !opts.dryRun) preflightFullCapture();
   const outRoot = outRootFor(opts);
   const rawInfo = loadManifestForReadOrWrite(outRoot);
   if (rawInfo.migrated && !opts.dryRun) {

@@ -20,7 +20,7 @@ import {
 import { writeIndex } from '../../tools/visual-evidence/lib/index-render.mjs';
 import { planCapture } from '../../tools/visual-evidence/lib/detect.mjs';
 import { STAGE_SPECS, RACE_COVERS } from '../../tools/visual-evidence/lib/scenarios.mjs';
-import { uiVisibilityIssue } from '../../tools/visual-evidence/lib/capture.mjs';
+import { uiVisibilityIssue, envExpectedMap, envVisibilityIssue } from '../../tools/visual-evidence/lib/capture.mjs';
 import { CAPTURE_WIDTH, CAPTURE_HEIGHT } from '../../tools/visual-evidence/lib/browser.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -502,6 +502,45 @@ try {
   assert.match(uiVisibilityIssue({ targetCount: 0, targetSelector: '.hud-bc', targetVisible: false }, 'ui.demo'), /target selector missing/, 'missing UI target must fail');
   assert.match(uiVisibilityIssue({ targetCount: 1, targetSelector: '.hud-bc', targetVisible: false, targets: [{ display: 'none', width: 0, height: 0 }] }, 'ui.demo'), /not visible.*display.*none/, 'hidden UI target must fail');
   assert.match(uiVisibilityIssue(null, 'ui.demo'), /probe missing/, 'missing probe report must fail');
+
+  // 9b. Env preview map-state + target-pixel visibility contract.
+  assert.equal(envExpectedMap({ id: 'env.yunque.sky' }), 'yunque');
+  assert.equal(envExpectedMap({ id: 'env.chixiu.theme' }), 'chixiu');
+  assert.equal(envExpectedMap({ id: 'env.youchao.sea-water' }), 'youchao');
+  assert.equal(envExpectedMap({ id: 'env.ashen.atmosphere' }), 'ashen');
+  assert.equal(envExpectedMap({ id: 'env.signs.neon-atlas' }), 'neon');
+  assert.equal(envExpectedMap({ id: 'env.holo.rings' }), 'neon');
+  const envEntries = realCatalog.entries.filter(e => e.layer === 'env');
+  assert.equal(envEntries.length, 61, 'env catalog entries must stay complete');
+  for (const entry of envEntries) {
+    const exp = envExpectedMap(entry);
+    assert.ok(exp === 'neon' || entry.id.startsWith('env.' + exp + '.'), 'env map expectation must match id');
+  }
+  for (const id of ['env.billboards.glitch-mode', 'env.billboards.holo-mode', 'env.billboards.warning-mode', 'env.billboards.ring-mode']) {
+    const entry = realCatalog.entries.find(e => e.id === id);
+    assert.ok(entry, 'billboard entry missing: ' + id);
+    const usesE = (entry.preview.steps || []).some(s => s.op === 'keys' && Array.isArray(s.keys) && s.keys.includes('KeyE'));
+    assert.equal(usesE, false, id + ' must stay on neon and not press KeyE map-cycle');
+  }
+  const controllerSrc = fs.readFileSync(path.join(repoRoot, 'tools', 'workbench', 'public', 'preview-controller.js'), 'utf8');
+  const resetAt = controllerSrc.indexOf("localStorage.setItem('baoli_moto_map_v1', 'neon')");
+  const navAt = controllerSrc.indexOf('await navigateFrame(frame, url, signal, 12000)');
+  assert.ok(resetAt > 0 && navAt > resetAt, 'preview frame load must reset persisted map selection to neon before navigation');
+  assert.equal(envVisibilityIssue({
+    mapId: 'neon', expectedMap: 'neon', mapMatches: true,
+    pixel: { samples: 1000, mean: 20, max: 180, brightPct: 3, nonBgPct: 12, colors: 80 },
+  }, 'env.demo'), '', 'visible env stage on expected map should pass');
+  const envGoodRoad = {
+    mapId: 'neon', expectedMap: 'neon', mapMatches: true,
+    pixel: { samples: 1000, mean: 15, max: 120, brightPct: 0.1, nonBgPct: 20, colors: 60 },
+  };
+  assert.equal(envVisibilityIssue(envGoodRoad, 'env.road.reflections'), '', 'dark neon road with rich non-bg pixels should pass');
+  assert.match(envVisibilityIssue({ ...envGoodRoad, mapMatches: false, mapId: 'chixiu' }, 'env.signs.neon-atlas'), /wrong map.*expected neon.*chixiu/, 'wrong persisted map must fail');
+  assert.match(envVisibilityIssue({
+    mapId: 'neon', expectedMap: 'neon', mapMatches: true,
+    pixel: { samples: 1000, mean: 7, max: 123, brightPct: 0.4, nonBgPct: 1.2, colors: 50 },
+  }, 'env.billboards.holo-mode'), /target not visible/, 'near-empty horizon-line frame must fail');
+  assert.match(envVisibilityIssue(null, 'env.demo'), /probe missing/, 'missing env probe must fail');
 
   console.log('VISUAL EVIDENCE TOOL TEST OK', JSON.stringify({
     migration: r1.id, releases: manifest.releases.length, verifyFiles: okVerify.checkedFiles,

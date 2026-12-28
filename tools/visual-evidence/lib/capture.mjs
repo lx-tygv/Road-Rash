@@ -403,6 +403,30 @@ export function uiVisibilityIssue(report, id) {
   return '';
 }
 
+export function envExpectedMap(entry) {
+  const id = (entry && entry.id) || '';
+  const m = /^env\.(yunque|chixiu|youchao|ashen)\./.exec(id);
+  return m ? m[1] : 'neon';
+}
+
+export function envVisibilityIssue(report, id) {
+  if (!report || typeof report !== 'object') return `env visibility probe missing for ${id}`;
+  if (report.error) return `env visibility probe failed for ${id}: ${report.error}`;
+  if (!report.mapMatches) {
+    return `env wrong map for ${id}: expected ${report.expectedMap}, got ${report.mapId || '(none)'}`;
+  }
+  const p = report.pixel;
+  if (!p || !p.samples) return `env pixel probe missing for ${id}`;
+  // Empty preview stages are dark background + horizon line (mean<10, max<140,
+  // nonBg<5%) while neon road/puddle cards can also stay under max=140 but have
+  // substantial non-background content; keep the two checks composable.
+  if (p.mean < 9 || p.max < 50 || p.nonBgPct < 0.5 || (p.max < 140 && p.nonBgPct < 5)) {
+    const comps = Array.isArray(report.components) ? report.components.join(',') : '';
+    return `env target not visible for ${id}: map=${report.mapId} mean=${p.mean} max=${p.max} bright=${p.brightPct}% nonBg=${p.nonBgPct}% colors=${p.colors} components=${comps}`;
+  }
+  return '';
+}
+
 export function buildGenericStageSpec(entry) {
   const st = entry.preview && entry.preview.stage ? entry.preview.stage : {};
   return {
@@ -608,6 +632,7 @@ export async function captureGenericStage({ page, serverUrl, outRoot, releaseDir
       throw new Error(issue);
     }
   }
+  const expectedMap = envExpectedMap(entry);
   const info = await page.eval(`(() => {
     const frame = document.querySelector('#preview-frame');
     const win = frame && frame.contentWindow;
@@ -615,6 +640,60 @@ export async function captureGenericStage({ page, serverUrl, outRoot, releaseDir
     let st = null;
     if (dbg && typeof dbg.__fxStats === 'function') { try { st = dbg.__fxStats(); } catch (e) { st = null; } }
     try { if (dbg) { dbg.freeze(true); if (dbg.renderOnce) { dbg.renderOnce(); dbg.renderOnce(); } } } catch (e) {}
+    let envVisibility = null;
+    if (${JSON.stringify(entry.layer === 'env')} && dbg && dbg.R && dbg.R.gl) {
+      try {
+        const mi = typeof dbg.mapInfo === 'function' ? dbg.mapInfo() : { id: '' };
+        const perf = typeof dbg.perfStats === 'function' ? dbg.perfStats() : {};
+        const gl = dbg.R.gl;
+        const w = gl.drawingBufferWidth || 0, h = gl.drawingBufferHeight || 0;
+        const px = new Uint8Array(w * h * 4);
+        gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        const step = 2;
+        let sum = 0, sum2 = 0, max = 0, bright = 0, nonzero = 0, n = 0;
+        const freq = new Map();
+        for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step) {
+          const i = (y * w + x) * 4;
+          const r = px[i], g = px[i + 1], b = px[i + 2];
+          const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          sum += l; sum2 += l * l; if (l > max) max = l; if (l > 90) bright++; if (l > 0) nonzero++;
+          const q = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+          freq.set(q, (freq.get(q) || 0) + 1);
+          n++;
+        }
+        let modalQ = 0, modalCount = -1;
+        for (const [q, c] of freq) if (c > modalCount) { modalCount = c; modalQ = q; }
+        const mr = ((modalQ >> 10) & 31) << 3, mg = ((modalQ >> 5) & 31) << 3, mb = (modalQ & 31) << 3;
+        let nonBg = 0;
+        for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step) {
+          const i = (y * w + x) * 4;
+          const d = Math.abs(px[i] - mr) + Math.abs(px[i + 1] - mg) + Math.abs(px[i + 2] - mb);
+          if (d > 24) nonBg++;
+        }
+        const mean = n ? sum / n : 0;
+        const variance = n ? Math.max(0, sum2 / n - mean * mean) : 0;
+        envVisibility = {
+          layer: 'env',
+          id: ${JSON.stringify(id)},
+          expectedMap: ${JSON.stringify(expectedMap)},
+          mapId: mi && mi.id || '',
+          mapMatches: !!(mi && mi.id === ${JSON.stringify(expectedMap)}),
+          state: dbg.G ? dbg.G.state : null,
+          components: ${JSON.stringify(Array.isArray(state0.preview && state0.preview.components) ? state0.preview.components : [])},
+          chunksBuilt: perf.chunksBuilt ?? null,
+          chunksTotal: perf.chunksTotal ?? null,
+          pixel: {
+            width: w, height: h, samples: n,
+            mean: +mean.toFixed(2), std: +Math.sqrt(variance).toFixed(2), max: +max.toFixed(1),
+            brightPct: +(100 * bright / Math.max(1, n)).toFixed(2),
+            nonBgPct: +(100 * nonBg / Math.max(1, n)).toFixed(2),
+            colors: freq.size, nonzero,
+          },
+        };
+      } catch (e) {
+        envVisibility = { layer: 'env', id: ${JSON.stringify(id)}, expectedMap: ${JSON.stringify(expectedMap)}, error: String(e && e.message || e) };
+      }
+    }
     const st2 = dbg && typeof dbg.__fxStats === 'function' ? (() => { try { return dbg.__fxStats(); } catch (e) { return st; } })() : st;
     const s = st2 || st;
     return {
@@ -632,8 +711,17 @@ export async function captureGenericStage({ page, serverUrl, outRoot, releaseDir
       } : null,
       glError: (() => { try { return dbg && dbg.R && dbg.R.gl ? dbg.R.gl.getError() : -1; } catch (e) { return -1; } })(),
       errors: (win && win.__errors) || null,
+      envVisibility,
     };
   })()`);
+  if (entry.layer === 'env') {
+    const envIssue = envVisibilityIssue(info.envVisibility, id);
+    if (envIssue) {
+      cleanPageErrors(page, 'env visibility ' + id);
+      throw new Error(envIssue);
+    }
+    targetVisibility = info.envVisibility;
+  }
   const rel = relJoin(releaseDirRel, 'stages', `auto__${safeName(id)}__after.png`);
   await page.screenshot(path.join(outRoot, ...rel.split('/')));
   cleanPageErrors(page, 'generic stage ' + id);
@@ -643,7 +731,7 @@ export async function captureGenericStage({ page, serverUrl, outRoot, releaseDir
     spec,
     shot: {
       before: before || null,
-      after: { file: rel, commit, label: toLabel, targetVisibility, ...info },
+      after: { file: rel, commit, label: toLabel, targetVisibility, envVisibility: info.envVisibility || null, ...info },
     },
   };
 }

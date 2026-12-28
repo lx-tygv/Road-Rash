@@ -110,6 +110,9 @@ async function loadFrame(frame, url, signal) {
     err.name = 'AbortError';
     throw err;
   }
+  // Preview recipes assume a fresh neon title screen; map cycling persists in
+  // localStorage, so clear any selection left by the previous preview.
+  try { localStorage.setItem('baoli_moto_map_v1', 'neon'); } catch { /* ignore */ }
   await navigateFrame(frame, url, signal, 12000);
   if (signal && signal.aborted) {
     const err = new Error('preview aborted');
