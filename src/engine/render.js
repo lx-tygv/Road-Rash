@@ -955,7 +955,7 @@ void main(){
     vec2 sd = rl > 1e-4 ? vec2(rx, ry) / rl : vec2(0.0, 1.0);
     vec2 stv = vec2(-sd.y, sd.x);
     float spd = length(aVel);
-    float trailLen = aMisc.y * clamp(spd * 0.085, 0.55, 1.9);
+    float trailLen = aMisc.y * clamp(spd * 0.06, 0.6, 1.5);
     float tt = clamp(corner.y * 0.5 + 0.5, 0.0, 1.0);
     wp += uCamRight * (stv.x * corner.x * aMisc.x) + uCamUp * (stv.y * corner.x * aMisc.x);
     wp += uCamRight * (-sd.x * tt * trailLen) + uCamUp * (-sd.y * tt * trailLen);
@@ -984,7 +984,7 @@ void main(){
     vec2 sd = rl > 1e-4 ? vec2(rx, ry) / rl : vec2(0.0, 1.0);
     vec2 stv = vec2(-sd.y, sd.x);
     float spd = length(aVel);
-    float trailLen = aMisc.y * clamp(spd * 0.06, 0.55, 1.45);
+    float trailLen = aMisc.y * clamp(spd * 0.055, 0.6, 1.4);
     float tt = clamp(corner.y * 0.5 + 0.5, 0.0, 1.0);
     wp += uCamRight * (stv.x * corner.x * aMisc.x) + uCamUp * (stv.y * corner.x * aMisc.x);
     wp += uCamRight * (-sd.x * tt * trailLen) + uCamUp * (-sd.y * tt * trailLen);
@@ -1220,12 +1220,10 @@ void main(){
       float base = q.y + 0.75;
       float m = smoothstep(0.0, 0.07, tip) * smoothstep(0.0, 0.07, base);
       float flip = fract(sd * 0.713) < 0.5 ? 1.0 : -1.0;
-      float face = step(0.0, q.x * flip + q.y * 0.18);
-      float lvl = 0.58 + 0.40 * face;
       float ridge = 1.0 - smoothstep(0.02, 0.07, abs(q.x * flip - q.y * 0.16));
       float inner = smoothstep(0.06, 0.26, min(tip * 0.47, base));
-      a = m * lvl * (1.0 - 0.18 * ridge);
-      edgeMask = m * (1.0 - inner) * 0.85;
+      a = m * (1.0 - 0.10 * ridge);
+      edgeMask = clamp((1.0 - inner) * 0.95 + ridge * 0.25, 0.0, 1.0) * m;
       hotCore = 0.0;
     } else {
       // fallback flame blob
@@ -1362,8 +1360,16 @@ void main(){
     if (vKind > 21.5 && vKind < 26.5) {
       // Kinetic edge treatment: lit warm rim on dark debris (capped <= 0.6, no emission),
       // subtle warm edge lift on glowing wedges/streaks/sparks that keeps preset theme hue.
-      if (vKind > 25.5) rgb = mix(rgb, vec3(0.60, 0.34, 0.16), clamp(edgeMask, 0.0, 1.0) * 0.72);
-      else rgb = mix(rgb, rgb * 1.12 + vec3(0.08, 0.035, 0.008), clamp(edgeMask, 0.0, 1.0) * 0.55);
+      if (vKind > 25.5) {
+        // Two-tone non-emissive chip: face uses the ramp colour at full value, shadow facet is
+        // darkened, and the lit rim/crease lifts to a warm edge (all <= 0.72, never glowing).
+        vec2 qd = vUV;
+        float flipC = fract(vFx.w * 0.713) < 0.5 ? 1.0 : -1.0;
+        float faceC = step(0.0, qd.x * flipC + qd.y * 0.18);
+        vec3 shadeC = rgb * 0.42;
+        vec3 rimC = min(rgb * 1.35 + vec3(0.16, 0.09, 0.045), vec3(0.72));
+        rgb = mix(mix(shadeC, rgb, faceC), rimC, clamp(edgeMask, 0.0, 1.0) * 0.95);
+      } else rgb = mix(rgb, rgb * 1.12 + vec3(0.08, 0.035, 0.008), clamp(edgeMask, 0.0, 1.0) * 0.55);
     } else if (vFx2.w > 0.5) {
       // Sharp neon magenta #FF007F eroded-edge / outer-rim tint, capped to role peak.
       vec3 mag = vec3(peak, 0.0, peak * 0.5);
@@ -2942,7 +2948,7 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
           const ca = Math.cos(fanA), sa = Math.sin(fanA);
           axX = kdirX * ca + t2x * sa; axY = kdirY * ca + t2y * sa; axZ = kdirZ * ca + t2z * sa;
         } else if (i < mainCount) {
-          const phi = (Math.random() * 2 - 1) * (axisSpread * Math.PI / 180);
+          const phi = (Math.random() * 1.6 - 0.8) * (axisSpread * Math.PI / 180);
           const cP = Math.cos(phi), sP = Math.sin(phi);
           const useV = Math.random() < 0.7;
           const pxn = useV ? t2x : t1x, pyn = useV ? t2y : t1y, pzn = useV ? t2z : t1z;
@@ -2951,9 +2957,16 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
           axY = kdirY * cP + pyn * sP * sideS;
           axZ = kdirZ * cP + pzn * sP * sideS;
         } else if (i < mainCount + tanCount) {
+          // Tangent-bucket streaks stay exactly perpendicular to the force axis (dot=0);
+          // bias most toward t1 (camera depth) so they foreshorten into short depth streaks
+          // instead of adding vertical spokes that would read as a radial star.
           const tAng = Math.random() * TAU;
           const cT = Math.cos(tAng), sT = Math.sin(tAng);
-          axX = t1x * cT + t2x * sT; axY = t1y * cT + t2y * sT; axZ = t1z * cT + t2z * sT;
+          const tanDepthBias = Math.random() < 0.75;
+          const sgn = tanDepthBias ? (cT < 0 ? -1 : 1) : (sT < 0 ? -1 : 1);
+          axX = (tanDepthBias ? t1x : t2x) * sgn;
+          axY = (tanDepthBias ? t1y : t2y) * sgn;
+          axZ = (tanDepthBias ? t1z : t2z) * sgn;
         } else {
           axX = -kdirX; axY = -kdirY; axZ = -kdirZ;
         }
@@ -3007,6 +3020,25 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
         sx0 = spawnShift > 0 ? wx - vx * spawnShift : spawnX;
         sy0 = spawnShift > 0 ? wy - vy * spawnShift : spawnY;
         sz0 = spawnShift > 0 ? wz - vz * spawnShift : spawnZ;
+      }
+      // Kinetic spray spread: seed streaks & chips on a small ring around the contact point
+      // so the burst fans outward as separate directional speed lines / chips instead of
+      // overlapping at a single point (which would read as a radial star).
+      if ((kind === FX_SHAPE.KINETIC_STREAK || kind === FX_SHAPE.MICRO_DEBRIS) && hasDir) {
+        let b1x, b1y, b1z, b2x, b2y, b2z;
+        if (kineticDir) {
+          b1x = t1x; b1y = t1y; b1z = t1z; b2x = t2x; b2y = t2y; b2z = t2z;
+        } else {
+          const bl1 = Math.sqrt(dirZ * dirZ + dirX * dirX) || 1;
+          b1x = -dirZ / bl1; b1y = 0; b1z = dirX / bl1;
+          b2x = dirY * b1z - dirZ * b1y; b2y = dirZ * b1x - dirX * b1z; b2z = dirX * b1y - dirY * b1x;
+          const bl2 = Math.sqrt(b2x * b2x + b2y * b2y + b2z * b2z) || 1;
+          b2x /= bl2; b2y /= bl2; b2z /= bl2;
+        }
+        const rad = (kind === FX_SHAPE.KINETIC_STREAK ? (0.06 + Math.random() * 0.32) : (0.06 + Math.random() * 0.24)) * scale;
+        const oa = Math.random() * TAU;
+        const oc = Math.cos(oa) * rad, os = Math.sin(oa) * rad;
+        sx0 += b1x * oc + b2x * os; sy0 += b1y * oc + b2y * os; sz0 += b1z * oc + b2z * os;
       }
       const idx = _pSpawnFxRaw(sx0, sy0, sz0, vx, vy, vz, tLife, tSize, tSizeY,
         r0, g0, b0, alpha, kind, gravity, drag, growX, growY, rot, rotVel, endScale,
