@@ -331,6 +331,29 @@ try {
     assert(sp.layers.every(L => L.life[1] < 0.320), `${id} +320ms must have no residue`);
     assert(sp.layers.every(L => L.life[1] < 0.500), `${id} +500ms must be recycled`);
   }
+  // R5: clear light/heavy tier hierarchy (analytical peak 1.3-1.5x) plus larger late debris;
+  // heavy ramps and alphas must exceed light per layer so peak brightness and area both scale.
+  {
+    const lightSpec = specs['fx.combat.hit'], heavySpec = specs['fx.combat.heavy'];
+    const peakRatio = evidence.timing['fx.combat.heavy'].peak / evidence.timing['fx.combat.hit'].peak;
+    evidence.r5PeakRatio = +peakRatio.toFixed(4);
+    assert(peakRatio >= 1.30 && peakRatio <= 1.50, `R5 heavy/light analytical peak ratio out of 1.3-1.5x (got ${peakRatio.toFixed(3)})`, { light: evidence.timing['fx.combat.hit'].peak, heavy: evidence.timing['fx.combat.heavy'].peak });
+    for (const layerId of ['L0', 'L1', 'L2', 'L3', 'L4']) {
+      const lL = lightSpec.layers.find(l => l.kineticLayer === layerId);
+      const lH = heavySpec.layers.find(l => l.kineticLayer === layerId);
+      assert(layerId === 'L3' ? lH.alpha >= lL.alpha : lH.alpha > lL.alpha, `R5 heavy ${layerId} alpha must exceed light for brighter peak (L3 saturates at 1.0 and scales via ramp/count)`, { light: lL.alpha, heavy: lH.alpha });
+      if (layerId !== 'L4') {
+        const maxL = Math.max(...lL.ramp.map(c => Math.max(c[0], c[1], c[2])));
+        const maxH = Math.max(...lH.ramp.map(c => Math.max(c[0], c[1], c[2])));
+        assert(maxH > maxL, `R5 heavy ${layerId} ramp must be brighter than light`, { maxL, maxH });
+      }
+    }
+    const l4L = lightSpec.layers.find(l => l.kineticLayer === 'L4');
+    const l4H = heavySpec.layers.find(l => l.kineticLayer === 'L4');
+    assert(l4L.size[0] >= 0.22 - 1e-9 && l4L.sizeY[0] >= 0.17 - 1e-9, 'R5 light L4 ember chips must be larger at +200ms', l4L.size);
+    assert(l4H.size[0] >= 0.25 - 1e-9 && l4H.sizeY[0] >= 0.20 - 1e-9, 'R5 heavy L4 ember chips must be larger at +200ms', l4H.size);
+    assert(l4L.alphaPow <= 0.5 + 1e-9 && l4H.alphaPow <= 0.5 + 1e-9 && l4L.alpha >= 0.6 && l4H.alpha >= 0.6, 'R5 L4 ember fade/dark contract drifted', { light: [l4L.alpha, l4L.alphaPow], heavy: [l4H.alpha, l4H.alphaPow] });
+  }
   // R2 readability coverage: main bodies/wedges are large enough to read at 800x450, sparks
   // are velocity-stretched + gravity-driven, debris chips tumble and stay dark/non-emissive.
   for (const id of kineticIds) {
@@ -602,6 +625,7 @@ try {
       assert(t200.length > 0 && t200.every(s => !s.kinds[22] && !s.kinds[23] && !s.kinds[24] && !s.kinds[25]), `${which} L0-L3 residue after ~185ms`, t200.slice(0, 3));
       const anc200 = cr.samples.filter(s => s.ageMs >= 195 && s.ageMs <= 210);
       assert(anc200.length > 0 && anc200.every(s => s.kinds[26] >= 3), `${which} R4 +200ms ember anchor needs >=3 readable L4 chips`, anc200.slice(0, 3));
+      assert(anc200.every(s => s.kinds[26] === 3), `${which} R5 +200ms ember anchor must leave exactly 3 readable L4 chips (1-3 budget)`, anc200.slice(0, 3));
       const t240 = cr.samples.filter(s => s.ageMs >= 240);
       assert(t240.length > 0 && t240.every(s => s.parts === 0 && s.core === 0 && s.sec === 0 && s.amb === 0), `${which} particles not fully gone by 240ms`, t240.slice(0, 3));
       const t500 = cr.samples.filter(s => s.ageMs >= 320);

@@ -964,8 +964,9 @@ void main(){
     vec2 wd = pl > 1e-4 ? pd / pl : vec2(0.0, -1.0);
     vec2 side = vec2(-wd.y, wd.x);
     wp += dirW * (corner.y * aMisc.y);
-    // R4: slimmer blade (0.38 vs 0.55) opens negative space between the 2-3 peak shards.
-    wp += uCamRight * (side.x * corner.x * aMisc.x * 0.38) + uCamUp * (side.y * corner.x * aMisc.x * 0.38);
+    // R5: slimmer blade (0.34 vs 0.38) + shorter wedge + wider fan opens negative space
+    // between the 2-3 peak shards so every silhouette stays separately readable.
+    wp += uCamRight * (side.x * corner.x * aMisc.x * 0.32) + uCamUp * (side.y * corner.x * aMisc.x * 0.32);
   } else if (kind > 23.5 && kind < 24.5) {
     // KINETIC_STREAK: anchored head at particle pos, conical tail trails opposite screen velocity
     float rx = dot(aVel, uCamRight), ry = dot(aVel, uCamUp);
@@ -1197,7 +1198,9 @@ void main(){
       hotCore = clamp(inner * body * 0.16, 0.0, 0.16);
       edgeMask = body * (1.0 - inner) * smoothstep(0.50, 0.95, r) * 0.55;
     } else if (vKind < 23.5) {
-      // 23 IMPACT_WEDGE: asymmetric hard-edge wedge, wide cut root at hit point -> pointed tip
+      // 23 IMPACT_WEDGE: asymmetric hard-edge wedge, wide cut root at hit point -> pointed tip,
+      // with a lit silhouette rim (edge bloom) plus a bright inner spine so the blade reads as
+      // glowing layered material instead of a flat fill.
       float st = clamp(0.5 + 0.5 * vUV.y, 0.0, 1.0);
       float skew = (fract(sd * 0.731) - 0.5) * 0.6 * (1.0 - st);
       float w = mix(1.0, 0.045, pow(st, 0.66));
@@ -1209,8 +1212,11 @@ void main(){
       // shards do not sum to white at the shoulder) -> bright blade -> transparent ember tip.
       float tipTaper = 1.0 - smoothstep(0.80, 1.0, st) * 0.42;
       float rootLift = mix(0.62, 1.0, smoothstep(0.0, 0.20, st));
+      float rimBand = body * smoothstep(0.50, 0.93, abs(sx));
+      float innerLine = body * (1.0 - smoothstep(0.03, 0.14, abs(sx))) * smoothstep(0.03, 0.15, st) * (1.0 - smoothstep(0.72, 0.96, st));
       a = body * notch * rootCut * (0.68 + 0.32 * (1.0 - st)) * tipTaper * rootLift;
-      edgeMask = body * smoothstep(0.35, 0.90, abs(sx)) * 0.9;
+      a += innerLine * notch * rootCut * 0.24;
+      edgeMask = clamp(rimBand * 0.95 + innerLine * 0.60, 0.0, 1.0);
       hotCore = 0.0;
     } else if (vKind < 24.5) {
       // 24 KINETIC_STREAK: conical streak, thick anchored head -> razor tail, analytic drag
@@ -1238,16 +1244,18 @@ void main(){
       edgeMask = body * (1.0 - head) * smoothstep(0.50, 0.95, st) * 0.7;
       hotCore = clamp(head * body * 0.34, 0.0, 0.34);
     } else if (vKind < 26.5) {
-      // 26 MICRO_DEBRIS: dark non-emissive triangular chip, two-tone facet + lit rim (no glow)
+      // 26 MICRO_DEBRIS: dark non-emissive triangular chip, two-tone material flip + thick lit
+      // rim and semi-transparent warm fill so it reads as a solid chip instead of a hollow icon.
       vec2 q = vUV;
       float tip = 0.95 - 1.889 * abs(q.x) - q.y;
       float base = q.y + 0.75;
       float m = smoothstep(0.0, 0.07, tip) * smoothstep(0.0, 0.07, base);
       float flip = fract(sd * 0.713) < 0.5 ? 1.0 : -1.0;
       float ridge = 1.0 - smoothstep(0.02, 0.07, abs(q.x * flip - q.y * 0.16));
-      float inner = smoothstep(0.06, 0.26, min(tip * 0.47, base));
-      a = m * (1.0 - 0.10 * ridge);
-      edgeMask = clamp((1.0 - inner) * 0.95 + ridge * 0.25, 0.0, 1.0) * m;
+      float inner = smoothstep(0.16, 0.38, min(tip * 0.46, base));
+      float rim = clamp(1.0 - inner + ridge * 0.25, 0.0, 1.0);
+      a = m * mix(0.68, 1.0, rim);
+      edgeMask = clamp((1.0 - inner) * 0.95 + ridge * 0.28, 0.0, 1.0) * m;
       hotCore = 0.0;
     } else {
       // fallback flame blob
@@ -1395,11 +1403,14 @@ void main(){
         float faceC = step(0.0, qd.x * flipC + qd.y * 0.18);
         float ageE = clamp(vFx.x, 0.0, 1.0);
         float glowE = smoothstep(0.35, 0.88, ageE);
-        vec3 shadeC = rgb * 0.42;
-        vec3 rimC = min(rgb * (1.35 + 0.50 * glowE) + vec3(0.16, 0.085, 0.040) + glowE * vec3(0.16, 0.07, 0.022), vec3(0.68 + 0.34 * glowE, 0.50, 0.26));
-        rgb = mix(mix(shadeC, rgb, faceC), rimC, clamp(edgeMask, 0.0, 1.0) * 0.92);
-        rgb = mix(rgb, rimC, glowE * 0.32);
-        rgb = mix(rgb, rgb * 1.42 + vec3(0.060, 0.024, 0.008) * glowE, glowE * 0.60 * faceC);
+        // R5: warm dark-orange semi-transparent fill (readable ember at +200ms without
+        // emission) + thicker warm rim capped below 0.9 so it never becomes a bright blob.
+        vec3 fillC = rgb * 1.25 + vec3(0.11, 0.045, 0.015) + glowE * vec3(0.11, 0.045, 0.015);
+        vec3 shadeC = fillC * 0.52;
+        vec3 rimC = min(fillC * (1.28 + 0.40 * glowE) + vec3(0.12, 0.060, 0.026) + glowE * vec3(0.08, 0.035, 0.012), vec3(0.82 + 0.12 * glowE, 0.48, 0.24));
+        rgb = mix(mix(shadeC, fillC, faceC), rimC, clamp(edgeMask, 0.0, 1.0) * 0.86);
+        rgb = mix(rgb, rimC, glowE * 0.22);
+        rgb = min(rgb, vec3(1.35));
       } else if (vKind > 21.5 && vKind < 22.5) {
         // 22 Contact light: hot contact centre -> amber rim -> ember forward flare (never a bead).
         float gst = clamp(0.5 + 0.5 * vUV.y, 0.0, 1.0);
@@ -1415,13 +1426,19 @@ void main(){
         // plus a lit warm edge; alpha tails fade out in shape/cov so the tip reads transparent,
         // not a flat solid sheet. Root colours derive from each theme ramp to keep preset hues.
         float gst = clamp(0.5 + 0.5 * vUV.y, 0.0, 1.0);
-        vec3 hotC = min(rgb * 1.12 + vec3(0.06, 0.026, 0.008), vec3(1.35, 0.88, 0.40));
+        // R5: keep the hot root amber-gold instead of pale yellow so stacked peak wedges read
+        // as layered glowing material and never fuse into a white-yellow blob.
+        vec3 hotC = min(rgb * 1.10 + vec3(0.05, 0.020, 0.006), vec3(1.35, 0.76, 0.30));
         vec3 emberC = rgb * vec3(0.78, 0.50, 0.38);
         vec3 gcol = mix(hotC, rgb, smoothstep(0.0, 0.36, gst));
         gcol = mix(gcol, emberC, smoothstep(0.46, 0.94, gst));
         if (vKind > 22.5 && vKind < 23.5) {
           cov *= mix(1.0, 0.42, smoothstep(0.52, 1.0, gst));
-          gcol = mix(gcol, min(gcol * 1.16 + vec3(0.06, 0.025, 0.006), vec3(1.35)), clamp(edgeMask, 0.0, 1.0) * 0.60);
+          // R5 wedge edge bloom + inner spine: lift the rim and inner line toward warm
+          // amber-orange (capped <= 1.35) so the blade keeps material depth without a white blob.
+          float em = clamp(edgeMask, 0.0, 1.0);
+          gcol = mix(gcol, min(gcol * 1.16 + vec3(0.06, 0.025, 0.006), vec3(1.32)), em * 0.58);
+          gcol += vec3(0.020, 0.009, 0.003) * em;
         } else if (vKind > 23.5 && vKind < 24.5) {
           cov *= mix(1.0, 0.32, smoothstep(0.35, 1.0, gst));
           gcol = mix(gcol, min(gcol * 1.18 + vec3(0.05, 0.020, 0.006), vec3(1.35)), clamp(edgeMask, 0.0, 1.0) * 0.55);
@@ -3009,11 +3026,12 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
       if (kineticDir) {
         if (kind === FX_SHAPE.IMPACT_WEDGE) {
           // One dominant main wedge along the force axis + 1-2 smaller offset wedges leave gaps.
-          // R4: wider fan angles and a smaller secondary footprint separate the peak-frame shards.
-          const fanA = count >= 3 ? (i === 0 ? 0.0 : (i === 1 ? 1.02 : -1.02)) : (i === 0 ? 0.0 : 0.88);
+          // R5: wider fan angles (±1.28rad heavy / ±1.08rad light), smaller secondary footprint
+          // and lateral root separation so peak-frame wedges never fuse at the rider shoulder.
+          const fanA = count >= 3 ? (i === 0 ? 0.0 : (i === 1 ? 1.45 : -1.45)) : (i === 0 ? 0.0 : 1.15);
           const ca = Math.cos(fanA), sa = Math.sin(fanA);
           axX = kdirX * ca + t2x * sa; axY = kdirY * ca + t2y * sa; axZ = kdirZ * ca + t2z * sa;
-          if (i > 0) { tSize *= 0.36; tSizeY *= 0.42; }
+          if (i > 0) { tSize *= 0.28; tSizeY *= 0.30; }
         } else if (kind === FX_SHAPE.KINETIC_STREAK) {
           if (i < mainCount) {
             const phi = (Math.random() * 1.6 - 0.8) * (axisSpread * Math.PI / 180);
@@ -3043,9 +3061,14 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
           // Material sparks & micro debris: force-direction cone. One short reverse-side
           // debris chip keeps the peak silhouette asymmetric; all other chips follow force.
           const isRev = kind === FX_SHAPE.MICRO_DEBRIS && i === count - 1;
+          const isShort = kind === FX_SHAPE.MICRO_DEBRIS && count >= 5 && i === count - 2;
           if (isRev) {
             axX = -kdirX; axY = -kdirY; axZ = -kdirZ;
             sp *= 0.34; tSize *= 0.62; tSizeY *= 0.62; tLife *= 0.72;
+          } else if (isShort) {
+            // R5: heavy strike retires its 2nd short chip before +195ms so exactly 3 larger
+            // ember chips remain at the +200ms anchor (light also leaves 3).
+            sp *= 0.62; tSize *= 0.88; tSizeY *= 0.88; tLife *= 0.85;
           } else {
             const half = kind === FX_SHAPE.MATERIAL_SPARK ? Math.min(spread, 0.62) : Math.min(spread, 0.55);
             const phi = (Math.random() * 2 - 1) * half;
@@ -3128,16 +3151,17 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
         const oc = Math.cos(oa) * rad, os = Math.sin(oa) * rad;
         sx0 += b1x * oc + b2x * os; sy0 += b1y * oc + b2y * os; sz0 += b1z * oc + b2z * os;
       }
-      // R4 peak-frame hierarchy: secondary wedges lift to opposite sides of the contact root
-      // along t2 (slight backward root bias) and dim to 58%, so the peak reads as one dominant
-      // amber blade + 1-2 separated smaller shards with visible negative gaps instead of one fan.
+      // R5 peak-frame hierarchy: secondary wedges lift to opposite sides of the contact root
+      // along t2 (-0.36*scale) and stagger FORWARD away from the victim shoulder (+0.14*scale
+      // along kdir), so the peak reads as one dominant amber blade + 1-2 smaller separated
+      // wedges with clear negative gaps and the rider silhouette stays uncovered.
       if (kind === FX_SHAPE.IMPACT_WEDGE && i > 0) {
-        const ws = (i === 1 ? 1 : -1) * 0.20 * scale;
-        sx0 += t2x * ws - kdirX * 0.07 * scale;
-        sy0 += t2y * ws - kdirY * 0.07 * scale;
-        sz0 += t2z * ws - kdirZ * 0.07 * scale;
+        const ws = (i === 1 ? 1 : -1) * 0.36 * scale;
+        sx0 += t2x * ws + kdirX * 0.14 * scale;
+        sy0 += t2y * ws + kdirY * 0.14 * scale;
+        sz0 += t2z * ws + kdirZ * 0.14 * scale;
       }
-      const partAlpha = (kind === FX_SHAPE.IMPACT_WEDGE && i > 0) ? alpha * 0.50 : alpha;
+      const partAlpha = (kind === FX_SHAPE.IMPACT_WEDGE && i > 0) ? alpha * 0.52 : alpha;
       const idx = _pSpawnFxRaw(sx0, sy0, sz0, vx, vy, vz, tLife, tSize, tSizeY,
         r0, g0, b0, partAlpha, kind, gravity, drag, growX, growY, rot, rotVel, endScale,
         prio, mode, erosion, disturb, seed, fresnel, distort, flow,
