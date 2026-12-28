@@ -188,7 +188,7 @@ try {
         kinetic: !!sp.kinetic, template: sp.template || '', materialType: sp.materialType || '', helmetDiameter: sp.helmetDiameter || 0,
         palette: sp.palette || null, materialInterface: sp.materialInterface || null, budget: sp.budget || null, timingAnchors: sp.timingAnchors || null,
         layers: sp.layers.map(l => ({ role: l.role, kind: l.kind, count: l.count, rate: l.rate || 0, activationCount: l.activationCount || 0, alpha: l.alpha, mode: l.mode, minTier: l.minTier || 0, ramp: l.ramp, erosion: l.erosion || 0, instant: l.instant || 0, spin: l.spin || 0, turb: l.turb || 0, flow: l.flow || 0,
-          layer: l.layer || '', name: l.name || '', life: l.life || null, size: l.size || null, sizeY: l.sizeY || null, drag: l.drag || 0, dragModel: l.dragModel || '', dragFormula: l.dragFormula || '',
+          layer: l.layer || '', name: l.name || '', life: l.life || null, size: l.size || null, sizeY: l.sizeY || null, speed: l.speed || null, drag: l.drag || 0, dragModel: l.dragModel || '', dragFormula: l.dragFormula || '',
           phaseI: l.phaseI !== undefined ? l.phaseI : null, phaseA: l.phaseA !== undefined ? l.phaseA : null, alphaPow: l.alphaPow || 0, endScale: l.endScale || 0, gravity: l.gravity || 0,
           material: l.material || '', nonEmissive: !!l.nonEmissive, spread: l.spread !== undefined ? l.spread : 0, axisMix: l.axisMix || null, tierLocked: !!l.tierLocked, kineticLayer: l.kineticLayer || '' })) };
     }
@@ -251,11 +251,11 @@ try {
     assert(L2.role === 1 && L2.count >= 5 && L2.count <= 9, `${id} L2 streak count out of 5-9`, L2);
     assert(L2.life[0] >= 0.045 - 1e-9 && L2.life[1] <= 0.115 + 1e-9, `${id} L2 streak life out of 45-115ms`, L2.life);
     assert(L2.dragModel === 'analytic' && L2.dragFormula === 'v0*(1-exp(-drag*age))/drag' && L2.drag > 0, `${id} L2 must declare analytic drag model`, L2);
-    assert(L2.axisMix && L2.axisMix.main >= 0.65 && L2.axisMix.main <= 0.75 && L2.axisMix.tangent >= 0.15 && L2.axisMix.tangent <= 0.25 && L2.axisMix.reverse >= 0.05 && L2.axisMix.reverse <= 0.15 && L2.axisMix.spreadDeg === 25, `${id} L2 axisMix out of frozen bands`, L2.axisMix);
+    assert(L2.axisMix && L2.axisMix.main >= 0.70 && L2.axisMix.main <= 0.85 && L2.axisMix.tangent >= 0.15 && L2.axisMix.tangent <= 0.30 && L2.axisMix.reverse >= 0 && L2.axisMix.reverse <= 0.15 && L2.axisMix.spreadDeg === 45, `${id} L2 axisMix out of R2 bands`, L2.axisMix);
     const mCnt = Math.max(1, Math.min(L2.count, Math.round(L2.count * L2.axisMix.main)));
     const tCnt = Math.max(0, Math.min(L2.count - mCnt, Math.round(L2.count * L2.axisMix.tangent)));
     const rCnt = L2.count - mCnt - tCnt;
-    assert(mCnt / L2.count >= 0.65 && mCnt / L2.count <= 0.75 && tCnt / L2.count >= 0.15 && tCnt / L2.count <= 0.25 && rCnt / L2.count >= 0.05 && rCnt / L2.count <= 0.15, `${id} L2 integer axis counts out of frozen bands`, { mCnt, tCnt, rCnt, count: L2.count });
+    assert(mCnt / L2.count >= 0.70 && mCnt / L2.count <= 0.85 && tCnt / L2.count >= 0.15 && tCnt / L2.count <= 0.30 && rCnt / L2.count >= 0 && rCnt / L2.count <= 0.15, `${id} L2 integer axis counts out of R2 bands`, { mCnt, tCnt, rCnt, count: L2.count });
     // L3 Material Sparks: 3-8, 60-180ms, default rider material.
     const L3 = by.L3;
     assert(L3.role === 1 && L3.count >= 3 && L3.count <= 8, `${id} L3 spark count out of 3-8`, L3);
@@ -326,6 +326,14 @@ try {
     assert(sp.layers.every(L => L.life[1] <= 0.240 + 1e-9), `${id} layers must finish by 240ms`);
     assert(sp.layers.every(L => L.life[1] < 0.320), `${id} +320ms must have no residue`);
     assert(sp.layers.every(L => L.life[1] < 0.500), `${id} +500ms must be recycled`);
+  }
+  // R2 readability coverage: main bodies/wedges are large enough to read at 800x450, sparks
+  // are velocity-stretched + gravity-driven, debris chips tumble and stay dark/non-emissive.
+  for (const id of kineticIds) {
+    const sp = specs[id], L1 = sp.layers.find(l => l.kineticLayer === 'L1'), L2 = sp.layers.find(l => l.kineticLayer === 'L2'), L3 = sp.layers.find(l => l.kineticLayer === 'L3'), L4 = sp.layers.find(l => l.kineticLayer === 'L4');
+    assert(L1.size[0] >= 0.19 && L2.sizeY[0] >= 0.27 && L2.speed[1] >= 18, `${id} R2 L1/L2 readability scale too small`, { L1: L1.size, L2: L2.sizeY, speed: L2.speed });
+    assert(L3.gravity === 10 && L3.drag > 0 && L3.size[0] >= 0.050 && L3.sizeY[0] >= 0.13, `${id} R2 spark needs gravity/drag/readable head+tail`, L3);
+    assert(L4.size[0] >= 0.070 && L4.spin > 0 && L4.gravity > 0 && L4.mode === 1 && L4.nonEmissive && L4.alpha >= 0.6, `${id} R2 debris needs readable size/tumble/dark material`, L4);
   }
   // Five unlockable combat presets keep their own theme ramps but use the kinetic template.
   const themeSigs = new Set();
@@ -506,12 +514,14 @@ try {
         if (k === 24) streaks.push({ x: P.jetX[i], y: P.jetY[i], z: P.jetZ[i] });
         init.set(P.seed[i], { k, px: P.px[i], py: P.py[i], pz: P.pz[i], vx: P.vx[i], vy: P.vy[i], vz: P.vz[i], life0: P.life[i], drag: P.drag[i] });
       }
-      const baseLen = Math.hypot(1, 0.25, 0.1);
-      const base = [1 / baseLen, 0.25 / baseLen, 0.1 / baseLen];
+      // World force axis: hit dirX is passed in lat-space (+side towards victim), world +x runs
+      // opposite to +lat, so kinetic specs emit along (-1, 0.25, 0.1) (attacker -> victim).
+      const baseLen = Math.hypot(-1, 0.25, 0.1);
+      const base = [-1 / baseLen, 0.25 / baseLen, 0.1 / baseLen];
       const buckets = { main: 0, tangent: 0, reverse: 0 };
       for (const j of streaks) {
         const dot = j.x * base[0] + j.y * base[1] + j.z * base[2];
-        if (dot >= Math.cos(25 * Math.PI / 180) - 1e-6) buckets.main++;
+        if (dot >= Math.cos(45 * Math.PI / 180) - 1e-6) buckets.main++;
         else if (Math.abs(dot) <= 1e-4) buckets.tangent++;
         else if (dot <= -0.999) buckets.reverse++;
       }
@@ -579,7 +589,7 @@ try {
       for (const k of [22, 23, 24, 25, 26]) assert(cr.kinds0[k] === ex.kinds[k], `${which} kind ${k} count expected ${ex.kinds[k]}, got ${cr.kinds0[k]}`, cr.kinds0);
       assert(Object.keys(cr.kinds0).every(k => +k >= 22 && +k <= 26), `${which} spawned banned/legacy kinds`, cr.kinds0);
       assert(cr.l0Diameter >= 0.25 * 0.48 - 1e-6 && cr.l0Diameter <= 0.45 * 0.48 + 1e-6, `${which} runtime L0 diameter out of 0.25-0.45 helmet dia`, cr.l0Diameter);
-      assert(cr.buckets.main === 6 && cr.buckets.tangent === 2 && cr.buckets.reverse === 1, `${which} streak axis buckets expected 6/2/1`, cr.buckets);
+      assert(cr.buckets.main === 7 && cr.buckets.tangent === 2 && cr.buckets.reverse === 0, `${which} streak axis buckets expected 7/2/0`, cr.buckets);
       assert(cr.dragSamples > 0 && cr.dragMaxErr < 5e-3, `${which} analytic drag displacement diverged from v0*(1-exp(-drag*t))/drag`, { dragSamples: cr.dragSamples, dragMaxErr: cr.dragMaxErr });
       assert(cr.samples.some(s => s.kinds[22] === 1 && s.kinds[23] === ex.kinds[23]), `${which} L0/L1 not visible during early window`);
       const t120 = cr.samples.filter(s => s.ageMs >= 125);

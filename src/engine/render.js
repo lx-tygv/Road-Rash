@@ -860,7 +860,7 @@ void main(){
   float rearAxis = smoothstep(0.60, 0.92, axisView);
   bool hasJetDir = dot(aJetDir, aJetDir) > 0.25;
   vec3 jetW = hasJetDir ? normalize(aJetDir) : vec3(0.0);
-  bool fgKind = (kind > 15.5 && kind < 19.5) || (kind > 21.5 && kind < 23.5);
+  bool fgKind = (kind > 15.5 && kind < 19.5) || (kind > 21.5 && kind < 22.5);
   if (fgKind) {
     // View-space pull-forward: keep core bursts / strike ring / crescent in front of the
     // rider torso (all within the same single instanced draw call; shards & sparks stay 3D).
@@ -977,6 +977,17 @@ void main(){
     float cr = cos(rot), sr = sin(rot);
     vec2 s = vec2(corner.x * aMisc.x, corner.y * aMisc.y);
     wp += uCamRight * (s.x*cr - s.y*sr) + uCamUp * (s.x*sr + s.y*cr);
+  } else if (kind > 24.5 && kind < 25.5) {
+    // MATERIAL_SPARK: bright head anchored at particle pos, short tapered trail opposite velocity
+    float rx = dot(aVel, uCamRight), ry = dot(aVel, uCamUp);
+    float rl = length(vec2(rx, ry));
+    vec2 sd = rl > 1e-4 ? vec2(rx, ry) / rl : vec2(0.0, 1.0);
+    vec2 stv = vec2(-sd.y, sd.x);
+    float spd = length(aVel);
+    float trailLen = aMisc.y * clamp(spd * 0.06, 0.55, 1.45);
+    float tt = clamp(corner.y * 0.5 + 0.5, 0.0, 1.0);
+    wp += uCamRight * (stv.x * corner.x * aMisc.x) + uCamUp * (stv.y * corner.x * aMisc.x);
+    wp += uCamRight * (-sd.x * tt * trailLen) + uCamUp * (-sd.y * tt * trailLen);
   } else if (kind > 13.5 && kind < 14.5) {
     // ground-plane sigil: flat on the road, spinning around world up
     vec2 gr = vec2(uCamRight.x, uCamRight.z);
@@ -1164,7 +1175,7 @@ void main(){
       float inner = 1.0 - smoothstep(0.18, 0.46 + 0.04 * sin(sd * 5.0), r);
       float dent = 1.0 - 0.32 * (1.0 - smoothstep(0.0, 0.22, abs(p.x * 0.85 - p.y * 0.5 - (fract(sd * 0.7) - 0.5) * 0.35)));
       a = body * dent * (0.86 + 0.14 * inner);
-      hotCore = clamp(inner * body * 0.42, 0.0, 0.42);
+      hotCore = clamp(inner * body * 0.22, 0.0, 0.22);
       edgeMask = body * (1.0 - inner) * smoothstep(0.55, 0.95, r) * 0.5;
     } else if (vKind < 23.5) {
       // 23 IMPACT_WEDGE: asymmetric hard-edge wedge, wide cut root at hit point -> pointed tip
@@ -1191,30 +1202,30 @@ void main(){
       edgeMask = body * smoothstep(0.5, 0.95, st) * (1.0 - inner) * 0.85;
       hotCore = 0.0;
     } else if (vKind < 25.5) {
-      // 25 MATERIAL_SPARK: hard-edged irregular chip / spark fleck with flat facet
-      vec2 q = vUV;
-      float ang = fract(sd * 0.617) * 6.2831853;
-      float c = cos(ang), s = sin(ang);
-      vec2 r = vec2(c * q.x - s * q.y, s * q.x + c * q.y);
-      float k = abs(r.x) * 0.92 + abs(r.y) * ((r.x * r.y > 0.0) ? 1.08 : 0.74);
-      float shape = 1.0 - smoothstep(0.80, 0.88, k);
-      float chip = 1.0 - smoothstep(0.02, 0.10, abs(r.x * 0.9 - r.y * 0.42 + (fract(sd * 0.41) - 0.5) * 0.3));
-      float lvl = 0.66 + 0.30 * step(0.0, r.x * 0.65 + r.y * 0.35);
-      a = shape * lvl * (1.0 - 0.32 * chip);
-      edgeMask = shape * chip * 0.7;
-      hotCore = 0.0;
+      // 25 MATERIAL_SPARK: bright glowing head + short tapered warm tail (velocity-stretched)
+      float st = clamp(0.5 + 0.5 * vUV.y, 0.0, 1.0);
+      float w = mix(1.0, 0.12, pow(st, 0.85));
+      float sx = vUV.x / max(w, 0.05);
+      float body = 1.0 - smoothstep(0.68, 0.92, abs(sx));
+      float head = 1.0 - smoothstep(0.24, 0.48, st);
+      float taper = 1.0 - 0.45 * st;
+      float fleck = 0.86 + 0.14 * step(0.0, vUV.x);
+      a = body * taper * (0.72 + 0.28 * head) * fleck;
+      edgeMask = body * (1.0 - head) * smoothstep(0.55, 0.95, st) * 0.5;
+      hotCore = clamp(head * body * 0.55, 0.0, 0.55);
     } else if (vKind < 26.5) {
-      // 26 MICRO_DEBRIS: dark non-emissive triangular chip with flat two-tone facet
+      // 26 MICRO_DEBRIS: dark non-emissive triangular chip, two-tone facet + lit rim (no glow)
       vec2 q = vUV;
       float tip = 0.95 - 1.889 * abs(q.x) - q.y;
       float base = q.y + 0.75;
       float m = smoothstep(0.0, 0.07, tip) * smoothstep(0.0, 0.07, base);
       float flip = fract(sd * 0.713) < 0.5 ? 1.0 : -1.0;
       float face = step(0.0, q.x * flip + q.y * 0.18);
-      float lvl = 0.60 + 0.38 * face;
+      float lvl = 0.58 + 0.40 * face;
       float ridge = 1.0 - smoothstep(0.02, 0.07, abs(q.x * flip - q.y * 0.16));
-      a = m * lvl * (1.0 - 0.22 * ridge);
-      edgeMask = 0.0;
+      float inner = smoothstep(0.06, 0.26, min(tip * 0.47, base));
+      a = m * lvl * (1.0 - 0.18 * ridge);
+      edgeMask = m * (1.0 - inner) * 0.85;
       hotCore = 0.0;
     } else {
       // fallback flame blob
@@ -1343,12 +1354,17 @@ void main(){
   if (vKind > 15.5) {
     float peak = max(max(rgb.r, rgb.g), rgb.b);
     if (hotCore > 0.001) {
-      // Pure saturated white core (peak 2.2, no pink wash). Presets keep their theme ramps
-      // on the outer bands while the hot center is forced to white.
-      vec3 hot = vec3(2.2, 2.2, 2.2);
+      // Kinetic impact kinds keep a warm amber-white hot core (never a pure white blob);
+      // legacy stylized kinds keep the saturated white core (peak 2.2, no pink wash).
+      vec3 hot = (vKind > 21.5 && vKind < 26.5) ? vec3(2.15, 1.82, 1.22) : vec3(2.2, 2.2, 2.2);
       rgb = mix(rgb, hot, clamp(hotCore, 0.0, 1.0));
     }
-    if (vFx2.w > 0.5) {
+    if (vKind > 21.5 && vKind < 26.5) {
+      // Kinetic edge treatment: lit warm rim on dark debris (capped <= 0.6, no emission),
+      // subtle warm edge lift on glowing wedges/streaks/sparks that keeps preset theme hue.
+      if (vKind > 25.5) rgb = mix(rgb, vec3(0.60, 0.34, 0.16), clamp(edgeMask, 0.0, 1.0) * 0.72);
+      else rgb = mix(rgb, rgb * 1.12 + vec3(0.08, 0.035, 0.008), clamp(edgeMask, 0.0, 1.0) * 0.55);
+    } else if (vFx2.w > 0.5) {
       // Sharp neon magenta #FF007F eroded-edge / outer-rim tint, capped to role peak.
       vec3 mag = vec3(peak, 0.0, peak * 0.5);
       rgb = mix(rgb, mag, clamp(edgeMask, 0.0, 1.0));
@@ -2780,6 +2796,15 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
   // the spawn point by -carrierVel*dt so the carrier velocity does not teleport the
   // newborn past the exhaust (which previously pushed the plume onto/over the bike).
   const spawnShift = dt > 0 ? dt : 0;
+  // Kinetic Neon Impact contact-space correction: hitEnemy passes dirX in lat direction
+  // (+side = towards the victim), but world +x runs opposite to +lat (wx = centerX - lat).
+  // Flip the X force axis and nudge the anchor from lat+1.2 to lat+0.8 so the burst roots at
+  // the victim's near-side shoulder and fans attacker -> victim instead of back at the attacker.
+  if ((spec.kinetic || spec.template === 'kinetic-neon-impact') && Math.abs(dirX) > 1e-6) {
+    const sideSign = dirX > 0 ? 1 : -1;
+    wx += sideSign * 0.4;
+    dirX = -dirX;
+  }
   const spawnX = wx - baseVx * spawnShift;
   const spawnY = wy - baseVy * spawnShift;
   const spawnZ = wz - baseVz * spawnShift;
@@ -2913,13 +2938,13 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
       let axX = dirX, axY = dirY, axZ = dirZ;
       if (kineticDir) {
         if (kind === FX_SHAPE.IMPACT_WEDGE) {
-          const fanA = count >= 3 ? (i === 0 ? -0.42 : (i === 1 ? 0.06 : 0.40)) : (i === 0 ? -0.34 : 0.36);
+          const fanA = count >= 3 ? (i === 0 ? -0.58 : (i === 1 ? 0.04 : 0.60)) : (i === 0 ? -0.46 : 0.50);
           const ca = Math.cos(fanA), sa = Math.sin(fanA);
           axX = kdirX * ca + t2x * sa; axY = kdirY * ca + t2y * sa; axZ = kdirZ * ca + t2z * sa;
         } else if (i < mainCount) {
           const phi = (Math.random() * 2 - 1) * (axisSpread * Math.PI / 180);
           const cP = Math.cos(phi), sP = Math.sin(phi);
-          const useV = Math.random() < 0.5;
+          const useV = Math.random() < 0.7;
           const pxn = useV ? t2x : t1x, pyn = useV ? t2y : t1y, pzn = useV ? t2z : t1z;
           const sideS = Math.random() < 0.5 ? -1 : 1;
           axX = kdirX * cP + pxn * sP * sideS;

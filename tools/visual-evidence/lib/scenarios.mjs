@@ -92,7 +92,7 @@ const STAGE_SPECS = [
 const RACE_SCENARIOS = [
   {
     id: 'batch1_pilotA_combat_kick_neon', group: 'Pilot A / 批次 1 战斗打击', map: 'neon', z: 360, lat: 1.1, speed: 24,
-    kind: 'combat', side: 0, waitAfterHitMs: 20,
+    kind: 'combat', side: 1, waitAfterHitMs: 20,
     note: '实机重击 kick 命中 AI（真实 attack→hitEnemy→fxImpactEvent 路径，正常速度 24）捕获 Kinetic Neon Impact 峰值：L0 暖琥珀接触闪光 + L1 冲击楔片 + L2 动能拖尾，无圆环/星芒。',
   },
   {
@@ -102,7 +102,7 @@ const RACE_SCENARIOS = [
   },
   {
     id: 'batch1_kinetic_heavy_highspeed_neon', group: 'Pilot A / 批次 1 战斗打击', map: 'neon', z: 360, lat: 1.1, speed: 70,
-    kind: 'combat', side: 0, waitAfterHitMs: 20,
+    kind: 'combat', side: 1, waitAfterHitMs: 20,
     note: '高速实机重击 kick 命中 AI（neon speed=70，真实 attack→hitEnemy→fxImpactEvent 路径）捕获 Kinetic Neon Impact 峰值。',
   },
   {
@@ -331,7 +331,7 @@ function raceTriggerScript(sc) {
 
 const COMBAT_SEQ_TARGETS = [-50, 0, 17, 35, 50, 80, 120, 200, 240, 320, 500];
 const COMBAT_CONTACT_TARGETS = [-50, 0, 17, 50, 80, 120, 200, 320, 500];
-const COMBAT_PHASE_NOTE = 'Kinetic Neon Impact（L0–L5，L5 可选省略）：L0 暖琥珀接触闪光（25–45ms，0.25–0.45 头盔直径）→ L1 非对称冲击楔片（35–65ms）→ L2 锥形动能拖尾（45–115ms，解析风阻位移，6 主轴/2 切向/1 反向）→ L3 材质火花（60–180ms，默认骑手材质 + 预留接口）→ L4 暗色三角微碎屑（90–220ms，非自发光）；总时长约 200–240ms，≤500ms 回收；无完整圆环/星芒/机械放射。';
+const COMBAT_PHASE_NOTE = 'Kinetic Neon Impact（L0–L5，L5 可选省略）：L0 暖琥珀接触闪光（28–44ms，0.37–0.45 头盔直径）→ L1 非对称冲击楔片（42–64ms，±33° 扇形）→ L2 锥形动能拖尾（55–115ms，解析风阻位移，7 主轴 ±45° 扇形/2 切向/0 反向）→ L3 材质火花（72–172ms，亮琥珀自发光 + 短拖尾，默认骑手材质 + 预留接口）→ L4 暗色三角微碎屑（100–220ms，非自发光，旋转/重力）；总时长约 200–240ms，≤500ms 回收；无完整圆环/星芒/机械放射。';
 const KINETIC_PHASE_NOTE = COMBAT_PHASE_NOTE + ' 全序列真实 rAF 连续单次命中，0/+17/+35ms 为峰值/楔片窗口，+120ms 核心不可见，+200ms 残留 ≤5%，+320ms 无残留，+500ms 已回收。';
 const COMBAT_PRESET_SEQS = [
   { slug: 'thunder', title: '雷暴崩碎', note: '主题保留电光青蓝/雷蓝主色与紫蓝边缘，几何使用 Kinetic Neon Impact L0-L4 暖色主题坡（无星芒/圆环）。' },
@@ -395,8 +395,8 @@ const SEQ_SPECS = [
   {
     id: 'kinetic-gameplay-heavy-neon', title: '实机正常速度 — 重击 kick（fx.combat.heavy / neon / speed 24）', buildKeyTargets: ['current'],
     layer: 'fx', target: 'fx.combat.heavy', carrier: 'rider', equip: { slot: 'fxCombat', id: 'combat_default' },
-    gameplay: true, map: 'neon', z: 360, lat: 1.1, speed: 24, side: 0, quality: 'high',
-    trigger: `dbg.attack(0);`, durationMs: 520,
+    gameplay: true, map: 'neon', z: 360, lat: 1.1, speed: 24, side: 1, quality: 'high',
+    trigger: `dbg.attack(1);`, durationMs: 520,
     phaseNote: KINETIC_PHASE_NOTE + ' 真实游戏内赛道霓虹（speed 24 正常速度），真实 attack→hitEnemy→fxImpactEvent，连续单次命中（heavy kick）。',
     targets: COMBAT_SEQ_TARGETS, contactTargets: COMBAT_CONTACT_TARGETS,
     captionNote: '真实游戏内场景（neon / race / high / speed 24 / kick 重击） · 3×3 接触表（全 11 帧见 player.html 与 meta.json）',
@@ -404,8 +404,8 @@ const SEQ_SPECS = [
   {
     id: 'kinetic-gameplay-heavy-highspeed', title: '实机高速 — 重击 kick（fx.combat.heavy / neon / speed 70）', buildKeyTargets: ['current'],
     layer: 'fx', target: 'fx.combat.heavy', carrier: 'rider', equip: { slot: 'fxCombat', id: 'combat_default' },
-    gameplay: true, map: 'neon', z: 360, lat: 1.1, speed: 70, side: 0, quality: 'high',
-    trigger: `dbg.attack(0);`, durationMs: 520,
+    gameplay: true, map: 'neon', z: 360, lat: 1.1, speed: 70, side: 1, quality: 'high',
+    trigger: `dbg.attack(1);`, durationMs: 520,
     phaseNote: KINETIC_PHASE_NOTE + ' 最严苛高速实机场景（neon speed 70），真实 attack→hitEnemy→fxImpactEvent，连续单次命中（heavy kick）。',
     targets: COMBAT_SEQ_TARGETS, contactTargets: COMBAT_CONTACT_TARGETS,
     captionNote: '真实游戏内高速场景（neon / race / high / speed 70 / kick 重击） · 3×3 接触表（全 11 帧见 player.html 与 meta.json）',

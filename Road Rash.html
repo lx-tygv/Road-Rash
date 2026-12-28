@@ -2258,7 +2258,7 @@ const FX_KINETIC_PALETTE = {
 // HDR ceilings preserved: Core <= 2.2, Secondary <= 1.35, Ambient <= 0.6.
 const FX_KINETIC_RAMP_CORE = [[1.70, 1.66, 1.55], [1.35, 1.21, 0.86], [1.00, 0.706, 0.216]];
 const FX_KINETIC_RAMP_WEDGE = [[1.35, 0.953, 0.292], [1.00, 0.455, 0.102], [0.788, 0.263, 0.086]];
-const FX_KINETIC_RAMP_STREAK = [[1.00, 0.455, 0.102], [0.788, 0.263, 0.086], [0.42, 0.18, 0.08]];
+const FX_KINETIC_RAMP_STREAK = [[1.00, 0.706, 0.216], [1.00, 0.455, 0.102], [0.788, 0.263, 0.086]];
 const FX_KINETIC_RAMP_SPARK = [[1.35, 1.18, 0.84], [1.00, 0.706, 0.216], [0.788, 0.263, 0.086]];
 const FX_KINETIC_RAMP_DEBRIS = [[0.404, 0.145, 0.102], [0.26, 0.13, 0.10], [0.196, 0.149, 0.149]];
 // Reserved material interface (default rider, generic fallback, extensible by registration).
@@ -2294,21 +2294,25 @@ function fxMakeKineticLayers(heavy, ramps) {
   const sparkRamp = r.spark || FX_KINETIC_RAMP_SPARK;
   const debrisRamp = r.debris || FX_KINETIC_RAMP_DEBRIS;
   const heavyN = heavy ? 1 : 0;
-  // 9 streaks → 6 main (66.7%) / 2 tangent (22.2%) / 1 reverse (11.1%), all inside
-  // the frozen 65–75% / 15–25% / 5–15% direction bands.
-  const streakMix = { main: 0.6667, tangent: 0.2222, reverse: 0.1111, spreadDeg: 25 };
+  // 9 streaks: 7 main inside the +/-45deg force sector (77.8%), 2 tangent (22.2%),
+  // 0 reverse, so every streak reads along attacker -> victim in a single frame.
+  const streakMix = { main: 0.7778, tangent: 0.2222, reverse: 0, spreadDeg: 45 };
   return [
-    // L0 Contact Flash: 1 compact asymmetric warm core, 25-45ms, 0.25-0.45 helmet diameter.
-    { layer: 'L0', name: 'contact-flash', role: FX_ROLE.CORE, kind: FX_SHAPE.CONTACT_FLASH, count: 1, life: heavyN ? [0.032, 0.044] : [0.028, 0.040], size: heavyN ? [0.078, 0.090] : [0.072, 0.082], sizeY: heavyN ? [0.078, 0.090] : [0.072, 0.082], speed: [0, 0], ramp: coreRamp, alpha: 0.98, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.86, spin: 0, alphaPow: 2.0, phaseI: 0.45, tierLocked: true, kineticLayer: 'L0' },
-    // L1 Impact Wedge: 2-3 asymmetric wedges, 35-65ms, 0.8-1.5 helmet diameter long axis.
-    { layer: 'L1', name: 'impact-wedge', role: FX_ROLE.SECONDARY, kind: FX_SHAPE.IMPACT_WEDGE, count: heavyN ? 3 : 2, life: heavyN ? [0.044, 0.064] : [0.036, 0.060], size: [0.16, 0.22], sizeY: [0.22, 0.32], speed: [0, 0], ramp: wedgeRamp, alpha: 0.95, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.82, spin: 0, alphaPow: 3.0, phaseI: 0.46, tierLocked: true, kineticLayer: 'L1' },
-    // L2 Kinetic Streaks: 9 conical trails with analytic drag displacement; 45-115ms.
-    // Axis mix is exact at integer counts: 6 main / 2 tangent / 1 reverse.
-    { layer: 'L2', name: 'kinetic-streaks', role: FX_ROLE.SECONDARY, kind: FX_SHAPE.KINETIC_STREAK, count: 9, life: [0.045, 0.115], size: [0.032, 0.052], sizeY: [0.22, 0.40], speed: [9, 15], ramp: streakRamp, alpha: 0.95, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 0, drag: 6.5, growX: 0, growY: 0, endScale: 0.62, spin: 0, alphaPow: 5.0, phaseI: 0.22, tierLocked: true, kineticLayer: 'L2', axisMix: streakMix, dragModel: 'analytic', dragFormula: 'v0*(1-exp(-drag*age))/drag' },
-    // L3 Material Sparks: 5/6 scattered chips, 60-180ms, default rider material + reserved interface.
-    { layer: 'L3', name: 'material-sparks', role: FX_ROLE.SECONDARY, kind: FX_SHAPE.MATERIAL_SPARK, count: heavyN ? 6 : 5, life: [0.062, 0.168], size: [0.035, 0.062], sizeY: [0.045, 0.085], speed: [3.5, 8.5], ramp: sparkRamp, alpha: 0.95, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 8, drag: 3.2, growX: 0, growY: 0, endScale: 0.5, spin: 9, alphaPow: 4.2, phaseI: 0.055, tierLocked: true, kineticLayer: 'L3', material: 'spark', spread: 0.85 },
-    // L4 Micro Debris: 4/5 dark non-emissive triangle chips, 90-220ms.
-    { layer: 'L4', name: 'micro-debris', role: FX_ROLE.AMBIENT, kind: FX_SHAPE.MICRO_DEBRIS, count: heavyN ? 5 : 4, life: [0.095, 0.220], size: [0.035, 0.065], sizeY: [0.030, 0.058], speed: [4.0, 9.0], ramp: debrisRamp, alpha: 0.85, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 1, flow: 0, gravity: 11, drag: 3.4, growX: 0, growY: 0, endScale: 0.72, spin: 14, alphaPow: 5.0, phaseI: 0.055, tierLocked: true, kineticLayer: 'L4', nonEmissive: true, material: 'debris', spread: 0.85 },
+    // L0 Contact Flash: 1 compact asymmetric warm core, 28-44ms, 0.37-0.45 helmet diameter.
+    { layer: 'L0', name: 'contact-flash', role: FX_ROLE.CORE, kind: FX_SHAPE.CONTACT_FLASH, count: 1, life: heavyN ? [0.032, 0.044] : [0.028, 0.040], size: heavyN ? [0.096, 0.108] : [0.088, 0.104], sizeY: heavyN ? [0.096, 0.108] : [0.088, 0.104], speed: [0, 0], ramp: coreRamp, alpha: 1.0, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.86, spin: 0, alphaPow: 1.6, phaseI: 0.38, tierLocked: true, kineticLayer: 'L0' },
+    // L1 Impact Wedge: 2-3 broad asymmetric wedges fanning +/-33deg inside the force sector, 42-64ms,
+    // full length 1.0-1.5 helmet diameter, wide cut root at contact point -> hard pointed tip.
+    { layer: 'L1', name: 'impact-wedge', role: FX_ROLE.SECONDARY, kind: FX_SHAPE.IMPACT_WEDGE, count: heavyN ? 3 : 2, life: heavyN ? [0.048, 0.064] : [0.042, 0.060], size: heavyN ? [0.23, 0.32] : [0.20, 0.28], sizeY: heavyN ? [0.27, 0.36] : [0.24, 0.34], speed: [0, 0], ramp: wedgeRamp, alpha: 1.0, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.88, spin: 0, alphaPow: 1.8, phaseI: 0.32, tierLocked: true, kineticLayer: 'L1' },
+    // L2 Kinetic Streaks: 9 broad conical trails with exact analytic drag displacement; 55-115ms.
+    // Heads launch fast in a +/-45deg fan so they separate into distinct readable lines at +17ms
+    // and stay visible as thinner secondary lines through +50..+80ms before fading out by +120ms.
+    { layer: 'L2', name: 'kinetic-streaks', role: FX_ROLE.SECONDARY, kind: FX_SHAPE.KINETIC_STREAK, count: 9, life: heavyN ? [0.060, 0.115] : [0.055, 0.105], size: heavyN ? [0.052, 0.080] : [0.046, 0.072], sizeY: heavyN ? [0.32, 0.52] : [0.28, 0.46], speed: heavyN ? [13, 22] : [11, 19], ramp: streakRamp, alpha: 0.96, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 0, drag: 5.0, growX: 0, growY: 0, endScale: 0.62, spin: 0, alphaPow: heavyN ? 2.7 : 2.5, phaseI: 0.20, tierLocked: true, kineticLayer: 'L2', axisMix: streakMix, dragModel: 'analytic', dragFormula: 'v0*(1-exp(-drag*age))/drag' },
+    // L3 Material Sparks: 5/6 bright self-lit amber sparks with short velocity-stretched tails,
+    // 72-172ms, tangential scatter + gravity + drag, default rider material + reserved interface.
+    { layer: 'L3', name: 'material-sparks', role: FX_ROLE.SECONDARY, kind: FX_SHAPE.MATERIAL_SPARK, count: heavyN ? 6 : 5, life: heavyN ? [0.080, 0.172] : [0.072, 0.160], size: heavyN ? [0.062, 0.105] : [0.055, 0.095], sizeY: heavyN ? [0.16, 0.24] : [0.14, 0.21], speed: heavyN ? [8.5, 15] : [7, 13], ramp: sparkRamp, alpha: 1.0, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 10, drag: 2.6, growX: 0, growY: 0, endScale: 0.68, spin: 9, alphaPow: 3.6, phaseI: 0.12, tierLocked: true, kineticLayer: 'L3', material: 'spark', spread: 0.9 },
+    // L4 Micro Debris: 4/5 dark non-emissive tumbling triangle chips, 100-220ms, launch cone with
+    // gravity/drag/spin; two-tone facets + lit edge keep them readable on black stage and night road.
+    { layer: 'L4', name: 'micro-debris', role: FX_ROLE.AMBIENT, kind: FX_SHAPE.MICRO_DEBRIS, count: heavyN ? 5 : 4, life: heavyN ? [0.108, 0.220] : [0.100, 0.212], size: heavyN ? [0.085, 0.135] : [0.075, 0.120], sizeY: heavyN ? [0.080, 0.125] : [0.070, 0.115], speed: heavyN ? [8, 15] : [6.5, 12], ramp: debrisRamp, alpha: 0.8, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 1, flow: 0, gravity: 14, drag: 2.8, growX: 0, growY: 0, endScale: 0.80, spin: 16, alphaPow: 3.6, phaseI: 0.06, tierLocked: true, kineticLayer: 'L4', nonEmissive: true, material: 'debris', spread: 0.65 },
   ];
 }
 const FX_KINETIC_META = {
@@ -9123,7 +9127,7 @@ void main(){
   float rearAxis = smoothstep(0.60, 0.92, axisView);
   bool hasJetDir = dot(aJetDir, aJetDir) > 0.25;
   vec3 jetW = hasJetDir ? normalize(aJetDir) : vec3(0.0);
-  bool fgKind = (kind > 15.5 && kind < 19.5) || (kind > 21.5 && kind < 23.5);
+  bool fgKind = (kind > 15.5 && kind < 19.5) || (kind > 21.5 && kind < 22.5);
   if (fgKind) {
     // View-space pull-forward: keep core bursts / strike ring / crescent in front of the
     // rider torso (all within the same single instanced draw call; shards & sparks stay 3D).
@@ -9240,6 +9244,17 @@ void main(){
     float cr = cos(rot), sr = sin(rot);
     vec2 s = vec2(corner.x * aMisc.x, corner.y * aMisc.y);
     wp += uCamRight * (s.x*cr - s.y*sr) + uCamUp * (s.x*sr + s.y*cr);
+  } else if (kind > 24.5 && kind < 25.5) {
+    // MATERIAL_SPARK: bright head anchored at particle pos, short tapered trail opposite velocity
+    float rx = dot(aVel, uCamRight), ry = dot(aVel, uCamUp);
+    float rl = length(vec2(rx, ry));
+    vec2 sd = rl > 1e-4 ? vec2(rx, ry) / rl : vec2(0.0, 1.0);
+    vec2 stv = vec2(-sd.y, sd.x);
+    float spd = length(aVel);
+    float trailLen = aMisc.y * clamp(spd * 0.06, 0.55, 1.45);
+    float tt = clamp(corner.y * 0.5 + 0.5, 0.0, 1.0);
+    wp += uCamRight * (stv.x * corner.x * aMisc.x) + uCamUp * (stv.y * corner.x * aMisc.x);
+    wp += uCamRight * (-sd.x * tt * trailLen) + uCamUp * (-sd.y * tt * trailLen);
   } else if (kind > 13.5 && kind < 14.5) {
     // ground-plane sigil: flat on the road, spinning around world up
     vec2 gr = vec2(uCamRight.x, uCamRight.z);
@@ -9427,7 +9442,7 @@ void main(){
       float inner = 1.0 - smoothstep(0.18, 0.46 + 0.04 * sin(sd * 5.0), r);
       float dent = 1.0 - 0.32 * (1.0 - smoothstep(0.0, 0.22, abs(p.x * 0.85 - p.y * 0.5 - (fract(sd * 0.7) - 0.5) * 0.35)));
       a = body * dent * (0.86 + 0.14 * inner);
-      hotCore = clamp(inner * body * 0.42, 0.0, 0.42);
+      hotCore = clamp(inner * body * 0.22, 0.0, 0.22);
       edgeMask = body * (1.0 - inner) * smoothstep(0.55, 0.95, r) * 0.5;
     } else if (vKind < 23.5) {
       // 23 IMPACT_WEDGE: asymmetric hard-edge wedge, wide cut root at hit point -> pointed tip
@@ -9454,30 +9469,30 @@ void main(){
       edgeMask = body * smoothstep(0.5, 0.95, st) * (1.0 - inner) * 0.85;
       hotCore = 0.0;
     } else if (vKind < 25.5) {
-      // 25 MATERIAL_SPARK: hard-edged irregular chip / spark fleck with flat facet
-      vec2 q = vUV;
-      float ang = fract(sd * 0.617) * 6.2831853;
-      float c = cos(ang), s = sin(ang);
-      vec2 r = vec2(c * q.x - s * q.y, s * q.x + c * q.y);
-      float k = abs(r.x) * 0.92 + abs(r.y) * ((r.x * r.y > 0.0) ? 1.08 : 0.74);
-      float shape = 1.0 - smoothstep(0.80, 0.88, k);
-      float chip = 1.0 - smoothstep(0.02, 0.10, abs(r.x * 0.9 - r.y * 0.42 + (fract(sd * 0.41) - 0.5) * 0.3));
-      float lvl = 0.66 + 0.30 * step(0.0, r.x * 0.65 + r.y * 0.35);
-      a = shape * lvl * (1.0 - 0.32 * chip);
-      edgeMask = shape * chip * 0.7;
-      hotCore = 0.0;
+      // 25 MATERIAL_SPARK: bright glowing head + short tapered warm tail (velocity-stretched)
+      float st = clamp(0.5 + 0.5 * vUV.y, 0.0, 1.0);
+      float w = mix(1.0, 0.12, pow(st, 0.85));
+      float sx = vUV.x / max(w, 0.05);
+      float body = 1.0 - smoothstep(0.68, 0.92, abs(sx));
+      float head = 1.0 - smoothstep(0.24, 0.48, st);
+      float taper = 1.0 - 0.45 * st;
+      float fleck = 0.86 + 0.14 * step(0.0, vUV.x);
+      a = body * taper * (0.72 + 0.28 * head) * fleck;
+      edgeMask = body * (1.0 - head) * smoothstep(0.55, 0.95, st) * 0.5;
+      hotCore = clamp(head * body * 0.55, 0.0, 0.55);
     } else if (vKind < 26.5) {
-      // 26 MICRO_DEBRIS: dark non-emissive triangular chip with flat two-tone facet
+      // 26 MICRO_DEBRIS: dark non-emissive triangular chip, two-tone facet + lit rim (no glow)
       vec2 q = vUV;
       float tip = 0.95 - 1.889 * abs(q.x) - q.y;
       float base = q.y + 0.75;
       float m = smoothstep(0.0, 0.07, tip) * smoothstep(0.0, 0.07, base);
       float flip = fract(sd * 0.713) < 0.5 ? 1.0 : -1.0;
       float face = step(0.0, q.x * flip + q.y * 0.18);
-      float lvl = 0.60 + 0.38 * face;
+      float lvl = 0.58 + 0.40 * face;
       float ridge = 1.0 - smoothstep(0.02, 0.07, abs(q.x * flip - q.y * 0.16));
-      a = m * lvl * (1.0 - 0.22 * ridge);
-      edgeMask = 0.0;
+      float inner = smoothstep(0.06, 0.26, min(tip * 0.47, base));
+      a = m * lvl * (1.0 - 0.18 * ridge);
+      edgeMask = m * (1.0 - inner) * 0.85;
       hotCore = 0.0;
     } else {
       // fallback flame blob
@@ -9606,12 +9621,17 @@ void main(){
   if (vKind > 15.5) {
     float peak = max(max(rgb.r, rgb.g), rgb.b);
     if (hotCore > 0.001) {
-      // Pure saturated white core (peak 2.2, no pink wash). Presets keep their theme ramps
-      // on the outer bands while the hot center is forced to white.
-      vec3 hot = vec3(2.2, 2.2, 2.2);
+      // Kinetic impact kinds keep a warm amber-white hot core (never a pure white blob);
+      // legacy stylized kinds keep the saturated white core (peak 2.2, no pink wash).
+      vec3 hot = (vKind > 21.5 && vKind < 26.5) ? vec3(2.15, 1.82, 1.22) : vec3(2.2, 2.2, 2.2);
       rgb = mix(rgb, hot, clamp(hotCore, 0.0, 1.0));
     }
-    if (vFx2.w > 0.5) {
+    if (vKind > 21.5 && vKind < 26.5) {
+      // Kinetic edge treatment: lit warm rim on dark debris (capped <= 0.6, no emission),
+      // subtle warm edge lift on glowing wedges/streaks/sparks that keeps preset theme hue.
+      if (vKind > 25.5) rgb = mix(rgb, vec3(0.60, 0.34, 0.16), clamp(edgeMask, 0.0, 1.0) * 0.72);
+      else rgb = mix(rgb, rgb * 1.12 + vec3(0.08, 0.035, 0.008), clamp(edgeMask, 0.0, 1.0) * 0.55);
+    } else if (vFx2.w > 0.5) {
       // Sharp neon magenta #FF007F eroded-edge / outer-rim tint, capped to role peak.
       vec3 mag = vec3(peak, 0.0, peak * 0.5);
       rgb = mix(rgb, mag, clamp(edgeMask, 0.0, 1.0));
@@ -11043,6 +11063,15 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
   // the spawn point by -carrierVel*dt so the carrier velocity does not teleport the
   // newborn past the exhaust (which previously pushed the plume onto/over the bike).
   const spawnShift = dt > 0 ? dt : 0;
+  // Kinetic Neon Impact contact-space correction: hitEnemy passes dirX in lat direction
+  // (+side = towards the victim), but world +x runs opposite to +lat (wx = centerX - lat).
+  // Flip the X force axis and nudge the anchor from lat+1.2 to lat+0.8 so the burst roots at
+  // the victim's near-side shoulder and fans attacker -> victim instead of back at the attacker.
+  if ((spec.kinetic || spec.template === 'kinetic-neon-impact') && Math.abs(dirX) > 1e-6) {
+    const sideSign = dirX > 0 ? 1 : -1;
+    wx += sideSign * 0.4;
+    dirX = -dirX;
+  }
   const spawnX = wx - baseVx * spawnShift;
   const spawnY = wy - baseVy * spawnShift;
   const spawnZ = wz - baseVz * spawnShift;
@@ -11176,13 +11205,13 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
       let axX = dirX, axY = dirY, axZ = dirZ;
       if (kineticDir) {
         if (kind === FX_SHAPE.IMPACT_WEDGE) {
-          const fanA = count >= 3 ? (i === 0 ? -0.42 : (i === 1 ? 0.06 : 0.40)) : (i === 0 ? -0.34 : 0.36);
+          const fanA = count >= 3 ? (i === 0 ? -0.58 : (i === 1 ? 0.04 : 0.60)) : (i === 0 ? -0.46 : 0.50);
           const ca = Math.cos(fanA), sa = Math.sin(fanA);
           axX = kdirX * ca + t2x * sa; axY = kdirY * ca + t2y * sa; axZ = kdirZ * ca + t2z * sa;
         } else if (i < mainCount) {
           const phi = (Math.random() * 2 - 1) * (axisSpread * Math.PI / 180);
           const cP = Math.cos(phi), sP = Math.sin(phi);
-          const useV = Math.random() < 0.5;
+          const useV = Math.random() < 0.7;
           const pxn = useV ? t2x : t1x, pyn = useV ? t2y : t1y, pzn = useV ? t2z : t1z;
           const sideS = Math.random() < 0.5 ? -1 : 1;
           axX = kdirX * cP + pxn * sP * sideS;
