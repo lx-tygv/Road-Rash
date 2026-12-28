@@ -1028,6 +1028,10 @@ void main(){
   // near-clip plane so they draw over the rider torso regardless of helmet/shoulder depth,
   // while shards & sparks stay depth-tested in normal 3D. Still one instanced draw call.
   if (fgKind) gl_Position.z = -0.999 * gl_Position.w;
+  // R5: L4 ember chips stay readable at +200ms in real races — a small depth pull keeps the
+  // dark-orange fragments from being swallowed by rider/road geometry when the gameplay
+  // camera carry parks them at rider depth (same single draw call; no size/position change).
+  if (kind > 25.5 && kind < 26.5) gl_Position.z -= 0.03 * gl_Position.w;
 }`;
 
 const FS_PARTICLE = `#version 300 es

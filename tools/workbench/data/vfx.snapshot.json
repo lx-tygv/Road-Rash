@@ -15564,10 +15564,10 @@
         },
         "sources": [
           {
-            "endLine": 1544,
+            "endLine": 1548,
             "file": "src/engine/render.js",
             "sha256": "6ad3317a7149926ca3391eb22e0146feb18d2e1b7cc7cc4bafd757eda069c53b",
-            "startLine": 1533
+            "startLine": 1537
           }
         ]
       },
@@ -15649,10 +15649,10 @@
         },
         "sources": [
           {
-            "endLine": 1531,
+            "endLine": 1535,
             "file": "src/engine/render.js",
             "sha256": "9d869225dc2fae5eedba733788ebfdcdde99df71815ebf359d7dc2d6fb8f2f9d",
-            "startLine": 1497
+            "startLine": 1501
           }
         ]
       },
@@ -18895,10 +18895,10 @@
         },
         "sources": [
           {
-            "endLine": 2693,
+            "endLine": 2697,
             "file": "src/engine/render.js",
             "sha256": "a1a31545c29ef20f2d960b63f7cab9452a3774b821515619147192cfadcace9b",
-            "startLine": 2675
+            "startLine": 2679
           }
         ]
       },
@@ -18999,10 +18999,10 @@
         },
         "sources": [
           {
-            "endLine": 2675,
+            "endLine": 2679,
             "file": "src/engine/render.js",
             "sha256": "5474418988c933363b0c6052beb4d79b1afc36c74dda91545333a3df65383d75",
-            "startLine": 2664
+            "startLine": 2668
           }
         ]
       },
@@ -19046,10 +19046,10 @@
         },
         "sources": [
           {
-            "endLine": 2652,
+            "endLine": 2656,
             "file": "src/engine/render.js",
             "sha256": "48e3f8460f4011f2fd066583c6e0884baf179b2686ab7e8d77b8c2eb257698f7",
-            "startLine": 2638
+            "startLine": 2642
           }
         ]
       },
@@ -19134,10 +19134,10 @@
         },
         "sources": [
           {
-            "endLine": 2664,
+            "endLine": 2668,
             "file": "src/engine/render.js",
             "sha256": "bce17ae3567297a65fb3bbc412f22b996be3fc4a4c2b289cea348120f215ca2c",
-            "startLine": 2652
+            "startLine": 2656
           }
         ]
       },
@@ -19222,10 +19222,10 @@
         },
         "sources": [
           {
-            "endLine": 3198,
+            "endLine": 3202,
             "file": "src/engine/render.js",
             "sha256": "b2a9e7e6f896a01fd724404030ea70d71380ade171ebdf447ed8dd17d35dcce8",
-            "startLine": 2693
+            "startLine": 2697
           }
         ]
       },
@@ -19326,10 +19326,10 @@
         },
         "sources": [
           {
-            "endLine": 2638,
+            "endLine": 2642,
             "file": "src/engine/render.js",
             "sha256": "455103962afbeaef4a7ad386b73708fdc9950e6746e39ed1b31f46152554acd9",
-            "startLine": 2620
+            "startLine": 2624
           }
         ]
       },
@@ -20404,10 +20404,10 @@
         },
         "sources": [
           {
-            "endLine": 1372,
+            "endLine": 1376,
             "file": "src/engine/render.js",
             "sha256": "1b9d4727e6b4c2dcf97a9e5dfe561df77727994d3033d1fd55e1072cd535562f",
-            "startLine": 1352
+            "startLine": 1356
           },
           {
             "endLine": 921,
@@ -20517,10 +20517,10 @@
         },
         "sources": [
           {
-            "endLine": 1375,
+            "endLine": 1379,
             "file": "src/engine/render.js",
             "sha256": "b40c2d21aa4a6bb7cff930c2c3b9e4c4445599f96df35c56bf4c274322e62338",
-            "startLine": 1372
+            "startLine": 1376
           }
         ]
       },
@@ -20622,10 +20622,10 @@
         },
         "sources": [
           {
-            "endLine": 1073,
+            "endLine": 1077,
             "file": "src/engine/render.js",
             "sha256": "bdfa1b44577cc13c4fc9374a374bf00d2dc0f71e558e3669f9e7eb4e03f19549",
-            "startLine": 1069
+            "startLine": 1073
           }
         ]
       },
@@ -20727,10 +20727,10 @@
         },
         "sources": [
           {
-            "endLine": 1066,
+            "endLine": 1070,
             "file": "src/engine/render.js",
             "sha256": "07fd62341aae1ad72e43c8c55d30f5026318adf053a6e733606534b9357d85da",
-            "startLine": 1063
+            "startLine": 1067
           }
         ]
       },
@@ -20821,10 +20821,10 @@
         },
         "sources": [
           {
-            "endLine": 1315,
+            "endLine": 1319,
             "file": "src/engine/render.js",
             "sha256": "6f97c14def8be3fee73d032dbc243ae8ad9c44946df10fc5208b3dd026cf16ea",
-            "startLine": 1300
+            "startLine": 1304
           },
           {
             "endLine": 1019,
@@ -20933,10 +20933,10 @@
         },
         "sources": [
           {
-            "endLine": 1057,
+            "endLine": 1061,
             "file": "src/engine/render.js",
             "sha256": "a15cc6041c2dc6ef79482a8d5326afec3f262e54576cc9a8a52f09231ae0c65a",
-            "startLine": 1054
+            "startLine": 1058
           }
         ]
       },
@@ -21022,10 +21022,10 @@
         },
         "sources": [
           {
-            "endLine": 1063,
+            "endLine": 1067,
             "file": "src/engine/render.js",
             "sha256": "4d0e959271147a236ec80199398db841871c7c11655301f2d870711020e757bf",
-            "startLine": 1057
+            "startLine": 1061
           }
         ]
       },
@@ -21115,10 +21115,10 @@
         },
         "sources": [
           {
-            "endLine": 1069,
+            "endLine": 1073,
             "file": "src/engine/render.js",
             "sha256": "9eacc33fc776119c6058eb8e8fe7e170ca728adcea05e1b6f55c31a3fc508c21",
-            "startLine": 1066
+            "startLine": 1070
           }
         ]
       },
@@ -21196,10 +21196,10 @@
         },
         "sources": [
           {
-            "endLine": 1076,
+            "endLine": 1080,
             "file": "src/engine/render.js",
             "sha256": "b167e3b2a8920cc3375b81932608b6868eb0395804d3edc8c90540d4a782c37e",
-            "startLine": 1073
+            "startLine": 1077
           }
         ]
       },
@@ -21988,10 +21988,10 @@
         },
         "sources": [
           {
-            "endLine": 1721,
+            "endLine": 1725,
             "file": "src/engine/render.js",
             "sha256": "3f4b2404ac4f43eea88393cd51ee85576f18949b314614a7b324ff1f5b36f1a7",
-            "startLine": 1712
+            "startLine": 1716
           }
         ]
       },
@@ -22068,10 +22068,10 @@
         },
         "sources": [
           {
-            "endLine": 1692,
+            "endLine": 1696,
             "file": "src/engine/render.js",
             "sha256": "e633bd36aa5b05b7dd9a3ad19636e4c99112b72650961efc89d19e29b9a9f5e4",
-            "startLine": 1682
+            "startLine": 1686
           }
         ]
       },
@@ -22240,10 +22240,10 @@
         },
         "sources": [
           {
-            "endLine": 1658,
+            "endLine": 1662,
             "file": "src/engine/render.js",
             "sha256": "c1555d5a304251ef38f37ab3cf1287d215a8c9ffdddd9116ff0b4793cc2beceb",
-            "startLine": 1656
+            "startLine": 1660
           }
         ]
       },
@@ -22332,10 +22332,10 @@
         },
         "sources": [
           {
-            "endLine": 1728,
+            "endLine": 1732,
             "file": "src/engine/render.js",
             "sha256": "b626b3d4695a9bc086e11ace57ccc68558fbebd319c9e3bb26e14e52e448585c",
-            "startLine": 1726
+            "startLine": 1730
           }
         ]
       },
@@ -22525,10 +22525,10 @@
         },
         "sources": [
           {
-            "endLine": 1652,
+            "endLine": 1656,
             "file": "src/engine/render.js",
             "sha256": "4575430d494472797f53b75727cf10a2c9eac25cf7331b8b5f9e3080ffb4cccd",
-            "startLine": 1646
+            "startLine": 1650
           }
         ]
       },
@@ -22617,10 +22617,10 @@
         },
         "sources": [
           {
-            "endLine": 1744,
+            "endLine": 1748,
             "file": "src/engine/render.js",
             "sha256": "6d3e2bdd9afcdeb4e4506a81a4bda5e8f885c8b5a5ecc298a24b7f627f2ec9f0",
-            "startLine": 1738
+            "startLine": 1742
           }
         ]
       },
@@ -22697,10 +22697,10 @@
         },
         "sources": [
           {
-            "endLine": 1737,
+            "endLine": 1741,
             "file": "src/engine/render.js",
             "sha256": "f7cb9dd460602f3788bbd92159a4433652f077ee18325fc8154f5645be9b178f",
-            "startLine": 1735
+            "startLine": 1739
           }
         ]
       },
@@ -22799,10 +22799,10 @@
         },
         "sources": [
           {
-            "endLine": 1749,
+            "endLine": 1753,
             "file": "src/engine/render.js",
             "sha256": "5c3a494db7d022f8788326e38e8fd6717c6b940dac1592c1664131e47a2ff2bd",
-            "startLine": 1745
+            "startLine": 1749
           }
         ]
       },
@@ -22886,10 +22886,10 @@
         },
         "sources": [
           {
-            "endLine": 1680,
+            "endLine": 1684,
             "file": "src/engine/render.js",
             "sha256": "5e242494e7cbe7397748affbbbf4cbf2ef6a90bb6e1c4be6d713083719e3f2f2",
-            "startLine": 1659
+            "startLine": 1663
           }
         ]
       },
@@ -22966,10 +22966,10 @@
         },
         "sources": [
           {
-            "endLine": 1734,
+            "endLine": 1738,
             "file": "src/engine/render.js",
             "sha256": "3900afb360637823855afc0da6979b984d68786d5093fd67f055971b81bc5300",
-            "startLine": 1729
+            "startLine": 1733
           }
         ]
       },
@@ -23058,10 +23058,10 @@
         },
         "sources": [
           {
-            "endLine": 1709,
+            "endLine": 1713,
             "file": "src/engine/render.js",
             "sha256": "d71d426bc090ea891f663d2f48ae5fd0143bb441f42c92e29c06960c353b0256",
-            "startLine": 1697
+            "startLine": 1701
           }
         ]
       },
@@ -23138,10 +23138,10 @@
         },
         "sources": [
           {
-            "endLine": 1610,
+            "endLine": 1614,
             "file": "src/engine/render.js",
             "sha256": "adac8757b9c220ba3f121877272d81a729a09275a0d1e0f24a70e8e80389c4a3",
-            "startLine": 1593
+            "startLine": 1597
           }
         ]
       },
@@ -23218,10 +23218,10 @@
         },
         "sources": [
           {
-            "endLine": 1725,
+            "endLine": 1729,
             "file": "src/engine/render.js",
             "sha256": "d3e4976a41aa04e65866e0475fb1beed0479e2768f8d760ae21072f7526918ce",
-            "startLine": 1722
+            "startLine": 1726
           }
         ]
       },
@@ -26818,6 +26818,6 @@
       }
     }
   },
-  "fingerprint": "sha256:d38fd82de0b99fb20df42852307cba70ecc2912768998f4df74c95f9bdc88e3c",
+  "fingerprint": "sha256:0987ecd189b310c067ee18ffd9d0766f57912ced627fe260c236f6fe33c58de0",
   "schemaVersion": 1
 }
