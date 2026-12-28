@@ -3092,6 +3092,16 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
           vx = axX * sp + rx * sp * kspread;
           vy = axY * sp + ry * sp * kspread;
           vz = axZ * sp + rz * sp * kspread;
+          // R5 gameplay camera carry: in real races the camera advances with the rider, so
+          // world-anchored ember chips fall behind the camera at highspeed (70) and the
+          // +200ms anchor goes empty. L4 drag (~1.2) decays the carry by the same factor
+          // as the camera travel over the 0.283s capture, so 1.25x rider speed keeps the
+          // 3 late embers at their spawn depth in frame at 70 as well as 24; isolated /
+          // pilot preview stages keep the pure world-space debris (carry=0).
+          if (kind === FX_SHAPE.MICRO_DEBRIS && !PREVIEW.enabled && typeof G !== 'undefined' && G && G.state === 'race' && G.player && G.player.alive) {
+            const carry = (G.player.speed || 0) * 1.25;
+            if (carry > 0) vz += carry;
+          }
         }
       } else if (hasDir) {
         const spreadUse = (kind === FX_SHAPE.MATERIAL_SPARK && materialProfile && Number.isFinite(materialProfile.sparkScatter)) ? spread * materialProfile.sparkScatter : spread;
