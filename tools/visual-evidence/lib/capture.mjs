@@ -74,6 +74,55 @@ export async function captureStages({ page, outRoot, releaseDirRel, currentHtml,
       const state = typeof dbg.previewStageState === 'function' ? dbg.previewStageState() : null;
       dbg.freeze(true);
       if (dbg.renderOnce) { dbg.renderOnce(); dbg.renderOnce(); }
+      let envVisibility = null;
+      if (${JSON.stringify(spec.layer === 'env')} && dbg.R && dbg.R.gl) {
+        try {
+          const expectedMap = ${JSON.stringify(envExpectedMap({ id: spec.target || '' }))};
+          const mi = typeof dbg.mapInfo === 'function' ? dbg.mapInfo() : { id: '' };
+          const perf = typeof dbg.perfStats === 'function' ? dbg.perfStats() : {};
+          const gl = dbg.R.gl;
+          const w = gl.drawingBufferWidth || 0, h = gl.drawingBufferHeight || 0;
+          const px = new Uint8Array(w * h * 4);
+          gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+          const step = 2;
+          let sum = 0, sum2 = 0, max = 0, bright = 0, nonzero = 0, n = 0;
+          const freq = new Map();
+          for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step) {
+            const i = (y * w + x) * 4;
+            const r = px[i], g = px[i + 1], b = px[i + 2];
+            const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            sum += l; sum2 += l * l; if (l > max) max = l; if (l > 90) bright++; if (l > 0) nonzero++;
+            const q = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+            freq.set(q, (freq.get(q) || 0) + 1);
+            n++;
+          }
+          let modalQ = 0, modalCount = -1;
+          for (const [q, c] of freq) if (c > modalCount) { modalCount = c; modalQ = q; }
+          const mr = ((modalQ >> 10) & 31) << 3, mg = ((modalQ >> 5) & 31) << 3, mb = (modalQ & 31) << 3;
+          let nonBg = 0;
+          for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step) {
+            const i = (y * w + x) * 4;
+            if (Math.abs(px[i] - mr) + Math.abs(px[i + 1] - mg) + Math.abs(px[i + 2] - mb) > 24) nonBg++;
+          }
+          const mean = n ? sum / n : 0;
+          const variance = n ? Math.max(0, sum2 / n - mean * mean) : 0;
+          envVisibility = {
+            layer: 'env', id: ${JSON.stringify(spec.target || spec.id)},
+            expectedMap, mapId: mi && mi.id || '', mapMatches: !!(mi && mi.id === expectedMap),
+            state: G.state, components: ${JSON.stringify(Array.isArray(spec.components) ? spec.components : [])},
+            chunksBuilt: perf.chunksBuilt ?? null, chunksTotal: perf.chunksTotal ?? null,
+            pixel: {
+              width: w, height: h, samples: n,
+              mean: +mean.toFixed(2), std: +Math.sqrt(variance).toFixed(2), max: +max.toFixed(1),
+              brightPct: +(100 * bright / Math.max(1, n)).toFixed(2),
+              nonBgPct: +(100 * nonBg / Math.max(1, n)).toFixed(2),
+              colors: freq.size, nonzero,
+            },
+          };
+        } catch (e) {
+          envVisibility = { layer: 'env', id: ${JSON.stringify(spec.target || spec.id)}, error: String(e && e.message || e) };
+        }
+      }
       const out = {
         build: 'current',
         state: G.state,
@@ -96,12 +145,20 @@ export async function captureStages({ page, outRoot, releaseDirRel, currentHtml,
         } : null,
         glError: (() => { try { return dbg.R.gl.getError(); } catch (e) { return -1; } })(),
         errors: window.__errors || null,
+        envVisibility,
       };
       return out;
     })()`);
     const pv = info.preview;
     if (!pv || !pv.enabled || !pv.isolated || pv.target !== spec.target) {
       throw new Error(`stage ${spec.id} preview not isolated/active for target ${spec.target}: ` + JSON.stringify(pv));
+    }
+    if (spec.layer === 'env') {
+      const envIssue = envVisibilityIssue(info.envVisibility, spec.target || spec.id);
+      if (envIssue) {
+        cleanPageErrors(page, 'env visibility ' + spec.id);
+        throw new Error(envIssue);
+      }
     }
     if (spec.equip && (!info.equipped || !info.equipped.ok || !info.equipped.loadout || info.equipped.loadout[spec.equip.slot] !== spec.equip.id)) {
       throw new Error(`stage ${spec.id} equip verification failed: ` + JSON.stringify(info.equipped));
@@ -113,7 +170,12 @@ export async function captureStages({ page, outRoot, releaseDirRel, currentHtml,
     const before = previousAfter('stages', spec.id);
     shots[spec.id] = {
       before: before || null,
-      after: { file: rel, commit, label: toLabel, ...info },
+      after: {
+        file: rel, commit, label: toLabel,
+        targetVisibility: spec.layer === 'env' ? info.envVisibility : null,
+        envVisibility: info.envVisibility || null,
+        ...info,
+      },
     };
     capturedSpecs.push(spec);
     console.log(`[stage] ${spec.id} after parts=${info.parts} core=${info.fxStats?.coreCount ?? '-'} sec=${info.fxStats?.secondaryCount ?? '-'} lights=${info.fxStats?.activeLights ?? '-'} -> ${rel}`);
