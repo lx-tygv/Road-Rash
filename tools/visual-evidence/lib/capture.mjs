@@ -679,7 +679,7 @@ export async function captureGenericStage({ page, serverUrl, outRoot, releaseDir
           mapId: mi && mi.id || '',
           mapMatches: !!(mi && mi.id === ${JSON.stringify(expectedMap)}),
           state: dbg.G ? dbg.G.state : null,
-          components: ${JSON.stringify(Array.isArray(state0.preview && state0.preview.components) ? state0.preview.components : [])},
+          components: ${JSON.stringify(Array.isArray(entry.preview && entry.preview.stage && entry.preview.stage.components) ? entry.preview.stage.components : [])},
           chunksBuilt: perf.chunksBuilt ?? null,
           chunksTotal: perf.chunksTotal ?? null,
           pixel: {

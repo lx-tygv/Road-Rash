@@ -14779,7 +14779,7 @@
           {
             "lat": 0,
             "op": "warp",
-            "z": 570
+            "z": 520
           },
           {
             "holdMs": 500,
@@ -30369,6 +30369,6 @@
       }
     }
   },
-  "fingerprint": "sha256:13ccfaa6cb48e04f06f8487a362268b9f7abaf9b2d086480417fc23a536daee6",
+  "fingerprint": "sha256:9accca934a0d9f84bc337b7e48b6a944d1d4429c1aa2635d3576d8974e2a6095",
   "schemaVersion": 1
 }
