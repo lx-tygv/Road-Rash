@@ -1,6 +1,7 @@
 // Fast zero-browser test for tools/visual-evidence (manifest v2 migration,
 // append-only release metadata, index panes/links, verifyEvidence, capture planning).
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -20,7 +21,7 @@ import {
 import { writeIndex } from '../../tools/visual-evidence/lib/index-render.mjs';
 import { planCapture } from '../../tools/visual-evidence/lib/detect.mjs';
 import { STAGE_SPECS, RACE_COVERS } from '../../tools/visual-evidence/lib/scenarios.mjs';
-import { uiVisibilityIssue, envExpectedMap, envVisibilityIssue, envTargetProbePlan, computeEnvProbeDiff, evaluateEnvTargetProbe, ENV_PROBE_THRESHOLD } from '../../tools/visual-evidence/lib/capture.mjs';
+import { uiVisibilityIssue, envExpectedMap, envVisibilityIssue, envTargetProbePlan, computeEnvProbeDiff, evaluateEnvTargetProbe, evaluateEnvBodyProbe, ENV_PROBE_THRESHOLD, ENV_MOON_BODY_PROBE, ENV_STARS_BODY_PROBE } from '../../tools/visual-evidence/lib/capture.mjs';
 import { CAPTURE_WIDTH, CAPTURE_HEIGHT } from '../../tools/visual-evidence/lib/browser.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -674,6 +675,66 @@ try {
     }, f.id);
     assert.match(issue, /target-pixel probe failed.*changedPixels=0/, 'envVisibilityIssue must reject real r0008 fixture: ' + f.id);
   }
+
+  // 9f. env.sky.moon body-region probes: real/synthetic RGBA fixtures cover
+  // visible crescent, missing moon, top-edge residual, clipped crescent, halo-only
+  // and a small defect block.  The diff probe alone passes clipped/halo cases;
+  // the body probe must reject them before envVisibilityIssue accepts a card.
+  const moonFixtureDir = path.join(repoRoot, 'tests', 'fixtures', 'env-moon-r4');
+  const moonMeta = JSON.parse(fs.readFileSync(path.join(moonFixtureDir, 'meta.json'), 'utf8'));
+  assert.equal(moonMeta.width, 320);
+  assert.equal(moonMeta.height, 240);
+  assert.equal(moonMeta.entries.length, 6, 'six moon body-probe fixtures must stay committed');
+  const moonFrames = new Map();
+  for (const f of moonMeta.entries) {
+    const raw = fs.readFileSync(path.join(moonFixtureDir, f.file));
+    assert.equal(raw.length, moonMeta.width * moonMeta.height * 4, 'rgba fixture size: ' + f.file);
+    assert.equal(f.fileSha256, crypto.createHash('sha256').update(raw).digest('hex'), 'rgba fixture sha256: ' + f.file);
+    assert.match(f.sha256Source, /^[0-9a-f]{64}$/, 'fixture provenance source sha256: ' + f.file);
+    const body = evaluateEnvBodyProbe(raw, moonMeta.width, moonMeta.height, ENV_MOON_BODY_PROBE);
+    assert.equal(body.pass, f.expectedPass, 'moon fixture body probe result: ' + f.file + ' (' + body.reason + ')');
+    assert.match(body.reason, new RegExp(f.expectedReason.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    moonFrames.set(f.file, raw);
+  }
+  const moonEntry = envEntries.find(e => e.id === 'env.sky.moon');
+  assert.ok(moonEntry, 'env.sky.moon entry missing');
+  const moonPlan = envTargetProbePlan(moonEntry);
+  assert.deepEqual(moonPlan[0].bodyProbe, { ...ENV_MOON_BODY_PROBE }, 'moon probe plan must carry the body-region probe');
+  const starsEntry = envEntries.find(e => e.id === 'env.sky.gradient-stars');
+  assert.ok(starsEntry, 'env.sky.gradient-stars entry missing');
+  assert.deepEqual(envTargetProbePlan(starsEntry)[0].bodyProbe, { ...ENV_STARS_BODY_PROBE }, 'sparse star probe must carry the bright-points body probe');
+  const cloudsEntry = envEntries.find(e => e.id === 'env.sky.clouds');
+  assert.ok(cloudsEntry, 'env.sky.clouds entry missing');
+  assert.equal(envTargetProbePlan(cloudsEntry)[0].bodyProbe, undefined, 'clouds rely on the shared diff probe (no bright body requirement)');
+  const validMoon = moonFrames.get('valid.rgba');
+  const clippedMoon = moonFrames.get('clipped.rgba');
+  const missingMoon = moonFrames.get('missing.rgba');
+  // Control frame with the visible crescent erased but the rest of the sky kept.
+  const moonControl = Buffer.from(validMoon);
+  for (let i = 0; i < moonMeta.width * moonMeta.height; i++) {
+    const l = 0.2126 * moonControl[i * 4] + 0.7152 * moonControl[i * 4 + 1] + 0.0722 * moonControl[i * 4 + 2];
+    if (l >= 150) { moonControl[i * 4] = 14; moonControl[i * 4 + 1] = 10; moonControl[i * 4 + 2] = 24; moonControl[i * 4 + 3] = 255; }
+  }
+  const validMoonResult = evaluateEnvTargetProbe(moonPlan[0], validMoon, moonControl, moonMeta.width, moonMeta.height);
+  assert.equal(validMoonResult.diffPass ?? (validMoonResult.changedPixels >= 100 && validMoonResult.diffPct >= 0.02), true, 'valid moon diff must pass');
+  assert.equal(validMoonResult.bodyPass, true, 'valid moon body capsule pass');
+  assert.equal(validMoonResult.targetRegionPass, true);
+  assert.equal(validMoonResult.pass, true, 'valid moon target probe must PASS');
+  const clippedMoonResult = evaluateEnvTargetProbe(moonPlan[0], clippedMoon, moonControl, moonMeta.width, moonMeta.height);
+  assert.ok(clippedMoonResult.changedPixels >= 100 && clippedMoonResult.diffPct >= 0.02, 'clipped moon still has large halo diff (regression case)');
+  assert.equal(clippedMoonResult.bodyPass, false, 'clipped moon body must FAIL margin/size check');
+  assert.equal(clippedMoonResult.pass, false, 'diff-pass + clipped-moon body FAIL must reject the target probe');
+  assert.match(clippedMoonResult.reason, /target body not visible.*margin/);
+  const missingMoonResult = evaluateEnvTargetProbe(moonPlan[0], missingMoon, missingMoon, moonMeta.width, moonMeta.height);
+  assert.equal(missingMoonResult.pass, false, 'missing moon must FAIL target probe');
+  assert.equal(missingMoonResult.reason, 'target pixels not detected');
+  const missingMoonIssue = envVisibilityIssue({
+    layer: 'env', id: 'env.sky.moon', expectedMap: 'neon', mapId: 'neon', mapMatches: true, state: 'race',
+    components: moonEntry.preview.stage.components,
+    pixel: { width: moonMeta.width, height: moonMeta.height, samples: moonMeta.width * moonMeta.height, mean: 20, max: 105.5, brightPct: 0, nonBgPct: 60, colors: 100 },
+    targetProbes: { version: 1, probes: [{ ...moonPlan[0], ...clippedMoonResult }], pass: false },
+  }, 'env.sky.moon');
+  assert.match(missingMoonIssue, /target-pixel probe failed.*bodyPass=false.*bodyReason=body bbox violates required edge margin/, 'envVisibilityIssue must reject a diff-pass/body-fail moon probe');
 
   console.log('VISUAL EVIDENCE TOOL TEST OK', JSON.stringify({
     migration: r1.id, releases: manifest.releases.length, verifyFiles: okVerify.checkedFiles,

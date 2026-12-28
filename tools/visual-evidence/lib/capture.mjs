@@ -479,6 +479,8 @@ export function envExpectedMap(entry) {
 }
 
 export const ENV_PROBE_THRESHOLD = Object.freeze({ pixelDelta: 8, minChangedPixels: 100, minDiffPct: 0.02 });
+export const ENV_MOON_BODY_PROBE = Object.freeze({ kind: 'brightDisc', lumaThreshold: 150, minBrightPixels: 800, minWidth: 24, minHeight: 24, requiredMargin: 4, minComponentPixels: 800 });
+export const ENV_STARS_BODY_PROBE = Object.freeze({ kind: 'brightPoints', lumaThreshold: 100, minBrightPixels: 20, minWidth: 80, minHeight: 20, requiredMargin: 0, minComponentPixels: 0 });
 
 // Per-entry target-pixel probes. Each probe disables a catalog component (or
 // its smallest preview-only target token) and diffs the enabled frame against
@@ -537,7 +539,12 @@ export function envTargetProbePlan(entry) {
     'env.city.facade-neon': ['city-neon', ['city-neon'], true, 'city neon mask disabled; city base/backdrop preserved'],
     'env.youchao.leviathan': ['holo', ['holo'], true, 'leviathan holo group disabled; props/staticScene stays drawn; holo group shared'],
   };
-  if (fixed[id]) return [mk(...fixed[id])];
+  if (fixed[id]) {
+    const probe = mk(...fixed[id]);
+    if (id === 'env.sky.moon') probe.bodyProbe = { ...ENV_MOON_BODY_PROBE };
+    if (id === 'env.sky.gradient-stars') probe.bodyProbe = { ...ENV_STARS_BODY_PROBE };
+    return [probe];
+  }
   if (comps.includes('holo')) return [mk('holo', ['holo'], true, 'fallback holo component group disabled; other components preserved')];
   if (comps.includes('props')) return [mk('props', ['props'], true, 'merged props/staticScene group disabled; road/city/sky components preserved')];
   if (comps.includes('rain')) return [mk('rain', ['rain'], true, 'rain layer disabled; other components preserved')];
@@ -580,13 +587,92 @@ export function computeEnvProbeDiff(enabled, control, width, height, pixelDelta 
   };
 }
 
+// Pure evaluator mirroring previewEnvBodyProbe in src/engine/main.js. It checks
+// the enabled frame itself (not just enabled-minus-control halo/background
+// differences) for a bright, sufficiently large, non-clipped body region.
+export function evaluateEnvBodyProbe(rgba, width, height, cfg) {
+  const c = cfg && typeof cfg === 'object' ? cfg : {};
+  const threshold = Number.isFinite(c.lumaThreshold) ? c.lumaThreshold : 150;
+  const minBrightPixels = Number.isFinite(c.minBrightPixels) ? c.minBrightPixels : 800;
+  const minWidth = Number.isFinite(c.minWidth) ? c.minWidth : 24;
+  const minHeight = Number.isFinite(c.minHeight) ? c.minHeight : 24;
+  const requiredMargin = Number.isFinite(c.requiredMargin) ? c.requiredMargin : 4;
+  const minComponentPixels = Number.isFinite(c.minComponentPixels) ? c.minComponentPixels : (c.kind === 'brightDisc' ? minBrightPixels : 0);
+  const n = width * height;
+  const mask = new Uint8Array(n);
+  let bright = 0, maxLuma = 0, minX = width, minY = height, maxX = -1, maxY = -1;
+  for (let i = 0, j = 0; i < n; i++, j += 4) {
+    const l = 0.2126 * rgba[j] + 0.7152 * rgba[j + 1] + 0.0722 * rgba[j + 2];
+    if (l > maxLuma) maxLuma = l;
+    if (l >= threshold) {
+      mask[i] = 1; bright++;
+      const x = i % width, y = (i - x) / width;
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+    }
+  }
+  let largest = 0, largestMinX = 0, largestMaxX = -1, largestMinY = 0, largestMaxY = -1, componentCount = 0;
+  const seen = new Uint8Array(n);
+  const stack = [];
+  for (let i = 0; i < n; i++) {
+    if (!mask[i] || seen[i]) continue;
+    componentCount++;
+    let count = 0, cMinX = width, cMaxX = -1, cMinY = height, cMaxY = -1;
+    stack.length = 0; stack.push(i); seen[i] = 1;
+    while (stack.length) {
+      const q = stack.pop();
+      const x = q % width, y = (q - x) / width;
+      count++;
+      if (x < cMinX) cMinX = x; if (x > cMaxX) cMaxX = x;
+      if (y < cMinY) cMinY = y; if (y > cMaxY) cMaxY = y;
+      for (let k = 0; k < 4; k++) {
+        const nx = x + (k === 0 ? 1 : k === 1 ? -1 : 0);
+        const ny = y + (k === 2 ? 1 : k === 3 ? -1 : 0);
+        if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+        const j = ny * width + nx;
+        if (mask[j] && !seen[j]) { seen[j] = 1; stack.push(j); }
+      }
+    }
+    if (count > largest) { largest = count; largestMinX = cMinX; largestMaxX = cMaxX; largestMinY = cMinY; largestMaxY = cMaxY; }
+  }
+  const hasBox = bright > 0;
+  const bbox = hasBox ? { x: minX, y: height - 1 - maxY, w: maxX - minX + 1, h: maxY - minY + 1 } : { x: 0, y: 0, w: 0, h: 0 };
+  const margin = hasBox ? { left: bbox.x, top: bbox.y, right: width - (bbox.x + bbox.w), bottom: height - (bbox.y + bbox.h) } : { left: 0, top: 0, right: 0, bottom: 0 };
+  const sizeOk = hasBox && bbox.w >= minWidth && bbox.h >= minHeight;
+  const countOk = bright >= minBrightPixels && largest >= minComponentPixels;
+  const marginOk = !hasBox ? false : margin.left >= requiredMargin && margin.top >= requiredMargin && margin.right >= requiredMargin && margin.bottom >= requiredMargin;
+  const pass = hasBox && countOk && sizeOk && marginOk;
+  const reason = pass ? 'body region visible'
+    : !hasBox ? 'no body pixels above luma threshold'
+      : !countOk ? `body pixels/components below threshold (bright=${bright}, largest=${largest})`
+        : !sizeOk ? `body bbox too small (${bbox.w}x${bbox.h})`
+          : 'body bbox violates required edge margin';
+  return {
+    kind: c.kind || 'brightDisc', lumaThreshold: threshold, brightPixels: bright, crescentPixels: bright,
+    maxLuma: +maxLuma.toFixed(1), bbox, largestComponentPixels: largest,
+    largestComponentBbox: largest > 0 ? { x: largestMinX, y: height - 1 - largestMaxY, w: largestMaxX - largestMinX + 1, h: largestMaxY - largestMinY + 1 } : { x: 0, y: 0, w: 0, h: 0 },
+    componentCount, margin, minBrightPixels, minWidth, minHeight, requiredMargin, minComponentPixels,
+    pass, reason,
+  };
+}
+
 export function evaluateEnvTargetProbe(probe, enabled, control, width, height) {
   const pixelDelta = Number.isFinite(probe && probe.pixelDelta) ? probe.pixelDelta : ENV_PROBE_THRESHOLD.pixelDelta;
   const minChangedPixels = Number.isFinite(probe && probe.minChangedPixels) ? probe.minChangedPixels : ENV_PROBE_THRESHOLD.minChangedPixels;
   const minDiffPct = Number.isFinite(probe && probe.minDiffPct) ? probe.minDiffPct : ENV_PROBE_THRESHOLD.minDiffPct;
   const diff = computeEnvProbeDiff(enabled, control, width, height, pixelDelta);
-  const pass = diff.changedPixels >= minChangedPixels && diff.diffPct >= minDiffPct;
-  return { ...diff, pixelDelta, minChangedPixels, minDiffPct, pass, reason: pass ? 'target pixels changed' : 'target pixels not detected' };
+  const diffPass = diff.changedPixels >= minChangedPixels && diff.diffPct >= minDiffPct;
+  const body = probe && probe.bodyProbe && typeof probe.bodyProbe === 'object' ? evaluateEnvBodyProbe(enabled, width, height, probe.bodyProbe) : null;
+  const pass = diffPass && (!body || body.pass);
+  const reason = pass ? 'target pixels changed'
+    : !diffPass ? 'target pixels not detected'
+      : 'target body not visible: ' + body.reason;
+  return {
+    ...diff, pixelDelta, minChangedPixels, minDiffPct, body,
+    bodyPass: body ? body.pass : null, targetRegionPass: body ? body.pass : true,
+    crescentPixels: body ? body.brightPixels : undefined, bodyBbox: body ? body.bbox : undefined,
+    pass, reason,
+  };
 }
 
 export function envVisibilityIssue(report, id) {
@@ -601,7 +687,10 @@ export function envVisibilityIssue(report, id) {
   if (!Array.isArray(tp.probes) || tp.probes.length === 0) return `env target-pixel probes missing for ${id}`;
   const failed = tp.probes.filter(p => !p || p.pass !== true);
   if (failed.length) {
-    const detail = failed.map(p => `${p && p.component || 'target'} changedPixels=${p && p.changedPixels} diffPct=${p && p.diffPct}% bbox=${JSON.stringify(p && p.bbox)} maxDelta=${p && p.maxDelta} disabled=${(p && p.disabledComponents || []).join(',')}`).join('; ');
+    const detail = failed.map(p => {
+      const bodyDetail = p && p.body ? ` bodyPass=${p.body.pass} crescentPixels=${p.body.crescentPixels} bodyBbox=${JSON.stringify(p.body.bbox)} bodyReason=${p.body.reason}` : '';
+      return `${p && p.component || 'target'} changedPixels=${p && p.changedPixels} diffPct=${p && p.diffPct}% bbox=${JSON.stringify(p && p.bbox)} maxDelta=${p && p.maxDelta} disabled=${(p && p.disabledComponents || []).join(',')}${bodyDetail}`;
+    }).join('; ');
     return `env target not visible for ${id}: target-pixel probe failed (${detail})`;
   }
   const p = report.pixel;

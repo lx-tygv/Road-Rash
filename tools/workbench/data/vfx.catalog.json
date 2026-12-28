@@ -8418,15 +8418,15 @@
             "lat": 0
           },
           {
-            "op": "keys",
-            "keys": [
-              "KeyW"
-            ],
-            "holdMs": 500
-          },
-          {
-            "op": "wait",
-            "ms": 300
+            "op": "previewPose",
+            "speed": 48,
+            "z": 300,
+            "lat": 0,
+            "latVel": 0,
+            "lean": 0,
+            "steerVis": 0,
+            "camLat": 0,
+            "time": 1
           }
         ],
         "stage": {
@@ -8515,15 +8515,15 @@
             "lat": 0
           },
           {
-            "op": "keys",
-            "keys": [
-              "KeyW"
-            ],
-            "holdMs": 500
-          },
-          {
-            "op": "wait",
-            "ms": 300
+            "op": "previewPose",
+            "speed": 48,
+            "z": 300,
+            "lat": 0,
+            "latVel": 0,
+            "lean": 0,
+            "steerVis": 0,
+            "camLat": 0,
+            "time": 1
           }
         ],
         "stage": {
@@ -8612,15 +8612,15 @@
             "lat": 0
           },
           {
-            "op": "keys",
-            "keys": [
-              "KeyW"
-            ],
-            "holdMs": 500
-          },
-          {
-            "op": "wait",
-            "ms": 300
+            "op": "previewPose",
+            "speed": 48,
+            "z": 300,
+            "lat": 0,
+            "latVel": 0,
+            "lean": 0,
+            "steerVis": 0,
+            "camLat": 0,
+            "time": 1
           }
         ],
         "stage": {
@@ -8708,20 +8708,16 @@
             "lat": 0
           },
           {
-            "op": "keys",
-            "keys": [
-              "KeyW"
-            ],
-            "holdMs": 500
-          },
-          {
-            "op": "setFx",
-            "key": "lightning",
-            "value": 3
-          },
-          {
-            "op": "wait",
-            "ms": 15
+            "op": "previewPose",
+            "speed": 48,
+            "z": 300,
+            "lat": 0,
+            "latVel": 0,
+            "lean": 0,
+            "steerVis": 0,
+            "camLat": 0,
+            "time": 1,
+            "lightning": 0.85
           }
         ],
         "stage": {
@@ -8736,6 +8732,18 @@
               "op": "setFx",
               "key": "lightning",
               "value": 3
+            },
+            {
+              "op": "previewPose",
+              "speed": 48,
+              "z": 300,
+              "lat": 0,
+              "latVel": 0,
+              "lean": 0,
+              "steerVis": 0,
+              "camLat": 0,
+              "time": 1,
+              "lightning": 0.85
             }
           ]
         },

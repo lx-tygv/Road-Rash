@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "width": 320,
+  "height": 240,
+  "crop": {
+    "x": 380,
+    "y": 0,
+    "w": 320,
+    "h": 240
+  },
+  "entries": [
+    {
+      "file": "valid.rgba",
+      "name": "normal crescent (fixed r4 pose)",
+      "source": "D:\\workspace\\orca\\Road-Rash\\lane-a-evidence\\artifacts\\repro-sky\\releases\\r0001\\stages\\auto__env.sky.moon__after.png",
+      "sha256Source": "3ddcab98b0a697e2e1e558d1b888d580133108ed41a95c74375614d1d1c0be11",
+      "transform": "crop x380 y0 w320 h240; real fixed r4 capture",
+      "expectedPass": true,
+      "expectedReason": "body region visible",
+      "fileSha256": "18d588b2b18d3e57c2cac1058099cb604202c1a5fa36c7fed55ad7a651656ddf"
+    },
+    {
+      "file": "missing.rgba",
+      "name": "completely missing moon (real reviewer fresh failure)",
+      "source": "C:/Users/t138l/AppData/Local/Temp/r3-cap/releases/rtest-r3/stages/auto__env.sky.moon__after.png",
+      "sha256Source": "91f82daad5fc7ef0145f26d7f919c68cfd40c80ec1165e00962c0731a994af60",
+      "transform": "crop x380 y0 w320 h240; real r0011-r4 fresh failure frame max=81.4",
+      "expectedPass": false,
+      "expectedReason": "no body pixels above luma threshold",
+      "fileSha256": "5f65fda0a6564c08c53c7d4af16419f50144e8967dda0931a658dd6cb8ba65b7"
+    },
+    {
+      "file": "halo-only.rgba",
+      "name": "halo-only sky without bright disc (real reviewer fresh failure)",
+      "source": "C:/Users/t138l/AppData/Local/Temp/r3-sky-r1/releases/rtest-sky/stages/auto__env.sky.moon__after.png",
+      "sha256Source": "2160aace993e77aa34523d04937e9cca4ee3322a49a88adaf26ca5d638ed4df4",
+      "transform": "crop x380 y0 w320 h240; real fresh failure frame max=105.5",
+      "expectedPass": false,
+      "expectedReason": "no body pixels above luma threshold",
+      "fileSha256": "8ff5e089d97750e15ada7c9bc4361a1578a71a1258f1f802f95b12ab906901c5"
+    },
+    {
+      "file": "top-strip.rgba",
+      "name": "only top-boundary 3px residual",
+      "source": "D:\\workspace\\orca\\Road-Rash\\lane-a-evidence\\artifacts\\repro-sky\\releases\\r0001\\stages\\auto__env.sky.moon__after.png",
+      "sha256Source": "3ddcab98b0a697e2e1e558d1b888d580133108ed41a95c74375614d1d1c0be11",
+      "transform": "synthetic from valid: bright pixels erased, only 3 rows of residual strip at top boundary",
+      "expectedPass": false,
+      "expectedReason": "body pixels/components below threshold",
+      "fileSha256": "7807d63bbbb9c6c4cc8dad67d5f01f043f4b5209c084b7aa272053d4365be8ff"
+    },
+    {
+      "file": "clipped.rgba",
+      "name": "crescent clipped by top edge",
+      "source": "D:\\workspace\\orca\\Road-Rash\\lane-a-evidence\\artifacts\\repro-sky\\releases\\r0001\\stages\\auto__env.sky.moon__after.png",
+      "sha256Source": "3ddcab98b0a697e2e1e558d1b888d580133108ed41a95c74375614d1d1c0be11",
+      "transform": "synthetic from valid: crescent moved to y=0..57 (top margin=0)",
+      "expectedPass": false,
+      "expectedReason": "body bbox violates required edge margin",
+      "fileSha256": "0c2071c168df7691abb275f7b0f3111ccf89f1d535cf5ba1881c05024edd2e95"
+    },
+    {
+      "file": "defect-block.rgba",
+      "name": "small bright defect block, no moon disc",
+      "source": "D:\\workspace\\orca\\Road-Rash\\lane-a-evidence\\artifacts\\repro-sky\\releases\\r0001\\stages\\auto__env.sky.moon__after.png",
+      "sha256Source": "3ddcab98b0a697e2e1e558d1b888d580133108ed41a95c74375614d1d1c0be11",
+      "transform": "synthetic from valid: moon erased, 10x10 bright block at x120 y60",
+      "expectedPass": false,
+      "expectedReason": "body pixels/components below threshold",
+      "fileSha256": "427aceedf3f6755666a5ba0519ff933cb7211d3a531803cc807ae45867f07907"
+    }
+  ]
+}

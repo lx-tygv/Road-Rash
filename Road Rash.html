@@ -8205,6 +8205,7 @@ const PREVIEW = {
   plateLoaded: false, plateLoading: false, plateError: '', plateReqId: 0,
   plateWaiters: [],
   postMode: 'pulse', pulseLoopMs: 2000, pulseT: 0, simFrozen: false, emittersOn: true,
+  poseLocked: false, pose: null,
   probeDisabled: [],
 };
 function previewProbeOff(name) {
@@ -20728,7 +20729,7 @@ function updateFlow(dtReal) {
 }
 
 // Simple autopilot used only by debug/balance simulations
-function autoPilotInput(dt) {
+function autoPilotInput(_dt) {
   const p = G.player, K = INPUT.keys;
   K.KeyW = true; K.KeyS = false; K.Space = false; K.KeyA = false; K.KeyD = false; K.ShiftLeft = false;
   if (!p.alive || p.crashTimer > 0) return;
@@ -20958,10 +20959,11 @@ function buildCamera(dtReal) {
     const boosting = p.boosting || p.overdriveT > 0;
     if (G.camLat === undefined) G.camLat = p.lat;
     if (G.camDist === undefined) G.camDist = 7.6;
+    const poseLock = PREVIEW.enabled && PREVIEW.poseLocked && PREVIEW.pose;
     const wantLat = p.lat * 0.84 + p.latVel * 0.055;
-    G.camLat = damp(G.camLat, wantLat, 5.5, dtReal);
+    G.camLat = poseLock ? poseLock.camLat : damp(G.camLat, wantLat, 5.5, dtReal);
     const wantDist = G.camDist === undefined ? 6.5 : 6.4 + spd * 0.0115 + (boosting ? 0.5 : 0) + (p.overdriveT > 0 ? 0.25 : 0);
-    G.camDist = damp(G.camDist, wantDist, 3.0, dtReal);
+    G.camDist = poseLock ? poseLock.camDist : damp(G.camDist, wantDist, 3.0, dtReal);
     const cz = p.z - G.camDist;
     const clat = G.camLat;
     ex = centerX(cz) - clat; ey = roadY(cz, clat) + 2.62 + spd * 0.0058 + (boosting ? 0.1 : 0); ez = cz;
@@ -20969,7 +20971,7 @@ function buildCamera(dtReal) {
     const llat = p.lat * 0.66 + p.latVel * 0.04 + (p.steerVis || 0) * 0.45;
     lx = centerX(lz) - llat; ly = roadY(p.z + 3, p.lat * 0.6) + 1.42 + spd * 0.004; lz = lz;
     const wantFov = 63 + clamp(spd / 52, 0, 1.32) * 8 + (boosting ? 9.5 : 0) + (p.overdriveT > 0 ? 2.5 : 0);
-    G.camFov = damp(G.camFov === undefined ? wantFov : G.camFov, wantFov, 5.5, dtReal);
+    G.camFov = poseLock ? poseLock.camFov : damp(G.camFov === undefined ? wantFov : G.camFov, wantFov, 5.5, dtReal);
     fov = G.camFov;
     roll = -(p.lean || 0) * 0.05 - (p.steerVis || 0) * 0.012;
   }
@@ -21051,7 +21053,7 @@ function _shadowQuad(z, lat, w, l) {
 }
 function collectShadows(cam, dynCull) {
   R.shadowCount = 0;
-  const camZ = cam.pos[2], time = G.time;
+  const camZ = cam.pos[2];
   const aheadZ = (typeof dynCull === 'number' && dynCull > 0) ? dynCull : 235;
   for (let i = 0; i < G.traffic.length; i++) {
     const car = G.traffic[i];
@@ -21086,7 +21088,7 @@ function collectShadows(cam, dynCull) {
   }
 }
 
-function drawDynamicOpaque(cam, fxU, cMin, cMax, dynCull) {
+function drawDynamicOpaque(cam, fxU, _cMin, _cMax, dynCull) {
   const gl = R.gl, p = R.programs.scene;
   gl.useProgram(p.program);
   setSceneGlobals(p, cam, fxU);
@@ -21124,7 +21126,6 @@ function drawDynamicOpaque(cam, fxU, cMin, cMax, dynCull) {
     }
   }
   // --- racers ---
-  const a = G.state === 'title' ? -1 : camZ - 18;
   const player = G.player;
   if (stateShowsPlayer()) drawRacer(player, p, cam, fxU, time);
   for (let i = 0; i < G.humans.length; i++) {
@@ -21186,7 +21187,7 @@ function drawPreviewMaglev(cam, fxU) {
   }
 }
 
-function renderFrame(dtReal, nowMs) {
+function renderFrame(dtReal, _nowMs) {
   R.stats.calls = 0;
   if (typeof fxResetFrameStats === 'function') fxResetFrameStats();
   resetScarves();
@@ -21621,6 +21622,8 @@ function previewStageState() {
     pulse: PREVIEW.layer === 'post' ? PREVIEW.pulseT : 0,
     compare: !!(PREVIEW.enabled && PREVIEW.layer === 'post' && PREVIEW.postMode === 'compare'),
     simFrozen: !!(PREVIEW.enabled && PREVIEW.simFrozen),
+    poseLocked: !!(PREVIEW.enabled && PREVIEW.poseLocked),
+    pose: PREVIEW.pose ? { ...PREVIEW.pose } : null,
     emittersOn: PREVIEW.emittersOn !== false,
     probeDisabled: Array.isArray(PREVIEW.probeDisabled) ? PREVIEW.probeDisabled.slice() : [],
     speedLines: !PREVIEW.enabled || (PREVIEW.layer === 'post' && PREVIEW.target === 'post.speed-lines'),
@@ -21634,7 +21637,7 @@ function previewStage(cfg) {
     PREVIEW.layer = ''; PREVIEW.target = ''; PREVIEW.background = false;
     PREVIEW.carrier = 'none'; PREVIEW.components = []; PREVIEW.context = ''; PREVIEW.targetSelector = ''; PREVIEW.contextSelector = '';
     PREVIEW.muted = false; PREVIEW.postMode = 'pulse'; PREVIEW.pulseLoopMs = 2000; PREVIEW.pulseT = 0; PREVIEW.simFrozen = false;
-      PREVIEW.emittersOn = true; PREVIEW.probeDisabled = [];
+      PREVIEW.emittersOn = true; PREVIEW.probeDisabled = []; PREVIEW.poseLocked = false; PREVIEW.pose = null;
     PREVIEW.plateStyle = 'dim';
     previewApplyMuteGain();
     previewApplyDomStage();
@@ -21699,6 +21702,8 @@ function previewStage(cfg) {
   if (!sameTarget) {
     PREVIEW.pulseT = 0;
     PREVIEW.simFrozen = false;
+    PREVIEW.poseLocked = false;
+    PREVIEW.pose = null;
     PREVIEW.emittersOn = true;
     PREVIEW._holdAdv = 0;
     PREVIEW.probeDisabled = [];
@@ -21753,6 +21758,64 @@ function previewResetEffect(opts) {
     p._plumeT = 0; p._plumeOffT = 0; p._plumeOnT = 0; p._smokeAcc = 0; p._sprayAcc = 0;
   }
   if (PREVIEW.enabled && PREVIEW.layer === 'post' && PREVIEW.postMode !== 'compare') PREVIEW.pulseT = 0;
+  return previewStageState();
+}
+
+function previewPose(pose) {
+  if (!PREVIEW.enabled || PREVIEW.layer !== 'env') throw new Error('previewPose requires active env preview stage');
+  if (pose == null || typeof pose !== 'object' || Array.isArray(pose)) throw new Error('previewPose config must be an object');
+  const p = G.player;
+  if (!p) throw new Error('previewPose requires G.player');
+  const num = (key) => {
+    if (pose[key] === undefined) return undefined;
+    if (typeof pose[key] !== 'number' || !Number.isFinite(pose[key])) throw new Error('previewPose invalid ' + key);
+    return pose[key];
+  };
+  const speed = num('speed');
+  const z = num('z');
+  const lat = num('lat');
+  const latVel = num('latVel');
+  const lean = num('lean');
+  const steerVis = num('steerVis');
+  const time = num('time');
+  const lightning = num('lightning');
+  const camLat = num('camLat');
+  const camDist = num('camDist');
+  const camFov = num('camFov');
+  const health = num('health');
+  if (z !== undefined) {
+    p.z = clamp(z, START_Z, FINISH_Z - 25);
+    G.nextSectorIdx = 0;
+    while (G.nextSectorIdx < SECTORS.length && SECTORS[G.nextSectorIdx] <= p.z - 5) G.nextSectorIdx++;
+    if (typeof ensureChunkWindow === 'function') ensureChunkWindow(R.gl, p.z - 80, p.z + 560);
+  }
+  if (lat !== undefined) p.lat = clamp(lat, -6.5, 6.5);
+  if (latVel !== undefined) p.latVel = latVel;
+  if (lean !== undefined) p.lean = lean;
+  if (steerVis !== undefined) p.steerVis = steerVis;
+  if (health !== undefined) p.health = clamp(health, 0, p.maxHealth || 100);
+  if (speed !== undefined) p.speed = clamp(speed, 0, 140);
+  p.boosting = false; p.overdriveT = 0;
+  if (time !== undefined) G.time = time;
+  if (lightning !== undefined && G.fx) G.fx.lightning = clamp(lightning, 0, 2);
+  const fixedSpeed = p.speed || 0;
+  const boosting = p.boosting || p.overdriveT > 0;
+  const wantLat = p.lat * 0.84 + (p.latVel || 0) * 0.055;
+  const wantDist = 6.4 + fixedSpeed * 0.0115 + (boosting ? 0.5 : 0) + (p.overdriveT > 0 ? 0.25 : 0);
+  const wantFov = 63 + clamp(fixedSpeed / 52, 0, 1.32) * 8 + (boosting ? 9.5 : 0) + (p.overdriveT > 0 ? 2.5 : 0);
+  G.camLat = camLat !== undefined ? camLat : wantLat;
+  G.camDist = camDist !== undefined ? camDist : wantDist;
+  G.camFov = camFov !== undefined ? camFov : wantFov;
+  G._skyMix = undefined;
+  if (G.fx) {
+    G.fx.shake = 0; G.fx.shakeDx = 0; G.fx.shakeDy = 0; G.fx.camKick = 0;
+    G.fx.hitFlash = 0; G.fx.flash = 0; G.fx.glitch = 0; G.fx.chroma = 0;
+    G.fx.damageFlash = 0; G.fx.slowMo = 0; G.fx.hitStop = 0;
+    if (lightning !== undefined) G.fx.lightning = clamp(lightning, 0, 2);
+  }
+  PREVIEW.poseLocked = true;
+  PREVIEW.pose = { speed: fixedSpeed, z: p.z, lat: p.lat, latVel: p.latVel || 0, lean: p.lean || 0, steerVis: p.steerVis || 0,
+    camLat: G.camLat, camDist: G.camDist, camFov: G.camFov, time: G.time, lightning: G.fx ? G.fx.lightning : 0 };
   return previewStageState();
 }
 
@@ -22103,6 +22166,12 @@ function previewUpdateFlow(dt) {
   if (!f || !p) return;
   const compare = PREVIEW.layer === 'post' && PREVIEW.postMode === 'compare';
   if (compare) return;
+  // deterministic sky preview: poseLocked holds player/camera/time/lightning
+  // fixed after recipe previewPose so live key-hold timing cannot drift shots.
+  if (PREVIEW.poseLocked && PREVIEW.layer === 'env') {
+    if ((PREVIEW.components || []).includes('lightning') && f.lightning < 0.65) f.lightning = 0.65;
+    return;
+  }
   const tgt0 = PREVIEW.target || '';
   // Frozen discrete hit/shield FX advance a short fixed window after each
   // trigger (so particles spread off the muzzle at their visual peak), then
@@ -22335,6 +22404,72 @@ function previewEnvProbeDiff(a, b, w, h, pixelDelta) {
   };
 }
 
+function previewEnvBodyProbe(rgba, w, h, cfg) {
+  const c = cfg && typeof cfg === 'object' ? cfg : {};
+  const threshold = Number.isFinite(c.lumaThreshold) ? c.lumaThreshold : 150;
+  const minBrightPixels = Number.isFinite(c.minBrightPixels) ? c.minBrightPixels : 800;
+  const minWidth = Number.isFinite(c.minWidth) ? c.minWidth : 24;
+  const minHeight = Number.isFinite(c.minHeight) ? c.minHeight : 24;
+  const requiredMargin = Number.isFinite(c.requiredMargin) ? c.requiredMargin : 4;
+  const minComponentPixels = Number.isFinite(c.minComponentPixels) ? c.minComponentPixels : (c.kind === 'brightDisc' ? minBrightPixels : 0);
+  const n = w * h;
+  const mask = new Uint8Array(n);
+  let bright = 0, maxLuma = 0, minX = w, minY = h, maxX = -1, maxY = -1;
+  for (let i = 0, j = 0; i < n; i++, j += 4) {
+    const l = 0.2126 * rgba[j] + 0.7152 * rgba[j + 1] + 0.0722 * rgba[j + 2];
+    if (l > maxLuma) maxLuma = l;
+    if (l >= threshold) {
+      mask[i] = 1; bright++;
+      const x = i % w, y = (i - x) / w;
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+    }
+  }
+  let largest = 0, largestMinX = 0, largestMaxX = -1, largestMinY = 0, largestMaxY = -1, componentCount = 0;
+  const seen = new Uint8Array(n);
+  const stack = [];
+  for (let i = 0; i < n; i++) {
+    if (!mask[i] || seen[i]) continue;
+    componentCount++;
+    let count = 0, cMinX = w, cMaxX = -1, cMinY = h, cMaxY = -1;
+    stack.length = 0; stack.push(i); seen[i] = 1;
+    while (stack.length) {
+      const q = stack.pop();
+      const x = q % w, y = (q - x) / w;
+      count++;
+      if (x < cMinX) cMinX = x; if (x > cMaxX) cMaxX = x;
+      if (y < cMinY) cMinY = y; if (y > cMaxY) cMaxY = y;
+      for (let k = 0; k < 4; k++) {
+        const nx = x + (k === 0 ? 1 : k === 1 ? -1 : 0);
+        const ny = y + (k === 2 ? 1 : k === 3 ? -1 : 0);
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const j = ny * w + nx;
+        if (mask[j] && !seen[j]) { seen[j] = 1; stack.push(j); }
+      }
+    }
+    if (count > largest) { largest = count; largestMinX = cMinX; largestMaxX = cMaxX; largestMinY = cMinY; largestMaxY = cMaxY; }
+  }
+  const hasBox = bright > 0;
+  const bbox = hasBox ? { x: minX, y: h - 1 - maxY, w: maxX - minX + 1, h: maxY - minY + 1 } : { x: 0, y: 0, w: 0, h: 0 };
+  const margin = hasBox ? { left: bbox.x, top: bbox.y, right: w - (bbox.x + bbox.w), bottom: h - (bbox.y + bbox.h) } : { left: 0, top: 0, right: 0, bottom: 0 };
+  const sizeOk = hasBox && bbox.w >= minWidth && bbox.h >= minHeight;
+  const countOk = bright >= minBrightPixels && largest >= minComponentPixels;
+  const marginOk = !hasBox ? false : margin.left >= requiredMargin && margin.top >= requiredMargin && margin.right >= requiredMargin && margin.bottom >= requiredMargin;
+  const pass = hasBox && countOk && sizeOk && marginOk;
+  const reason = pass ? 'body region visible'
+    : !hasBox ? 'no body pixels above luma threshold'
+      : !countOk ? `body pixels/components below threshold (bright=${bright}, largest=${largest})`
+        : !sizeOk ? `body bbox too small (${bbox.w}x${bbox.h})`
+          : 'body bbox violates required edge margin';
+  return {
+    kind: c.kind || 'brightDisc', lumaThreshold: threshold, brightPixels: bright, crescentPixels: bright,
+    maxLuma: +maxLuma.toFixed(1), bbox, largestComponentPixels: largest,
+    largestComponentBbox: largest > 0 ? { x: largestMinX, y: h - 1 - largestMaxY, w: largestMaxX - largestMinX + 1, h: largestMaxY - largestMinY + 1 } : { x: 0, y: 0, w: 0, h: 0 },
+    componentCount, margin, minBrightPixels, minWidth, minHeight, requiredMargin, minComponentPixels,
+    pass, reason,
+  };
+}
+
 function previewEnvTargetProbes(probes) {
   if (!PREVIEW.enabled || PREVIEW.layer !== 'env') throw new Error('previewEnvTargetProbes requires active env preview stage');
   if (!Array.isArray(probes) || probes.length === 0) throw new Error('previewEnvTargetProbes requires non-empty probes');
@@ -22357,8 +22492,13 @@ function previewEnvTargetProbes(probes) {
       renderFrame(0, performance.now());
       gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, _pvProbeB);
       const diff = previewEnvProbeDiff(_pvProbeA, _pvProbeB, w, h, pixelDelta);
-      const pass = diff.changedPixels >= minChangedPixels && diff.diffPct >= minDiffPct;
-      results.push({ ...probe, pixelDelta, minChangedPixels, minDiffPct, ...diff, pass, reason: pass ? 'target pixels changed' : 'target pixels not detected' });
+      const diffPass = diff.changedPixels >= minChangedPixels && diff.diffPct >= minDiffPct;
+      const body = probe.bodyProbe && typeof probe.bodyProbe === 'object' ? previewEnvBodyProbe(_pvProbeA, w, h, probe.bodyProbe) : null;
+      const pass = diffPass && (!body || body.pass);
+      const reason = pass ? 'target pixels changed'
+        : !diffPass ? 'target pixels not detected'
+          : 'target body not visible: ' + body.reason;
+      results.push({ ...probe, pixelDelta, minChangedPixels, minDiffPct, ...diff, body, bodyPass: body ? body.pass : null, targetRegionPass: body ? body.pass : true, crescentPixels: body ? body.brightPixels : undefined, bodyBbox: body ? body.bbox : undefined, pass, reason });
     }
   } finally {
     PREVIEW.probeDisabled = [];
@@ -22429,7 +22569,7 @@ function exposeDebug() {
       for (let i = 0; i < steps && G.state === 'race'; i++) {
         if (G.autoPilot) autoPilotInput(1 / 60);
         const hs = G.fx.hitStop; if (hs > 0) G.fx.hitStop = 0;
-        const sm = G.fx.slowMo; G.fx.slowMo = 0;
+        G.fx.slowMo = 0;
         G.time += 1 / 60;
         updateRace(1 / 60);
         updateParticles(1 / 60);
@@ -22505,6 +22645,7 @@ function exposeDebug() {
     renderOnce: () => renderFrame(1 / 60, performance.now()),
     previewStage,
     previewStageState,
+    previewPose,
     previewSkyMasks,
     previewRoadMasks,
     previewCityMasks,
@@ -23270,7 +23411,7 @@ function mpPackAnim(a) {
     pose, Number.isFinite(a.lunge) ? a.lunge : 0.55, a.phase || '',
   ];
 }
-function mpUnpackAnim(rider, aa) {
+function mpUnpackAnim(_rider, aa) {
   if (!aa) return null;
   const hitAt = aa[5] != null ? aa[5] : aa[3];
   const out = { kind: aa[0], side: aa[1], t: aa[2], dur: aa[3], windup: aa[4], hitAt, hitDone: aa[2] >= hitAt };

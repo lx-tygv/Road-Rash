@@ -38,6 +38,7 @@ export const RECIPE_OPS = [
   'waitReady', 'wait', 'setQuality', 'start', 'skipCountdown', 'warp', 'unlockAll', 'equip',
   'previewRiderFx', 'lightning', 'finishNow', 'results', 'keys', 'setFx', 'setPlayer', 'waitState',
   'openWardrobe', 'closeWardrobe', 'unlockAch', 'resetAch', 'clearAchToasts', 'previewTrigger',
+  'previewPose',
 ];
 
 export class RecipeError extends Error {
@@ -91,6 +92,20 @@ const OP_PARAMS = {
   resetAch: {},
   clearAchToasts: {},
   previewTrigger: { action: { kind: 'enum', values: PREVIEW_TRIGGER_ACTIONS, required: true } },
+  previewPose: {
+    speed: { kind: 'number', min: 0, max: 140 },
+    z: { kind: 'number', min: 0, max: 10000 },
+    lat: { kind: 'number', absMax: 10 },
+    latVel: { kind: 'number', absMax: 20 },
+    lean: { kind: 'number', absMax: 1 },
+    steerVis: { kind: 'number', absMax: 1 },
+    time: { kind: 'number', min: 0, max: 1000 },
+    lightning: { kind: 'number', min: 0, max: 2 },
+    camLat: { kind: 'number', absMax: 20 },
+    camDist: { kind: 'number', min: 1, max: 50 },
+    camFov: { kind: 'number', min: 20, max: 120 },
+    health: { kind: 'number', min: 0, max: 1000 },
+  },
 };
 
 function isPlainObject(value) {
@@ -657,6 +672,13 @@ async function executeStep(iframe, step, signal) {
       requireFn(game, 'clearAchToasts', step.op);
       game.clearAchToasts();
       return;
+    case 'previewPose': {
+      requireFn(game, 'previewPose', step.op);
+      const pst = typeof game.previewStageState === 'function' ? game.previewStageState() : null;
+      if (!pst || !pst.enabled || pst.layer !== 'env') throw new Error('previewPose requires an active env preview stage');
+      game.previewPose(step);
+      return;
+    }
     default:
       throw new RecipeError(`unsupported op "${step.op}"`);
   }

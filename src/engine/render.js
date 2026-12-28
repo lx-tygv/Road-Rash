@@ -29,6 +29,7 @@ const PREVIEW = {
   plateLoaded: false, plateLoading: false, plateError: '', plateReqId: 0,
   plateWaiters: [],
   postMode: 'pulse', pulseLoopMs: 2000, pulseT: 0, simFrozen: false, emittersOn: true,
+  poseLocked: false, pose: null,
   probeDisabled: [],
 };
 function previewProbeOff(name) {

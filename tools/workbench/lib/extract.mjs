@@ -14,6 +14,7 @@ export const RECIPE_OPS = Object.freeze([
   'waitReady', 'wait', 'setQuality', 'start', 'skipCountdown', 'warp', 'unlockAll', 'equip',
   'previewRiderFx', 'lightning', 'finishNow', 'results', 'keys', 'setFx', 'setPlayer', 'waitState',
   'openWardrobe', 'closeWardrobe', 'unlockAch', 'resetAch', 'clearAchToasts', 'previewTrigger',
+  'previewPose',
 ]);
 
 export const PREVIEW_TRIGGER_ACTIONS = Object.freeze([
@@ -382,6 +383,21 @@ function validateStep(step, idx, prefix) {
         errors.push(`${p} (${op}): 'slot' must be a game cosmetic slot (${EQUIP_SLOTS.join(', ')})`);
       }
       requireString('id');
+      break;
+    case 'previewPose':
+      addAllowed(['speed', 'z', 'lat', 'latVel', 'lean', 'steerVis', 'camLat', 'camDist', 'camFov', 'time', 'lightning', 'health']);
+      validateNumberField(step, 'speed', p, op, errors, { min: 0, max: 140 });
+      validateNumberField(step, 'z', p, op, errors, { min: 0, max: 10000 });
+      validateNumberField(step, 'lat', p, op, errors, { absMax: 10 });
+      validateNumberField(step, 'latVel', p, op, errors, { absMax: 20 });
+      validateNumberField(step, 'lean', p, op, errors, { absMax: 1 });
+      validateNumberField(step, 'steerVis', p, op, errors, { absMax: 1 });
+      validateNumberField(step, 'camLat', p, op, errors, { absMax: 20 });
+      validateNumberField(step, 'camDist', p, op, errors, { min: 1, max: 50 });
+      validateNumberField(step, 'camFov', p, op, errors, { min: 20, max: 120 });
+      validateNumberField(step, 'time', p, op, errors, { min: 0, max: 1000 });
+      validateNumberField(step, 'lightning', p, op, errors, { min: 0, max: 2 });
+      validateNumberField(step, 'health', p, op, errors, { min: 0, max: 1000 });
       break;
     case 'previewRiderFx':
       addAllowed(['kind']);
