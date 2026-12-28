@@ -369,6 +369,10 @@ const LAYER_GROUP = {
 // wait plus a short screenshot settle; continuous stages already consumed the
 // recipe wait before reporting ready and only need the settle.
 const GENERIC_CAPTURE_SETTLE_MS = 150;
+// CSS animations/transitions may start late on a freshly loaded preview under
+// load; poll for the target's visible window instead of sampling one instant.
+const UI_VISIBLE_POLL_MS = 8000;
+const UI_VISIBLE_POLL_INTERVAL_MS = 40;
 function recipeWaitMs(entry) {
   const steps = entry.preview && Array.isArray(entry.preview.steps) ? entry.preview.steps : [];
   let ms = null;
@@ -442,7 +446,7 @@ export async function captureGenericStage({ page, serverUrl, outRoot, releaseDir
   let targetVisibility = null;
   if (entry.layer === 'ui') {
     const stageSpec = entry.preview && entry.preview.stage ? entry.preview.stage : {};
-    targetVisibility = await page.eval(`(() => {
+    const probeUiVisibility = () => page.eval(`(() => {
       const frame = document.querySelector('#preview-frame');
       const win = frame && frame.contentWindow;
       const doc = frame && frame.contentDocument;
@@ -491,7 +495,51 @@ export async function captureGenericStage({ page, serverUrl, outRoot, releaseDir
         contexts: contextChecks.slice(0, 4),
       };
     })()`);
-    const issue = uiVisibilityIssue(targetVisibility, id);
+    let deadline = Date.now() + UI_VISIBLE_POLL_MS;
+    let uiRetriggers = 0;
+    let issue = '';
+    for (;;) {
+      targetVisibility = await probeUiVisibility();
+      issue = uiVisibilityIssue(targetVisibility, id);
+      if (!issue) break;
+      // A short-lived discrete UI element (e.g. toast-out) may already have
+      // expired if the first probe lands late under load; restart it bounded.
+      if (targetVisibility && !targetVisibility.targetCount && kind !== 'continuous' && uiRetriggers < 2) {
+        uiRetriggers++;
+        const retry = await page.eval(`(async () => {
+          try { await window.__previewSession.retriggerTarget(); return { ok: true }; }
+          catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+        })()`);
+        if (retry && retry.ok) {
+          await sleep(waitMsOverride != null ? waitMsOverride : genericWaitMs(entry));
+          deadline = Date.now() + UI_VISIBLE_POLL_MS;
+          continue;
+        }
+      }
+      if (Date.now() >= deadline) {
+        cleanPageErrors(page, 'generic stage ' + id);
+        throw new Error(issue);
+      }
+      await sleep(UI_VISIBLE_POLL_INTERVAL_MS);
+    }
+    // Hold the visible CSS animation frame so it cannot fade away between the
+    // probe and the screenshot.
+    await page.eval(`(() => {
+      const frame = document.querySelector('#preview-frame');
+      const win = frame && frame.contentWindow;
+      const doc = frame && frame.contentDocument;
+      if (!win || !doc) return false;
+      if (!doc.getElementById('wb-ve-capture-freeze-style')) {
+        const st = doc.createElement('style');
+        st.id = 'wb-ve-capture-freeze-style';
+        st.textContent = 'html.wb-ve-capture-freeze *, html.wb-ve-capture-freeze *::before, html.wb-ve-capture-freeze *::after { animation-play-state: paused !important; }';
+        doc.head.appendChild(st);
+      }
+      doc.documentElement.classList.add('wb-ve-capture-freeze');
+      return true;
+    })()`);
+    targetVisibility = await probeUiVisibility();
+    issue = uiVisibilityIssue(targetVisibility, id);
     if (issue) {
       cleanPageErrors(page, 'generic stage ' + id);
       throw new Error(issue);

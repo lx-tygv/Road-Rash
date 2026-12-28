@@ -21428,6 +21428,11 @@ function previewApplyDomStage() {
       // separated down indicator reads clearly beside the player marker.
       css += 'html.wb-pv-stage.wb-pv-ui #progress-markers .pmark.down { width:15px !important; height:15px !important; opacity:1 !important; filter:none !important; background:#ff4d5e !important; box-shadow:0 0 12px #ff4d5e, 0 0 0 2px rgba(255,77,94,.35) !important; border:1px solid #fff !important; animation:none !important; }\n';
     }
+    if (PREVIEW.target === 'ui.hud.threat-arrow') {
+      // The 320ms opacity transition can still be near zero at capture time;
+      // keep the real .on trigger authoritative but render it at full opacity.
+      css += 'html.wb-pv-stage.wb-pv-ui #threat-right.on, html.wb-pv-stage.wb-pv-ui #threat-left.on { opacity:1 !important; transition:none !important; }\n';
+    }
     if (PREVIEW.target === 'ui.wardrobe.fx-fire') {
       // Freeze the real wdFxFire keyframes at their 35% brightness peak so the
       // firing state stays readable during any capture wait.
