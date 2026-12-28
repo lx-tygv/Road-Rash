@@ -455,6 +455,28 @@ export async function captureGenericStage({ page, serverUrl, outRoot, releaseDir
       if (!win || !doc) return { error: 'preview frame unavailable', targetSelector, contextSelector };
       function describe(el) {
         if (!el) return { exists: false, visible: false };
+        let animPending = 0, animProgress = null;
+        try {
+          for (const a of (el.getAnimations ? el.getAnimations() : [])) {
+            let timing = null;
+            try { timing = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null; } catch (e) {}
+            if (!timing) continue;
+            if (timing.iterations === Infinity || timing.duration === Infinity) continue;
+            if (typeof timing.progress === 'number' && Number.isFinite(timing.progress)) {
+              animProgress = Math.max(animProgress == null ? 0 : animProgress, timing.progress);
+            }
+          }
+          const nodes = [el, ...el.querySelectorAll('*')];
+          for (const n of nodes) {
+            if (!n.getAnimations) continue;
+            for (const a of n.getAnimations()) {
+              let timing = null;
+              try { timing = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null; } catch (e) {}
+              if (timing && (timing.iterations === Infinity || timing.duration === Infinity)) continue;
+              if ((a.playState === 'running' || a.playState === 'pending') && a.startTime == null) animPending++;
+            }
+          }
+        } catch (e) {}
         let node = el, opacity = 1, block = '';
         while (node && node.nodeType === 1) {
           const cs = win.getComputedStyle(node);
@@ -475,7 +497,8 @@ export async function captureGenericStage({ page, serverUrl, outRoot, releaseDir
         const visible = !block && opacity > 0.01 && r.width >= 1 && r.height >= 1 && intersects;
         return {
           exists: true, visible, block, display: cs.display, visibility: cs.visibility,
-          opacity: +opacity.toFixed(3), width: +r.width.toFixed(1), height: +r.height.toFixed(1),
+          opacity: +opacity.toFixed(3), animPending, animProgress,
+          width: +r.width.toFixed(1), height: +r.height.toFixed(1),
           x: +r.left.toFixed(1), y: +r.top.toFixed(1), viewport: [vw, vh], intersects,
         };
       }
@@ -490,6 +513,9 @@ export async function captureGenericStage({ page, serverUrl, outRoot, releaseDir
         ok: targetChecks.some(t => t.visible),
         targetSelector, contextSelector,
         targetCount: targets.length, targetVisible: targetChecks.some(t => t.visible),
+        targetAnimPending: targetChecks.reduce((n, t) => n + (t.visible && t.animPending ? 1 : 0), 0),
+        targetAnimProgress: Math.max(0, ...targetChecks.filter(t => t.visible).map(t => typeof t.animProgress === 'number' ? t.animProgress : 0)),
+        targetOpacity: Math.max(0, ...targetChecks.filter(t => t.visible).map(t => t.opacity || 0)),
         targets: targetChecks.slice(0, 6),
         contextCount: contexts.length, contextVisible: contextChecks.some(c => c.visible),
         contexts: contextChecks.slice(0, 4),
@@ -521,6 +547,43 @@ export async function captureGenericStage({ page, serverUrl, outRoot, releaseDir
         throw new Error(issue);
       }
       await sleep(UI_VISIBLE_POLL_INTERVAL_MS);
+    }
+    // A fresh element's CSS animation may still be pending at the first paint;
+    // pausing it before it starts pins fade-in animations at their invisible 0%
+    // frame. Wait for the animation to actually start, and if the computed
+    // opacity is still low but rising, let it reach a readable fade-in frame.
+    // Fade-out targets stop as soon as opacity stops rising.
+    let readyDeadline = Date.now() + 3000;
+    let prevOpacity = null;
+    for (;;) {
+      if (issue || targetVisibility.targetAnimPending > 0) {
+        if (Date.now() >= readyDeadline) { if (issue) { cleanPageErrors(page, 'generic stage ' + id); throw new Error(issue); } break; }
+        await sleep(UI_VISIBLE_POLL_INTERVAL_MS);
+        targetVisibility = await probeUiVisibility();
+        issue = uiVisibilityIssue(targetVisibility, id);
+        continue;
+      }
+      const op = targetVisibility.targetOpacity || 0;
+      if (op >= 0.35) break;
+      // Already in the later half of its own animation (e.g. a fade-out
+      // toast): freeze the current visible frame instead of waiting.
+      if ((targetVisibility.targetAnimProgress || 0) > 0.35) break;
+      if (prevOpacity != null && op <= prevOpacity) break;
+      prevOpacity = op;
+      if (Date.now() >= readyDeadline) break;
+      await sleep(20);
+      targetVisibility = await probeUiVisibility();
+      issue = uiVisibilityIssue(targetVisibility, id);
+    }
+    if (issue) {
+      // The target may have slipped to opacity<=0.01 during a fade; let the
+      // regular poll wait for it to become visible again before freezing.
+      while (issue && Date.now() < deadline) {
+        await sleep(UI_VISIBLE_POLL_INTERVAL_MS);
+        targetVisibility = await probeUiVisibility();
+        issue = uiVisibilityIssue(targetVisibility, id);
+      }
+      if (issue) { cleanPageErrors(page, 'generic stage ' + id); throw new Error(issue); }
     }
     // Hold the visible CSS animation frame so it cannot fade away between the
     // probe and the screenshot.
