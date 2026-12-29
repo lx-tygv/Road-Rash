@@ -362,6 +362,30 @@ try {
     const l3L = lightSpec.layers.find(l => l.kineticLayer === 'L3'), l3H = heavySpec.layers.find(l => l.kineticLayer === 'L3');
     assert(l1H.size[0] >= 0.205 - 1e-9 && l3H.size[0] >= 0.060 - 1e-9 && l1H.size[0] > l1L.size[0] && l3H.size[0] > l3L.size[0], 'R6 heavy peak amber hierarchy size drifted', { l1: [l1L.size, l1H.size], l3: [l3L.size, l3H.size] });
     assert(l1H.size[0] <= 0.25 && l3H.size[0] <= 0.09, 'R6 heavy peak sizes must stay within R5 budget range', { l1H: l1H.size, l3H: l3H.size });
+    // R7: heavy wedge/blade body +10% (VS) and +10% halo radius via aMisc.y gate; light
+    // stays byte-identical, L4 chip speeds/cone tighten and heavier chips stay larger.
+    assert(l1L.size[0] === 0.19 && l1L.size[1] === 0.205 && l1L.sizeY[0] === 0.255 && l1L.sizeY[1] === 0.315, 'R7 light L1 wedge spec must stay unchanged', l1L);
+    assert(l1H.size[0] >= 0.228 - 1e-9 && l1H.size[0] <= 0.256 + 1e-9 && l1H.sizeY[0] >= 0.348 - 1e-9 && l1H.sizeY[1] <= 0.360 + 1e-9 && l1H.sizeY[1] > l1L.sizeY[1], 'R7 heavy L1 wedge size out of +10% budget', { l1L: [l1L.size, l1L.sizeY], l1H: [l1H.size, l1H.sizeY] });
+    assert(l4L.speed[0] >= 19 - 1e-9 && l4L.speed[1] <= 26 + 1e-9 && l4H.speed[0] >= 22 - 1e-9 && l4H.speed[1] <= 30 + 1e-9 && l4H.size[0] > l4L.size[0] && l4H.alpha > l4L.alpha, 'R7 L4 speed/cone hierarchy drifted', { light: [l4L.speed, l4L.size, l4L.alpha], heavy: [l4H.speed, l4H.size, l4H.alpha] });
+  }
+  // R7 rendering contract markers in the built artifact: heavy-only wedge length/halo +10%,
+  // solid debris fill (<=0.75) with thick warm rim, tight +/-15deg debris cone, and the heavy
+  // fan root nudge that keeps the gold wedge off the victim shoulder.
+  {
+    const html = fs.readFileSync(path.join(root, 'Road Rash.html'), 'utf8');
+    const markers = [
+      'float heavyW = smoothstep(0.33, 0.36, aMisc.y);',
+      'float gw = 1.30 * (1.0 + 0.10 * heavyW), gh = 1.06 * (1.0 + 0.10 * heavyW);',
+      'vHeavyW = (kind > 22.5 && kind < 23.5) ? smoothstep(0.33, 0.36, aMisc.y) : 0.0;',
+      'float haloR = 1.0 + 0.10 * hw;',
+      'vec3 fillC = rgb * 1.62 + vec3(0.19, 0.070, 0.022)',
+      'rgb = mix(mix(shadeC, fillC, faceC), rimC, clamp(edgeMask, 0.0, 1.0) * 0.90);',
+      'a = m * mix(0.74, 1.0, rim);',
+      'Math.min(spread, 0.26)',
+      'sx0 += kdirX * 0.09 * scale;',
+      'if (sideSign > 0) wx += sideSign * 0.4;',
+    ];
+    for (const m of markers) assert(html.includes(m), `R7 render marker missing from built artifact: ${m}`);
   }
   // R2 readability coverage: main bodies/wedges are large enough to read at 800x450, sparks
   // are velocity-stretched + gravity-driven, debris chips tumble and stay dark/non-emissive.
@@ -542,18 +566,27 @@ try {
       const kinds0 = {};
       const init = new Map();
       const streaks = [];
+      const chipsInit = [];
       let l0Diameter = null;
       for (let i = 0; i < P.count; i++) {
         const k = P.kind[i] | 0;
         kinds0[k] = (kinds0[k] || 0) + 1;
         if (k === 22) l0Diameter = 2 * P.sx[i];
         if (k === 24) streaks.push({ x: P.jetX[i], y: P.jetY[i], z: P.jetZ[i] });
+        if (k === 26) chipsInit.push({ vx: P.vx[i], vy: P.vy[i], vz: P.vz[i] });
         init.set(P.seed[i], { k, px: P.px[i], py: P.py[i], pz: P.pz[i], vx: P.vx[i], vy: P.vy[i], vz: P.vz[i], life0: P.life[i], drag: P.drag[i] });
       }
       // World force axis: hit dirX is passed in lat-space (+side towards victim), world +x runs
       // opposite to +lat, so kinetic specs emit along (-1, 0.25, 0.1) (attacker -> victim).
       const baseLen = Math.hypot(-1, 0.25, 0.1);
       const base = [-1 / baseLen, 0.25 / baseLen, 0.1 / baseLen];
+      let chipMaxConeDeg = 0, chipMinDot = 1;
+      for (const c of chipsInit) {
+        const l = Math.hypot(c.vx, c.vy, c.vz) || 1;
+        const dot = (c.vx * base[0] + c.vy * base[1] + c.vz * base[2]) / l;
+        chipMinDot = Math.min(chipMinDot, dot);
+        chipMaxConeDeg = Math.max(chipMaxConeDeg, Math.acos(Math.min(1, Math.max(-1, dot))) * 180 / Math.PI);
+      }
       const buckets = { main: 0, tangent: 0, reverse: 0 };
       for (const j of streaks) {
         const dot = j.x * base[0] + j.y * base[1] + j.z * base[2];
@@ -629,9 +662,27 @@ try {
           det.t240Parts = dbg.PARTS.count;
         }
       }
+      // R7 early debris probe: fixed steps at +33/+50/+83ms, >=2 live L4 chips with visible
+      // alpha (no debris gap after the peak scatters) and all chips on the force-axis side.
+      dbg.previewResetEffect({ layer: 'fx', target });
+      dbg.previewRiderFx('combat');
+      const early = {};
+      const snapEarly = (label) => {
+        let n = 0, minA = 1;
+        for (let i = 0; i < P.count; i++) {
+          if ((P.kind[i] | 0) === 26) { n++; minA = Math.min(minA, P.a[i]); }
+        }
+        early[label] = { n, minA: +minA.toFixed(3) };
+      };
+      for (let st = 0; st < 2; st++) dbg.__fxUpdateParticles(1 / 60);
+      snapEarly('t33');
+      dbg.__fxUpdateParticles(1 / 60);
+      snapEarly('t50');
+      for (let st = 0; st < 2; st++) dbg.__fxUpdateParticles(1 / 60);
+      snapEarly('t83');
       dbg.previewResetEffect({ layer: 'fx', target });
       return {
-        target, kinds0, buckets, l0Diameter, dragSamples, dragMaxErr, samples, postReset, deterministic: det,
+        target, kinds0, buckets, chipMaxConeDeg: +chipMaxConeDeg.toFixed(3), chipMinDot: +chipMinDot.toFixed(4), early, l0Diameter, dragSamples, dragMaxErr, samples, postReset, deterministic: det,
         s0: { core: s0.coreCount, secondary: s0.secondaryCount, ambient: s0.ambientCount, parts: s0.partsCount, activeLights: s0.activeLights, light: s0.lights && s0.lights[0] ? { fade: s0.lights[0].fade, life: s0.lights[0].life, maxLife: s0.lights[0].maxLife, age: s0.lights[0].age, env: s0.lights[0].env } : null },
       };
     };
@@ -653,6 +704,8 @@ try {
       assert(Object.keys(cr.kinds0).every(k => +k >= 22 && +k <= 26), `${which} spawned banned/legacy kinds`, cr.kinds0);
       assert(cr.l0Diameter >= 0.25 * 0.48 - 1e-6 && cr.l0Diameter <= 0.45 * 0.48 + 1e-6, `${which} runtime L0 diameter out of 0.25-0.45 helmet dia`, cr.l0Diameter);
       assert(cr.buckets.main === 7 && cr.buckets.tangent === 2 && cr.buckets.reverse === 0, `${which} streak axis buckets expected 7/2/0`, cr.buckets);
+      assert(cr.chipMaxConeDeg <= 22 && cr.chipMinDot >= 0.90, `${which} R7 L4 chips must stay in the force-axis right/up-right cone (+10deg up bias)`, { maxDeg: cr.chipMaxConeDeg, minDot: cr.chipMinDot });
+      assert(cr.early && ['t33', 't50', 't83'].every(k => cr.early[k].n >= 2 && cr.early[k].minA >= 0.25), `${which} R7 early debris (+33/+50/+83ms) needs >=2 visible L4 chips with alpha >=0.25`, cr.early);
       assert(cr.dragSamples > 0 && cr.dragMaxErr < 5e-3, `${which} analytic drag displacement diverged from v0*(1-exp(-drag*t))/drag`, { dragSamples: cr.dragSamples, dragMaxErr: cr.dragMaxErr });
       assert(cr.samples.some(s => s.kinds[22] === 1 && s.kinds[23] === ex.kinds[23]), `${which} L0/L1 not visible during early window`);
       const t120 = cr.samples.filter(s => s.ageMs >= 125);

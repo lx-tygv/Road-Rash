@@ -15564,10 +15564,10 @@
         },
         "sources": [
           {
-            "endLine": 1580,
+            "endLine": 1590,
             "file": "src/engine/render.js",
             "sha256": "6ad3317a7149926ca3391eb22e0146feb18d2e1b7cc7cc4bafd757eda069c53b",
-            "startLine": 1569
+            "startLine": 1579
           }
         ]
       },
@@ -15649,10 +15649,10 @@
         },
         "sources": [
           {
-            "endLine": 1567,
+            "endLine": 1577,
             "file": "src/engine/render.js",
             "sha256": "9d869225dc2fae5eedba733788ebfdcdde99df71815ebf359d7dc2d6fb8f2f9d",
-            "startLine": 1533
+            "startLine": 1543
           }
         ]
       },
@@ -18895,10 +18895,10 @@
         },
         "sources": [
           {
-            "endLine": 2742,
+            "endLine": 2753,
             "file": "src/engine/render.js",
             "sha256": "a1a31545c29ef20f2d960b63f7cab9452a3774b821515619147192cfadcace9b",
-            "startLine": 2724
+            "startLine": 2735
           }
         ]
       },
@@ -18999,10 +18999,10 @@
         },
         "sources": [
           {
-            "endLine": 2724,
+            "endLine": 2735,
             "file": "src/engine/render.js",
             "sha256": "5474418988c933363b0c6052beb4d79b1afc36c74dda91545333a3df65383d75",
-            "startLine": 2713
+            "startLine": 2724
           }
         ]
       },
@@ -19046,10 +19046,10 @@
         },
         "sources": [
           {
-            "endLine": 2701,
+            "endLine": 2712,
             "file": "src/engine/render.js",
             "sha256": "48e3f8460f4011f2fd066583c6e0884baf179b2686ab7e8d77b8c2eb257698f7",
-            "startLine": 2687
+            "startLine": 2698
           }
         ]
       },
@@ -19134,10 +19134,10 @@
         },
         "sources": [
           {
-            "endLine": 2713,
+            "endLine": 2724,
             "file": "src/engine/render.js",
             "sha256": "bce17ae3567297a65fb3bbc412f22b996be3fc4a4c2b289cea348120f215ca2c",
-            "startLine": 2701
+            "startLine": 2712
           }
         ]
       },
@@ -19218,14 +19218,14 @@
       "en": "FXSMOKE EMITTER",
       "extracted": {
         "params": {
-          "$text": "function fxSmoke(x, y, z, count, color, size = 0.8, speed = 3) {\n  for (let i = 0; i < count; i++) {\n    _pSpawnRaw(x + (Math.random() - 0.5) * 0.6, y + Math.random() * 0.3, z + (Math.random() - 0.5) * 0.6,\n      (Math.random() - 0.5) * speed, 1 + Math.random() * speed, (Math.random() - 0.5) * speed,\n      0.55 + Math.random() * 0.5, size * (0.6 + Math.random() * 0.6), size * (0.6 + Math.random() * 0.6),\n      color[0], color[1], color[2], 0.38, 4, 0, 1.2, size * 1.2, size * 1.2, 0, 0.6, 1.6, 1.0);\n  }\n}\n// Preallocated per-rider/per-kind layer rate accumulators for continuous emitters.\n// Layout: 96 slots x 32 layers (4 riders x 6 + 24 AI tire + 24 AI flame x 2 exhausts);\n// zero allocations on the per-frame emission path.\nconst _fxRateAcc = new Float32Array(96 * 32);\nfunction fxResetRateAcc() { _fxRateAcc.fill(0); }\n// Persistent ground-plane sigils (boost presets with `groundSigil: 1`).\n// State lives here so prepareParticles can append each sigil as one extra\n// instance in the single particle draw call; no extra VBO/draw call is added.\nconst FX_GSIGIL_MAX = 4;\nconst _fxGroundSigils = [];\nfor (let _gi = 0; _gi < FX_GSIGIL_MAX; _gi++) {\n  _fxGroundSigils.push({ owner: 0, on: 0, mode: 0, x: 0, y: 0, z: 0, sx: 2.4, sy: 2.4, rot: 0, time: 0, alpha: 0 });\n}\nfunction fxGroundSigilReset() {\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const g = _fxGroundSigils[i];\n    g.owner = 0; g.on = 0; g.alpha = 0; g.mode = 0;\n  }\n}\nfunction fxGroundSigilOn(owner, x, y, z, size) {\n  owner = owner | 0;\n  if (owner <= 0) return;\n  let g = null;\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const s = _fxGroundSigils[i];\n    if (s.owner === owner) { g = s; break; }\n    if (!g && s.owner === 0) g = s;\n  }\n  if (!g) return;\n  if (g.owner !== owner) { g.owner = owner; g.alpha = 0; g.time = 0; g.rot = 0; }\n  g.on = 1; g.mode = 0; g.x = x; g.y = y; g.z = z; g.sx = size; g.sy = size;\n}\n// Soft longitudinal wet-road reflection under the exhaust jets (no rune pattern / hard edge).\nfunction fxRoadGlowOn(owner, x, y, z, width, length) {\n  owner = owner | 0;\n  if (owner <= 0) return;\n  let g = null;\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const s = _fxGroundSigils[i];\n    if (s.owner === owner) { g = s; break; }\n    if (!g && s.owner === 0) g = s;\n  }\n  if (!g) return;\n  if (g.owner !== owner) { g.owner = owner; g.alpha = 0; g.time = 0; }\n  g.on = 1; g.mode = 1; g.x = x; g.y = y; g.z = z; g.sx = width; g.sy = length; g.rot = 0;\n}\nfunction fxGroundSigilOff(owner) {\n  owner = owner | 0;\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const s = _fxGroundSigils[i];\n    if (s.owner === owner) s.on = 0;\n  }\n}\nfunction fxRoadGlowOff(owner) { fxGroundSigilOff(owner); }\nfunction fxGroundSigilTick(dt) {\n  if (!(dt > 0)) return;\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const g = _fxGroundSigils[i];\n    if (g.owner <= 0) continue;\n    if (g.on > 0) {\n      g.alpha += dt * (g.mode === 1 ? 7.5 : 6.5);\n      if (g.alpha > 1) g.alpha = 1;\n      g.time += dt;\n      if (g.mode === 0) g.rot -= dt * 0.9;\n    } else {\n      g.alpha -= dt * (g.mode === 1 ? 7.0 : 5.0);\n      if (g.alpha <= 0) { g.alpha = 0; g.owner = 0; g.mode = 0; }\n    }\n  }\n}\n// Persistent carrier-locked shield auras (energy shield). Appended by prepareParticles\n// as 4 extra instances per shielded rider (1 bubble shell + 3 orbiting glints) inside\n// the single particle draw call, so the shield never spawns world-space trailing rings.\nconst FX_SHIELD_AURA_MAX = 4;\nconst FX_SHIELD_AURA_INST = 4;\nconst _fxShieldAuras = [];\nfor (let _si = 0; _si < FX_SHIELD_AURA_MAX; _si++) {\n  _fxShieldAuras.push({ owner: 0, on: 0, x: 0, y: 0, z: 0, time: 0, alpha: 0 });\n}\nfunction fxShieldAuraReset() {\n  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {\n    const s = _fxShieldAuras[i];\n    s.owner = 0; s.on = 0; s.alpha = 0; s.time = 0;\n  }\n}\nfunction fxShieldAuraOn(owner, x, y, z) {\n  owner = owner | 0;\n  if (owner <= 0) return;\n  let s = null;\n  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {\n    const c = _fxShieldAuras[i];\n    if (c.owner === owner) { s = c; break; }\n    if (!s && c.owner === 0) s = c;\n  }\n  if (!s) return;\n  if (s.owner !== owner) { s.owner = owner; s.alpha = 0; s.time = (owner & 3) * 0.37; }\n  s.on = 1; s.x = x; s.y = y; s.z = z;\n}\nfunction fxShieldAuraOff(owner) {\n  owner = owner | 0;\n  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {\n    const s = _fxShieldAuras[i];\n    if (s.owner === owner) s.on = 0;\n  }\n}\nfunction fxShieldAuraTick(dt) {\n  if (!(dt > 0)) return;\n  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {\n    const s = _fxShieldAuras[i];\n    if (s.owner <= 0) continue;\n    if (s.on > 0) {\n      s.alpha += dt * 5.5;\n      if (s.alpha > 1) s.alpha = 1;\n      s.time += dt;\n    } else {\n      s.alpha -= dt * 6.5;\n      if (s.alpha <= 0) { s.alpha = 0; s.owner = 0; }\n    }\n  }\n}\n// Layered descriptor emitter (zero-GC: numeric opts only, preallocated scratch).\n// Role/tier particle count scaling shared by burst mode and heavy activations in continuous mode.\nfunction _fxScaleCount(count, role, L, tier, q, isAuraSpec) {\n  if (L && L.tierLocked) return count > 0 ? (count | 0) : 0;\n  if (role === FX_ROLE.SECONDARY) {\n    if (tier === FX_TIER.HIGH) {\n      count = Math.round(count * (q.secondaryScale ?? 0.6));\n      if (isAuraSpec) {\n        if (count > 3) count = 3;\n      } else {\n        if (count < 4 && count > 0 && L.count !== undefined && L.count >= 4) count = 4;\n      }\n      if (count < 1) count = 1;\n    } else if (tier === FX_TIER.FAST) {\n      count = Math.round(count * (q.secondaryScale ?? 0.35));\n      if (isAuraSpec) {\n        if (count > 3) count = 3;\n        if (count < 1) count = 1;\n      } else {\n        if (count < 2 && count > 0) count = 2;\n        if (count < 6 && L.count !== undefined && L.count >= 6) count = 6;\n        if (count < 1) count = 1;\n      }\n    }\n  } else if (role === FX_ROLE.AMBIENT) {\n    count = Math.round(count * q.ambientScale);\n    if (count < 1) count = 1;\n  }\n  return count <= 0 ? 0 : count;\n}\nfunction fxEmitLayered(spec, wx, wy, wz, opts) {\n  if (!spec || !spec.layers) return 0;\n  const materialType = (opts && typeof opts.materialType === 'string' && opts.materialType) ? opts.materialType\n    : (typeof spec.materialType === 'string' && spec.materialType ? spec.materialType : 'rider');\n  const materialProfile = fxResolveMaterial(materialType);\n  const matCustom = !!(materialProfile && materialProfile.custom && Array.isArray(materialProfile.sparkRamp) && materialProfile.sparkRamp.length >= 3);\n  const q = getQualityPreset();\n  const tier = q.fxTier | 0;\n  const heavy = opts && Number.isFinite(opts.heavy) ? opts.heavy : 0;\n  const dt = opts && Number.isFinite(opts.dt) && opts.dt > 0 ? opts.dt : 0;\n  const continuous = dt > 0;\n  const accSlot = opts && Number.isFinite(opts.accSlot) ? Math.max(0, Math.min(95, opts.accSlot | 0)) : 0;\n  const scale = opts && Number.isFinite(opts.scale) ? opts.scale : 1;\n  const scaleY = opts && Number.isFinite(opts.scaleY) ? opts.scaleY : 1;\n  const tierScale = opts && Number.isFinite(opts.tierScale) ? opts.tierScale : 1;\n  const rateScale = opts && Number.isFinite(opts.rateScale) ? opts.rateScale : 1;\n  const noSmoke = opts && Number.isFinite(opts.noSmoke) ? opts.noSmoke : 0;\n  const fixedRot = opts && Number.isFinite(opts.rot) ? opts.rot : NaN;\n  const ownerTag = opts && Number.isFinite(opts.owner) ? (opts.owner | 0) : 0;\n  let ownerRoom = opts && Number.isFinite(opts.ownerRoom) ? (opts.ownerRoom | 0) : 0;\n  const ownerReserve = opts && Number.isFinite(opts.ownerReserve) ? (opts.ownerReserve | 0) : 0;\n  let dirX = opts && Number.isFinite(opts.dirX) ? opts.dirX : 0;\n  let dirY = opts && Number.isFinite(opts.dirY) ? opts.dirY : 0;\n  let dirZ = opts && Number.isFinite(opts.dirZ) ? opts.dirZ : 0;\n  // Carrier velocity added to every emitted particle so exhaust plumes travel with\n  // the moving rider instead of being smeared into sparse world-space dashes.\n  const baseVx = opts && Number.isFinite(opts.velX) ? opts.velX : 0;\n  const baseVy = opts && Number.isFinite(opts.velY) ? opts.velY : 0;\n  const baseVz = opts && Number.isFinite(opts.velZ) ? opts.velZ : 0;\n  const anchorId = opts && Number.isFinite(opts.anchor) ? (opts.anchor | 0) : 0;\n  // Emission runs after the carrier already advanced this frame and updateParticles(dt)\n  // integrates the new particle with its full velocity in the same frame. Pre-compensate\n  // the spawn point by -carrierVel*dt so the carrier velocity does not teleport the\n  // newborn past the exhaust (which previously pushed the plume onto/over the bike).\n  const spawnShift = dt > 0 ? dt : 0;\n  // Kinetic Neon Impact contact-space correction: hitEnemy passes dirX in lat direction\n  // (+side = towards the victim), but world +x runs opposite to +lat (wx = centerX - lat).\n  // Flip the X force axis and nudge the anchor from lat+1.2 to lat+0.8 so the burst roots at\n  // the victim's near-side shoulder and fans attacker -> victim instead of back at the attacker.\n  if ((spec.kinetic || spec.template === 'kinetic-neon-impact') && Math.abs(dirX) > 1e-6) {\n    const sideSign = dirX > 0 ? 1 : -1;\n    wx += sideSign * 0.4;\n    dirX = -dirX;\n  }\n  const spawnX = wx - baseVx * spawnShift;\n  const spawnY = wy - baseVy * spawnShift;\n  const spawnZ = wz - baseVz * spawnShift;\n  const dl = Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);\n  const hasDir = dl > 1e-6;\n  if (hasDir) { dirX /= dl; dirY /= dl; dirZ /= dl; }\n  const layers = spec.layers;\n  const isAuraSpec = spec.slot === 'fxAura';\n  const phases = spec.phases;\n  const aEnd = phases && Number.isFinite(phases.a) ? phases.a : 0.09;\n  const iEnd = phases && Number.isFinite(phases.i) ? phases.i : 0.31;\n  const overshoot = phases && Number.isFinite(phases.overshoot) ? phases.overshoot : 1.22;\n  const wind = spec.wind;\n  const windX = wind && Number.isFinite(wind[0]) ? wind[0] : 0;\n  const windY = wind && Number.isFinite(wind[1]) ? wind[1] : 0;\n  const windZ = wind && Number.isFinite(wind[2]) ? wind[2] : 0;\n  let emitted = 0;\n  for (let li = 0; li < layers.length; li++) {\n    const L = layers[li];\n    if (!L) continue;\n    const minTier = L.minTier !== undefined ? (L.minTier | 0) : 0;\n    if (tier < minTier) continue;\n    const kind = L.kind !== undefined ? (L.kind | 0) : 0;\n    // Exhaust STREAM(15) jets and anchored STREAK(1)/ARC(13) layers carry the per-plume\n    // world jet direction (aJetDir) so their heads stay at the pipe and both sides mirror.\n    if (noSmoke > 0 && kind === 10) continue;\n    const role = L.role | 0;\n    const rate = L.rate !== undefined ? L.rate : 0;\n    const hasAct = L.activationCount !== undefined && L.activationCount > 0;\n    let count = 0;\n    let scaled = false;\n    if (continuous) {\n      // Continuous mode: only rate-driven layers accumulate; burst-only layers\n      // fire on activation (heavy) calls instead of every frame.\n      if (!(rate > 0)) continue;\n      if (heavy > 0 && hasAct) {\n        count = L.activationCount | 0;\n        scaled = true;\n      } else {\n        let rateMul = 1;\n        if (role === FX_ROLE.SECONDARY) rateMul = q.secondaryScale ?? 0.6;\n        else if (role === FX_ROLE.AMBIENT) rateMul = q.ambientScale ?? 0.35;\n        if (isAuraSpec && tier === FX_TIER.HIGH && role === FX_ROLE.SECONDARY) rateMul *= 0.42;\n        const ai = accSlot * 32 + (li & 31);\n        let acc = _fxRateAcc[ai] + rate * rateMul * rateScale * dt;\n        count = Math.floor(acc);\n        if (count > 24) count = 24;\n        _fxRateAcc[ai] = acc - count;\n      }\n      if (count <= 0) continue;\n    } else {\n      // Burst mode: rate-only layers are skipped unless they define an\n      // activationCount and this is an activation (heavy) event.\n      if (rate > 0) {\n        if (!(heavy > 0 && hasAct)) continue;\n        count = L.activationCount | 0;\n      } else {\n        count = L.count !== undefined ? (L.count | 0) : 0;\n        if (count <= 0) continue;\n      }\n      scaled = true;\n    }\n    if (scaled) {\n      count = _fxScaleCount(count, role, L, tier, q, isAuraSpec);\n      count = Math.round(count * tierScale);\n      if (count <= 0) continue;\n    }\n    const life = L.life, size = L.size, sizeY = L.sizeY || L.size, speed = L.speed;\n    const lifeMin = life ? life[0] : 0.3, lifeMax = life ? life[1] : lifeMin;\n    const sizeMin = size ? size[0] : 0.3, sizeMax = size ? size[1] : sizeMin;\n    const sizeYMin = sizeY ? sizeY[0] : sizeMin, sizeYMax = sizeY ? sizeY[1] : sizeYMin;\n    const speedMin = speed ? speed[0] : 0, speedMax = speed ? speed[1] : speedMin;\n    const ramp = L.ramp;\n    let r0, g0, b0, r1, g1, b1, r2, g2, b2;\n    if (ramp && ramp.length >= 3) {\n      r0 = ramp[0][0]; g0 = ramp[0][1]; b0 = ramp[0][2];\n      r1 = ramp[1][0]; g1 = ramp[1][1]; b1 = ramp[1][2];\n      r2 = ramp[2][0]; g2 = ramp[2][1]; b2 = ramp[2][2];\n    } else {\n      r0 = 1; g0 = 1; b0 = 1; r1 = r0; g1 = g0; b1 = b0; r2 = r0; g2 = g0; b2 = b0;\n    }\n    if (kind === FX_SHAPE.MATERIAL_SPARK && matCustom) {\n      const mr = materialProfile.sparkRamp;\n      r0 = mr[0][0]; g0 = mr[0][1]; b0 = mr[0][2];\n      r1 = mr[1][0]; g1 = mr[1][1]; b1 = mr[1][2];\n      r2 = mr[2][0]; g2 = mr[2][1]; b2 = mr[2][2];\n    }\n    const aEndL = L.phaseA !== undefined && Number.isFinite(L.phaseA) ? L.phaseA : aEnd;\n    const iEndL = L.phaseI !== undefined && Number.isFinite(L.phaseI) ? L.phaseI : iEnd;\n    const alphaPow = L.alphaPow !== undefined && L.alphaPow > 0 ? L.alphaPow : 0;\n    const alpha = L.alpha !== undefined ? L.alpha : 1;\n    const erosion = L.erosion || 0, disturb = L.disturb || 0, fresnel = L.fresnel || 0, distort = L.distort || 0;\n    const mode = L.mode !== undefined ? (L.mode | 0) : 0;\n    const flow = L.flow || 0;\n    const gravity = L.gravity || 0, drag = L.drag || 0, growX = L.growX || 0, growY = L.growY || 0;\n    const endScale = L.endScale !== undefined ? L.endScale : 1;\n    const instant = L.instant ? 1 : 0;\n    const spin = L.spin || 0;\n    const turb = L.turb || 0;\n    const prio = L.priority !== undefined ? (L.priority | 0) : role;\n    const spread = L.spread !== undefined ? L.spread : 0.35;\n    const backAxis = !!(L.back || spec.slot === 'fxBoost' || spec.backAxis);\n    const follow = !!(L.follow && anchorId > 0 && anchorId < FX_ANCHOR_MAX && hasDir && FX_ANCHORS.tick[anchorId] === FX_ANCHORS.step);\n    const kineticDir = kind === FX_SHAPE.IMPACT_WEDGE || kind === FX_SHAPE.KINETIC_STREAK || kind === FX_SHAPE.MATERIAL_SPARK || kind === FX_SHAPE.MICRO_DEBRIS;\n    const kdirX = hasDir ? dirX : 1, kdirY = hasDir ? dirY : 0, kdirZ = hasDir ? dirZ : 0;\n    let t1x = 0, t1y = 0, t1z = 0, t2x = 0, t2y = 0, t2z = 0;\n    if (kineticDir) {\n      if (Math.abs(kdirY) > 0.98) { t1x = 1; t1y = 0; t1z = 0; }\n      else {\n        const tx = -kdirZ, tz = kdirX;\n        const tl = Math.sqrt(tx * tx + tz * tz) || 1;\n        t1x = tx / tl; t1y = 0; t1z = tz / tl;\n      }\n      t2x = kdirY * t1z - kdirZ * t1y;\n      t2y = kdirZ * t1x - kdirX * t1z;\n      t2z = kdirX * t1y - kdirY * t1x;\n    }\n    const axisMix = (kind === FX_SHAPE.KINETIC_STREAK && L.axisMix) ? L.axisMix : null;\n    const axisMainW = axisMix && Number.isFinite(axisMix.main) ? axisMix.main : 0.6667;\n    const axisTanW = axisMix && Number.isFinite(axisMix.tangent) ? axisMix.tangent : 0.1667;\n    const axisSpread = axisMix && Number.isFinite(axisMix.spreadDeg) ? axisMix.spreadDeg : 25;\n    const mainCount = kind === FX_SHAPE.KINETIC_STREAK ? Math.max(1, Math.min(count, Math.round(count * axisMainW))) : 0;\n    const tanCount = kind === FX_SHAPE.KINETIC_STREAK ? Math.max(0, Math.min(count - mainCount, Math.round(count * axisTanW))) : 0;\n    for (let i = 0; i < count; i++) {\n      if (ownerTag > 0 && ownerRoom <= (role === FX_ROLE.CORE ? ownerReserve : 0)) break;\n      let tLife = lifeMin + Math.random() * (lifeMax - lifeMin);\n      let tSize = (sizeMin + Math.random() * (sizeMax - sizeMin)) * scale;\n      let tSizeY = (sizeYMin + Math.random() * (sizeYMax - sizeYMin)) * scale * scaleY;\n      let sp = speedMin + Math.random() * (speedMax - speedMin);\n      const rx = Math.random() * 2 - 1, ry = Math.random() * 2 - 1, rz = Math.random() * 2 - 1;\n      let axX = dirX, axY = dirY, axZ = dirZ;\n      if (kineticDir) {\n        if (kind === FX_SHAPE.IMPACT_WEDGE) {\n          // One dominant main wedge along the force axis + 1-2 smaller offset wedges leave gaps.\n          // R5: wider fan angles (±1.28rad heavy / ±1.08rad light), smaller secondary footprint\n          // and lateral root separation so peak-frame wedges never fuse at the rider shoulder.\n          const fanA = count >= 3 ? (i === 0 ? 0.0 : (i === 1 ? 1.45 : -1.45)) : (i === 0 ? 0.0 : 1.15);\n          const ca = Math.cos(fanA), sa = Math.sin(fanA);\n          axX = kdirX * ca + t2x * sa; axY = kdirY * ca + t2y * sa; axZ = kdirZ * ca + t2z * sa;\n          if (i > 0) { tSize *= 0.28; tSizeY *= 0.30; }\n        } else if (kind === FX_SHAPE.KINETIC_STREAK) {\n          if (i < mainCount) {\n            const phi = (Math.random() * 1.6 - 0.8) * (axisSpread * Math.PI / 180);\n            const cP = Math.cos(phi), sP = Math.sin(phi);\n            const useV = Math.random() < 0.7;\n            const pxn = useV ? t2x : t1x, pyn = useV ? t2y : t1y, pzn = useV ? t2z : t1z;\n            const sideS = Math.random() < 0.5 ? -1 : 1;\n            axX = kdirX * cP + pxn * sP * sideS;\n            axY = kdirY * cP + pyn * sP * sideS;\n            axZ = kdirZ * cP + pzn * sP * sideS;\n          } else if (i < mainCount + tanCount) {\n            // Tangent-bucket streaks stay exactly perpendicular to the force axis (dot=0);\n            // bias most toward t1 (camera depth) and shorten them into short dashes so they\n            // never widen the +17ms fan or read as a radial star.\n            const tAng = Math.random() * TAU;\n            const cT = Math.cos(tAng), sT = Math.sin(tAng);\n            const tanDepthBias = Math.random() < 0.75;\n            const sgn = tanDepthBias ? (cT < 0 ? -1 : 1) : (sT < 0 ? -1 : 1);\n            axX = (tanDepthBias ? t1x : t2x) * sgn;\n            axY = (tanDepthBias ? t1y : t2y) * sgn;\n            axZ = (tanDepthBias ? t1z : t2z) * sgn;\n            sp *= 0.42; tSize *= 0.72; tSizeY *= 0.38;\n          } else {\n            axX = -kdirX; axY = -kdirY; axZ = -kdirZ;\n          }\n        } else {\n          // Material sparks & micro debris: force-direction cone. One short reverse-side\n          // debris chip keeps the peak silhouette asymmetric; all other chips follow force.\n          const isRev = kind === FX_SHAPE.MICRO_DEBRIS && i === count - 1;\n          const isShort = kind === FX_SHAPE.MICRO_DEBRIS && count >= 5 && i === count - 2;\n          if (isRev) {\n            axX = -kdirX; axY = -kdirY; axZ = -kdirZ;\n            sp *= 0.34; tSize *= 0.62; tSizeY *= 0.62; tLife *= 0.72;\n          } else if (isShort) {\n            // R5: heavy strike retires its 2nd short chip before +195ms so exactly 3 larger\n            // ember chips remain at the +200ms anchor (light also leaves 3).\n            sp *= 0.62; tSize *= 0.88; tSizeY *= 0.88; tLife *= 0.85;\n          } else {\n            const half = kind === FX_SHAPE.MATERIAL_SPARK ? Math.min(spread, 0.62) : Math.min(spread, 0.55);\n            const phi = (Math.random() * 2 - 1) * half;\n            const cP = Math.cos(phi), sP = Math.sin(phi);\n            const useV = Math.random() < 0.68;\n            const pxn = useV ? t2x : t1x, pyn = useV ? t2y : t1y, pzn = useV ? t2z : t1z;\n            const sideS = Math.random() < 0.5 ? -1 : 1;\n            axX = kdirX * cP + pxn * sP * sideS;\n            axY = kdirY * cP + pyn * sP * sideS;\n            axZ = kdirZ * cP + pzn * sP * sideS;\n          }\n        }\n        if (kind === FX_SHAPE.MICRO_DEBRIS) {\n          // R6: keep chip trajectories off the victim torso/shoulder line — soften downward\n          // cone components and bias slightly upward along the force fan.\n          if (axY < 0) axY *= 0.35;\n          axY += 0.16;\n        }\n        const al = Math.sqrt(axX * axX + axY * axY + axZ * axZ) || 1;\n        axX /= al; axY /= al; axZ /= al;\n      }\n      let vx, vy, vz;\n      if (kineticDir) {\n        if (kind === FX_SHAPE.IMPACT_WEDGE) { vx = 0; vy = 0; vz = 0; }\n        else {\n          const kspread = kind === FX_SHAPE.KINETIC_STREAK ? 0.08 : 0.12;\n          vx = axX * sp + rx * sp * kspread;\n          vy = axY * sp + ry * sp * kspread;\n          vz = axZ * sp + rz * sp * kspread;\n          // R6 gameplay camera carry: in real races the camera advances with the rider, so\n          // world-anchored ember chips fall behind the camera at highspeed (70) and the\n          // +200ms anchor goes empty. With L4 drag 12 the carry must match the camera travel\n          // at the +200ms anchor: c = drag*t/(1-exp(-drag*t)) ≈ 2.7 at t=0.21s (the R5 1.25\n          // factor was tuned for drag 2.2 and would let chips drop off-screen at drag 12).\n          // Isolated / pilot preview stages keep the pure world-space debris (carry=0).\n          if (kind === FX_SHAPE.MICRO_DEBRIS && !PREVIEW.enabled && typeof G !== 'undefined' && G && G.state === 'race' && G.player && G.player.alive) {\n            const carry = (G.player.speed || 0) * 2.7;\n            if (carry > 0) vz += carry;\n          }\n        }\n      } else if (hasDir) {\n        const spreadUse = (kind === FX_SHAPE.MATERIAL_SPARK && materialProfile && Number.isFinite(materialProfile.sparkScatter)) ? spread * materialProfile.sparkScatter : spread;\n        if (follow) {\n          vx = dirX * sp + rx * sp * spreadUse;\n          vy = dirY * sp + ry * sp * spreadUse;\n          vz = dirZ * sp + rz * sp * spreadUse;\n        } else {\n          vx = baseVx + dirX * sp + rx * sp * spreadUse;\n          vy = baseVy + dirY * sp + ry * sp * spreadUse;\n          vz = baseVz + dirZ * sp + rz * sp * spreadUse;\n        }\n      } else {\n        const ang = Math.random() * TAU, el = (Math.random() - 0.35) * 1.3;\n        const ce = Math.cos(el);\n        vx = baseVx + Math.cos(ang) * ce * sp;\n        vy = baseVy + Math.sin(el) * sp;\n        vz = baseVz + Math.sin(ang) * ce * sp;\n      }\n      const seed = Math.random() * 8.0;\n      // Back-axis specs (boost/AI exhaust) mark sparks & arcs as head-anchored via negative rot\n      // and attach the emitted jet direction; an explicit rot=0 still counts as unspecified.\n      const alignBack = backAxis && (kind === 1 || kind === 13) && (!Number.isFinite(fixedRot) || fixedRot === 0);\n      const rot = alignBack ? -1.0 + (Math.random() - 0.5) * 0.2\n        : (Number.isFinite(fixedRot) ? fixedRot + (Math.random() - 0.5) * 0.2 : Math.random() * TAU);\n      const alignJet = kineticDir || (hasDir && (kind === 15 || alignBack || kind === 18 || kind === 19));\n      const rotVel = kind >= 16 ? spin * (0.65 + Math.random() * 0.7) : 0;\n      const ovEnc = instant ? -Math.abs(overshoot || 1) : overshoot;\n      // Compensate the particle's FULL first-frame velocity (carrier + launch + spread) so the\n      // newborn head sits exactly at the exhaust mouth after updateParticles(dt), with no gap.\n      let sx0, sy0, sz0;\n      if (follow) {\n        sx0 = wx - FX_ANCHORS.dx[anchorId] - vx * spawnShift;\n        sy0 = wy - FX_ANCHORS.dy[anchorId] - vy * spawnShift;\n        sz0 = wz - FX_ANCHORS.dz[anchorId] - vz * spawnShift;\n      } else {\n        sx0 = spawnShift > 0 ? wx - vx * spawnShift : spawnX;\n        sy0 = spawnShift > 0 ? wy - vy * spawnShift : spawnY;\n        sz0 = spawnShift > 0 ? wz - vz * spawnShift : spawnZ;\n      }\n      // Kinetic spray spread: seed streaks & chips on a small ring around the contact point\n      // so the burst fans outward as separate directional speed lines / chips instead of\n      // overlapping at a single point (which would read as a radial star).\n      if ((kind === FX_SHAPE.KINETIC_STREAK || kind === FX_SHAPE.MICRO_DEBRIS || kind === FX_SHAPE.MATERIAL_SPARK) && hasDir) {\n        let b1x, b1y, b1z, b2x, b2y, b2z;\n        if (kineticDir) {\n          b1x = t1x; b1y = t1y; b1z = t1z; b2x = t2x; b2y = t2y; b2z = t2z;\n        } else {\n          const bl1 = Math.sqrt(dirZ * dirZ + dirX * dirX) || 1;\n          b1x = -dirZ / bl1; b1y = 0; b1z = dirX / bl1;\n          b2x = dirY * b1z - dirZ * b1y; b2y = dirZ * b1x - dirX * b1z; b2z = dirX * b1y - dirY * b1x;\n          const bl2 = Math.sqrt(b2x * b2x + b2y * b2y + b2z * b2z) || 1;\n          b2x /= bl2; b2y /= bl2; b2z /= bl2;\n        }\n        const rad = (kind === FX_SHAPE.KINETIC_STREAK ? (0.06 + Math.random() * 0.32) : (kind === FX_SHAPE.MATERIAL_SPARK ? (0.04 + Math.random() * 0.16) : (0.05 + Math.random() * 0.18))) * scale;\n        const oa = Math.random() * TAU;\n        const oc = Math.cos(oa) * rad, os = Math.sin(oa) * rad;\n        sx0 += b1x * oc + b2x * os; sy0 += b1y * oc + b2y * os; sz0 += b1z * oc + b2z * os;\n        if (kind === FX_SHAPE.MICRO_DEBRIS && kineticDir) {\n          // R6 outward root offset: start chips forward of the contact point and above the\n          // shoulder line so +50/+80ms fragments clear the victim torso silhouette.\n          sx0 += kdirX * 0.20 * scale;\n          sy0 += kdirY * 0.20 * scale + 0.10 * scale;\n          sz0 += kdirZ * 0.20 * scale;\n        }\n      }\n      // R5 peak-frame hierarchy: secondary wedges lift to opposite sides of the contact root\n      // along t2 (-0.36*scale) and stagger FORWARD away from the victim shoulder (+0.14*scale\n      // along kdir), so the peak reads as one dominant amber blade + 1-2 smaller separated\n      // wedges with clear negative gaps and the rider silhouette stays uncovered.\n      if (kind === FX_SHAPE.IMPACT_WEDGE && i > 0) {\n        const ws = (i === 1 ? 1 : -1) * 0.36 * scale;\n        sx0 += t2x * ws + kdirX * 0.14 * scale;\n        sy0 += t2y * ws + kdirY * 0.14 * scale;\n        sz0 += t2z * ws + kdirZ * 0.14 * scale;\n      }\n      const partAlpha = (kind === FX_SHAPE.IMPACT_WEDGE && i > 0) ? alpha * 0.52 : alpha;\n      const idx = _pSpawnFxRaw(sx0, sy0, sz0, vx, vy, vz, tLife, tSize, tSizeY,\n        r0, g0, b0, partAlpha, kind, gravity, drag, growX, growY, rot, rotVel, endScale,\n        prio, mode, erosion, disturb, seed, fresnel, distort, flow,\n        aEndL, iEndL, ovEnc, r0, g0, b0, r1, g1, b1, r2, g2, b2, ownerTag);\n      if (idx >= 0) {\n        if (alphaPow > 0) PARTS.fpow[idx] = alphaPow;\n        if (alignJet) {\n          if (kineticDir) { PARTS.jetX[idx] = axX; PARTS.jetY[idx] = axY; PARTS.jetZ[idx] = axZ; }\n          else { PARTS.jetX[idx] = dirX; PARTS.jetY[idx] = dirY; PARTS.jetZ[idx] = dirZ; }\n        }\n        if (kind === 21 && (windX !== 0 || windY !== 0 || windZ !== 0)) {\n          PARTS.windX[idx] = windX; PARTS.windY[idx] = windY; PARTS.windZ[idx] = windZ;\n        }\n        if (turb > 0) PARTS.turb[idx] = turb;\n        if (follow) PARTS.anch[idx] = anchorId;\n        emitted++; if (ownerTag > 0) ownerRoom--;\n      }\n    }\n  }\n  return emitted;\n}\n\n// Dynamic blob-shadow batch (grounding shadows under bikes & cars)"
+          "$text": "function fxSmoke(x, y, z, count, color, size = 0.8, speed = 3) {\n  for (let i = 0; i < count; i++) {\n    _pSpawnRaw(x + (Math.random() - 0.5) * 0.6, y + Math.random() * 0.3, z + (Math.random() - 0.5) * 0.6,\n      (Math.random() - 0.5) * speed, 1 + Math.random() * speed, (Math.random() - 0.5) * speed,\n      0.55 + Math.random() * 0.5, size * (0.6 + Math.random() * 0.6), size * (0.6 + Math.random() * 0.6),\n      color[0], color[1], color[2], 0.38, 4, 0, 1.2, size * 1.2, size * 1.2, 0, 0.6, 1.6, 1.0);\n  }\n}\n// Preallocated per-rider/per-kind layer rate accumulators for continuous emitters.\n// Layout: 96 slots x 32 layers (4 riders x 6 + 24 AI tire + 24 AI flame x 2 exhausts);\n// zero allocations on the per-frame emission path.\nconst _fxRateAcc = new Float32Array(96 * 32);\nfunction fxResetRateAcc() { _fxRateAcc.fill(0); }\n// Persistent ground-plane sigils (boost presets with `groundSigil: 1`).\n// State lives here so prepareParticles can append each sigil as one extra\n// instance in the single particle draw call; no extra VBO/draw call is added.\nconst FX_GSIGIL_MAX = 4;\nconst _fxGroundSigils = [];\nfor (let _gi = 0; _gi < FX_GSIGIL_MAX; _gi++) {\n  _fxGroundSigils.push({ owner: 0, on: 0, mode: 0, x: 0, y: 0, z: 0, sx: 2.4, sy: 2.4, rot: 0, time: 0, alpha: 0 });\n}\nfunction fxGroundSigilReset() {\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const g = _fxGroundSigils[i];\n    g.owner = 0; g.on = 0; g.alpha = 0; g.mode = 0;\n  }\n}\nfunction fxGroundSigilOn(owner, x, y, z, size) {\n  owner = owner | 0;\n  if (owner <= 0) return;\n  let g = null;\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const s = _fxGroundSigils[i];\n    if (s.owner === owner) { g = s; break; }\n    if (!g && s.owner === 0) g = s;\n  }\n  if (!g) return;\n  if (g.owner !== owner) { g.owner = owner; g.alpha = 0; g.time = 0; g.rot = 0; }\n  g.on = 1; g.mode = 0; g.x = x; g.y = y; g.z = z; g.sx = size; g.sy = size;\n}\n// Soft longitudinal wet-road reflection under the exhaust jets (no rune pattern / hard edge).\nfunction fxRoadGlowOn(owner, x, y, z, width, length) {\n  owner = owner | 0;\n  if (owner <= 0) return;\n  let g = null;\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const s = _fxGroundSigils[i];\n    if (s.owner === owner) { g = s; break; }\n    if (!g && s.owner === 0) g = s;\n  }\n  if (!g) return;\n  if (g.owner !== owner) { g.owner = owner; g.alpha = 0; g.time = 0; }\n  g.on = 1; g.mode = 1; g.x = x; g.y = y; g.z = z; g.sx = width; g.sy = length; g.rot = 0;\n}\nfunction fxGroundSigilOff(owner) {\n  owner = owner | 0;\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const s = _fxGroundSigils[i];\n    if (s.owner === owner) s.on = 0;\n  }\n}\nfunction fxRoadGlowOff(owner) { fxGroundSigilOff(owner); }\nfunction fxGroundSigilTick(dt) {\n  if (!(dt > 0)) return;\n  for (let i = 0; i < FX_GSIGIL_MAX; i++) {\n    const g = _fxGroundSigils[i];\n    if (g.owner <= 0) continue;\n    if (g.on > 0) {\n      g.alpha += dt * (g.mode === 1 ? 7.5 : 6.5);\n      if (g.alpha > 1) g.alpha = 1;\n      g.time += dt;\n      if (g.mode === 0) g.rot -= dt * 0.9;\n    } else {\n      g.alpha -= dt * (g.mode === 1 ? 7.0 : 5.0);\n      if (g.alpha <= 0) { g.alpha = 0; g.owner = 0; g.mode = 0; }\n    }\n  }\n}\n// Persistent carrier-locked shield auras (energy shield). Appended by prepareParticles\n// as 4 extra instances per shielded rider (1 bubble shell + 3 orbiting glints) inside\n// the single particle draw call, so the shield never spawns world-space trailing rings.\nconst FX_SHIELD_AURA_MAX = 4;\nconst FX_SHIELD_AURA_INST = 4;\nconst _fxShieldAuras = [];\nfor (let _si = 0; _si < FX_SHIELD_AURA_MAX; _si++) {\n  _fxShieldAuras.push({ owner: 0, on: 0, x: 0, y: 0, z: 0, time: 0, alpha: 0 });\n}\nfunction fxShieldAuraReset() {\n  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {\n    const s = _fxShieldAuras[i];\n    s.owner = 0; s.on = 0; s.alpha = 0; s.time = 0;\n  }\n}\nfunction fxShieldAuraOn(owner, x, y, z) {\n  owner = owner | 0;\n  if (owner <= 0) return;\n  let s = null;\n  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {\n    const c = _fxShieldAuras[i];\n    if (c.owner === owner) { s = c; break; }\n    if (!s && c.owner === 0) s = c;\n  }\n  if (!s) return;\n  if (s.owner !== owner) { s.owner = owner; s.alpha = 0; s.time = (owner & 3) * 0.37; }\n  s.on = 1; s.x = x; s.y = y; s.z = z;\n}\nfunction fxShieldAuraOff(owner) {\n  owner = owner | 0;\n  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {\n    const s = _fxShieldAuras[i];\n    if (s.owner === owner) s.on = 0;\n  }\n}\nfunction fxShieldAuraTick(dt) {\n  if (!(dt > 0)) return;\n  for (let i = 0; i < FX_SHIELD_AURA_MAX; i++) {\n    const s = _fxShieldAuras[i];\n    if (s.owner <= 0) continue;\n    if (s.on > 0) {\n      s.alpha += dt * 5.5;\n      if (s.alpha > 1) s.alpha = 1;\n      s.time += dt;\n    } else {\n      s.alpha -= dt * 6.5;\n      if (s.alpha <= 0) { s.alpha = 0; s.owner = 0; }\n    }\n  }\n}\n// Layered descriptor emitter (zero-GC: numeric opts only, preallocated scratch).\n// Role/tier particle count scaling shared by burst mode and heavy activations in continuous mode.\nfunction _fxScaleCount(count, role, L, tier, q, isAuraSpec) {\n  if (L && L.tierLocked) return count > 0 ? (count | 0) : 0;\n  if (role === FX_ROLE.SECONDARY) {\n    if (tier === FX_TIER.HIGH) {\n      count = Math.round(count * (q.secondaryScale ?? 0.6));\n      if (isAuraSpec) {\n        if (count > 3) count = 3;\n      } else {\n        if (count < 4 && count > 0 && L.count !== undefined && L.count >= 4) count = 4;\n      }\n      if (count < 1) count = 1;\n    } else if (tier === FX_TIER.FAST) {\n      count = Math.round(count * (q.secondaryScale ?? 0.35));\n      if (isAuraSpec) {\n        if (count > 3) count = 3;\n        if (count < 1) count = 1;\n      } else {\n        if (count < 2 && count > 0) count = 2;\n        if (count < 6 && L.count !== undefined && L.count >= 6) count = 6;\n        if (count < 1) count = 1;\n      }\n    }\n  } else if (role === FX_ROLE.AMBIENT) {\n    count = Math.round(count * q.ambientScale);\n    if (count < 1) count = 1;\n  }\n  return count <= 0 ? 0 : count;\n}\nfunction fxEmitLayered(spec, wx, wy, wz, opts) {\n  if (!spec || !spec.layers) return 0;\n  const materialType = (opts && typeof opts.materialType === 'string' && opts.materialType) ? opts.materialType\n    : (typeof spec.materialType === 'string' && spec.materialType ? spec.materialType : 'rider');\n  const materialProfile = fxResolveMaterial(materialType);\n  const matCustom = !!(materialProfile && materialProfile.custom && Array.isArray(materialProfile.sparkRamp) && materialProfile.sparkRamp.length >= 3);\n  const q = getQualityPreset();\n  const tier = q.fxTier | 0;\n  const heavy = opts && Number.isFinite(opts.heavy) ? opts.heavy : 0;\n  const dt = opts && Number.isFinite(opts.dt) && opts.dt > 0 ? opts.dt : 0;\n  const continuous = dt > 0;\n  const accSlot = opts && Number.isFinite(opts.accSlot) ? Math.max(0, Math.min(95, opts.accSlot | 0)) : 0;\n  const scale = opts && Number.isFinite(opts.scale) ? opts.scale : 1;\n  const scaleY = opts && Number.isFinite(opts.scaleY) ? opts.scaleY : 1;\n  const tierScale = opts && Number.isFinite(opts.tierScale) ? opts.tierScale : 1;\n  const rateScale = opts && Number.isFinite(opts.rateScale) ? opts.rateScale : 1;\n  const noSmoke = opts && Number.isFinite(opts.noSmoke) ? opts.noSmoke : 0;\n  const fixedRot = opts && Number.isFinite(opts.rot) ? opts.rot : NaN;\n  const ownerTag = opts && Number.isFinite(opts.owner) ? (opts.owner | 0) : 0;\n  let ownerRoom = opts && Number.isFinite(opts.ownerRoom) ? (opts.ownerRoom | 0) : 0;\n  const ownerReserve = opts && Number.isFinite(opts.ownerReserve) ? (opts.ownerReserve | 0) : 0;\n  let dirX = opts && Number.isFinite(opts.dirX) ? opts.dirX : 0;\n  let dirY = opts && Number.isFinite(opts.dirY) ? opts.dirY : 0;\n  let dirZ = opts && Number.isFinite(opts.dirZ) ? opts.dirZ : 0;\n  // Carrier velocity added to every emitted particle so exhaust plumes travel with\n  // the moving rider instead of being smeared into sparse world-space dashes.\n  const baseVx = opts && Number.isFinite(opts.velX) ? opts.velX : 0;\n  const baseVy = opts && Number.isFinite(opts.velY) ? opts.velY : 0;\n  const baseVz = opts && Number.isFinite(opts.velZ) ? opts.velZ : 0;\n  const anchorId = opts && Number.isFinite(opts.anchor) ? (opts.anchor | 0) : 0;\n  // Emission runs after the carrier already advanced this frame and updateParticles(dt)\n  // integrates the new particle with its full velocity in the same frame. Pre-compensate\n  // the spawn point by -carrierVel*dt so the carrier velocity does not teleport the\n  // newborn past the exhaust (which previously pushed the plume onto/over the bike).\n  const spawnShift = dt > 0 ? dt : 0;\n  // Kinetic Neon Impact contact-space correction: hitEnemy passes dirX in lat direction\n  // (+side = towards the victim), but world +x runs opposite to +lat (wx = centerX - lat).\n  // Flip the X force axis and nudge the anchor from lat+1.2 to lat+0.8 so the burst roots at\n  // the victim's near-side shoulder and fans attacker -> victim instead of back at the attacker.\n  if ((spec.kinetic || spec.template === 'kinetic-neon-impact') && Math.abs(dirX) > 1e-6) {\n    const sideSign = dirX > 0 ? 1 : -1;\n    // R7: only heavy/isolated/pilot (side>0) keep the left-shoulder root nudge; the light\n    // strike (side<0) already roots at the victim, so an extra +0.4 pushed its chips far\n    // past the 0.5-1.5 helmet-diameter right/up-right band.\n    if (sideSign > 0) wx += sideSign * 0.4;\n    // R7: unify the kinetic force axis for every side/tier to world -x + up (screen\n    // right / right-up ~30deg). Previously light strikes (side=-1) flipped to world +x and\n    // launched their blade/chips to the victim's upper-left; heavy/isolated/pilot already\n    // resolved to screen right-up, so light now matches the same attacker->victim fan.\n    dirX = -1; dirY = 0.25; dirZ = 0.10;\n  }\n  const spawnX = wx - baseVx * spawnShift;\n  const spawnY = wy - baseVy * spawnShift;\n  const spawnZ = wz - baseVz * spawnShift;\n  const dl = Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);\n  const hasDir = dl > 1e-6;\n  if (hasDir) { dirX /= dl; dirY /= dl; dirZ /= dl; }\n  const layers = spec.layers;\n  const isAuraSpec = spec.slot === 'fxAura';\n  const phases = spec.phases;\n  const aEnd = phases && Number.isFinite(phases.a) ? phases.a : 0.09;\n  const iEnd = phases && Number.isFinite(phases.i) ? phases.i : 0.31;\n  const overshoot = phases && Number.isFinite(phases.overshoot) ? phases.overshoot : 1.22;\n  const wind = spec.wind;\n  const windX = wind && Number.isFinite(wind[0]) ? wind[0] : 0;\n  const windY = wind && Number.isFinite(wind[1]) ? wind[1] : 0;\n  const windZ = wind && Number.isFinite(wind[2]) ? wind[2] : 0;\n  let emitted = 0;\n  for (let li = 0; li < layers.length; li++) {\n    const L = layers[li];\n    if (!L) continue;\n    const minTier = L.minTier !== undefined ? (L.minTier | 0) : 0;\n    if (tier < minTier) continue;\n    const kind = L.kind !== undefined ? (L.kind | 0) : 0;\n    // Exhaust STREAM(15) jets and anchored STREAK(1)/ARC(13) layers carry the per-plume\n    // world jet direction (aJetDir) so their heads stay at the pipe and both sides mirror.\n    if (noSmoke > 0 && kind === 10) continue;\n    const role = L.role | 0;\n    const rate = L.rate !== undefined ? L.rate : 0;\n    const hasAct = L.activationCount !== undefined && L.activationCount > 0;\n    let count = 0;\n    let scaled = false;\n    if (continuous) {\n      // Continuous mode: only rate-driven layers accumulate; burst-only layers\n      // fire on activation (heavy) calls instead of every frame.\n      if (!(rate > 0)) continue;\n      if (heavy > 0 && hasAct) {\n        count = L.activationCount | 0;\n        scaled = true;\n      } else {\n        let rateMul = 1;\n        if (role === FX_ROLE.SECONDARY) rateMul = q.secondaryScale ?? 0.6;\n        else if (role === FX_ROLE.AMBIENT) rateMul = q.ambientScale ?? 0.35;\n        if (isAuraSpec && tier === FX_TIER.HIGH && role === FX_ROLE.SECONDARY) rateMul *= 0.42;\n        const ai = accSlot * 32 + (li & 31);\n        let acc = _fxRateAcc[ai] + rate * rateMul * rateScale * dt;\n        count = Math.floor(acc);\n        if (count > 24) count = 24;\n        _fxRateAcc[ai] = acc - count;\n      }\n      if (count <= 0) continue;\n    } else {\n      // Burst mode: rate-only layers are skipped unless they define an\n      // activationCount and this is an activation (heavy) event.\n      if (rate > 0) {\n        if (!(heavy > 0 && hasAct)) continue;\n        count = L.activationCount | 0;\n      } else {\n        count = L.count !== undefined ? (L.count | 0) : 0;\n        if (count <= 0) continue;\n      }\n      scaled = true;\n    }\n    if (scaled) {\n      count = _fxScaleCount(count, role, L, tier, q, isAuraSpec);\n      count = Math.round(count * tierScale);\n      if (count <= 0) continue;\n    }\n    const life = L.life, size = L.size, sizeY = L.sizeY || L.size, speed = L.speed;\n    const lifeMin = life ? life[0] : 0.3, lifeMax = life ? life[1] : lifeMin;\n    const sizeMin = size ? size[0] : 0.3, sizeMax = size ? size[1] : sizeMin;\n    const sizeYMin = sizeY ? sizeY[0] : sizeMin, sizeYMax = sizeY ? sizeY[1] : sizeYMin;\n    const speedMin = speed ? speed[0] : 0, speedMax = speed ? speed[1] : speedMin;\n    const ramp = L.ramp;\n    let r0, g0, b0, r1, g1, b1, r2, g2, b2;\n    if (ramp && ramp.length >= 3) {\n      r0 = ramp[0][0]; g0 = ramp[0][1]; b0 = ramp[0][2];\n      r1 = ramp[1][0]; g1 = ramp[1][1]; b1 = ramp[1][2];\n      r2 = ramp[2][0]; g2 = ramp[2][1]; b2 = ramp[2][2];\n    } else {\n      r0 = 1; g0 = 1; b0 = 1; r1 = r0; g1 = g0; b1 = b0; r2 = r0; g2 = g0; b2 = b0;\n    }\n    if (kind === FX_SHAPE.MATERIAL_SPARK && matCustom) {\n      const mr = materialProfile.sparkRamp;\n      r0 = mr[0][0]; g0 = mr[0][1]; b0 = mr[0][2];\n      r1 = mr[1][0]; g1 = mr[1][1]; b1 = mr[1][2];\n      r2 = mr[2][0]; g2 = mr[2][1]; b2 = mr[2][2];\n    }\n    const aEndL = L.phaseA !== undefined && Number.isFinite(L.phaseA) ? L.phaseA : aEnd;\n    const iEndL = L.phaseI !== undefined && Number.isFinite(L.phaseI) ? L.phaseI : iEnd;\n    const alphaPow = L.alphaPow !== undefined && L.alphaPow > 0 ? L.alphaPow : 0;\n    const alpha = L.alpha !== undefined ? L.alpha : 1;\n    const erosion = L.erosion || 0, disturb = L.disturb || 0, fresnel = L.fresnel || 0, distort = L.distort || 0;\n    const mode = L.mode !== undefined ? (L.mode | 0) : 0;\n    const flow = L.flow || 0;\n    const gravity = L.gravity || 0, drag = L.drag || 0, growX = L.growX || 0, growY = L.growY || 0;\n    const endScale = L.endScale !== undefined ? L.endScale : 1;\n    const instant = L.instant ? 1 : 0;\n    const spin = L.spin || 0;\n    const turb = L.turb || 0;\n    const prio = L.priority !== undefined ? (L.priority | 0) : role;\n    const spread = L.spread !== undefined ? L.spread : 0.35;\n    const backAxis = !!(L.back || spec.slot === 'fxBoost' || spec.backAxis);\n    const follow = !!(L.follow && anchorId > 0 && anchorId < FX_ANCHOR_MAX && hasDir && FX_ANCHORS.tick[anchorId] === FX_ANCHORS.step);\n    const kineticDir = kind === FX_SHAPE.IMPACT_WEDGE || kind === FX_SHAPE.KINETIC_STREAK || kind === FX_SHAPE.MATERIAL_SPARK || kind === FX_SHAPE.MICRO_DEBRIS;\n    const kdirX = hasDir ? dirX : 1, kdirY = hasDir ? dirY : 0, kdirZ = hasDir ? dirZ : 0;\n    let t1x = 0, t1y = 0, t1z = 0, t2x = 0, t2y = 0, t2z = 0;\n    if (kineticDir) {\n      if (Math.abs(kdirY) > 0.98) { t1x = 1; t1y = 0; t1z = 0; }\n      else {\n        const tx = -kdirZ, tz = kdirX;\n        const tl = Math.sqrt(tx * tx + tz * tz) || 1;\n        t1x = tx / tl; t1y = 0; t1z = tz / tl;\n      }\n      t2x = kdirY * t1z - kdirZ * t1y;\n      t2y = kdirZ * t1x - kdirX * t1z;\n      t2z = kdirX * t1y - kdirY * t1x;\n    }\n    const axisMix = (kind === FX_SHAPE.KINETIC_STREAK && L.axisMix) ? L.axisMix : null;\n    const axisMainW = axisMix && Number.isFinite(axisMix.main) ? axisMix.main : 0.6667;\n    const axisTanW = axisMix && Number.isFinite(axisMix.tangent) ? axisMix.tangent : 0.1667;\n    const axisSpread = axisMix && Number.isFinite(axisMix.spreadDeg) ? axisMix.spreadDeg : 25;\n    const mainCount = kind === FX_SHAPE.KINETIC_STREAK ? Math.max(1, Math.min(count, Math.round(count * axisMainW))) : 0;\n    const tanCount = kind === FX_SHAPE.KINETIC_STREAK ? Math.max(0, Math.min(count - mainCount, Math.round(count * axisTanW))) : 0;\n    for (let i = 0; i < count; i++) {\n      if (ownerTag > 0 && ownerRoom <= (role === FX_ROLE.CORE ? ownerReserve : 0)) break;\n      let tLife = lifeMin + Math.random() * (lifeMax - lifeMin);\n      let tSize = (sizeMin + Math.random() * (sizeMax - sizeMin)) * scale;\n      let tSizeY = (sizeYMin + Math.random() * (sizeYMax - sizeYMin)) * scale * scaleY;\n      let sp = speedMin + Math.random() * (speedMax - speedMin);\n      const rx = Math.random() * 2 - 1, ry = Math.random() * 2 - 1, rz = Math.random() * 2 - 1;\n      let axX = dirX, axY = dirY, axZ = dirZ;\n      if (kineticDir) {\n        if (kind === FX_SHAPE.IMPACT_WEDGE) {\n          // One dominant main wedge along the force axis + 1-2 smaller offset wedges leave gaps.\n          // R5: wider fan angles (±1.28rad heavy / ±1.08rad light), smaller secondary footprint\n          // and lateral root separation so peak-frame wedges never fuse at the rider shoulder.\n          const fanA = count >= 3 ? (i === 0 ? 0.0 : (i === 1 ? 1.45 : -1.45)) : (i === 0 ? 0.0 : 1.15);\n          const ca = Math.cos(fanA), sa = Math.sin(fanA);\n          axX = kdirX * ca + t2x * sa; axY = kdirY * ca + t2y * sa; axZ = kdirZ * ca + t2z * sa;\n          if (i > 0) { tSize *= 0.28; tSizeY *= 0.30; }\n        } else if (kind === FX_SHAPE.KINETIC_STREAK) {\n          if (i < mainCount) {\n            const phi = (Math.random() * 1.6 - 0.8) * (axisSpread * Math.PI / 180);\n            const cP = Math.cos(phi), sP = Math.sin(phi);\n            const useV = Math.random() < 0.7;\n            const pxn = useV ? t2x : t1x, pyn = useV ? t2y : t1y, pzn = useV ? t2z : t1z;\n            const sideS = Math.random() < 0.5 ? -1 : 1;\n            axX = kdirX * cP + pxn * sP * sideS;\n            axY = kdirY * cP + pyn * sP * sideS;\n            axZ = kdirZ * cP + pzn * sP * sideS;\n          } else if (i < mainCount + tanCount) {\n            // Tangent-bucket streaks stay exactly perpendicular to the force axis (dot=0);\n            // bias most toward t1 (camera depth) and shorten them into short dashes so they\n            // never widen the +17ms fan or read as a radial star.\n            const tAng = Math.random() * TAU;\n            const cT = Math.cos(tAng), sT = Math.sin(tAng);\n            const tanDepthBias = Math.random() < 0.75;\n            const sgn = tanDepthBias ? (cT < 0 ? -1 : 1) : (sT < 0 ? -1 : 1);\n            axX = (tanDepthBias ? t1x : t2x) * sgn;\n            axY = (tanDepthBias ? t1y : t2y) * sgn;\n            axZ = (tanDepthBias ? t1z : t2z) * sgn;\n            sp *= 0.42; tSize *= 0.72; tSizeY *= 0.38;\n          } else {\n            axX = -kdirX; axY = -kdirY; axZ = -kdirZ;\n          }\n        } else {\n          // Material sparks & micro debris: force-direction cone. R7: debris never launches\n          // a reverse chip; every chip stays in a tight +/-15deg right/up-right cone. One\n          // shorter trailing chip retires before +195ms so exactly 3 embers remain at +200ms.\n          const isTrail = kind === FX_SHAPE.MICRO_DEBRIS && i === count - 1;\n          const isShort = kind === FX_SHAPE.MICRO_DEBRIS && count >= 5 && i === count - 2;\n          if (isShort) {\n            // R5: heavy strike retires its 2nd short chip before +195ms so exactly 3 larger\n            // ember chips remain at the +200ms anchor (light also leaves 3).\n            sp *= 0.62; tSize *= 0.88; tSizeY *= 0.88; tLife *= 0.85;\n          } else {\n            const half = kind === FX_SHAPE.MATERIAL_SPARK ? Math.min(spread, 0.62)\n              : (kind === FX_SHAPE.MICRO_DEBRIS ? Math.min(spread, 0.26) : Math.min(spread, 0.55));\n            const phi = (Math.random() * 2 - 1) * half;\n            const cP = Math.cos(phi), sP = Math.sin(phi);\n            const useV = Math.random() < 0.68;\n            const pxn = useV ? t2x : t1x, pyn = useV ? t2y : t1y, pzn = useV ? t2z : t1z;\n            const sideS = Math.random() < 0.5 ? -1 : 1;\n            axX = kdirX * cP + pxn * sP * sideS;\n            axY = kdirY * cP + pyn * sP * sideS;\n            axZ = kdirZ * cP + pzn * sP * sideS;\n            if (isTrail) { sp *= 0.92; tSize *= 0.70; tSizeY *= 0.70; tLife *= 0.78; }\n          }\n        }\n        if (kind === FX_SHAPE.MICRO_DEBRIS) {\n          // R6/R7: keep chip trajectories clear of the victim torso/shoulder line — keep all\n          // vertical components non-negative and hold the upward launch bias.\n          if (axY < 0) axY *= 0.35;\n          axY += 0.10;\n        }\n        const al = Math.sqrt(axX * axX + axY * axY + axZ * axZ) || 1;\n        axX /= al; axY /= al; axZ /= al;\n      }\n      let vx, vy, vz;\n      if (kineticDir) {\n        if (kind === FX_SHAPE.IMPACT_WEDGE) { vx = 0; vy = 0; vz = 0; }\n        else {\n          const kspread = kind === FX_SHAPE.KINETIC_STREAK ? 0.08 : 0.12;\n          vx = axX * sp + rx * sp * kspread;\n          vy = axY * sp + ry * sp * kspread;\n          vz = axZ * sp + rz * sp * kspread;\n          // R6 gameplay camera carry: in real races the camera advances with the rider, so\n          // world-anchored ember chips fall behind the camera at highspeed (70) and the\n          // +200ms anchor goes empty. With L4 drag 12 the carry must match the camera travel\n          // at the +200ms anchor: c = drag*t/(1-exp(-drag*t)) ≈ 2.7 at t=0.21s (the R5 1.25\n          // factor was tuned for drag 2.2 and would let chips drop off-screen at drag 12).\n          // Isolated / pilot preview stages keep the pure world-space debris (carry=0).\n          if (kind === FX_SHAPE.MICRO_DEBRIS && !PREVIEW.enabled && typeof G !== 'undefined' && G && G.state === 'race' && G.player && G.player.alive) {\n            const carry = (G.player.speed || 0) * 2.7;\n            if (carry > 0) vz += carry;\n          }\n        }\n      } else if (hasDir) {\n        const spreadUse = (kind === FX_SHAPE.MATERIAL_SPARK && materialProfile && Number.isFinite(materialProfile.sparkScatter)) ? spread * materialProfile.sparkScatter : spread;\n        if (follow) {\n          vx = dirX * sp + rx * sp * spreadUse;\n          vy = dirY * sp + ry * sp * spreadUse;\n          vz = dirZ * sp + rz * sp * spreadUse;\n        } else {\n          vx = baseVx + dirX * sp + rx * sp * spreadUse;\n          vy = baseVy + dirY * sp + ry * sp * spreadUse;\n          vz = baseVz + dirZ * sp + rz * sp * spreadUse;\n        }\n      } else {\n        const ang = Math.random() * TAU, el = (Math.random() - 0.35) * 1.3;\n        const ce = Math.cos(el);\n        vx = baseVx + Math.cos(ang) * ce * sp;\n        vy = baseVy + Math.sin(el) * sp;\n        vz = baseVz + Math.sin(ang) * ce * sp;\n      }\n      const seed = Math.random() * 8.0;\n      // Back-axis specs (boost/AI exhaust) mark sparks & arcs as head-anchored via negative rot\n      // and attach the emitted jet direction; an explicit rot=0 still counts as unspecified.\n      const alignBack = backAxis && (kind === 1 || kind === 13) && (!Number.isFinite(fixedRot) || fixedRot === 0);\n      const rot = alignBack ? -1.0 + (Math.random() - 0.5) * 0.2\n        : (Number.isFinite(fixedRot) ? fixedRot + (Math.random() - 0.5) * 0.2 : Math.random() * TAU);\n      const alignJet = kineticDir || (hasDir && (kind === 15 || alignBack || kind === 18 || kind === 19));\n      const rotVel = kind >= 16 ? spin * (0.65 + Math.random() * 0.7) : 0;\n      const ovEnc = instant ? -Math.abs(overshoot || 1) : overshoot;\n      // Compensate the particle's FULL first-frame velocity (carrier + launch + spread) so the\n      // newborn head sits exactly at the exhaust mouth after updateParticles(dt), with no gap.\n      let sx0, sy0, sz0;\n      if (follow) {\n        sx0 = wx - FX_ANCHORS.dx[anchorId] - vx * spawnShift;\n        sy0 = wy - FX_ANCHORS.dy[anchorId] - vy * spawnShift;\n        sz0 = wz - FX_ANCHORS.dz[anchorId] - vz * spawnShift;\n      } else {\n        sx0 = spawnShift > 0 ? wx - vx * spawnShift : spawnX;\n        sy0 = spawnShift > 0 ? wy - vy * spawnShift : spawnY;\n        sz0 = spawnShift > 0 ? wz - vz * spawnShift : spawnZ;\n      }\n      // Kinetic spray spread: seed streaks & chips on a small ring around the contact point\n      // so the burst fans outward as separate directional speed lines / chips instead of\n      // overlapping at a single point (which would read as a radial star).\n      if ((kind === FX_SHAPE.KINETIC_STREAK || kind === FX_SHAPE.MICRO_DEBRIS || kind === FX_SHAPE.MATERIAL_SPARK) && hasDir) {\n        let b1x, b1y, b1z, b2x, b2y, b2z;\n        if (kineticDir) {\n          b1x = t1x; b1y = t1y; b1z = t1z; b2x = t2x; b2y = t2y; b2z = t2z;\n        } else {\n          const bl1 = Math.sqrt(dirZ * dirZ + dirX * dirX) || 1;\n          b1x = -dirZ / bl1; b1y = 0; b1z = dirX / bl1;\n          b2x = dirY * b1z - dirZ * b1y; b2y = dirZ * b1x - dirX * b1z; b2z = dirX * b1y - dirY * b1x;\n          const bl2 = Math.sqrt(b2x * b2x + b2y * b2y + b2z * b2z) || 1;\n          b2x /= bl2; b2y /= bl2; b2z /= bl2;\n        }\n        const rad = (kind === FX_SHAPE.KINETIC_STREAK ? (0.06 + Math.random() * 0.32) : (kind === FX_SHAPE.MATERIAL_SPARK ? (0.04 + Math.random() * 0.16) : (0.05 + Math.random() * 0.18))) * scale;\n        const oa = Math.random() * TAU;\n        const oc = Math.cos(oa) * rad, os = Math.sin(oa) * rad;\n        sx0 += b1x * oc + b2x * os; sy0 += b1y * oc + b2y * os; sz0 += b1z * oc + b2z * os;\n        if (kind === FX_SHAPE.MICRO_DEBRIS && kineticDir) {\n          // R6/R7 outward root offset: start chips forward of the contact point and above the\n          // shoulder line so +35/+50/+80ms fragments clear the victim helmet/body silhouette.\n          sx0 += kdirX * 0.24 * scale;\n          sy0 += kdirY * 0.24 * scale + 0.12 * scale;\n          sz0 += kdirZ * 0.24 * scale;\n        }\n      }\n      // R5 peak-frame hierarchy: secondary wedges lift to opposite sides of the contact root\n      // along t2 (-0.36*scale) and stagger FORWARD away from the victim shoulder (+0.14*scale\n      // along kdir), so the peak reads as one dominant amber blade + 1-2 smaller separated\n      // wedges with clear negative gaps and the rider silhouette stays uncovered.\n      if (kind === FX_SHAPE.IMPACT_WEDGE && kineticDir && L.sizeY && L.sizeY[1] > 0.33) {\n        // R7 P2-4: nudge the heavy fan root ~5-6px outward along the shoulder line so the\n        // bright wedge starts clear of the victim's right shoulder block (light stays put).\n        sx0 += kdirX * 0.09 * scale;\n        sy0 += kdirY * 0.09 * scale + 0.04 * scale;\n        sz0 += kdirZ * 0.09 * scale;\n      }\n      if (kind === FX_SHAPE.IMPACT_WEDGE && i > 0) {\n        const ws = (i === 1 ? 1 : -1) * 0.36 * scale;\n        sx0 += t2x * ws + kdirX * 0.14 * scale;\n        sy0 += t2y * ws + kdirY * 0.14 * scale;\n        sz0 += t2z * ws + kdirZ * 0.14 * scale;\n      }\n      const partAlpha = (kind === FX_SHAPE.IMPACT_WEDGE && i > 0) ? alpha * 0.52 : alpha;\n      const idx = _pSpawnFxRaw(sx0, sy0, sz0, vx, vy, vz, tLife, tSize, tSizeY,\n        r0, g0, b0, partAlpha, kind, gravity, drag, growX, growY, rot, rotVel, endScale,\n        prio, mode, erosion, disturb, seed, fresnel, distort, flow,\n        aEndL, iEndL, ovEnc, r0, g0, b0, r1, g1, b1, r2, g2, b2, ownerTag);\n      if (idx >= 0) {\n        if (alphaPow > 0) PARTS.fpow[idx] = alphaPow;\n        if (alignJet) {\n          if (kineticDir) { PARTS.jetX[idx] = axX; PARTS.jetY[idx] = axY; PARTS.jetZ[idx] = axZ; }\n          else { PARTS.jetX[idx] = dirX; PARTS.jetY[idx] = dirY; PARTS.jetZ[idx] = dirZ; }\n        }\n        if (kind === 21 && (windX !== 0 || windY !== 0 || windZ !== 0)) {\n          PARTS.windX[idx] = windX; PARTS.windY[idx] = windY; PARTS.windZ[idx] = windZ;\n        }\n        if (turb > 0) PARTS.turb[idx] = turb;\n        if (follow) PARTS.anch[idx] = anchorId;\n        emitted++; if (ownerTag > 0) ownerRoom--;\n      }\n    }\n  }\n  return emitted;\n}\n\n// Dynamic blob-shadow batch (grounding shadows under bikes & cars)"
         },
         "sources": [
           {
-            "endLine": 3260,
+            "endLine": 3285,
             "file": "src/engine/render.js",
-            "sha256": "804920780524a9150839bbb7a33184b74cb39d63fc92a737a540e2a1487f7d03",
-            "startLine": 2742
+            "sha256": "0882220d968fba590473fbc27130008d6edf63dceece156868e37d1f5c957096",
+            "startLine": 2753
           }
         ]
       },
@@ -19326,10 +19326,10 @@
         },
         "sources": [
           {
-            "endLine": 2687,
+            "endLine": 2698,
             "file": "src/engine/render.js",
             "sha256": "455103962afbeaef4a7ad386b73708fdc9950e6746e39ed1b31f46152554acd9",
-            "startLine": 2669
+            "startLine": 2680
           }
         ]
       },
@@ -20404,10 +20404,10 @@
         },
         "sources": [
           {
-            "endLine": 1405,
+            "endLine": 1415,
             "file": "src/engine/render.js",
             "sha256": "1b9d4727e6b4c2dcf97a9e5dfe561df77727994d3033d1fd55e1072cd535562f",
-            "startLine": 1385
+            "startLine": 1395
           },
           {
             "endLine": 921,
@@ -20517,10 +20517,10 @@
         },
         "sources": [
           {
-            "endLine": 1408,
+            "endLine": 1418,
             "file": "src/engine/render.js",
             "sha256": "b40c2d21aa4a6bb7cff930c2c3b9e4c4445599f96df35c56bf4c274322e62338",
-            "startLine": 1405
+            "startLine": 1415
           }
         ]
       },
@@ -20622,10 +20622,10 @@
         },
         "sources": [
           {
-            "endLine": 1087,
+            "endLine": 1092,
             "file": "src/engine/render.js",
             "sha256": "bdfa1b44577cc13c4fc9374a374bf00d2dc0f71e558e3669f9e7eb4e03f19549",
-            "startLine": 1083
+            "startLine": 1088
           }
         ]
       },
@@ -20727,10 +20727,10 @@
         },
         "sources": [
           {
-            "endLine": 1080,
+            "endLine": 1085,
             "file": "src/engine/render.js",
             "sha256": "07fd62341aae1ad72e43c8c55d30f5026318adf053a6e733606534b9357d85da",
-            "startLine": 1077
+            "startLine": 1082
           }
         ]
       },
@@ -20821,16 +20821,16 @@
         },
         "sources": [
           {
-            "endLine": 1348,
+            "endLine": 1358,
             "file": "src/engine/render.js",
             "sha256": "6f97c14def8be3fee73d032dbc243ae8ad9c44946df10fc5208b3dd026cf16ea",
-            "startLine": 1333
+            "startLine": 1343
           },
           {
-            "endLine": 1026,
+            "endLine": 1029,
             "file": "src/engine/render.js",
             "sha256": "5342fe3e5e36161eb1a4a29ffdac8fa2c26c36de50ba8d42eee6c7ff0063b9e5",
-            "startLine": 1017
+            "startLine": 1020
           }
         ]
       },
@@ -20933,10 +20933,10 @@
         },
         "sources": [
           {
-            "endLine": 1071,
+            "endLine": 1076,
             "file": "src/engine/render.js",
             "sha256": "a15cc6041c2dc6ef79482a8d5326afec3f262e54576cc9a8a52f09231ae0c65a",
-            "startLine": 1068
+            "startLine": 1073
           }
         ]
       },
@@ -21022,10 +21022,10 @@
         },
         "sources": [
           {
-            "endLine": 1077,
+            "endLine": 1082,
             "file": "src/engine/render.js",
             "sha256": "4d0e959271147a236ec80199398db841871c7c11655301f2d870711020e757bf",
-            "startLine": 1071
+            "startLine": 1076
           }
         ]
       },
@@ -21115,10 +21115,10 @@
         },
         "sources": [
           {
-            "endLine": 1083,
+            "endLine": 1088,
             "file": "src/engine/render.js",
             "sha256": "9eacc33fc776119c6058eb8e8fe7e170ca728adcea05e1b6f55c31a3fc508c21",
-            "startLine": 1080
+            "startLine": 1085
           }
         ]
       },
@@ -21196,10 +21196,10 @@
         },
         "sources": [
           {
-            "endLine": 1090,
+            "endLine": 1095,
             "file": "src/engine/render.js",
             "sha256": "b167e3b2a8920cc3375b81932608b6868eb0395804d3edc8c90540d4a782c37e",
-            "startLine": 1087
+            "startLine": 1092
           }
         ]
       },
@@ -21988,10 +21988,10 @@
         },
         "sources": [
           {
-            "endLine": 1757,
+            "endLine": 1767,
             "file": "src/engine/render.js",
             "sha256": "3f4b2404ac4f43eea88393cd51ee85576f18949b314614a7b324ff1f5b36f1a7",
-            "startLine": 1748
+            "startLine": 1758
           }
         ]
       },
@@ -22068,10 +22068,10 @@
         },
         "sources": [
           {
-            "endLine": 1728,
+            "endLine": 1738,
             "file": "src/engine/render.js",
             "sha256": "e633bd36aa5b05b7dd9a3ad19636e4c99112b72650961efc89d19e29b9a9f5e4",
-            "startLine": 1718
+            "startLine": 1728
           }
         ]
       },
@@ -22240,10 +22240,10 @@
         },
         "sources": [
           {
-            "endLine": 1694,
+            "endLine": 1704,
             "file": "src/engine/render.js",
             "sha256": "c1555d5a304251ef38f37ab3cf1287d215a8c9ffdddd9116ff0b4793cc2beceb",
-            "startLine": 1692
+            "startLine": 1702
           }
         ]
       },
@@ -22332,10 +22332,10 @@
         },
         "sources": [
           {
-            "endLine": 1764,
+            "endLine": 1774,
             "file": "src/engine/render.js",
             "sha256": "b626b3d4695a9bc086e11ace57ccc68558fbebd319c9e3bb26e14e52e448585c",
-            "startLine": 1762
+            "startLine": 1772
           }
         ]
       },
@@ -22525,10 +22525,10 @@
         },
         "sources": [
           {
-            "endLine": 1688,
+            "endLine": 1698,
             "file": "src/engine/render.js",
             "sha256": "4575430d494472797f53b75727cf10a2c9eac25cf7331b8b5f9e3080ffb4cccd",
-            "startLine": 1682
+            "startLine": 1692
           }
         ]
       },
@@ -22617,10 +22617,10 @@
         },
         "sources": [
           {
-            "endLine": 1780,
+            "endLine": 1790,
             "file": "src/engine/render.js",
             "sha256": "6d3e2bdd9afcdeb4e4506a81a4bda5e8f885c8b5a5ecc298a24b7f627f2ec9f0",
-            "startLine": 1774
+            "startLine": 1784
           }
         ]
       },
@@ -22697,10 +22697,10 @@
         },
         "sources": [
           {
-            "endLine": 1773,
+            "endLine": 1783,
             "file": "src/engine/render.js",
             "sha256": "f7cb9dd460602f3788bbd92159a4433652f077ee18325fc8154f5645be9b178f",
-            "startLine": 1771
+            "startLine": 1781
           }
         ]
       },
@@ -22799,10 +22799,10 @@
         },
         "sources": [
           {
-            "endLine": 1785,
+            "endLine": 1795,
             "file": "src/engine/render.js",
             "sha256": "5c3a494db7d022f8788326e38e8fd6717c6b940dac1592c1664131e47a2ff2bd",
-            "startLine": 1781
+            "startLine": 1791
           }
         ]
       },
@@ -22886,10 +22886,10 @@
         },
         "sources": [
           {
-            "endLine": 1716,
+            "endLine": 1726,
             "file": "src/engine/render.js",
             "sha256": "5e242494e7cbe7397748affbbbf4cbf2ef6a90bb6e1c4be6d713083719e3f2f2",
-            "startLine": 1695
+            "startLine": 1705
           }
         ]
       },
@@ -22966,10 +22966,10 @@
         },
         "sources": [
           {
-            "endLine": 1770,
+            "endLine": 1780,
             "file": "src/engine/render.js",
             "sha256": "3900afb360637823855afc0da6979b984d68786d5093fd67f055971b81bc5300",
-            "startLine": 1765
+            "startLine": 1775
           }
         ]
       },
@@ -23058,10 +23058,10 @@
         },
         "sources": [
           {
-            "endLine": 1745,
+            "endLine": 1755,
             "file": "src/engine/render.js",
             "sha256": "d71d426bc090ea891f663d2f48ae5fd0143bb441f42c92e29c06960c353b0256",
-            "startLine": 1733
+            "startLine": 1743
           }
         ]
       },
@@ -23138,10 +23138,10 @@
         },
         "sources": [
           {
-            "endLine": 1646,
+            "endLine": 1656,
             "file": "src/engine/render.js",
             "sha256": "adac8757b9c220ba3f121877272d81a729a09275a0d1e0f24a70e8e80389c4a3",
-            "startLine": 1629
+            "startLine": 1639
           }
         ]
       },
@@ -23218,10 +23218,10 @@
         },
         "sources": [
           {
-            "endLine": 1761,
+            "endLine": 1771,
             "file": "src/engine/render.js",
             "sha256": "d3e4976a41aa04e65866e0475fb1beed0479e2768f8d760ae21072f7526918ce",
-            "startLine": 1758
+            "startLine": 1768
           }
         ]
       },
@@ -26818,6 +26818,6 @@
       }
     }
   },
-  "fingerprint": "sha256:94d8984264cdda7280857ca1718076aaa75233fe6a394dcd8e8a86ffa67953c9",
+  "fingerprint": "sha256:bb9be6fcb9165b5ac0c838f139c5c186d9a2eeec6a9feab08c6eca30a82a7b19",
   "schemaVersion": 1
 }

@@ -2310,7 +2310,7 @@ function fxMakeKineticLayers(heavy, ramps) {
     { layer: 'L0', name: 'contact-flash', role: FX_ROLE.CORE, kind: FX_SHAPE.CONTACT_FLASH, count: 1, life: heavyN ? [0.032, 0.044] : [0.028, 0.040], size: heavyN ? [0.098, 0.108] : [0.092, 0.104], sizeY: heavyN ? [0.098, 0.108] : [0.092, 0.104], speed: [0, 0], ramp: coreRamp, alpha: heavyN ? 1.0 : 0.94, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.86, spin: 0, alphaPow: 1.6, phaseI: 0.38, tierLocked: true, kineticLayer: 'L0' },
     // L1 Impact Wedge: 2-3 wedges with clear hierarchy — 1 main wedge along the force axis + 1-2
     // smaller secondary wedges lifted to opposite sides at wider angle, leaving negative gaps; 42-64ms.
-    { layer: 'L1', name: 'impact-wedge', role: FX_ROLE.SECONDARY, kind: FX_SHAPE.IMPACT_WEDGE, count: heavyN ? 3 : 2, life: heavyN ? [0.048, 0.064] : [0.042, 0.060], size: heavyN ? [0.205, 0.23] : [0.19, 0.205], sizeY: heavyN ? [0.305, 0.345] : [0.255, 0.315], speed: [0, 0], ramp: wedgeRamp, alpha: heavyN ? 1.0 : 0.86, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.88, spin: 0, alphaPow: 1.8, phaseI: 0.32, tierLocked: true, kineticLayer: 'L1' }, 
+    { layer: 'L1', name: 'impact-wedge', role: FX_ROLE.SECONDARY, kind: FX_SHAPE.IMPACT_WEDGE, count: heavyN ? 3 : 2, life: heavyN ? [0.048, 0.064] : [0.042, 0.060], size: heavyN ? [0.228, 0.256] : [0.19, 0.205], sizeY: heavyN ? [0.348, 0.360] : [0.255, 0.315], speed: [0, 0], ramp: wedgeRamp, alpha: heavyN ? 1.0 : 0.86, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.88, spin: 0, alphaPow: 1.8, phaseI: 0.32, tierLocked: true, kineticLayer: 'L1' }, 
     // L2 Kinetic Streaks: 9 thin conical trails with exact analytic drag displacement; 55-115ms.
     // 7 main lines sit inside +/-30deg of the force axis, 2 tangent lines are shortened to dashes.
     { layer: 'L2', name: 'kinetic-streaks', role: FX_ROLE.SECONDARY, kind: FX_SHAPE.KINETIC_STREAK, count: 9, life: heavyN ? [0.100, 0.115] : [0.095, 0.115], size: heavyN ? [0.018, 0.026] : [0.016, 0.024], sizeY: heavyN ? [0.36, 0.56] : [0.32, 0.50], speed: heavyN ? [26, 46] : [22, 40], ramp: streakRamp, alpha: heavyN ? 1.0 : 0.80, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 0, drag: 5.0, growX: 0, growY: 0, endScale: 0.62, spin: 0, alphaPow: 2.5, phaseI: 0.10, tierLocked: true, kineticLayer: 'L2', axisMix: streakMix, dragModel: 'analytic', dragFormula: 'v0*(1-exp(-drag*age))/drag' },
@@ -2324,7 +2324,7 @@ function fxMakeKineticLayers(heavy, ramps) {
     // holding the same ~1.6-2.3m screen-space drift at +200ms), plus render.js early-life alpha
     // ramp (never solid orange over the rider at +50/+80ms) and late-life ember lift (readable
     // dark-orange embers at +200ms, 3 chips remain) while keeping the R5 analytical redlines.
-    { layer: 'L4', name: 'micro-debris', role: FX_ROLE.AMBIENT, kind: FX_SHAPE.MICRO_DEBRIS, count: heavyN ? 5 : 4, life: [0.215, 0.220], size: heavyN ? [0.27, 0.35] : [0.22, 0.29], sizeY: heavyN ? [0.22, 0.29] : [0.17, 0.23], speed: heavyN ? [20, 30] : [17, 25], ramp: debrisRamp, alpha: heavyN ? 0.66 : 0.60, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 1, flow: 0, gravity: 11, drag: 12.0, growX: 0, growY: 0, endScale: 0.92, spin: 24, alphaPow: 0.5, phaseI: 0.02, tierLocked: true, kineticLayer: 'L4', nonEmissive: true, material: 'debris', spread: heavyN ? 0.50 : 0.46 },
+    { layer: 'L4', name: 'micro-debris', role: FX_ROLE.AMBIENT, kind: FX_SHAPE.MICRO_DEBRIS, count: heavyN ? 5 : 4, life: [0.215, 0.220], size: heavyN ? [0.27, 0.35] : [0.22, 0.29], sizeY: heavyN ? [0.22, 0.29] : [0.17, 0.23], speed: heavyN ? [22, 30] : [19, 26], ramp: debrisRamp, alpha: heavyN ? 0.66 : 0.60, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 1, flow: 0, gravity: 11, drag: 12.0, growX: 0, growY: 0, endScale: 0.92, spin: 24, alphaPow: 0.5, phaseI: 0.02, tierLocked: true, kineticLayer: 'L4', nonEmissive: true, material: 'debris', spread: heavyN ? 0.50 : 0.46 },
   ];
 }
 const FX_KINETIC_META = {
@@ -9125,7 +9125,7 @@ layout(location=4) in vec4 aFx;   // normAge, erosion, disturb, seed
 layout(location=5) in vec4 aFx2;  // fresnel, distortion, mode, flow
 layout(location=6) in vec3 aJetDir; // world-space exhaust jet direction (0 = legacy camera-derived)
 uniform mat4 uVP; uniform vec3 uCamPos, uCamRight, uCamUp, uCamForward;
-out vec2 vUV; out vec4 vColor; out float vKind; out vec4 vFx; out vec4 vFx2; out float vAxis;
+out vec2 vUV; out vec4 vColor; out float vKind; out vec4 vFx; out vec4 vFx2; out float vAxis; out float vHeavyW;
 void main(){
   int ci = gl_VertexID % 6;
   float cx = (ci==1 || ci==4) ? 1.0 : (ci==2 ? 1.0 : -1.0);
@@ -9230,6 +9230,9 @@ void main(){
   } else if (kind > 22.5 && kind < 23.5) {
     // IMPACT_WEDGE: anchored root at hit point, hard wedge extends along strike jet axis
     corner.y += 1.0;
+    // R7: heavy strikes extend the outer wedge length +10% on top of the descriptor bump
+    // (total +15-20% vs R6) and expand the halo quad +10%; light stays byte-identical.
+    float heavyW = smoothstep(0.33, 0.36, aMisc.y);
     vec3 dirW = jetW;
     if (!hasJetDir) {
       vec3 hb = normalize(vec3(-uCamForward.x, 0.0, -uCamForward.z));
@@ -9247,9 +9250,9 @@ void main(){
     // R6 soft halo: expand the wedge quad 1.38x wide / 1.08x long in world space, with uv
     // carrying the padded coordinates ([-gw,gw] x [-gh,gh]). The R5 blade shape maps to
     // |uv.x|<=1, st in [0,1] inside this quad; the padding outside carries the warm glow.
-    float gw = 1.30, gh = 1.06;
+    float gw = 1.30 * (1.0 + 0.10 * heavyW), gh = 1.06 * (1.0 + 0.10 * heavyW);
     uv = vec2(corner.x * gw, corner.y * gh);
-    wp += dirW * ((uv.y + 1.0) * aMisc.y);
+    wp += dirW * ((uv.y + 1.0) * aMisc.y * (1.0 + 0.10 * heavyW));
     // R5: slimmer blade (0.34 vs 0.38) + shorter wedge + wider fan opens negative space
     // between the 2-3 peak shards so every silhouette stays separately readable.
     wp += uCamRight * (side.x * uv.x * aMisc.x * 0.32) + uCamUp * (side.y * uv.x * aMisc.x * 0.32);
@@ -9309,6 +9312,8 @@ void main(){
     wp += uCamRight * (r.x * aMisc.x) + uCamUp * (r.y * aMisc.y);
   }
   vUV = uv; vColor = aColor; vKind = kind; vFx = aFx; vFx2 = aFx2; vAxis = axisView;
+  // R7: heavy-strike flag for the wedge layers only (light max sizeY 0.315 vs heavy min 0.348).
+  vHeavyW = (kind > 22.5 && kind < 23.5) ? smoothstep(0.33, 0.36, aMisc.y) : 0.0;
   gl_Position = uVP * vec4(wp, 1.0);
   // Foreground impact layers (core star/flash, eroded ring, crescent) are forced to the
   // near-clip plane so they draw over the rider torso regardless of helmet/shoulder depth,
@@ -9325,7 +9330,7 @@ void main(){
 
 const FS_PARTICLE = `#version 300 es
 precision highp float;
-in vec2 vUV; in vec4 vColor; in float vKind; in vec4 vFx; in vec4 vFx2; in float vAxis;
+in vec2 vUV; in vec4 vColor; in float vKind; in vec4 vFx; in vec4 vFx2; in float vAxis; in float vHeavyW;
 out vec4 outColor;
 uniform sampler2D uFxNoise;
 uniform float uFxTier, uFxTime;
@@ -9511,14 +9516,17 @@ void main(){
       a += innerLine * notch * rootCut * 0.24;
       edgeMask = clamp(rimBand * 0.95 + innerLine * 0.60, 0.0, 1.0);
       // R6 soft amber bloom: volumetric outer glow hugging the blade silhouette (wedge-shaped,
-      // low intensity; never a ring, star or white ball).
-      float haloLat = exp(-pow(max(abs(sx) - 0.80, 0.0) / 0.26, 2.0));
+      // low intensity; never a ring, star or white ball). R7: heavy strikes expand the halo
+      // radius +10% while light strikes stay byte-identical (vHeavyW=0).
+      float hw = clamp(vHeavyW, 0.0, 1.0);
+      float haloR = 1.0 + 0.10 * hw;
+      float haloLat = exp(-pow(max(abs(sx) - 0.80, 0.0) / (0.26 * haloR), 2.0));
       // Halo hugs the outer blade half and fades at the contact root so it never puffs over
       // the victim's helmet/shoulder at the hit point.
-      float haloLong = smoothstep(-0.30, 0.20, vUV.y) * (1.0 - smoothstep(1.0, 1.055, vUV.y));
+      float haloLong = smoothstep(-0.30 - 0.04 * hw, 0.20, vUV.y) * (1.0 - smoothstep(1.0, 1.0 + 0.055 * haloR, vUV.y));
       float halo = haloLat * haloLong * (0.72 + 0.28 * (1.0 - st));
-      a = min(a + halo * 0.12 * (1.0 - body), 1.35);
-      edgeMask = clamp(edgeMask + halo * 0.14 * (1.0 - body), 0.0, 1.0);
+      a = min(a + halo * 0.12 * (1.0 + 0.10 * hw) * (1.0 - body), 1.35);
+      edgeMask = clamp(edgeMask + halo * 0.14 * (1.0 + 0.10 * hw) * (1.0 - body), 0.0, 1.0);
       hotCore = 0.0;
     } else if (vKind < 24.5) {
       // 24 KINETIC_STREAK: conical streak, thick anchored head -> razor tail, analytic drag
@@ -9566,8 +9574,10 @@ void main(){
       float ridge = 1.0 - smoothstep(0.02, 0.075, abs(q.x * flip - (q.y + 0.05) * 0.20 + (s1 - 0.5) * 0.34));
       float inner = smoothstep(0.055, 0.20, inside);
       float rim = clamp(1.0 - inner + ridge * 0.25, 0.0, 1.0);
-      a = m * mix(0.66, 1.0, rim);
-      edgeMask = clamp((1.0 - inner) * 0.95 + ridge * 0.28, 0.0, 1.0) * m;
+      // R7: solid ember-chip fill (<=0.75 of base, still semi-transparent) with a thicker
+      // 1.5-2px lit rim so chips read as fragments instead of thin wireframe outlines.
+      a = m * mix(0.74, 1.0, rim);
+      edgeMask = clamp((1.0 - inner) * 0.98 + ridge * 0.30, 0.0, 1.0) * m;
       hotCore = 0.0;
     } else {
       // fallback flame blob
@@ -9717,10 +9727,10 @@ void main(){
         float glowE = smoothstep(0.35, 0.88, ageE);
         // R5: warm dark-orange semi-transparent fill (readable ember at +200ms without
         // emission) + thicker warm rim capped below 0.9 so it never becomes a bright blob.
-        vec3 fillC = rgb * 1.25 + vec3(0.11, 0.045, 0.015) + glowE * vec3(0.15, 0.062, 0.021);
-        vec3 shadeC = fillC * 0.52;
-        vec3 rimC = min(fillC * (1.30 + 0.42 * glowE) + vec3(0.12, 0.060, 0.026) + glowE * vec3(0.11, 0.045, 0.016), vec3(0.86 + 0.10 * glowE, 0.50, 0.25));
-        rgb = mix(mix(shadeC, fillC, faceC), rimC, clamp(edgeMask, 0.0, 1.0) * 0.86);
+        vec3 fillC = rgb * 1.62 + vec3(0.19, 0.070, 0.022) + glowE * vec3(0.15, 0.062, 0.021);
+        vec3 shadeC = fillC * 0.56;
+        vec3 rimC = min(fillC * (1.34 + 0.42 * glowE) + vec3(0.14, 0.068, 0.028) + glowE * vec3(0.11, 0.045, 0.016), vec3(0.88 + 0.10 * glowE, 0.52, 0.26));
+        rgb = mix(mix(shadeC, fillC, faceC), rimC, clamp(edgeMask, 0.0, 1.0) * 0.90);
         rgb = mix(rgb, rimC, glowE * 0.22);
         rgb = min(rgb, vec3(1.35));
       } else if (vKind > 21.5 && vKind < 22.5) {
@@ -10843,12 +10853,13 @@ function prepareParticles(gl) {
         ph = fxPhaseScale(age, p1, p2, ov);
         pa = fxPhaseAlpha(age, p1, p2, fpowA[i] > 0 ? fpowA[i] : 1.5);
         if (kindA[i] === FX_SHAPE.MICRO_DEBRIS) {
-          // R6 early-life alpha ramp: +17ms chips silhouette (0.34x) then climb to full by
-          // ~125ms so +50/+80ms fragments never read as solid orange over the rider torso.
+          // R6/R7 early-life alpha ramp: chips are already readable by +35/+50ms (0.78x ->
+          // full by ~110ms) so light strikes never show a one-frame debris gap, while +80ms
+          // fill stays semi-transparent over the sky rather than a solid orange sheet.
           const ageS = age * ml;
           let eu = (ageS - 0.015) / 0.095;
           eu = eu < 0 ? 0 : eu > 1 ? 1 : eu;
-          pa *= 0.46 + 0.54 * (eu * eu * (3 - 2 * eu));
+          pa *= 0.78 + 0.22 * (eu * eu * (3 - 2 * eu));
           // R6 late-life ember lift: the R5 analytical fade (alphaPow 0.5) keeps t80/t200
           // redlines, while this lift keeps the last 3 chips readable dark-orange at +200ms.
           let lu = (age - 0.62) / 0.28;
@@ -11217,8 +11228,15 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
   // the victim's near-side shoulder and fans attacker -> victim instead of back at the attacker.
   if ((spec.kinetic || spec.template === 'kinetic-neon-impact') && Math.abs(dirX) > 1e-6) {
     const sideSign = dirX > 0 ? 1 : -1;
-    wx += sideSign * 0.4;
-    dirX = -dirX;
+    // R7: only heavy/isolated/pilot (side>0) keep the left-shoulder root nudge; the light
+    // strike (side<0) already roots at the victim, so an extra +0.4 pushed its chips far
+    // past the 0.5-1.5 helmet-diameter right/up-right band.
+    if (sideSign > 0) wx += sideSign * 0.4;
+    // R7: unify the kinetic force axis for every side/tier to world -x + up (screen
+    // right / right-up ~30deg). Previously light strikes (side=-1) flipped to world +x and
+    // launched their blade/chips to the victim's upper-left; heavy/isolated/pilot already
+    // resolved to screen right-up, so light now matches the same attacker->victim fan.
+    dirX = -1; dirY = 0.25; dirZ = 0.10;
   }
   const spawnX = wx - baseVx * spawnShift;
   const spawnY = wy - baseVy * spawnShift;
@@ -11386,19 +11404,18 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
             axX = -kdirX; axY = -kdirY; axZ = -kdirZ;
           }
         } else {
-          // Material sparks & micro debris: force-direction cone. One short reverse-side
-          // debris chip keeps the peak silhouette asymmetric; all other chips follow force.
-          const isRev = kind === FX_SHAPE.MICRO_DEBRIS && i === count - 1;
+          // Material sparks & micro debris: force-direction cone. R7: debris never launches
+          // a reverse chip; every chip stays in a tight +/-15deg right/up-right cone. One
+          // shorter trailing chip retires before +195ms so exactly 3 embers remain at +200ms.
+          const isTrail = kind === FX_SHAPE.MICRO_DEBRIS && i === count - 1;
           const isShort = kind === FX_SHAPE.MICRO_DEBRIS && count >= 5 && i === count - 2;
-          if (isRev) {
-            axX = -kdirX; axY = -kdirY; axZ = -kdirZ;
-            sp *= 0.34; tSize *= 0.62; tSizeY *= 0.62; tLife *= 0.72;
-          } else if (isShort) {
+          if (isShort) {
             // R5: heavy strike retires its 2nd short chip before +195ms so exactly 3 larger
             // ember chips remain at the +200ms anchor (light also leaves 3).
             sp *= 0.62; tSize *= 0.88; tSizeY *= 0.88; tLife *= 0.85;
           } else {
-            const half = kind === FX_SHAPE.MATERIAL_SPARK ? Math.min(spread, 0.62) : Math.min(spread, 0.55);
+            const half = kind === FX_SHAPE.MATERIAL_SPARK ? Math.min(spread, 0.62)
+              : (kind === FX_SHAPE.MICRO_DEBRIS ? Math.min(spread, 0.26) : Math.min(spread, 0.55));
             const phi = (Math.random() * 2 - 1) * half;
             const cP = Math.cos(phi), sP = Math.sin(phi);
             const useV = Math.random() < 0.68;
@@ -11407,13 +11424,14 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
             axX = kdirX * cP + pxn * sP * sideS;
             axY = kdirY * cP + pyn * sP * sideS;
             axZ = kdirZ * cP + pzn * sP * sideS;
+            if (isTrail) { sp *= 0.92; tSize *= 0.70; tSizeY *= 0.70; tLife *= 0.78; }
           }
         }
         if (kind === FX_SHAPE.MICRO_DEBRIS) {
-          // R6: keep chip trajectories off the victim torso/shoulder line — soften downward
-          // cone components and bias slightly upward along the force fan.
+          // R6/R7: keep chip trajectories clear of the victim torso/shoulder line — keep all
+          // vertical components non-negative and hold the upward launch bias.
           if (axY < 0) axY *= 0.35;
-          axY += 0.16;
+          axY += 0.10;
         }
         const al = Math.sqrt(axX * axX + axY * axY + axZ * axZ) || 1;
         axX /= al; axY /= al; axZ /= al;
@@ -11495,17 +11513,24 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
         const oc = Math.cos(oa) * rad, os = Math.sin(oa) * rad;
         sx0 += b1x * oc + b2x * os; sy0 += b1y * oc + b2y * os; sz0 += b1z * oc + b2z * os;
         if (kind === FX_SHAPE.MICRO_DEBRIS && kineticDir) {
-          // R6 outward root offset: start chips forward of the contact point and above the
-          // shoulder line so +50/+80ms fragments clear the victim torso silhouette.
-          sx0 += kdirX * 0.20 * scale;
-          sy0 += kdirY * 0.20 * scale + 0.10 * scale;
-          sz0 += kdirZ * 0.20 * scale;
+          // R6/R7 outward root offset: start chips forward of the contact point and above the
+          // shoulder line so +35/+50/+80ms fragments clear the victim helmet/body silhouette.
+          sx0 += kdirX * 0.24 * scale;
+          sy0 += kdirY * 0.24 * scale + 0.12 * scale;
+          sz0 += kdirZ * 0.24 * scale;
         }
       }
       // R5 peak-frame hierarchy: secondary wedges lift to opposite sides of the contact root
       // along t2 (-0.36*scale) and stagger FORWARD away from the victim shoulder (+0.14*scale
       // along kdir), so the peak reads as one dominant amber blade + 1-2 smaller separated
       // wedges with clear negative gaps and the rider silhouette stays uncovered.
+      if (kind === FX_SHAPE.IMPACT_WEDGE && kineticDir && L.sizeY && L.sizeY[1] > 0.33) {
+        // R7 P2-4: nudge the heavy fan root ~5-6px outward along the shoulder line so the
+        // bright wedge starts clear of the victim's right shoulder block (light stays put).
+        sx0 += kdirX * 0.09 * scale;
+        sy0 += kdirY * 0.09 * scale + 0.04 * scale;
+        sz0 += kdirZ * 0.09 * scale;
+      }
       if (kind === FX_SHAPE.IMPACT_WEDGE && i > 0) {
         const ws = (i === 1 ? 1 : -1) * 0.36 * scale;
         sx0 += t2x * ws + kdirX * 0.14 * scale;
