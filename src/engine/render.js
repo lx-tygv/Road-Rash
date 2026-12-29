@@ -3130,23 +3130,36 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
           // shorter trailing chip retires before +195ms so exactly 3 embers remain at +200ms.
           const isTrail = kind === FX_SHAPE.MICRO_DEBRIS && i === count - 1;
           const isShort = kind === FX_SHAPE.MICRO_DEBRIS && count >= 5 && i === count - 2;
-          if (isShort) {
-            // R5: heavy strike retires its 2nd short chip before +195ms so exactly 3 larger
-            // ember chips remain at the +200ms anchor (light also leaves 3).
-            sp *= 0.62; tSize *= 0.88; tSizeY *= 0.88; tLife *= 0.85;
+          const half = kind === FX_SHAPE.MATERIAL_SPARK ? Math.min(spread, 0.62)
+            : (kind === FX_SHAPE.MICRO_DEBRIS ? Math.min(spread, 0.26) : Math.min(spread, 0.55));
+          const phi = (Math.random() * 2 - 1) * half;
+          const cP = Math.cos(phi), sP = Math.sin(phi);
+          const useV = Math.random() < 0.68;
+          const pxn = useV ? t2x : t1x, pyn = useV ? t2y : t1y, pzn = useV ? t2z : t1z;
+          const sideS = Math.random() < 0.5 ? -1 : 1;
+          if (kind === FX_SHAPE.MICRO_DEBRIS) {
+            // R7b P2-2: steep right/up-right launch axis (world -X = screen right, +Y = up),
+            // ~67deg effective elevation with the same +/-15deg cone so +80ms chips sit above/right of
+            // the victim instead of drifting horizontally into the attacker helmet. Applies to
+            // the short/trailing heavy chips too (they were still on the flat force axis).
+            const ux = -0.423, uy = 0.902, uz = 0.08;
+            const tl2 = Math.sqrt(ux * ux + uz * uz) || 1;
+            const d1x = -uz / tl2, d1z = ux / tl2;
+            const d2x = uy * d1z, d2y = uz * d1x - ux * d1z, d2z = -uy * d1x;
+            const dx2 = useV ? d2x : d1x, dy2 = useV ? d2y : 0, dz2 = useV ? d2z : d1z;
+            axX = ux * cP + dx2 * sP * sideS;
+            axY = uy * cP + dy2 * sP * sideS;
+            axZ = uz * cP + dz2 * sP * sideS;
           } else {
-            const half = kind === FX_SHAPE.MATERIAL_SPARK ? Math.min(spread, 0.62)
-              : (kind === FX_SHAPE.MICRO_DEBRIS ? Math.min(spread, 0.26) : Math.min(spread, 0.55));
-            const phi = (Math.random() * 2 - 1) * half;
-            const cP = Math.cos(phi), sP = Math.sin(phi);
-            const useV = Math.random() < 0.68;
-            const pxn = useV ? t2x : t1x, pyn = useV ? t2y : t1y, pzn = useV ? t2z : t1z;
-            const sideS = Math.random() < 0.5 ? -1 : 1;
             axX = kdirX * cP + pxn * sP * sideS;
             axY = kdirY * cP + pyn * sP * sideS;
             axZ = kdirZ * cP + pzn * sP * sideS;
-            if (isTrail) { sp *= 0.92; tSize *= 0.70; tSizeY *= 0.70; tLife *= 0.78; }
           }
+          if (isShort) {
+            // R5/R7b: heavy strike's short chip stays visible at +35/+50/+80ms (sp*0.82),
+            // then retires before +195ms so exactly 3 larger embers remain at +200ms.
+            sp *= 0.82; tSize *= 0.88; tSizeY *= 0.88; tLife *= 0.85;
+          } else if (isTrail) { sp *= 0.92; tSize *= 0.70; tSizeY *= 0.70; tLife *= 0.78; }
         }
         if (kind === FX_SHAPE.MICRO_DEBRIS) {
           // R6/R7: keep chip trajectories clear of the victim torso/shoulder line — keep all
@@ -3236,9 +3249,15 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
         if (kind === FX_SHAPE.MICRO_DEBRIS && kineticDir) {
           // R6/R7 outward root offset: start chips forward of the contact point and above the
           // shoulder line so +35/+50/+80ms fragments clear the victim helmet/body silhouette.
-          sx0 += kdirX * 0.24 * scale;
-          sy0 += kdirY * 0.24 * scale + 0.12 * scale;
-          sz0 += kdirZ * 0.24 * scale;
+          sx0 += kdirX * 0.44 * scale;
+          sy0 += kdirY * 0.44 * scale + 0.12 * scale;
+          sz0 += kdirZ * 0.44 * scale;
+          // R7b P2-1: stagger chip roots sideways/outward (world -X = screen right) so
+          // +35/+50ms chips never fuse; vertical launch stays on the steep flight axis so
+          // isolated +200ms embers remain inside the frame.
+          const stag = (0.30 + Math.random() * 0.55) * scale;
+          sx0 += kdirX * stag;
+          sz0 += kdirZ * stag;
         }
       }
       // R5 peak-frame hierarchy: secondary wedges lift to opposite sides of the contact root

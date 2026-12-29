@@ -230,7 +230,7 @@ function fxMakeKineticLayers(heavy, ramps) {
     // holding the same ~1.6-2.3m screen-space drift at +200ms), plus render.js early-life alpha
     // ramp (never solid orange over the rider at +50/+80ms) and late-life ember lift (readable
     // dark-orange embers at +200ms, 3 chips remain) while keeping the R5 analytical redlines.
-    { layer: 'L4', name: 'micro-debris', role: FX_ROLE.AMBIENT, kind: FX_SHAPE.MICRO_DEBRIS, count: heavyN ? 5 : 4, life: [0.215, 0.220], size: heavyN ? [0.27, 0.35] : [0.22, 0.29], sizeY: heavyN ? [0.22, 0.29] : [0.17, 0.23], speed: heavyN ? [22, 30] : [19, 26], ramp: debrisRamp, alpha: heavyN ? 0.66 : 0.60, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 1, flow: 0, gravity: 11, drag: 12.0, growX: 0, growY: 0, endScale: 0.92, spin: 24, alphaPow: 0.5, phaseI: 0.02, tierLocked: true, kineticLayer: 'L4', nonEmissive: true, material: 'debris', spread: heavyN ? 0.50 : 0.46 },
+    { layer: 'L4', name: 'micro-debris', role: FX_ROLE.AMBIENT, kind: FX_SHAPE.MICRO_DEBRIS, count: heavyN ? 5 : 4, life: [0.215, 0.220], size: heavyN ? [0.27, 0.35] : [0.22, 0.29], sizeY: heavyN ? [0.22, 0.29] : [0.17, 0.23], speed: heavyN ? [36, 44] : [32, 40], ramp: debrisRamp, alpha: heavyN ? 0.66 : 0.60, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 1, flow: 0, gravity: 88, drag: 12.0, growX: 0, growY: 0, endScale: 0.92, spin: 24, alphaPow: 0.5, phaseI: 0.02, tierLocked: true, kineticLayer: 'L4', nonEmissive: true, material: 'debris', spread: heavyN ? 0.50 : 0.46 },
   ];
 }
 const FX_KINETIC_META = {
