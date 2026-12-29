@@ -2103,13 +2103,20 @@ const FX_ROLE = { CORE: 0, SECONDARY: 1, AMBIENT: 2 };
 const FX_SHAPE = {
   ROUND: 0, STREAK: 1, RING: 2, STAR: 3, SHARD: 4, FLAME: 5,
   RIBBON: 6, BLADE: 7, PETAL: 8, BOLT: 9, SMOKE: 10, BUBBLE: 11,
-  SIGIL: 12, ARC: 13, GROUND_SIGIL: 14, STREAM: 15, MAGIC_CIRCLE: 16, TAIL_RIBBON: 17,
+  SIGIL: 12, ARC: 13, GROUND_SIGIL: 14, STREAM: 15,
+  STAR_SPIKE: 16, FLASH_HEX: 17, ERODED_RING: 18, CRESCENT: 19,
+  FACET_SHARD: 20, WIND_SPARK: 21,
+  CONTACT_FLASH: 22, IMPACT_WEDGE: 23, KINETIC_STREAK: 24, MATERIAL_SPARK: 25, MICRO_DEBRIS: 26,
+  MAGIC_CIRCLE: 27, TAIL_RIBBON: 28,
 };
 const FX_TIER = { FAST: 0, HIGH: 1, ULTRA: 2 };
 const FX_SHAPE_FAMILY = [
   'round', 'sharp', 'round', 'sharp', 'broken', 'fluid',
   'fluid', 'sharp', 'fluid', 'sharp', 'broken', 'round',
-  'round', 'sharp', 'broken', 'fluid', 'round', 'sharp',
+  'round', 'sharp', 'broken', 'fluid',
+  'sharp', 'sharp', 'broken', 'sharp', 'broken', 'sharp',
+  'sharp', 'sharp', 'sharp', 'broken', 'broken',
+  'round', 'sharp',
 ];
 
 // HDR ceilings per layer role (Core <= 2.2; ordinary strikes target <= 1.9, high-energy/heavy may reach 2.2).
@@ -2222,47 +2229,129 @@ function fxMakeNoiseData() {
 // ---------------------------------------------------------------------------
 // Pilot descriptors (§4 of docs/VFX_UPGRADE.md)
 // ---------------------------------------------------------------------------
-const FX_HIT_LIGHT_RAMP_CORE_STAR = [[1.9, 1.9, 1.9], [1.0, 0.78, 0.5], [0.35, 0.12, 0.08]];
-const FX_HIT_RAMP_SECONDARY = [[1.3, 0.75, 0.3], [1.0, 0.45, 0.18], [0.2, 0.08, 0.06]];
-const FX_HIT_RAMP_SHARD = [[0.42, 0.28, 0.55], [0.24, 0.16, 0.32], [0.06, 0.05, 0.08]];
-const FX_HIT_RAMP_SMOKE = [[0.35, 0.28, 0.32], [0.18, 0.15, 0.18], [0.06, 0.05, 0.08]];
-// High-pressure jet gradient: white-hot nozzle -> saturated electric blue -> dark exhaust.
+// Cyber-impact combat ramps: white-hot core (capped at Core 2.2) -> neon yellow #FFE600 ->
+// electric orange-red #FF3D00; magenta edge is added procedurally in FS_PARTICLE for flow>0.5.
 const FX_NITRO_RAMP_CORE = [[2.1, 2.2, 2.2], [0.02, 0.6, 2.15], [0.01, 0.08, 0.35]];
 const FX_NITRO_RAMP_SECONDARY = [[0.35, 1.0, 1.35], [0.02, 0.42, 1.35], [0.01, 0.06, 0.28]];
 const FX_NITRO_RAMP_STREAK = [[1.4, 1.9, 2.1], [0.05, 0.55, 1.9], [0.02, 0.1, 0.4]];
 const FX_NITRO_RAMP_SPARK = [[0.52, 0.6, 0.6], [0.3, 0.48, 0.56], [0.08, 0.12, 0.16]];
 const FX_NITRO_RAMP_SMOKE = [[0.3, 0.34, 0.36], [0.15, 0.17, 0.18], [0.04, 0.05, 0.06]];
+const FX_HIT_LIGHT_RAMP_CORE_STAR = [[1.9, 1.9, 1.9], [1.0, 0.78, 0.5], [0.35, 0.12, 0.08]];
+const FX_HIT_RAMP_SECONDARY = [[1.3, 0.75, 0.3], [1.0, 0.45, 0.18], [0.2, 0.08, 0.06]];
+const FX_HIT_RAMP_SHARD = [[0.42, 0.28, 0.55], [0.24, 0.16, 0.32], [0.06, 0.05, 0.08]];
+const FX_HIT_RAMP_SMOKE = [[0.35, 0.28, 0.32], [0.18, 0.15, 0.18], [0.06, 0.05, 0.08]];
 const FX_OVER_RAMP_CORE = [[1.35, 1.3, 1.25], [1.0, 0.45, 0.1], [0.35, 0.08, 0.05]];
 const FX_OVER_RAMP_SECONDARY = [[1.15, 1.08, 0.95], [1.0, 0.42, 0.1], [0.2, 0.08, 0.05]];
 const FX_OVER_RAMP_EMBER = [[0.45, 0.3, 0.15], [0.26, 0.16, 0.08], [0.1, 0.05, 0.03]];
 const FX_OVER_RAMP_SMOKE = [[0.25, 0.2, 0.2], [0.12, 0.1, 0.1], [0.04, 0.03, 0.04]];
+const FX_CYBER_RAMP_CORE = [[2.2, 2.2, 2.2], [1.9, 1.72, 0.02], [1.9, 0.44, 0.0]];
+const FX_CYBER_RAMP_SEC = [[1.35, 1.05, 0.02], [1.35, 0.62, 0.01], [1.2, 0.18, 0.01]];
+const FX_CYBER_RAMP_AMB = [[0.6, 0.42, 0.02], [0.6, 0.25, 0.01], [0.55, 0.06, 0.14]];
+const FX_CYBER_RAMP_SMOKE = [[0.34, 0.24, 0.30], [0.2, 0.13, 0.18], [0.07, 0.05, 0.07]];
+const FX_CYBER_RAMP_DARK = [[0.6, 0.16, 0.30], [0.5, 0.14, 0.04], [0.42, 0.05, 0.02]];
 
-const FX_HIT_LIGHT_SPEC = {
-  shape: 'sharp',
-  phases: { a: 0.09375, i: 0.3125, overshoot: 1.22 },
-  layers: [
-    { role: 0, kind: 3, count: 1, life: [0.06, 0.10], size: [0.65, 1.15], speed: [0, 1.5], ramp: FX_HIT_LIGHT_RAMP_CORE_STAR, alpha: 1, erosion: 0, disturb: 0, fresnel: 0, distort: 0.35, mode: 0, flow: 0.3, gravity: 0, drag: 0.8, endScale: 1.0 },
-    { role: 0, kind: 2, count: 1, life: [0.06, 0.10], size: [0.45, 0.65], sizeY: [0.45, 0.65], speed: [0, 0], growX: 13, growY: 13, ramp: FX_HIT_LIGHT_RAMP_CORE_STAR, alpha: 0.95, erosion: 0, disturb: 0, fresnel: 0, distort: 0.25, mode: 0, flow: 0, gravity: 0, drag: 0, endScale: 1.0 },
-    { role: 1, kind: 1, count: 10, life: [0.14, 0.32], size: [0.045, 0.06], sizeY: [0.8, 1.4], speed: [9, 15], ramp: FX_HIT_RAMP_SECONDARY, alpha: 1, erosion: 0.35, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 8, drag: 1.2, endScale: 1.0 },
-    { role: 2, kind: 4, count: 3, life: [0.35, 0.65], size: [0.09, 0.14], sizeY: [0.09, 0.14], speed: [2.5, 5.5], ramp: FX_HIT_RAMP_SHARD, alpha: 0.75, erosion: 0.55, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 10, drag: 1.1, endScale: 0.95 },
-    { role: 2, kind: 10, count: 2, life: [0.35, 0.65], size: [0.35, 0.9], sizeY: [0.35, 0.9], speed: [0.6, 1.6], ramp: FX_HIT_RAMP_SMOKE, alpha: 0.22, erosion: 0.55, disturb: 0.2, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 1.4, endScale: 1.1, minTier: 1 },
-  ],
-  feedback: { hitstop: 0.05, slowMo: 0, shake: 0.38, camKick: 0.22, flash: 0.16, chroma: 0.28, light: [5.5, 1.8, 0.10], lightColor: [1.0, 0.78, 0.50] },
+// Kinetic Neon Impact — warm amber default palette, organic physical shapes,
+// per-layer lifetimes tuned to the frozen +50/+80/+120/+200/+240/+320/+500ms anchors.
+const FX_KINETIC_HELMET_DIAMETER = 0.48;
+const FX_KINETIC_PALETTE = {
+  hot: '#FFF9E8', light: '#FFE4A3', amber: '#FFB437', orange: '#FF741A', ember: '#C94316',
+  debrisA: '#67251A', debrisB: '#322626',
+};
+// HDR ceilings preserved: Core <= 2.2, Secondary <= 1.35, Ambient <= 0.6.
+const FX_KINETIC_RAMP_CORE = [[1.70, 1.66, 1.55], [1.35, 1.21, 0.86], [1.00, 0.706, 0.216]];
+const FX_KINETIC_RAMP_CORE_HEAVY = [[1.88, 1.82, 1.68], [1.44, 1.27, 0.88], [1.03, 0.72, 0.22]];
+// R5 heat ramps: amber-white hot root -> amber/orange body -> ember tip (all inside ceilings).
+// Light/heavy tiers split the ramps slightly (heavy <= 1.35 secondary) so a heavy strike
+// reads warmer/brighter than a light one while keeping the same amber palette.
+const FX_KINETIC_RAMP_WEDGE_LIGHT = [[1.20, 0.715, 0.26], [0.97, 0.425, 0.103], [0.65, 0.217, 0.072]];
+const FX_KINETIC_RAMP_WEDGE_HEAVY = [[1.34, 0.81, 0.30], [1.12, 0.50, 0.118], [0.75, 0.24, 0.088]];
+const FX_KINETIC_RAMP_STREAK_LIGHT = [[1.02, 0.65, 0.228], [0.87, 0.395, 0.093], [0.62, 0.197, 0.062]];
+const FX_KINETIC_RAMP_STREAK_HEAVY = [[1.22, 0.81, 0.305], [1.04, 0.48, 0.116], [0.74, 0.232, 0.068]];
+const FX_KINETIC_RAMP_SPARK_LIGHT = [[1.18, 0.775, 0.33], [0.99, 0.65, 0.186], [0.765, 0.258, 0.072]];
+const FX_KINETIC_RAMP_SPARK_HEAVY = [[1.34, 0.94, 0.44], [1.18, 0.80, 0.235], [0.90, 0.315, 0.088]];
+const FX_KINETIC_RAMP_SPARK = FX_KINETIC_RAMP_SPARK_LIGHT;
+const FX_KINETIC_RAMP_DEBRIS = [[0.404, 0.145, 0.102], [0.32, 0.12, 0.08], [0.26, 0.115, 0.075]];
+// Reserved material interface (default rider, generic fallback, extensible by registration).
+// Six full material variants are intentionally out of scope for this round.
+const FX_MATERIAL_PROFILES = {
+  rider: { id: 'rider', label: 'Rider armor', sparkRamp: FX_KINETIC_RAMP_SPARK, sparkScatter: 1.0, custom: false },
+  generic: { id: 'generic', label: 'Generic surface', sparkRamp: FX_KINETIC_RAMP_SPARK, sparkScatter: 1.0, custom: false },
+};
+function fxResolveMaterial(type) {
+  const t = (typeof type === 'string' && type) ? type : 'rider';
+  return FX_MATERIAL_PROFILES[t] || FX_MATERIAL_PROFILES.rider;
+}
+function fxRegisterMaterial(type, profile) {
+  if (typeof type !== 'string' || !type || !profile || typeof profile !== 'object') return false;
+  const sparkRamp = profile.sparkRamp !== undefined ? profile.sparkRamp : FX_KINETIC_RAMP_SPARK;
+  if (!Array.isArray(sparkRamp) || sparkRamp.length < 3) return false;
+  const scatter = profile.sparkScatter !== undefined ? profile.sparkScatter : 1.0;
+  if (!Number.isFinite(scatter) || scatter < 0) return false;
+  FX_MATERIAL_PROFILES[type] = Object.assign({ id: type, label: type, sparkRamp, sparkScatter: scatter }, profile, { id: type, sparkRamp, sparkScatter: scatter, custom: true });
+  return true;
+}
+// Closed-form air-drag displacement: v0 * (1 - exp(-drag * age)) / drag.
+function fxDragDisplacement(speed, drag, age) {
+  const a = age > 0 ? age : 0;
+  if (!(drag > 1e-6)) return speed * a;
+  return speed * (1 - Math.exp(-drag * a)) / drag;
+}
+function fxMakeKineticLayers(heavy, ramps) {
+  const r = ramps || {};
+  const coreRamp = r.core || (heavy ? FX_KINETIC_RAMP_CORE_HEAVY : FX_KINETIC_RAMP_CORE);
+  const wedgeRamp = r.wedge || (heavy ? FX_KINETIC_RAMP_WEDGE_HEAVY : FX_KINETIC_RAMP_WEDGE_LIGHT);
+  const streakRamp = r.streak || (heavy ? FX_KINETIC_RAMP_STREAK_HEAVY : FX_KINETIC_RAMP_STREAK_LIGHT);
+  const sparkRamp = r.spark || (heavy ? FX_KINETIC_RAMP_SPARK_HEAVY : FX_KINETIC_RAMP_SPARK_LIGHT);
+  const debrisRamp = r.debris || FX_KINETIC_RAMP_DEBRIS;
+  const heavyN = heavy ? 1 : 0;
+  // 9 streaks: 7 main inside the +/-30deg force sector (77.8%), 2 shortened tangent (22.2%),
+  // 0 reverse, so every streak reads along attacker -> victim in a single frame.
+  const streakMix = { main: 0.7778, tangent: 0.2222, reverse: 0, spreadDeg: 30 };
+  return [
+    // L0 Contact Flash: 1 compact asymmetric warm core, 28-44ms, 0.37-0.45 helmet diameter.
+    { layer: 'L0', name: 'contact-flash', role: FX_ROLE.CORE, kind: FX_SHAPE.CONTACT_FLASH, count: 1, life: heavyN ? [0.032, 0.044] : [0.028, 0.040], size: heavyN ? [0.098, 0.108] : [0.092, 0.104], sizeY: heavyN ? [0.098, 0.108] : [0.092, 0.104], speed: [0, 0], ramp: coreRamp, alpha: heavyN ? 1.0 : 0.94, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.86, spin: 0, alphaPow: 1.6, phaseI: 0.38, tierLocked: true, kineticLayer: 'L0' },
+    // L1 Impact Wedge: 2-3 wedges with clear hierarchy — 1 main wedge along the force axis + 1-2
+    // smaller secondary wedges lifted to opposite sides at wider angle, leaving negative gaps; 42-64ms.
+    { layer: 'L1', name: 'impact-wedge', role: FX_ROLE.SECONDARY, kind: FX_SHAPE.IMPACT_WEDGE, count: heavyN ? 3 : 2, life: heavyN ? [0.048, 0.064] : [0.042, 0.060], size: heavyN ? [0.228, 0.256] : [0.19, 0.205], sizeY: heavyN ? [0.348, 0.360] : [0.255, 0.315], speed: [0, 0], ramp: wedgeRamp, alpha: heavyN ? 1.0 : 0.86, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.88, spin: 0, alphaPow: 1.8, phaseI: 0.32, tierLocked: true, kineticLayer: 'L1' },
+    // L2 Kinetic Streaks: 9 thin conical trails with exact analytic drag displacement; 55-115ms.
+    // 7 main lines sit inside +/-30deg of the force axis, 2 tangent lines are shortened to dashes.
+    { layer: 'L2', name: 'kinetic-streaks', role: FX_ROLE.SECONDARY, kind: FX_SHAPE.KINETIC_STREAK, count: 9, life: heavyN ? [0.100, 0.115] : [0.095, 0.115], size: heavyN ? [0.018, 0.026] : [0.016, 0.024], sizeY: heavyN ? [0.36, 0.56] : [0.32, 0.50], speed: heavyN ? [26, 46] : [22, 40], ramp: streakRamp, alpha: heavyN ? 1.0 : 0.80, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 0, drag: 5.0, growX: 0, growY: 0, endScale: 0.62, spin: 0, alphaPow: 2.5, phaseI: 0.10, tierLocked: true, kineticLayer: 'L2', axisMix: streakMix, dragModel: 'analytic', dragFormula: 'v0*(1-exp(-drag*age))/drag' },
+    // L3 Material Sparks: 5/6 bright self-lit amber sparks with gravity-arcing velocity tails,
+    // 80-150ms, launched inside the +/-35deg force cone, default rider material + reserved interface.
+    // R4: larger head + ~30% longer tail + brighter hot-head ramp for readable motion at +35/+50/+80ms.
+    { layer: 'L3', name: 'material-sparks', role: FX_ROLE.SECONDARY, kind: FX_SHAPE.MATERIAL_SPARK, count: heavyN ? 6 : 5, life: heavyN ? [0.085, 0.130] : [0.080, 0.118], size: heavyN ? [0.060, 0.082] : [0.050, 0.060], sizeY: heavyN ? [0.34, 0.50] : [0.28, 0.40], speed: heavyN ? [24, 38] : [20, 32], ramp: sparkRamp, alpha: 1.0, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 14, drag: 1.8, growX: 0, growY: 0, endScale: 0.50, spin: 9, alphaPow: 4.5, phaseI: 0.10, tierLocked: true, kineticLayer: 'L3', material: 'spark', spread: heavyN ? 0.48 : 0.44 },
+    // L4 Micro Debris: 4/5 dark non-emissive tumbling chip shards, 215-220ms, launched along
+    // the force cone with gravity/drag/spin; one short reverse chip keeps the +17ms silhouette
+    // asymmetric. R6: higher early speed + drag (clears the victim torso/shoulder by +50ms while
+    // holding the same ~1.6-2.3m screen-space drift at +200ms), plus render.js early-life alpha
+    // ramp (never solid orange over the rider at +50/+80ms) and late-life ember lift (readable
+    // dark-orange embers at +200ms, 3 chips remain) while keeping the R5 analytical redlines.
+    { layer: 'L4', name: 'micro-debris', role: FX_ROLE.AMBIENT, kind: FX_SHAPE.MICRO_DEBRIS, count: heavyN ? 5 : 4, life: [0.215, 0.220], size: heavyN ? [0.27, 0.35] : [0.22, 0.29], sizeY: heavyN ? [0.22, 0.29] : [0.17, 0.23], speed: heavyN ? [36, 44] : [32, 40], ramp: debrisRamp, alpha: heavyN ? 0.66 : 0.60, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 1, flow: 0, gravity: 88, drag: 12.0, growX: 0, growY: 0, endScale: 0.92, spin: 24, alphaPow: 0.5, phaseI: 0.02, tierLocked: true, kineticLayer: 'L4', nonEmissive: true, material: 'debris', spread: heavyN ? 0.50 : 0.46 },
+  ];
+}
+const FX_KINETIC_META = {
+  kinetic: true, template: 'kinetic-neon-impact', shape: 'sharp',
+  materialType: 'rider', helmetDiameter: FX_KINETIC_HELMET_DIAMETER,
+  palette: FX_KINETIC_PALETTE,
+  materialInterface: { defaultType: 'rider', types: ['rider', 'generic'], extensible: true, resolver: 'fxResolveMaterial', register: 'fxRegisterMaterial' },
+  budget: { layers: 'L0-L5', l5Optional: true, visibleElementsMin: 14, visibleElementsMax: 26, drawCallsAddedMin: 1, drawCallsAddedMax: 4, lightsMin: 0, lightsMax: 1, fullscreenPasses: 0, totalDurationMs: [200, 240], recycleMs: 500 },
+  timingAnchors: { t50MaxPeakPct: 35, t80MaxPct: 12, t120CoreVisible: false, t200ResidualPct: 5, t240NearEndMs: 240, t320NoResidual: true, t500Recycled: true },
 };
 
-const FX_HIT_HEAVY_SPEC = {
-  shape: 'sharp',
-  phases: { a: 0.095238, i: 0.309524, overshoot: 1.32 },
-  layers: [
-    { role: 0, kind: 3, count: 2, life: [0.07, 0.11], size: [0.8, 1.35], speed: [0, 2], ramp: FX_HIT_LIGHT_RAMP_CORE_STAR, alpha: 1, erosion: 0, disturb: 0, fresnel: 0, distort: 0.4, mode: 0, flow: 0.35, gravity: 0, drag: 0.8, endScale: 1.0 },
-    { role: 0, kind: 2, count: 2, life: [0.07, 0.11], size: [0.55, 0.8], sizeY: [0.55, 0.8], speed: [0, 0], growX: 19, growY: 19, ramp: FX_HIT_LIGHT_RAMP_CORE_STAR, alpha: 0.95, erosion: 0, disturb: 0, fresnel: 0, distort: 0.3, mode: 0, flow: 0, gravity: 0, drag: 0, endScale: 1.0 },
-    { role: 1, kind: 1, count: 16, life: [0.14, 0.34], size: [0.05, 0.07], sizeY: [0.9, 1.5], speed: [10, 16], ramp: FX_HIT_RAMP_SECONDARY, alpha: 1, erosion: 0.35, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.45, gravity: 8, drag: 1.2, endScale: 1.0 },
-    { role: 1, kind: 1, count: 4, life: [0.16, 0.36], size: [0.055, 0.08], sizeY: [1.0, 1.6], speed: [12, 18], ramp: FX_HIT_RAMP_SECONDARY, alpha: 1, erosion: 0.4, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.45, gravity: 7, drag: 1.1, endScale: 1.0 },
-    { role: 2, kind: 4, count: 5, life: [0.38, 0.7], size: [0.1, 0.16], sizeY: [0.1, 0.16], speed: [3, 6.5], ramp: FX_HIT_RAMP_SHARD, alpha: 0.78, erosion: 0.58, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 10, drag: 1.1, endScale: 0.95 },
-    { role: 2, kind: 10, count: 4, life: [0.4, 0.75], size: [0.4, 1.0], sizeY: [0.4, 1.0], speed: [0.7, 1.9], ramp: FX_HIT_RAMP_SMOKE, alpha: 0.24, erosion: 0.58, disturb: 0.22, fresnel: 0, distort: 0, mode: 1, flow: 0.18, gravity: -0.2, drag: 1.4, endScale: 1.12, minTier: 1 },
-  ],
-  feedback: { hitstop: 0.075, slowMo: 0, shake: 0.55, camKick: 0.35, flash: 0.24, chroma: 0.42, light: [7.5, 2.8, 0.14], lightColor: [1.0, 0.52, 0.22] },
-};
+// Kinetic Neon Impact — light strike (5 active layers L0-L4, L5 optional/omitted).
+const FX_HIT_LIGHT_SPEC = Object.assign({}, FX_KINETIC_META, {
+  lightExp: true, wind: [0, 0, 0],
+  phases: { a: 0.001, i: 0.055, overshoot: 1.20 },
+  layers: fxMakeKineticLayers(0, null),
+  feedback: { hitstop: 0.05, slowMo: 0, shake: 0.38, camKick: 0.22, flash: 0.16, chroma: 0.28, light: [5.5, 1.8, 0.09], lightColor: [1.0, 0.78, 0.50] },
+});
+
+const FX_HIT_HEAVY_SPEC = Object.assign({}, FX_KINETIC_META, {
+  lightExp: true, wind: [0, 0, 0],
+  phases: { a: 0.001, i: 0.055, overshoot: 1.24 },
+  layers: fxMakeKineticLayers(1, null),
+  feedback: { hitstop: 0.075, slowMo: 0, shake: 0.55, camKick: 0.35, flash: 0.24, chroma: 0.42, light: [7.5, 2.8, 0.09], lightColor: [1.0, 0.52, 0.22] },
+});
 
 // Dual-layer high-pressure nitro jet:
 //   Inner nozzle cone  : short-lived STREAM cones hugging each exhaust (white-hot filament ->
@@ -3003,9 +3092,26 @@ function _makeBoostFx(id, cfg) {
   return merged;
 }
 
+// Derive the Kinetic layer theme ramps from a preset's legacy layer table so the
+// five unlockable combat FX keep their themed color ramps and feedback identity.
+function _combatThemeRamps(cfg) {
+  if (!cfg || !Array.isArray(cfg.layers)) return null;
+  let core = null, sec = null, debris = null, amb = null;
+  for (const L of cfg.layers) {
+    if (!L || !Array.isArray(L.ramp)) continue;
+    if (L.role === 0 && !core) core = L.ramp;
+    else if (L.role === 1 && !sec) sec = L.ramp;
+    else if (L.role === 2) {
+      if (L.kind === 20 && !debris) debris = L.ramp;
+      if (!amb) amb = L.ramp;
+    }
+  }
+  return { core: core || undefined, wedge: sec || undefined, streak: sec || undefined, spark: sec || undefined, debris: debris || amb || undefined };
+}
+
 function _makeCombatFx(id, cfg) {
   const base = {
-    slot: 'fxCombat', id,
+    slot: 'fxCombat', id, lightExp: true,
     style: 'spark', shape: 'sharp',
     colors: { a: '#ff8a2a', b: '#ffe8b8', c: '#24f0ff' },
     sparkCount: 15, sparkCountKick: 24, sparkSpeed: 12.5, sparkSpeedKick: 16,
@@ -3018,15 +3124,16 @@ function _makeCombatFx(id, cfg) {
     gravity: 16, drag: 1.5,
     screenKick: 1.0, flash: 1.0, chroma: 1.0,
     arcs: 0, shards: 0, petals: 0, swirl: false,
-    phases: { a: 0.09375, i: 0.3125, overshoot: 1.22 },
-    layers: [
-      { role: 0, kind: 3, count: 1, life: [0.06, 0.10], size: [0.65, 1.15], sizeY: [0.65, 1.15], speed: [0, 1.5], ramp: [[1.9, 1.9, 1.9], [1.0, 0.78, 0.5], [0.35, 0.12, 0.08]], alpha: 1, erosion: 0, disturb: 0, fresnel: 0, distort: 0.35, mode: 0, flow: 0.3, gravity: 0, drag: 0.8, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-      { role: 0, kind: 2, count: 1, life: [0.06, 0.10], size: [0.45, 0.65], sizeY: [0.45, 0.65], speed: [0, 0], ramp: [[1.9, 1.9, 1.9], [1.0, 0.78, 0.5], [0.35, 0.12, 0.08]], alpha: 0.95, erosion: 0, disturb: 0, fresnel: 0, distort: 0.25, mode: 0, flow: 0, gravity: 0, drag: 0, growX: 13, growY: 13, endScale: 1.0, minTier: 0 },
-      { role: 1, kind: 1, count: 10, life: [0.14, 0.32], size: [0.045, 0.06], sizeY: [0.8, 1.4], speed: [9, 15], ramp: [[1.3, 0.75, 0.3], [1.0, 0.45, 0.18], [0.2, 0.08, 0.06]], alpha: 1, erosion: 0.35, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 8, drag: 1.2, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-      { role: 2, kind: 4, count: 3, life: [0.35, 0.65], size: [0.09, 0.14], sizeY: [0.09, 0.14], speed: [2.5, 5.5], ramp: [[0.42, 0.28, 0.55], [0.24, 0.16, 0.32], [0.06, 0.05, 0.08]], alpha: 0.75, erosion: 0.55, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 10, drag: 1.1, growX: 0, growY: 0, endScale: 0.95, minTier: 0 },
-      { role: 2, kind: 10, count: 2, life: [0.35, 0.65], size: [0.35, 0.9], sizeY: [0.35, 0.9], speed: [0.6, 1.6], ramp: [[0.35, 0.28, 0.32], [0.18, 0.15, 0.18], [0.06, 0.05, 0.08]], alpha: 0.22, erosion: 0.55, disturb: 0.2, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 1.4, growX: 0, growY: 0, endScale: 1.1, minTier: 1 },
-    ],
-    feedback: { hitstop: 0.05, slowMo: 0, shake: 0.38, camKick: 0.22, flash: 0.16, chroma: 0.28, light: [5.5, 1.8, 0.10], lightColor: [1.0, 0.78, 0.50] },
+    phases: { a: 0.001, i: 0.055, overshoot: 1.20 },
+    wind: [0, 0.65, -36],
+      layers: fxMakeKineticLayers(0, null),
+      kinetic: true, template: 'kinetic-neon-impact',
+      materialType: 'rider', helmetDiameter: FX_KINETIC_HELMET_DIAMETER,
+      palette: FX_KINETIC_PALETTE,
+      materialInterface: FX_KINETIC_META.materialInterface,
+      budget: FX_KINETIC_META.budget,
+      timingAnchors: FX_KINETIC_META.timingAnchors,
+    feedback: { hitstop: 0.05, slowMo: 0, shake: 0.38, camKick: 0.22, flash: 0.16, chroma: 0.28, light: [5.5, 1.8, 0.09], lightColor: [1.0, 0.78, 0.50] },
   };
   const merged = Object.assign({}, base, cfg);
   merged.colors = Object.assign({}, base.colors, (cfg && cfg.colors) || {});
@@ -3035,6 +3142,13 @@ function _makeCombatFx(id, cfg) {
     b: _cosRgbFromHex(merged.colors.b),
     c: _cosRgbFromHex(merged.colors.c),
   };
+  // Kinetic Neon Impact geometry + timing for every combat preset; themed ramps and
+  // feedback/colors above stay untouched.
+  const themeRamps = _combatThemeRamps(cfg);
+  merged.layers = fxMakeKineticLayers(0, themeRamps);
+  merged.phases = Object.assign({}, base.phases);
+  merged.wind = [0, 0, 0];
+  merged.shape = 'sharp';
   return merged;
 }
 
@@ -3151,8 +3265,8 @@ const COSMETICS = {
   },
   'combat_default': {
     id: 'combat_default', slot: 'fxCombat', name: '经典火花', en: 'CLASSIC SPARK', rarity: 'default',
-    desc: '命中与碰撞时迸发的经典炽热火花。',
-    swatch: ['#ff8a2a', '#ffe8b8'], achId: null,
+    desc: '瞬爆霓虹星芒与破型冲击：纯白核心、电光黄橙与锐利品红硬边侵蚀。',
+    swatch: ['#FFE600', '#FF007F'], achId: null,
     fx: _makeCombatFx('combat_default', {
       style: 'spark', shape: 'sharp',
       colors: { a: '#ff8a2a', b: '#ffe8b8', c: '#24f0ff' },
@@ -3581,15 +3695,19 @@ const COSMETICS = {
       sparkCount: 22, sparkCountKick: 34, sparkSpeed: 15, sparkSpeedKick: 19,
       glowSize: 1.5, glowSizeKick: 2.0, ringSize: 0.75, ringGrow: 15, ringGrowKick: 22,
       burstCount: 10, burstSpeed: 12, arcs: 3, flash: 1.15, chroma: 1.15, screenKick: 1.1,
-      phases: { a: 0.09, i: 0.31, overshoot: 1.24 },
+      phases: { a: 0.001, i: 0.30, overshoot: 1.24 },
       layers: [
-        { role: 0, kind: 3, count: 2, life: [0.06, 0.10], size: [0.7, 1.2], sizeY: [0.7, 1.2], speed: [0, 1.5], ramp: [[1.9, 1.95, 2.0], [0.37, 0.78, 1.0], [0.2, 0.25, 0.45]], alpha: 1, erosion: 0, disturb: 0, fresnel: 0, distort: 0.35, mode: 0, flow: 0.3, gravity: 0, drag: 0.8, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-        { role: 0, kind: 2, count: 1, life: [0.07, 0.11], size: [0.5, 0.7], sizeY: [0.5, 0.7], speed: [0, 0], ramp: [[1.9, 1.95, 2.0], [0.37, 0.78, 1.0], [0.2, 0.25, 0.45]], alpha: 0.95, erosion: 0, disturb: 0, fresnel: 0, distort: 0.25, mode: 0, flow: 0, gravity: 0, drag: 0, growX: 18, growY: 18, endScale: 1.0, minTier: 0 },
-        { role: 1, kind: 9, count: 14, life: [0.14, 0.34], size: [0.05, 0.07], sizeY: [0.9, 1.5], speed: [10, 16], ramp: [[1.0, 1.25, 1.35], [0.37, 0.78, 1.0], [0.16, 0.14, 0.35]], alpha: 1, erosion: 0.35, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.45, gravity: 8, drag: 1.2, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-        { role: 2, kind: 4, count: 4, life: [0.35, 0.62], size: [0.09, 0.14], sizeY: [0.09, 0.14], speed: [2.5, 5.5], ramp: [[0.38, 0.32, 0.58], [0.24, 0.2, 0.42], [0.06, 0.05, 0.1]], alpha: 0.72, erosion: 0.55, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 10, drag: 1.1, growX: 0, growY: 0, endScale: 0.95, minTier: 0 },
-        { role: 2, kind: 10, count: 2, life: [0.35, 0.65], size: [0.35, 0.9], sizeY: [0.35, 0.9], speed: [0.6, 1.6], ramp: [[0.28, 0.32, 0.4], [0.15, 0.18, 0.24], [0.05, 0.06, 0.09]], alpha: 0.2, erosion: 0.55, disturb: 0.22, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 1.4, growX: 0, growY: 0, endScale: 1.1, minTier: 1 },
+      { role: 0, kind: 16, count: 1, life: [0.085, 0.11], size: [0.8, 1.05], sizeY: [0.8, 1.05], speed: [0, 0], ramp: [[2.2, 2.2, 2.2], [0.9, 1.6, 2.15], [0.35, 0.45, 1.2]], alpha: 1, erosion: 0, disturb: 0, fresnel: 0, distort: 0.35, mode: 0, flow: 0.6, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.95, instant: 1, spin: 2.0, minTier: 0 },
+      { role: 0, kind: 17, count: 1, life: [0.075, 0.10], size: [0.34, 0.48], sizeY: [0.46, 0.64], speed: [0, 0], ramp: [[2.2, 2.2, 2.2], [0.9, 1.6, 2.15], [0.35, 0.45, 1.2]], alpha: 0.96, erosion: 0, disturb: 0, fresnel: 0, distort: 0.25, mode: 0, flow: 0.6, gravity: 0, drag: 0, growX: 3.2, growY: 2.0, endScale: 0.9, instant: 1, spin: 18, minTier: 0 },
+      { role: 1, kind: 18, count: 1, life: [0.12, 0.165], size: [0.72, 0.92], sizeY: [0.82, 1.02], speed: [0, 0], ramp: [[0.35, 1.15, 1.35], [0.25, 0.95, 1.35], [0.35, 0.4, 1.15]], alpha: 0.96, erosion: 0.85, disturb: 0.12, fresnel: 0, distort: 0.15, mode: 0, flow: 0.6, gravity: 0, drag: 0, growX: 2.2, growY: 2.2, endScale: 1.0, minTier: 0 },
+      { role: 1, kind: 19, count: 1, life: [0.13, 0.18], size: [1.15, 1.4], sizeY: [0.62, 0.82], speed: [0, 0], ramp: [[0.35, 1.15, 1.35], [0.25, 0.95, 1.35], [0.35, 0.4, 1.15]], alpha: 0.95, erosion: 0.5, disturb: 0.08, fresnel: 0, distort: 0.1, mode: 0, flow: 0.6, gravity: 0, drag: 0, growX: 1.6, growY: 1.0, endScale: 0.95, minTier: 0 },
+      { role: 1, kind: 21, count: 14, life: [0.16, 0.28], size: [0.06, 0.095], sizeY: [0.60, 0.95], speed: [11, 18], ramp: [[0.35, 1.15, 1.35], [0.25, 0.95, 1.35], [0.35, 0.4, 1.15]], alpha: 1, erosion: 0.2, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 0.6, gravity: 4.5, drag: 3.2, growX: 0, growY: 0, endScale: 0.75, turb: 0.5, minTier: 0 },
+      { role: 1, kind: 20, count: 10, life: [0.24, 0.36], size: [0.10, 0.16], sizeY: [0.10, 0.16], speed: [5.5, 11], ramp: [[0.35, 1.15, 1.35], [0.25, 0.95, 1.35], [0.35, 0.4, 1.15]], alpha: 0.9, erosion: 0.3, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.6, gravity: 11, drag: 4.2, growX: 0, growY: 0, endScale: 0.42, spin: 22, minTier: 0 },
+      { role: 2, kind: 21, count: 10, life: [0.40, 0.50], size: [0.045, 0.075], sizeY: [0.85, 1.25], speed: [8, 13], ramp: [[0.32, 0.55, 0.6], [0.22, 0.48, 0.6], [0.2, 0.25, 0.5]], alpha: 0.85, erosion: 0.15, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 0.6, gravity: 2.6, drag: 2.4, growX: 0, growY: 0, endScale: 0.6, turb: 0.45, minTier: 0 },
+      { role: 2, kind: 10, count: 2, life: [0.26, 0.36], size: [0.35, 0.8], sizeY: [0.35, 0.8], speed: [0.6, 1.6], ramp: [[0.22, 0.28, 0.34], [0.12, 0.16, 0.22], [0.04, 0.05, 0.08]], alpha: 0.2, erosion: 0.3, disturb: 0.18, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 2.0, growX: 0, growY: 0, endScale: 1.15, minTier: 1 },
+      { role: 2, kind: 20, count: 6, life: [0.23, 0.33], size: [0.14, 0.22], sizeY: [0.12, 0.19], speed: [5, 10], ramp: [[0.18, 0.45, 0.6], [0.1, 0.3, 0.5], [0.03, 0.1, 0.18]], alpha: 0.62, erosion: 0.2, disturb: 0.06, fresnel: 0, distort: 0, mode: 1, flow: 0.6, gravity: 12, drag: 4.2, growX: 0, growY: 0, endScale: 0.4, spin: 18, minTier: 1 }
       ],
-      feedback: { hitstop: 0.05, slowMo: 0, shake: 0.44, camKick: 0.26, flash: 0.18, chroma: 0.32, light: [6.5, 2.1, 0.12], lightColor: [0.5, 0.8, 1.0] },
+      feedback: { hitstop: 0.05, slowMo: 0, shake: 0.44, camKick: 0.26, flash: 0.18, chroma: 0.32, light: [6.5, 2.1, 0.09], lightColor: [0.5, 0.8, 1.0] },
     }),
   },
   'combat_crimson_lotus': {
@@ -3603,15 +3721,19 @@ const COSMETICS = {
       glowSize: 1.45, glowSizeKick: 1.95, ringSize: 0.72, ringGrow: 15, ringGrowKick: 21,
       ringCount: 2, ring2Size: 0.5, ring2Grow: 12,
       burstCount: 12, burstSpeed: 11, petals: 5, flash: 1.1,
-      phases: { a: 0.09, i: 0.3, overshoot: 1.26 },
+      phases: { a: 0.001, i: 0.30, overshoot: 1.26 },
       layers: [
-        { role: 0, kind: 3, count: 1, life: [0.06, 0.10], size: [0.65, 1.15], sizeY: [0.65, 1.15], speed: [0, 1.5], ramp: [[1.9, 1.85, 1.8], [1.0, 0.5, 0.25], [0.35, 0.1, 0.12]], alpha: 1, erosion: 0, disturb: 0, fresnel: 0, distort: 0.3, mode: 0, flow: 0.3, gravity: 0, drag: 0.8, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-        { role: 0, kind: 2, count: 2, life: [0.08, 0.14], size: [0.45, 0.7], sizeY: [0.45, 0.7], speed: [0, 0], ramp: [[1.9, 1.85, 1.8], [1.0, 0.5, 0.25], [0.35, 0.1, 0.12]], alpha: 0.92, erosion: 0, disturb: 0, fresnel: 0, distort: 0.2, mode: 0, flow: 0, gravity: 0, drag: 0, growX: 14, growY: 14, endScale: 1.0, minTier: 0 },
-        { role: 1, kind: 8, count: 12, life: [0.2, 0.42], size: [0.14, 0.24], sizeY: [0.3, 0.55], speed: [7, 12], ramp: [[1.3, 0.85, 0.45], [1.0, 0.28, 0.2], [0.32, 0.08, 0.12]], alpha: 0.92, erosion: 0.3, disturb: 0.2, fresnel: 0, distort: 0, mode: 0, flow: 0.35, gravity: 5, drag: 1.9, growX: 0, growY: 0, endScale: 0.7, minTier: 0 },
-        { role: 2, kind: 8, count: 3, life: [0.35, 0.6], size: [0.06, 0.1], sizeY: [0.12, 0.22], speed: [2, 5], ramp: [[0.5, 0.3, 0.35], [0.28, 0.14, 0.22], [0.07, 0.04, 0.06]], alpha: 0.6, erosion: 0.5, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.1, gravity: 5, drag: 1.4, growX: 0, growY: 0, endScale: 0.9, minTier: 0 },
-        { role: 2, kind: 10, count: 2, life: [0.35, 0.65], size: [0.35, 0.9], sizeY: [0.35, 0.9], speed: [0.6, 1.6], ramp: [[0.32, 0.22, 0.24], [0.18, 0.12, 0.14], [0.06, 0.04, 0.06]], alpha: 0.2, erosion: 0.55, disturb: 0.2, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 1.4, growX: 0, growY: 0, endScale: 1.1, minTier: 1 },
+      { role: 0, kind: 16, count: 1, life: [0.085, 0.11], size: [0.8, 1.05], sizeY: [0.8, 1.05], speed: [0, 0], ramp: [[2.2, 2.2, 2.2], [1.85, 0.55, 0.28], [1.6, 0.2, 0.35]], alpha: 1, erosion: 0, disturb: 0, fresnel: 0, distort: 0.35, mode: 0, flow: 0.6, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.95, instant: 1, spin: 2.0, minTier: 0 },
+      { role: 0, kind: 17, count: 1, life: [0.075, 0.10], size: [0.34, 0.48], sizeY: [0.46, 0.64], speed: [0, 0], ramp: [[2.2, 2.2, 2.2], [1.85, 0.55, 0.28], [1.6, 0.2, 0.35]], alpha: 0.96, erosion: 0, disturb: 0, fresnel: 0, distort: 0.25, mode: 0, flow: 0.6, gravity: 0, drag: 0, growX: 3.2, growY: 2.0, endScale: 0.9, instant: 1, spin: 18, minTier: 0 },
+      { role: 1, kind: 18, count: 1, life: [0.12, 0.165], size: [0.72, 0.92], sizeY: [0.82, 1.02], speed: [0, 0], ramp: [[1.35, 0.78, 0.35], [1.35, 0.45, 0.16], [1.3, 0.18, 0.30]], alpha: 0.96, erosion: 0.85, disturb: 0.12, fresnel: 0, distort: 0.15, mode: 0, flow: 0.6, gravity: 0, drag: 0, growX: 2.2, growY: 2.2, endScale: 1.0, minTier: 0 },
+      { role: 1, kind: 19, count: 1, life: [0.13, 0.18], size: [1.15, 1.4], sizeY: [0.62, 0.82], speed: [0, 0], ramp: [[1.35, 0.78, 0.35], [1.35, 0.45, 0.16], [1.3, 0.18, 0.30]], alpha: 0.95, erosion: 0.5, disturb: 0.08, fresnel: 0, distort: 0.1, mode: 0, flow: 0.6, gravity: 0, drag: 0, growX: 1.6, growY: 1.0, endScale: 0.95, minTier: 0 },
+      { role: 1, kind: 21, count: 14, life: [0.16, 0.28], size: [0.06, 0.095], sizeY: [0.60, 0.95], speed: [11, 18], ramp: [[1.35, 0.78, 0.35], [1.35, 0.45, 0.16], [1.3, 0.18, 0.30]], alpha: 1, erosion: 0.2, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 0.6, gravity: 4.5, drag: 3.2, growX: 0, growY: 0, endScale: 0.75, turb: 0.5, minTier: 0 },
+      { role: 1, kind: 20, count: 10, life: [0.24, 0.36], size: [0.10, 0.16], sizeY: [0.10, 0.16], speed: [5.5, 11], ramp: [[1.35, 0.78, 0.35], [1.35, 0.45, 0.16], [1.3, 0.18, 0.30]], alpha: 0.9, erosion: 0.3, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.6, gravity: 11, drag: 4.2, growX: 0, growY: 0, endScale: 0.42, spin: 22, minTier: 0 },
+      { role: 2, kind: 21, count: 10, life: [0.40, 0.50], size: [0.045, 0.075], sizeY: [0.85, 1.25], speed: [8, 13], ramp: [[0.6, 0.4, 0.25], [0.52, 0.26, 0.16], [0.42, 0.1, 0.16]], alpha: 0.85, erosion: 0.15, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 0.6, gravity: 2.6, drag: 2.4, growX: 0, growY: 0, endScale: 0.6, turb: 0.45, minTier: 0 },
+      { role: 2, kind: 10, count: 2, life: [0.26, 0.36], size: [0.35, 0.8], sizeY: [0.35, 0.8], speed: [0.6, 1.6], ramp: [[0.32, 0.18, 0.2], [0.18, 0.1, 0.12], [0.06, 0.03, 0.05]], alpha: 0.2, erosion: 0.3, disturb: 0.18, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 2.0, growX: 0, growY: 0, endScale: 1.15, minTier: 1 },
+      { role: 2, kind: 20, count: 6, life: [0.23, 0.33], size: [0.14, 0.22], sizeY: [0.12, 0.19], speed: [5, 10], ramp: [[0.5, 0.12, 0.22], [0.3, 0.06, 0.14], [0.06, 0.02, 0.04]], alpha: 0.62, erosion: 0.2, disturb: 0.06, fresnel: 0, distort: 0, mode: 1, flow: 0.6, gravity: 12, drag: 4.2, growX: 0, growY: 0, endScale: 0.4, spin: 18, minTier: 1 }
       ],
-      feedback: { hitstop: 0.05, slowMo: 0, shake: 0.42, camKick: 0.24, flash: 0.17, chroma: 0.3, light: [5.5, 1.9, 0.1], lightColor: [1.0, 0.55, 0.32] },
+      feedback: { hitstop: 0.05, slowMo: 0, shake: 0.42, camKick: 0.24, flash: 0.17, chroma: 0.3, light: [5.5, 1.9, 0.09], lightColor: [1.0, 0.55, 0.32] },
     }),
   },
   'combat_golden_stamp': {
@@ -3624,15 +3746,19 @@ const COSMETICS = {
       sparkCount: 18, sparkCountKick: 28, sparkSpeed: 13.5, sparkSpeedKick: 17,
       sparkLen: 1.35, glowSize: 1.4, glowSizeKick: 1.9, ringSize: 0.7, ringGrow: 14, ringGrowKick: 20,
       burstCount: 12, burstSpeed: 12, shards: 6, flash: 1.1,
-      phases: { a: 0.09375, i: 0.3125, overshoot: 1.28 },
+      phases: { a: 0.001, i: 0.30, overshoot: 1.28 },
       layers: [
-        { role: 0, kind: 3, count: 2, life: [0.07, 0.11], size: [0.75, 1.25], sizeY: [0.75, 1.25], speed: [0, 2], ramp: [[1.95, 1.9, 1.75], [1.0, 0.76, 0.24], [0.35, 0.14, 0.04]], alpha: 1, erosion: 0, disturb: 0, fresnel: 0, distort: 0.35, mode: 0, flow: 0.35, gravity: 0, drag: 0.8, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-        { role: 0, kind: 2, count: 1, life: [0.07, 0.11], size: [0.55, 0.8], sizeY: [0.55, 0.8], speed: [0, 0], ramp: [[1.95, 1.9, 1.75], [1.0, 0.76, 0.24], [0.35, 0.14, 0.04]], alpha: 0.95, erosion: 0, disturb: 0, fresnel: 0, distort: 0.25, mode: 0, flow: 0, gravity: 0, drag: 0, growX: 18, growY: 18, endScale: 1.0, minTier: 0 },
-        { role: 1, kind: 3, count: 14, life: [0.16, 0.36], size: [0.08, 0.13], sizeY: [0.8, 1.4], speed: [10, 16], ramp: [[1.35, 1.25, 0.9], [1.0, 0.76, 0.24], [0.28, 0.12, 0.05]], alpha: 1, erosion: 0.3, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 6, drag: 1.4, growX: 0, growY: 0, endScale: 0.85, minTier: 0 },
-        { role: 2, kind: 4, count: 4, life: [0.35, 0.62], size: [0.09, 0.14], sizeY: [0.09, 0.14], speed: [2.5, 5.5], ramp: [[0.48, 0.38, 0.24], [0.28, 0.2, 0.1], [0.07, 0.05, 0.04]], alpha: 0.72, erosion: 0.55, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 10, drag: 1.1, growX: 0, growY: 0, endScale: 0.95, minTier: 0 },
-        { role: 2, kind: 10, count: 2, life: [0.35, 0.65], size: [0.35, 0.9], sizeY: [0.35, 0.9], speed: [0.6, 1.6], ramp: [[0.34, 0.3, 0.24], [0.18, 0.16, 0.12], [0.06, 0.05, 0.05]], alpha: 0.2, erosion: 0.55, disturb: 0.2, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 1.4, growX: 0, growY: 0, endScale: 1.1, minTier: 1 },
+      { role: 0, kind: 16, count: 1, life: [0.085, 0.11], size: [0.8, 1.05], sizeY: [0.8, 1.05], speed: [0, 0], ramp: [[2.2, 2.2, 2.2], [1.9, 1.45, 0.3], [1.7, 0.9, 0.15]], alpha: 1, erosion: 0, disturb: 0, fresnel: 0, distort: 0.35, mode: 0, flow: 0.6, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.95, instant: 1, spin: 2.0, minTier: 0 },
+      { role: 0, kind: 17, count: 1, life: [0.075, 0.10], size: [0.34, 0.48], sizeY: [0.46, 0.64], speed: [0, 0], ramp: [[2.2, 2.2, 2.2], [1.9, 1.45, 0.3], [1.7, 0.9, 0.15]], alpha: 0.96, erosion: 0, disturb: 0, fresnel: 0, distort: 0.25, mode: 0, flow: 0.6, gravity: 0, drag: 0, growX: 3.2, growY: 2.0, endScale: 0.9, instant: 1, spin: 18, minTier: 0 },
+      { role: 1, kind: 18, count: 1, life: [0.12, 0.165], size: [0.72, 0.92], sizeY: [0.82, 1.02], speed: [0, 0], ramp: [[1.35, 1.12, 0.20], [1.35, 0.82, 0.14], [1.25, 0.48, 0.06]], alpha: 0.96, erosion: 0.85, disturb: 0.12, fresnel: 0, distort: 0.15, mode: 0, flow: 0.6, gravity: 0, drag: 0, growX: 2.2, growY: 2.2, endScale: 1.0, minTier: 0 },
+      { role: 1, kind: 19, count: 1, life: [0.13, 0.18], size: [1.15, 1.4], sizeY: [0.62, 0.82], speed: [0, 0], ramp: [[1.35, 1.12, 0.20], [1.35, 0.82, 0.14], [1.25, 0.48, 0.06]], alpha: 0.95, erosion: 0.5, disturb: 0.08, fresnel: 0, distort: 0.1, mode: 0, flow: 0.6, gravity: 0, drag: 0, growX: 1.6, growY: 1.0, endScale: 0.95, minTier: 0 },
+      { role: 1, kind: 21, count: 14, life: [0.16, 0.28], size: [0.06, 0.095], sizeY: [0.60, 0.95], speed: [11, 18], ramp: [[1.35, 1.12, 0.20], [1.35, 0.82, 0.14], [1.25, 0.48, 0.06]], alpha: 1, erosion: 0.2, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 0.6, gravity: 4.5, drag: 3.2, growX: 0, growY: 0, endScale: 0.75, turb: 0.5, minTier: 0 },
+      { role: 1, kind: 20, count: 12, life: [0.24, 0.36], size: [0.10, 0.16], sizeY: [0.10, 0.16], speed: [5.5, 11], ramp: [[1.35, 1.12, 0.20], [1.35, 0.82, 0.14], [1.25, 0.48, 0.06]], alpha: 0.9, erosion: 0.3, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.6, gravity: 11, drag: 4.2, growX: 0, growY: 0, endScale: 0.42, spin: 22, minTier: 0 },
+      { role: 2, kind: 21, count: 10, life: [0.40, 0.50], size: [0.045, 0.075], sizeY: [0.85, 1.25], speed: [8, 13], ramp: [[0.6, 0.48, 0.16], [0.58, 0.42, 0.14], [0.42, 0.25, 0.06]], alpha: 0.85, erosion: 0.15, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 0.6, gravity: 2.6, drag: 2.4, growX: 0, growY: 0, endScale: 0.6, turb: 0.45, minTier: 0 },
+      { role: 2, kind: 10, count: 2, life: [0.26, 0.36], size: [0.35, 0.8], sizeY: [0.35, 0.8], speed: [0.6, 1.6], ramp: [[0.3, 0.26, 0.2], [0.17, 0.14, 0.1], [0.06, 0.045, 0.04]], alpha: 0.2, erosion: 0.3, disturb: 0.18, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 2.0, growX: 0, growY: 0, endScale: 1.15, minTier: 1 },
+      { role: 2, kind: 20, count: 6, life: [0.23, 0.33], size: [0.14, 0.22], sizeY: [0.12, 0.19], speed: [5, 10], ramp: [[0.55, 0.38, 0.06], [0.35, 0.22, 0.04], [0.08, 0.04, 0.02]], alpha: 0.62, erosion: 0.2, disturb: 0.06, fresnel: 0, distort: 0, mode: 1, flow: 0.6, gravity: 12, drag: 4.2, growX: 0, growY: 0, endScale: 0.4, spin: 18, minTier: 1 }
       ],
-      feedback: { hitstop: 0.05, slowMo: 0, shake: 0.4, camKick: 0.23, flash: 0.17, chroma: 0.3, light: [6, 2.0, 0.11], lightColor: [1.0, 0.82, 0.42] },
+      feedback: { hitstop: 0.05, slowMo: 0, shake: 0.4, camKick: 0.23, flash: 0.17, chroma: 0.3, light: [6, 2.0, 0.09], lightColor: [1.0, 0.82, 0.42] },
     }),
   },
   'combat_abyss_tide': {
@@ -3647,15 +3773,19 @@ const COSMETICS = {
       ringCount: 2, ring2Size: 0.55, ring2Grow: 14,
       burstCount: 9, burstSpeed: 11, smokeCount: 5, smokeSize: 1.0,
       swirl: true, flash: 1.1, chroma: 1.15,
-      phases: { a: 0.09, i: 0.3, overshoot: 1.24 },
+      phases: { a: 0.001, i: 0.30, overshoot: 1.24 },
       layers: [
-        { role: 0, kind: 3, count: 1, life: [0.06, 0.1], size: [0.65, 1.15], sizeY: [0.65, 1.15], speed: [0, 1.5], ramp: [[1.75, 1.95, 1.9], [0.22, 1.0, 0.82], [0.06, 0.2, 0.42]], alpha: 1, erosion: 0, disturb: 0, fresnel: 0, distort: 0.35, mode: 0, flow: 0.3, gravity: 0, drag: 0.8, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-        { role: 0, kind: 2, count: 2, life: [0.09, 0.16], size: [0.5, 0.8], sizeY: [0.5, 0.8], speed: [0, 0], ramp: [[1.75, 1.95, 1.9], [0.22, 1.0, 0.82], [0.06, 0.2, 0.42]], alpha: 0.92, erosion: 0, disturb: 0, fresnel: 0, distort: 0.25, mode: 0, flow: 0, gravity: 0, drag: 0, growX: 18, growY: 18, endScale: 1.0, minTier: 0 },
-        { role: 1, kind: 6, count: 12, life: [0.18, 0.38], size: [0.1, 0.18], sizeY: [0.7, 1.3], speed: [9, 15], ramp: [[1.0, 1.3, 1.35], [0.22, 1.0, 0.82], [0.12, 0.25, 0.55]], alpha: 0.92, erosion: 0.3, disturb: 0.25, fresnel: 0, distort: 0, mode: 0, flow: 0.6, gravity: 2.2, drag: 1.1, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-        { role: 2, kind: 11, count: 4, life: [0.35, 0.6], size: [0.08, 0.14], sizeY: [0.08, 0.14], speed: [2, 4.5], ramp: [[0.35, 0.5, 0.55], [0.2, 0.4, 0.45], [0.06, 0.1, 0.14]], alpha: 0.6, erosion: 0.35, disturb: 0.2, fresnel: 0.6, distort: 0, mode: 0, flow: 0.2, gravity: 2.2, drag: 1.1, growX: 0, growY: 0, endScale: 1.1, minTier: 0 },
-        { role: 2, kind: 10, count: 3, life: [0.35, 0.65], size: [0.35, 0.9], sizeY: [0.35, 0.9], speed: [0.6, 1.6], ramp: [[0.24, 0.34, 0.38], [0.12, 0.22, 0.26], [0.04, 0.07, 0.1]], alpha: 0.22, erosion: 0.55, disturb: 0.25, fresnel: 0, distort: 0, mode: 1, flow: 0.2, gravity: -0.2, drag: 1.4, growX: 0, growY: 0, endScale: 1.1, minTier: 1 },
+      { role: 0, kind: 16, count: 1, life: [0.085, 0.11], size: [0.8, 1.05], sizeY: [0.8, 1.05], speed: [0, 0], ramp: [[2.2, 2.2, 2.2], [0.3, 1.9, 1.6], [0.1, 0.45, 1.2]], alpha: 1, erosion: 0, disturb: 0, fresnel: 0, distort: 0.35, mode: 0, flow: 0.6, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.95, instant: 1, spin: 2.0, minTier: 0 },
+      { role: 0, kind: 17, count: 1, life: [0.075, 0.10], size: [0.34, 0.48], sizeY: [0.46, 0.64], speed: [0, 0], ramp: [[2.2, 2.2, 2.2], [0.3, 1.9, 1.6], [0.1, 0.45, 1.2]], alpha: 0.96, erosion: 0, disturb: 0, fresnel: 0, distort: 0.25, mode: 0, flow: 0.6, gravity: 0, drag: 0, growX: 3.2, growY: 2.0, endScale: 0.9, instant: 1, spin: 18, minTier: 0 },
+      { role: 1, kind: 18, count: 1, life: [0.12, 0.165], size: [0.72, 0.92], sizeY: [0.82, 1.02], speed: [0, 0], ramp: [[0.22, 1.2, 1.35], [0.16, 0.95, 1.25], [0.15, 0.35, 1.25]], alpha: 0.96, erosion: 0.85, disturb: 0.12, fresnel: 0, distort: 0.15, mode: 0, flow: 0.6, gravity: 0, drag: 0, growX: 2.2, growY: 2.2, endScale: 1.0, minTier: 0 },
+      { role: 1, kind: 19, count: 1, life: [0.13, 0.18], size: [1.15, 1.4], sizeY: [0.62, 0.82], speed: [0, 0], ramp: [[0.22, 1.2, 1.35], [0.16, 0.95, 1.25], [0.15, 0.35, 1.25]], alpha: 0.95, erosion: 0.5, disturb: 0.08, fresnel: 0, distort: 0.1, mode: 0, flow: 0.6, gravity: 0, drag: 0, growX: 1.6, growY: 1.0, endScale: 0.95, minTier: 0 },
+      { role: 1, kind: 21, count: 14, life: [0.16, 0.28], size: [0.06, 0.095], sizeY: [0.60, 0.95], speed: [11, 18], ramp: [[0.22, 1.2, 1.35], [0.16, 0.95, 1.25], [0.15, 0.35, 1.25]], alpha: 1, erosion: 0.2, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 0.6, gravity: 4.5, drag: 3.2, growX: 0, growY: 0, endScale: 0.75, turb: 0.5, minTier: 0 },
+      { role: 1, kind: 20, count: 8, life: [0.24, 0.36], size: [0.10, 0.16], sizeY: [0.10, 0.16], speed: [5.5, 11], ramp: [[0.22, 1.2, 1.35], [0.16, 0.95, 1.25], [0.15, 0.35, 1.25]], alpha: 0.9, erosion: 0.3, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.6, gravity: 11, drag: 4.2, growX: 0, growY: 0, endScale: 0.42, spin: 22, minTier: 0 },
+      { role: 2, kind: 21, count: 10, life: [0.40, 0.50], size: [0.045, 0.075], sizeY: [0.85, 1.25], speed: [8, 13], ramp: [[0.32, 0.6, 0.6], [0.18, 0.52, 0.52], [0.1, 0.2, 0.46]], alpha: 0.85, erosion: 0.15, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 0.6, gravity: 2.6, drag: 2.4, growX: 0, growY: 0, endScale: 0.6, turb: 0.45, minTier: 0 },
+      { role: 2, kind: 10, count: 3, life: [0.26, 0.36], size: [0.35, 0.8], sizeY: [0.35, 0.8], speed: [0.6, 1.6], ramp: [[0.2, 0.3, 0.34], [0.1, 0.18, 0.22], [0.04, 0.07, 0.1]], alpha: 0.2, erosion: 0.3, disturb: 0.18, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 2.0, growX: 0, growY: 0, endScale: 1.15, minTier: 1 },
+      { role: 2, kind: 20, count: 6, life: [0.23, 0.33], size: [0.14, 0.22], sizeY: [0.12, 0.19], speed: [5, 10], ramp: [[0.12, 0.45, 0.5], [0.08, 0.28, 0.36], [0.03, 0.1, 0.16]], alpha: 0.62, erosion: 0.2, disturb: 0.06, fresnel: 0, distort: 0, mode: 1, flow: 0.6, gravity: 12, drag: 4.2, growX: 0, growY: 0, endScale: 0.4, spin: 18, minTier: 1 }
       ],
-      feedback: { hitstop: 0.05, slowMo: 0, shake: 0.42, camKick: 0.24, flash: 0.18, chroma: 0.32, light: [6, 2.0, 0.11], lightColor: [0.35, 0.95, 0.82] },
+      feedback: { hitstop: 0.05, slowMo: 0, shake: 0.42, camKick: 0.24, flash: 0.18, chroma: 0.32, light: [6, 2.0, 0.09], lightColor: [0.35, 0.95, 0.82] },
     }),
   },
   'combat_hell_shatter': {
@@ -3672,16 +3802,19 @@ const COSMETICS = {
       burstCount: 10, burstSpeed: 11, burstLife: 0.48,
       smokeCount: 4, smokeSize: 0.9, smokeSpeed: 3,
       shards: 6, arcs: 1, screenKick: 0.85, flash: 0.82, chroma: 0.75,
-      phases: { a: 0.095238, i: 0.309524, overshoot: 1.32 },
+      phases: { a: 0.001, i: 0.30, overshoot: 1.32 },
       layers: [
-        { role: 0, kind: 3, count: 2, life: [0.07, 0.11], size: [0.8, 1.35], sizeY: [0.8, 1.35], speed: [0, 2], ramp: [[1.9, 1.7, 1.45], [1.0, 0.4, 0.14], [0.28, 0.05, 0.04]], alpha: 1, erosion: 0, disturb: 0, fresnel: 0, distort: 0.4, mode: 0, flow: 0.35, gravity: 0, drag: 0.8, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-        { role: 0, kind: 2, count: 2, life: [0.07, 0.11], size: [0.55, 0.8], sizeY: [0.55, 0.8], speed: [0, 0], ramp: [[1.9, 1.7, 1.45], [1.0, 0.4, 0.14], [0.28, 0.05, 0.04]], alpha: 0.95, erosion: 0, disturb: 0, fresnel: 0, distort: 0.3, mode: 0, flow: 0, gravity: 0, drag: 0, growX: 19, growY: 19, endScale: 1.0, minTier: 0 },
-        { role: 1, kind: 9, count: 12, life: [0.14, 0.34], size: [0.05, 0.07], sizeY: [0.9, 1.5], speed: [10, 16], ramp: [[1.3, 0.95, 0.35], [1.0, 0.45, 0.14], [0.25, 0.06, 0.05]], alpha: 1, erosion: 0.35, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.45, gravity: 8, drag: 1.2, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-        { role: 1, kind: 1, count: 6, life: [0.16, 0.36], size: [0.055, 0.08], sizeY: [1.0, 1.6], speed: [12, 18], ramp: [[1.25, 0.8, 0.3], [1.0, 0.36, 0.12], [0.2, 0.05, 0.04]], alpha: 1, erosion: 0.4, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.45, gravity: 7, drag: 1.1, growX: 0, growY: 0, endScale: 1.0, minTier: 0 },
-        { role: 2, kind: 4, count: 6, life: [0.38, 0.7], size: [0.1, 0.16], sizeY: [0.1, 0.16], speed: [3, 6.5], ramp: [[0.42, 0.22, 0.16], [0.24, 0.1, 0.08], [0.06, 0.03, 0.03]], alpha: 0.78, erosion: 0.58, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 10, drag: 1.1, growX: 0, growY: 0, endScale: 0.95, minTier: 0 },
-        { role: 2, kind: 10, count: 4, life: [0.4, 0.75], size: [0.4, 1.0], sizeY: [0.4, 1.0], speed: [0.7, 1.9], ramp: [[0.3, 0.16, 0.12], [0.16, 0.08, 0.06], [0.05, 0.03, 0.03]], alpha: 0.24, erosion: 0.58, disturb: 0.22, fresnel: 0, distort: 0, mode: 1, flow: 0.18, gravity: -0.2, drag: 1.4, growX: 0, growY: 0, endScale: 1.12, minTier: 1 },
+      { role: 0, kind: 16, count: 1, life: [0.085, 0.11], size: [0.8, 1.05], sizeY: [0.8, 1.05], speed: [0, 0], ramp: [[2.2, 2.2, 2.2], [1.9, 0.62, 0.16], [1.5, 0.16, 0.1]], alpha: 1, erosion: 0, disturb: 0, fresnel: 0, distort: 0.35, mode: 0, flow: 0.6, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.95, instant: 1, spin: 2.0, minTier: 0 },
+      { role: 0, kind: 17, count: 1, life: [0.075, 0.10], size: [0.34, 0.48], sizeY: [0.46, 0.64], speed: [0, 0], ramp: [[2.2, 2.2, 2.2], [1.9, 0.62, 0.16], [1.5, 0.16, 0.1]], alpha: 0.96, erosion: 0, disturb: 0, fresnel: 0, distort: 0.25, mode: 0, flow: 0.6, gravity: 0, drag: 0, growX: 3.2, growY: 2.0, endScale: 0.9, instant: 1, spin: 18, minTier: 0 },
+      { role: 1, kind: 18, count: 1, life: [0.12, 0.165], size: [0.72, 0.92], sizeY: [0.82, 1.02], speed: [0, 0], ramp: [[1.35, 0.85, 0.22], [1.3, 0.45, 0.12], [1.25, 0.2, 0.08]], alpha: 0.96, erosion: 0.85, disturb: 0.12, fresnel: 0, distort: 0.15, mode: 0, flow: 0.6, gravity: 0, drag: 0, growX: 2.2, growY: 2.2, endScale: 1.0, minTier: 0 },
+      { role: 1, kind: 19, count: 1, life: [0.13, 0.18], size: [1.15, 1.4], sizeY: [0.62, 0.82], speed: [0, 0], ramp: [[1.35, 0.85, 0.22], [1.3, 0.45, 0.12], [1.25, 0.2, 0.08]], alpha: 0.95, erosion: 0.5, disturb: 0.08, fresnel: 0, distort: 0.1, mode: 0, flow: 0.6, gravity: 0, drag: 0, growX: 1.6, growY: 1.0, endScale: 0.95, minTier: 0 },
+      { role: 1, kind: 21, count: 14, life: [0.16, 0.28], size: [0.06, 0.095], sizeY: [0.60, 0.95], speed: [11, 18], ramp: [[1.35, 0.85, 0.22], [1.3, 0.45, 0.12], [1.25, 0.2, 0.08]], alpha: 1, erosion: 0.2, disturb: 0.06, fresnel: 0, distort: 0, mode: 0, flow: 0.6, gravity: 4.5, drag: 3.2, growX: 0, growY: 0, endScale: 0.75, turb: 0.5, minTier: 0 },
+      { role: 1, kind: 20, count: 14, life: [0.24, 0.36], size: [0.10, 0.16], sizeY: [0.10, 0.16], speed: [5.5, 11], ramp: [[1.35, 0.85, 0.22], [1.3, 0.45, 0.12], [1.25, 0.2, 0.08]], alpha: 0.9, erosion: 0.3, disturb: 0.08, fresnel: 0, distort: 0, mode: 0, flow: 0.6, gravity: 11, drag: 4.2, growX: 0, growY: 0, endScale: 0.42, spin: 22, minTier: 0 },
+      { role: 2, kind: 21, count: 10, life: [0.40, 0.50], size: [0.045, 0.075], sizeY: [0.85, 1.25], speed: [8, 13], ramp: [[0.6, 0.36, 0.14], [0.55, 0.25, 0.12], [0.42, 0.08, 0.06]], alpha: 0.85, erosion: 0.15, disturb: 0.05, fresnel: 0, distort: 0, mode: 0, flow: 0.6, gravity: 2.6, drag: 2.4, growX: 0, growY: 0, endScale: 0.6, turb: 0.45, minTier: 0 },
+      { role: 2, kind: 10, count: 4, life: [0.26, 0.36], size: [0.35, 0.8], sizeY: [0.35, 0.8], speed: [0.6, 1.6], ramp: [[0.28, 0.16, 0.12], [0.15, 0.08, 0.06], [0.05, 0.03, 0.03]], alpha: 0.2, erosion: 0.3, disturb: 0.18, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 2.0, growX: 0, growY: 0, endScale: 1.15, minTier: 1 },
+      { role: 2, kind: 20, count: 6, life: [0.23, 0.33], size: [0.14, 0.22], sizeY: [0.12, 0.19], speed: [5, 10], ramp: [[0.55, 0.18, 0.08], [0.32, 0.08, 0.04], [0.08, 0.02, 0.02]], alpha: 0.62, erosion: 0.2, disturb: 0.06, fresnel: 0, distort: 0, mode: 1, flow: 0.6, gravity: 12, drag: 4.2, growX: 0, growY: 0, endScale: 0.4, spin: 18, minTier: 1 }
       ],
-      feedback: { hitstop: 0.075, slowMo: 0, shake: 0.47, camKick: 0.3, flash: 0.2, chroma: 0.32, light: [6.4, 2.3, 0.12], lightColor: [1.0, 0.52, 0.22] },
+      feedback: { hitstop: 0.075, slowMo: 0, shake: 0.47, camKick: 0.3, flash: 0.2, chroma: 0.32, light: [6.4, 2.3, 0.09], lightColor: [1.0, 0.52, 0.22] },
     }),
   },
 
@@ -8307,6 +8440,7 @@ function setQualityTier(id, opts) {
   R.msaaSamples = preset.msaaSamples > 1 ? Math.min(preset.msaaSamples, R.maxSamples || 0) : 0;
   if (R.gl) {
     buildRenderTargets();
+    if (R.programs.particle && PARTS.vao) warmParticlePipelines(R.gl);
     _trimParticlesToCap(preset.particleCap);
   }
   if (typeof uiSyncQuality === 'function') uiSyncQuality();
@@ -9028,7 +9162,7 @@ layout(location=4) in vec4 aFx;   // normAge, erosion, disturb, seed
 layout(location=5) in vec4 aFx2;  // fresnel, distortion, mode, flow
 layout(location=6) in vec3 aJetDir; // world-space exhaust jet direction (0 = legacy camera-derived)
 uniform mat4 uVP; uniform vec3 uCamPos, uCamRight, uCamUp, uCamForward;
-out vec2 vUV; out vec4 vColor; out float vKind; out vec4 vFx; out vec4 vFx2; out float vAxis;
+out vec2 vUV; out vec4 vColor; out float vKind; out vec4 vFx; out vec4 vFx2; out float vAxis; out float vHeavyW;
 void main(){
   int ci = gl_VertexID % 6;
   float cx = (ci==1 || ci==4) ? 1.0 : (ci==2 ? 1.0 : -1.0);
@@ -9042,6 +9176,14 @@ void main(){
   float rearAxis = smoothstep(0.60, 0.92, axisView);
   bool hasJetDir = dot(aJetDir, aJetDir) > 0.25;
   vec3 jetW = hasJetDir ? normalize(aJetDir) : vec3(0.0);
+  bool fgKind = (kind > 15.5 && kind < 19.5) || (kind > 21.5 && kind < 22.5);
+  if (fgKind) {
+    // View-space pull-forward: keep core bursts / strike ring / crescent in front of the
+    // rider torso (all within the same single instanced draw call; shards & sparks stay 3D).
+    vec3 toCamV = uCamPos - wp;
+    float tdV = length(toCamV);
+    if (tdV > 1e-3) wp += toCamV * (1.1 / tdV);
+  }
   if ((kind > 0.5 && kind < 1.5) || (kind > 12.5 && kind < 13.5) || (kind > 14.5 && kind < 15.5)) {
     // Exhaust-aligned kinds (STREAM 15 and anchored STREAM/ARC with rot<0) extend along the
     // emitted world jet direction (head anchored at the particle), so the plume root stays at
@@ -9094,11 +9236,103 @@ void main(){
       wp += uCamRight * (d.x * corner.y * aMisc.y + st.x * corner.x * aMisc.x);
       wp += uCamUp * (d.y * corner.y * aMisc.y + st.y * corner.x * aMisc.x);
     }
+  } else if (kind > 20.5 && kind < 21.5) {
+    // WIND_SPARK: anchored head at particle pos, hard cone tail trails opposite screen velocity
+    float rx = dot(aVel, uCamRight), ry = dot(aVel, uCamUp);
+    float rl = length(vec2(rx, ry));
+    vec2 sd = rl > 1e-4 ? vec2(rx, ry) / rl : vec2(0.0, 1.0);
+    vec2 stv = vec2(-sd.y, sd.x);
+    float spd = length(aVel);
+    float trailLen = aMisc.y * clamp(spd * 0.115, 0.9, 2.8);
+    float tt = clamp(corner.y * 0.5 + 0.5, 0.0, 1.0);
+    wp += uCamRight * (stv.x * corner.x * aMisc.x) + uCamUp * (stv.y * corner.x * aMisc.x);
+    wp += uCamRight * (-sd.x * tt * trailLen) + uCamUp * (-sd.y * tt * trailLen);
+  } else if (kind > 21.5 && kind < 22.5) {
+    // CONTACT_FLASH: compact contact light elongated along the strike axis (not a round bead);
+    // vUV.y +1 points along the force direction so the shader can flare forward.
+    vec3 dirW = jetW;
+    if (!hasJetDir) {
+      vec3 hb = normalize(vec3(-uCamForward.x, 0.0, -uCamForward.z));
+      dirW = normalize(hb + vec3(0.0, -0.055, 0.0));
+    }
+    vec3 rel = wp - uCamPos;
+    float depth = max(0.05, dot(rel, uCamForward));
+    vec2 pd = vec2(dot(dirW, uCamRight) - (dot(rel, uCamRight) / depth) * dot(dirW, uCamForward),
+                    dot(dirW, uCamUp) - (dot(rel, uCamUp) / depth) * dot(dirW, uCamForward));
+    float pl = length(pd);
+    vec2 wd = pl > 1e-4 ? pd / pl : vec2(1.0, 0.0);
+    vec2 side = vec2(-wd.y, wd.x);
+    wp += dirW * (corner.y * aMisc.y * 0.80);
+    wp += uCamRight * (side.x * corner.x * aMisc.x * 0.52) + uCamUp * (side.y * corner.x * aMisc.x * 0.52);
+  } else if (kind > 22.5 && kind < 23.5) {
+    // IMPACT_WEDGE: anchored root at hit point, hard wedge extends along strike jet axis
+    corner.y += 1.0;
+    // R7: heavy strikes extend the outer wedge length +10% on top of the descriptor bump
+    // (total +15-20% vs R6) and expand the halo quad +10%; light stays byte-identical.
+    float heavyW = smoothstep(0.33, 0.36, aMisc.y);
+    vec3 dirW = jetW;
+    if (!hasJetDir) {
+      vec3 hb = normalize(vec3(-uCamForward.x, 0.0, -uCamForward.z));
+      dirW = normalize(hb + vec3(0.0, -0.055, 0.0));
+    }
+    vec3 rel = wp - uCamPos;
+    float depth = max(0.05, dot(rel, uCamForward));
+    vec2 pd = vec2(dot(dirW, uCamRight) - (dot(rel, uCamRight) / depth) * dot(dirW, uCamForward),
+                    dot(dirW, uCamUp) - (dot(rel, uCamUp) / depth) * dot(dirW, uCamForward));
+    float pl = length(pd);
+    vec2 wd = pl > 1e-4 ? pd / pl : vec2(0.0, -1.0);
+    vec2 side = vec2(-wd.y, wd.x);
+    // R6 soft halo: expand the wedge quad 1.45x wide / 1.10x long while remapping vUV so the
+    // hard blade keeps its exact R5 world footprint; the padding carries a warm outer glow.
+    // R6 soft halo: expand the wedge quad 1.38x wide / 1.08x long in world space, with uv
+    // carrying the padded coordinates ([-gw,gw] x [-gh,gh]). The R5 blade shape maps to
+    // |uv.x|<=1, st in [0,1] inside this quad; the padding outside carries the warm glow.
+    float gw = 1.30 * (1.0 + 0.10 * heavyW), gh = 1.06 * (1.0 + 0.10 * heavyW);
+    uv = vec2(corner.x * gw, corner.y * gh);
+    wp += dirW * ((uv.y + 1.0) * aMisc.y * (1.0 + 0.10 * heavyW));
+    // R5: slimmer blade (0.34 vs 0.38) + shorter wedge + wider fan opens negative space
+    // between the 2-3 peak shards so every silhouette stays separately readable.
+    wp += uCamRight * (side.x * uv.x * aMisc.x * 0.32) + uCamUp * (side.y * uv.x * aMisc.x * 0.32);
+  } else if (kind > 23.5 && kind < 24.5) {
+    // KINETIC_STREAK: anchored head at particle pos, conical tail trails opposite screen velocity
+    float rx = dot(aVel, uCamRight), ry = dot(aVel, uCamUp);
+    float rl = length(vec2(rx, ry));
+    vec2 sd = rl > 1e-4 ? vec2(rx, ry) / rl : vec2(0.0, 1.0);
+    vec2 stv = vec2(-sd.y, sd.x);
+    float spd = length(aVel);
+    float trailLen = aMisc.y * clamp(spd * 0.06, 0.6, 1.5);
+    float tt = clamp(corner.y * 0.5 + 0.5, 0.0, 1.0);
+    wp += uCamRight * (stv.x * corner.x * aMisc.x) + uCamUp * (stv.y * corner.x * aMisc.x);
+    wp += uCamRight * (-sd.x * tt * trailLen) + uCamUp * (-sd.y * tt * trailLen);
+  } else if (kind > 17.5 && kind < 19.5) {
+    // ERODED_RING / CRESCENT: long axis follows projected strike dir (opts.dirX/Y/Z)
+    vec2 sd = hasJetDir ? vec2(dot(jetW, uCamRight), dot(jetW, uCamUp)) : vec2(1.0, 0.0);
+    float sl = length(sd); sd = sl > 1e-4 ? sd / sl : vec2(1.0, 0.0);
+    vec2 sp = vec2(-sd.y, sd.x);
+    vec2 s = (kind < 18.5) ? vec2(corner.x * aMisc.x * 1.06, corner.y * aMisc.y * 0.92)
+                           : vec2(corner.x * aMisc.x, corner.y * aMisc.y);
+    wp += uCamRight * (sd.x * s.x + sp.x * s.y) + uCamUp * (sd.y * s.x + sp.y * s.y);
+  } else if (kind > 15.5 && kind < 17.5) {
+    // STAR_SPIKE / FLASH_HEX: rotated hard-edge billboards
+    float cr = cos(rot), sr = sin(rot);
+    vec2 r = vec2(corner.x * cr - corner.y * sr, corner.x * sr + corner.y * cr);
+    wp += uCamRight * (r.x * aMisc.x) + uCamUp * (r.y * aMisc.y);
   } else if (kind > 5.5 && kind < 6.5) {
     // rotated ribbon: scale first, then rotate so the long axis follows rot
     float cr = cos(rot), sr = sin(rot);
     vec2 s = vec2(corner.x * aMisc.x, corner.y * aMisc.y);
     wp += uCamRight * (s.x*cr - s.y*sr) + uCamUp * (s.x*sr + s.y*cr);
+  } else if (kind > 24.5 && kind < 25.5) {
+    // MATERIAL_SPARK: bright head anchored at particle pos, short tapered trail opposite velocity
+    float rx = dot(aVel, uCamRight), ry = dot(aVel, uCamUp);
+    float rl = length(vec2(rx, ry));
+    vec2 sd = rl > 1e-4 ? vec2(rx, ry) / rl : vec2(0.0, 1.0);
+    vec2 stv = vec2(-sd.y, sd.x);
+    float spd = length(aVel);
+    float trailLen = aMisc.y * clamp(spd * 0.065, 0.72, 1.65);
+    float tt = clamp(corner.y * 0.5 + 0.5, 0.0, 1.0);
+    wp += uCamRight * (stv.x * corner.x * aMisc.x) + uCamUp * (stv.y * corner.x * aMisc.x);
+    wp += uCamRight * (-sd.x * tt * trailLen) + uCamUp * (-sd.y * tt * trailLen);
   } else if (kind > 13.5 && kind < 14.5) {
     // ground-plane sigil: flat on the road, spinning around world up
     vec2 gr = vec2(uCamRight.x, uCamRight.z);
@@ -9109,7 +9343,7 @@ void main(){
     float cr = cos(rot), sr = sin(rot);
     vec2 s = vec2(corner.x * aMisc.x, corner.y * aMisc.y);
     wp += flatR * (s.x*cr - s.y*sr) + flatF * (s.x*sr + s.y*cr);
-  } else if (kind > 16.5 && kind < 17.5) {
+  } else if (kind > 28.5 && kind < 29.5) {
     // anchored astral ribbon: aPos is the root, rot is the screen-plane ray angle,
     // corner.y maps 0..1 from root to tip, corner.x is lateral envelope
     vec2 dir = vec2(cos(rot), sin(rot));
@@ -9123,12 +9357,25 @@ void main(){
     wp += uCamRight * (r.x * aMisc.x) + uCamUp * (r.y * aMisc.y);
   }
   vUV = uv; vColor = aColor; vKind = kind; vFx = aFx; vFx2 = aFx2; vAxis = axisView;
+  // R7: heavy-strike flag for the wedge layers only (light max sizeY 0.315 vs heavy min 0.348).
+  vHeavyW = (kind > 22.5 && kind < 23.5) ? smoothstep(0.33, 0.36, aMisc.y) : 0.0;
   gl_Position = uVP * vec4(wp, 1.0);
+  // Foreground impact layers (core star/flash, eroded ring, crescent) are forced to the
+  // near-clip plane so they draw over the rider torso regardless of helmet/shoulder depth,
+  // while shards & sparks stay depth-tested in normal 3D. Still one instanced draw call.
+  if (fgKind) gl_Position.z = -0.999 * gl_Position.w;
+  // R6: L4 ember chips only get the forward depth pull in late life (age > 0.52), so
+  // +50/+80ms fragments stay depth-tested normally and never paint over the victim torso,
+  // while +200ms embers clear rider/road occlusion in real races (same single draw call).
+  if (kind > 25.5 && kind < 26.5) {
+    float agePull = smoothstep(0.52, 0.84, aFx.x);
+    gl_Position.z -= 0.035 * agePull * gl_Position.w;
+  }
 }`;
 
 const FS_PARTICLE = `#version 300 es
 precision highp float;
-in vec2 vUV; in vec4 vColor; in float vKind; in vec4 vFx; in vec4 vFx2; in float vAxis;
+in vec2 vUV; in vec4 vColor; in float vKind; in vec4 vFx; in vec4 vFx2; in float vAxis; in float vHeavyW;
 out vec4 outColor;
 uniform sampler2D uFxNoise;
 uniform float uFxTier, uFxTime;
@@ -9149,10 +9396,21 @@ float _fxTriSdf(vec2 p, float R) {
   float f2 = -p.x * 0.8660254 + p.y * 0.5 - a;
   return max(f0, max(f1, f2));
 }
+float fxHash11(float n){ return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
+float fxHash21(vec2 p){ p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 34.45); return fract(p.x * p.y); }
+float fxRay(vec2 p, float ang, float len, float wid){
+  vec2 d = vec2(cos(ang), sin(ang));
+  float al = dot(p, d);
+  float ac = abs(p.x * (-d.y) + p.y * d.x);
+  float t = clamp(al / max(len, 1e-3), 0.0, 1.0);
+  float w = wid * (1.0 - t);
+  return step(0.0, al) * step(al, len) * (1.0 - smoothstep(w, w + 0.018, ac));
+}
 void main(){
   float d = length(vUV);
   float a = 0.0;
   float hotCore = 0.0;
+  float edgeMask = 0.0;
   if (vKind < 0.5) {
     // soft glow
     a = pow(max(0.0, 1.0 - d), 2.4) + exp(-d*d*11.0) * 0.55;
@@ -9176,7 +9434,218 @@ void main(){
     // screen-aligned streamline ribbon: x across, y along
     a = exp(-vUV.x*vUV.x*5.0) * smoothstep(1.0, 0.2, abs(vUV.y));
   } else {
-    if (vKind > 6.5 && vKind < 7.5) {
+    if (vKind > 15.5 && vKind < 27.5) {
+    float sd = vFx.w;
+    if (vKind < 16.5) {
+      // 16 STAR_SPIKE: asymmetric sharp multi-spike star + overexposed white core (hard edges)
+      float rotA = sd * 2.3;
+      vec2 p = vUV;
+      float m = 0.0;
+      m = max(m, fxRay(p, rotA + 0.00, 0.98, 0.105));
+      m = max(m, fxRay(p, rotA + 3.14159 + 0.22, 0.70, 0.082));
+      m = max(m, fxRay(p, rotA + 1.5708 - 0.18, 0.60, 0.075));
+      m = max(m, fxRay(p, rotA - 1.5708 + 0.14, 0.46, 0.060));
+      m = max(m, fxRay(p, rotA + 0.82, 0.44, 0.052));
+      m = max(m, fxRay(p, rotA + 2.46, 0.38, 0.048));
+      m = max(m, fxRay(p, rotA - 0.92, 0.34, 0.044));
+      float dc = length(p * vec2(1.18, 1.0));
+      float core = 1.0 - smoothstep(0.34, 0.39, dc);
+      float dia = abs(p.x) * 1.05 + abs(p.y) * 0.9;
+      core = max(core, 1.0 - smoothstep(0.30, 0.34, dia));
+      a = max(m, core);
+      hotCore = clamp(core * 1.0, 0.0, 1.0);
+      edgeMask = m * (1.0 - core) * smoothstep(0.60, 0.92, length(p));
+    } else if (vKind < 17.5) {
+      // 17 FLASH_HEX: expanding hard-edged diamond/hex shard: crisp rim + faceted wedge + hot core
+      vec2 p = vUV;
+      float ang = (fract(sd * 0.713) - 0.5) * 0.9;
+      float c = cos(ang), s = sin(ang);
+      vec2 q = vec2(c * p.x - s * p.y, s * p.x + c * p.y);
+      float dia = abs(q.x) + abs(q.y);
+      float hexy = max(abs(q.x) * 0.866 + abs(q.y) * 0.5, abs(q.y));
+      float shapeM = min(hexy * 1.12, dia * 0.94);
+      float body = 1.0 - smoothstep(0.90, 0.94, shapeM);
+      float inner = 1.0 - smoothstep(0.46, 0.53, shapeM);
+      float rim = body * (1.0 - inner);
+      float facet = (q.x * q.y > 0.0) ? 0.30 : 0.0;
+      float crease = 1.0 - smoothstep(0.022, 0.052, min(abs(q.x - q.y), abs(q.x + q.y)));
+      float core = 1.0 - smoothstep(0.27, 0.33, dia);
+      a = max(max(rim * (0.80 + 0.20 * crease), body * (facet * 0.55 + crease * 0.25)), core);
+      hotCore = clamp(core * 1.0 + rim * crease * 0.1, 0.0, 1.0);
+      edgeMask = clamp(rim * 0.78 + crease * body * 0.35, 0.0, 1.0) * (1.0 - core);
+    } else if (vKind < 18.5) {
+      // 18 ERODED_RING: polar-UV jagged ring, cel hard-clip angular erosion into shards
+      vec2 p = vUV;
+      float r = length(p);
+      float ang = atan(p.y, p.x);
+      float af = (ang + 3.14159265) / 6.2831853;
+      float sectors = 26.0;
+      float sf = floor(af * sectors);
+      float h1 = fxHash11(sf + sd * 31.7);
+      float h2 = fxHash11(sf * 1.73 + sd * 17.1 + 5.0);
+      float radius = 0.73 + 0.06 * (h1 - 0.5) + 0.018 * sin(ang * 7.0 + sd * 9.0);
+      float rw = 0.10 + 0.035 * (h2 - 0.5);
+      float band = 1.0 - smoothstep(rw, rw + 0.025, abs(r - radius));
+      float age = vFx.x;
+      float ero = clamp(vFx.y, 0.0, 1.0);
+      float cut = ero * clamp(age * age * 1.35 + age * 0.35, 0.0, 0.98);
+      float angNoise = fract(h1 * 3.17 + h2 * 1.31 + af * 7.3);
+      float grain = texture(uFxNoise, vec2(af * 3.2 + sd * 0.37, r * 1.4 + age * 0.55 * sd)).r;
+      float val = clamp((mix(angNoise, grain, 0.45) + 0.16 * sin(ang * 27.0 + sd * 5.0)) * 0.9, 0.0, 1.0);
+      float keep = smoothstep(cut, cut + 0.04, val);
+      keep *= step(0.14, fract(h1 * 7.3 + h2 * 2.1 + 0.08));
+      float lip = 1.0 - smoothstep(0.0, 0.035, abs(abs(r - radius) - rw * 0.35));
+      a = band * keep * (0.82 + 0.3 * h2);
+      edgeMask = band * keep * (0.45 + 0.55 * lip);
+    } else if (vKind < 19.5) {
+      // 19 CRESCENT: high-curvature directional impact slash with cel-clipped tail
+      vec2 q = vUV;
+      vec2 center = vec2(0.0, 0.35);
+      float r = length(q - center);
+      float ang = atan(q.y - center.y, q.x);
+      float rel = atan(sin(ang + 1.5707963), cos(ang + 1.5707963));
+      float span = 1.0 - smoothstep(0.92, 1.16, abs(rel));
+      float R = 0.88;
+      float w = 0.17 * (0.28 + 0.72 * cos(rel * 0.85));
+      float band = 1.0 - smoothstep(w, w + 0.028, abs(r - R));
+      float age = vFx.x;
+      float ero = clamp(vFx.y, 0.0, 1.0);
+      float cut = ero * smoothstep(0.18, 0.92, age);
+      float chunk = fxHash11(floor(rel * 9.0 + sd * 5.0) + sd * 11.3);
+      float keep = smoothstep(cut * 1.05, cut * 1.05 + 0.045, chunk + 0.35 * cos(rel * 2.4));
+      float tipFade = 1.0 - smoothstep(0.72, 1.05, abs(rel));
+      float leading = smoothstep(-0.95, -0.25, rel) * (0.55 + 0.45 * tipFade);
+      a = band * span * keep * leading;
+      edgeMask = band * span * keep * smoothstep(0.35, 0.9, abs(rel)) * 0.8;
+      hotCore = 0.0; // keep the crescent saturated yellow/orange (no white/cream wash)
+    } else if (vKind < 20.5) {
+      // 20 FACET_SHARD: low-poly kite/tetra silhouette, flat-shaded hard brightness facets
+      vec2 q = vUV;
+      float ang = fract(sd * 0.731) * 6.2831853;
+      float c = cos(ang), s = sin(ang);
+      vec2 r = vec2(c * q.x - s * q.y, s * q.x + c * q.y);
+      float k = abs(r.x) * 0.86 + abs(r.y) * ((r.x * r.y > 0.0) ? 1.08 : 0.76);
+      float shape = 1.0 - smoothstep(0.82, 0.87, k);
+      float lvl = 0.45 + 0.22 * step(0.0, r.x * 0.7 + r.y * 0.3)
+                       + 0.18 * step(0.0, r.y * 0.8 - r.x * 0.45);
+      lvl = floor(lvl * 5.0) / 5.0 + 0.14;
+      float ridge = 1.0 - smoothstep(0.025, 0.06, min(abs(r.x - r.y * 0.35), abs(r.y + r.x * 0.4)));
+      a = shape * lvl * (0.86 + 0.18 * ridge);
+      edgeMask = shape * ridge * 0.9;
+    } else if (vKind < 21.5) {
+      // 21 WIND_SPARK: hard-edged velocity-stretched cone (thick head -> razor tail)
+      float st = clamp(0.5 + 0.5 * vUV.y, 0.0, 1.0);
+      float w = mix(1.0, 0.06, pow(st, 0.72));
+      float sx = vUV.x / max(w, 0.04);
+      float body = 1.0 - smoothstep(0.74, 0.88, abs(sx));
+      float head = 1.0 - smoothstep(0.05, 0.17, st);
+      float inner = 1.0 - smoothstep(0.22, 0.36, abs(sx));
+      float seg = 0.86 + 0.14 * step(0.5, fract(st * 5.0 + sd * 2.0));
+      a = max(body * (0.62 + 0.38 * (1.0 - st)) * seg, body * inner * head);
+      hotCore = clamp(head * body * 0.85, 0.0, 0.85);
+      edgeMask = body * smoothstep(0.5, 0.95, st) * (1.0 - inner) * 0.9;
+    } else if (vKind < 22.5) {
+      // 22 CONTACT_FLASH: directional warm contact light — elongated along strike axis with a
+      // forward flare and uneven lobes; reads as light spilling off the hit, never a round bead.
+      vec2 p = vUV;
+      float r = length(p * vec2(1.18, 0.80));
+      float lobe = 0.90 + 0.08 * cos(p.y * 3.2 + sd * 1.9) + 0.05 * sin(p.x * 4.5 - sd * 2.3);
+      float body = 1.0 - smoothstep(lobe * 0.72, lobe * 0.94, r);
+      float inner = 1.0 - smoothstep(0.18, 0.42 + 0.04 * sin(sd * 5.0), length(p * vec2(1.75, 0.92)));
+      float flare = (1.0 - smoothstep(0.10, 0.55, abs(p.x))) * smoothstep(0.10, 0.86, p.y) * (1.0 - smoothstep(0.86, 1.0, p.y)) * 0.45;
+      float dent = 1.0 - 0.25 * (1.0 - smoothstep(0.0, 0.20, abs(p.x * 0.90 - p.y * 0.45 - (fract(sd * 0.7) - 0.5) * 0.30)));
+      a = clamp(body * dent * (0.78 + 0.12 * inner) + body * flare, 0.0, 1.25);
+      hotCore = clamp(inner * body * 0.16, 0.0, 0.16);
+      edgeMask = body * (1.0 - inner) * smoothstep(0.50, 0.95, r) * 0.55;
+    } else if (vKind < 23.5) {
+      // 23 IMPACT_WEDGE: asymmetric hard-edge wedge, wide cut root at hit point -> pointed tip,
+      // with a lit silhouette rim (edge bloom) plus a bright inner spine so the blade reads as
+      // glowing layered material instead of a flat fill.
+      float st = clamp(0.5 + 0.5 * vUV.y, 0.0, 1.0);
+      float skew = (fract(sd * 0.731) - 0.5) * 0.6 * (1.0 - st);
+      float w = mix(1.0, 0.045, pow(st, 0.66));
+      float sx = (vUV.x + skew) / max(w, 0.05);
+      float body = 1.0 - smoothstep(0.72, 0.90, abs(sx));
+      float notch = 1.0 - smoothstep(0.03, 0.12, abs(vUV.x + skew - (fract(sd * 0.37) - 0.5) * 0.35)) * smoothstep(0.22, 0.78, st) * 0.72;
+      float rootCut = smoothstep(-0.98, -0.86, vUV.y);
+      // Root-weighted alpha + lit edge + transparent tip: dim contact root (so overlapping
+      // shards do not sum to white at the shoulder) -> bright blade -> transparent ember tip.
+      float tipTaper = 1.0 - smoothstep(0.80, 1.0, st) * 0.42;
+      float rootLift = mix(0.62, 1.0, smoothstep(0.0, 0.20, st));
+      float rimBand = body * smoothstep(0.50, 0.93, abs(sx));
+      float innerLine = body * (1.0 - smoothstep(0.03, 0.14, abs(sx))) * smoothstep(0.03, 0.15, st) * (1.0 - smoothstep(0.72, 0.96, st));
+      a = body * notch * rootCut * (0.68 + 0.32 * (1.0 - st)) * tipTaper * rootLift;
+      a += innerLine * notch * rootCut * 0.24;
+      edgeMask = clamp(rimBand * 0.95 + innerLine * 0.60, 0.0, 1.0);
+      // R6 soft amber bloom: volumetric outer glow hugging the blade silhouette (wedge-shaped,
+      // low intensity; never a ring, star or white ball). R7: heavy strikes expand the halo
+      // radius +10% while light strikes stay byte-identical (vHeavyW=0).
+      float hw = clamp(vHeavyW, 0.0, 1.0);
+      float haloR = 1.0 + 0.10 * hw;
+      float haloLat = exp(-pow(max(abs(sx) - 0.80, 0.0) / (0.26 * haloR), 2.0));
+      // Halo hugs the outer blade half and fades at the contact root so it never puffs over
+      // the victim's helmet/shoulder at the hit point.
+      float haloLong = smoothstep(-0.30 - 0.04 * hw, 0.20, vUV.y) * (1.0 - smoothstep(1.0, 1.0 + 0.055 * haloR, vUV.y));
+      float halo = haloLat * haloLong * (0.72 + 0.28 * (1.0 - st));
+      a = min(a + halo * 0.12 * (1.0 + 0.10 * hw) * (1.0 - body), 1.35);
+      edgeMask = clamp(edgeMask + halo * 0.14 * (1.0 + 0.10 * hw) * (1.0 - body), 0.0, 1.0);
+      hotCore = 0.0;
+    } else if (vKind < 24.5) {
+      // 24 KINETIC_STREAK: conical streak, thick anchored head -> razor tail, analytic drag
+      float st = clamp(0.5 + 0.5 * vUV.y, 0.0, 1.0);
+      float w = mix(1.0, 0.05, pow(st, 0.68));
+      float sx = vUV.x / max(w, 0.04);
+      float body = 1.0 - smoothstep(0.74, 0.90, abs(sx));
+      float inner = 1.0 - smoothstep(0.18, 0.36, abs(sx));
+      float head = 1.0 - smoothstep(0.0, 0.10, st);
+      float taper = 1.0 - 0.78 * st;
+      a = body * taper * (0.82 + 0.18 * head) + body * inner * head * 0.30;
+      edgeMask = body * smoothstep(0.42, 0.95, st) * (1.0 - inner) * 0.9;
+      hotCore = 0.0;
+    } else if (vKind < 25.5) {
+      // 25 MATERIAL_SPARK: bright glowing head + short tapered warm tail (velocity-stretched)
+      float st = clamp(0.5 + 0.5 * vUV.y, 0.0, 1.0);
+      float w = mix(1.0, 0.14, pow(st, 0.80));
+      float sx = vUV.x / max(w, 0.05);
+      float body = 1.0 - smoothstep(0.70, 0.94, abs(sx));
+      float head = 1.0 - smoothstep(0.22, 0.46, st);
+      float taper = 1.0 - 0.58 * st;
+      float fleck = 0.90 + 0.10 * step(0.0, vUV.x);
+      float tailCut = 1.0 - smoothstep(0.80, 1.0, st) * 0.35;
+      a = body * taper * (0.80 + 0.20 * head) * fleck * tailCut;
+      edgeMask = body * (1.0 - head) * smoothstep(0.50, 0.95, st) * 0.7;
+      hotCore = clamp(head * body * 0.34, 0.0, 0.34);
+    } else if (vKind < 26.5) {
+      // 26 MICRO_DEBRIS: irregular chipped shard (seed-perturbed 3-vertex polygon with edge
+      // wobble) instead of a regular equilateral icon; two-tone material flip animates over
+      // lifetime, with thick lit rim and semi-transparent warm fill.
+      vec2 q = vUV;
+      float s1 = fract(sd * 0.731), s2 = fract(sd * 1.137), s3 = fract(sd * 0.419), s4 = fract(sd * 0.913);
+      float wob = 0.045 * sin(q.y * 7.3 + sd * 5.1) + 0.035 * sin(q.x * 9.1 - sd * 3.7);
+      vec2 qq = q + vec2(wob, wob * 0.7);
+      vec2 vA = vec2((s1 - 0.5) * 0.52, 0.90 + (s3 - 0.5) * 0.16);
+      vec2 vB = vec2(-0.88 + s4 * 0.16, -0.72 + (s2 - 0.5) * 0.22);
+      vec2 vC = vec2(0.84 - s2 * 0.18, -0.70 + (s4 - 0.5) * 0.24);
+      vec2 eAB = vB - vA, eBC = vC - vB, eCA = vA - vC;
+      float dAB = (eAB.x * (qq.y - vA.y) - eAB.y * (qq.x - vA.x)) / max(length(eAB), 1e-4);
+      float dBC = (eBC.x * (qq.y - vB.y) - eBC.y * (qq.x - vB.x)) / max(length(eBC), 1e-4);
+      float dCA = (eCA.x * (qq.y - vC.y) - eCA.y * (qq.x - vC.x)) / max(length(eCA), 1e-4);
+      float inside = min(dAB, min(dBC, dCA));
+      float m = smoothstep(0.0, 0.065, inside);
+      float flip = fract(sd * 0.713 + vFx.x * 0.65) < 0.5 ? 1.0 : -1.0;
+      float ridge = 1.0 - smoothstep(0.02, 0.075, abs(q.x * flip - (q.y + 0.05) * 0.20 + (s1 - 0.5) * 0.34));
+      float inner = smoothstep(0.055, 0.20, inside);
+      float rim = clamp(1.0 - inner + ridge * 0.25, 0.0, 1.0);
+      // R7: solid ember-chip fill (<=0.75 of base, still semi-transparent) with a thicker
+      // 1.5-2px lit rim so chips read as fragments instead of thin wireframe outlines.
+      a = m * mix(0.74, 1.0, rim);
+      edgeMask = clamp((1.0 - inner) * 0.98 + ridge * 0.30, 0.0, 1.0) * m;
+      hotCore = 0.0;
+    } else {
+      // fallback flame blob
+      a = pow(max(0.0, 1.0 - d), 1.5) + exp(-d*d*7.0) * 0.6;
+    }
+    } else if (vKind > 6.5 && vKind < 7.5) {
       // blade slash: crescent arc sweeping across
       float arc = exp(-pow((d - 0.78) * 5.0, 2.0));
       float sweep = smoothstep(-1.0, 0.85, vUV.x) * smoothstep(-1.0, -0.3, vUV.y);
@@ -9284,7 +9753,7 @@ void main(){
       float fork = (1.0 - smoothstep(w2 * 0.3, w2, abs(vUV.x - c2))) * branchMask;
       float caps = smoothstep(1.0, 0.86, abs(y));
       a = clamp((core * 1.2 + glow * 0.55 + fork * 0.85) * caps, 0.0, 1.5);
-    } else if (vKind > 15.5 && vKind < 16.5) {
+    } else if (vKind > 27.5 && vKind < 28.5) {
       // astral thunder circle: concentric bands, 56-tick ring, 18 rune cells,
       // counter-rotating hexagram + diamond, core boss, clockwise opening sweep
       vec2 p = vUV;
@@ -9357,7 +9826,7 @@ void main(){
       float lines = outerRing * 0.95 + midRing * 0.55 + innerRing * 0.60 + runeOuter * 0.50 + runeInner * 0.50 + ticks * 0.78 + runes * 0.82 + hex * 0.74 + diamond * 0.55 + ctrRing * 0.65 + ctrDot * 0.78 + coreRay * 0.28;
       float glow = (outerRing * 0.12 + innerRing * 0.085 + runes * 0.10 + hexGlow + diamond * 0.065 + field) * (0.9 + 0.1 * sin(tm * 7.0 + sd * 6.283));
       a = (lines + glow) * reveal;
-    } else if (vKind > 16.5 && vKind < 17.5) {
+    } else if (vKind > 28.5 && vKind < 29.5) {
       // anchored lightning ribbon: root at vUV.y=-1, tip at +1, 24Hz crackle refit
       float t = clamp(vUV.y * 0.5 + 0.5, 0.0, 1.0);
       float x = vUV.x;
@@ -9397,10 +9866,86 @@ void main(){
   float rearFade = smoothstep(0.60, 0.92, vAxis);
   if (vKind > 0.5 && vKind < 1.5) a *= mix(1.0, 0.58, rearFade);
   else if (vKind > 12.5 && vKind < 13.5) a *= mix(1.0, 0.6, rearFade);
+  else if (vKind > 20.5 && vKind < 21.5) a *= mix(1.0, 0.55, rearFade);
   float cov = a * vColor.a;
   vec3 rgb = vColor.rgb;
-  if (hotCore > 0.001) rgb = mix(rgb, vec3(2.05, 2.15, 2.2), clamp(hotCore, 0.0, 0.9));
-  if (uFxTier > 0.5) {
+  if (vKind > 15.5 && vKind < 27.5) {
+    float peak = max(max(rgb.r, rgb.g), rgb.b);
+    if (hotCore > 0.001) {
+      // Kinetic impact kinds keep a warm amber-white hot core (never a pure white blob);
+      // sparks use a golden-amber hot head so L3 reads as embers, not white shards.
+      vec3 hot = (vKind > 21.5 && vKind < 26.5)
+        ? ((vKind > 24.5 && vKind < 25.5) ? vec3(1.90, 1.24, 0.50) : vec3(2.15, 1.82, 1.22))
+        : vec3(2.2, 2.2, 2.2);
+      rgb = mix(rgb, hot, clamp(hotCore, 0.0, 1.0));
+    }
+    if (vKind > 21.5 && vKind < 26.5) {
+      // Kinetic edge treatment: lit warm rim on dark debris (capped <= 0.64, no emission),
+      // subtle warm edge lift on glowing wedges/streaks/sparks that keeps preset theme hue.
+      if (vKind > 25.5) {
+        // Two-tone non-emissive chip: face uses the ramp colour at full value, shadow facet is
+        // darkened, and the lit rim/crease lifts to a warm ember edge; late-life ember glow lets
+        // the last sparse triangles read at +200ms without turning them emissive or blob-like.
+        vec2 qd = vUV;
+        float flipC = fract(vFx.w * 0.713 + vFx.x * 0.65) < 0.5 ? 1.0 : -1.0;
+        float faceC = step(0.0, qd.x * flipC + qd.y * 0.18);
+        float ageE = clamp(vFx.x, 0.0, 1.0);
+        float glowE = smoothstep(0.35, 0.88, ageE);
+        // R5: warm dark-orange semi-transparent fill (readable ember at +200ms without
+        // emission) + thicker warm rim capped below 0.9 so it never becomes a bright blob.
+        vec3 fillC = rgb * 1.62 + vec3(0.19, 0.070, 0.022) + glowE * vec3(0.15, 0.062, 0.021);
+        vec3 shadeC = fillC * 0.56;
+        vec3 rimC = min(fillC * (1.34 + 0.42 * glowE) + vec3(0.14, 0.068, 0.028) + glowE * vec3(0.11, 0.045, 0.016), vec3(0.88 + 0.10 * glowE, 0.52, 0.26));
+        rgb = mix(mix(shadeC, fillC, faceC), rimC, clamp(edgeMask, 0.0, 1.0) * 0.90);
+        rgb = mix(rgb, rimC, glowE * 0.22);
+        rgb = min(rgb, vec3(1.35));
+      } else if (vKind > 21.5 && vKind < 22.5) {
+        // 22 Contact light: hot contact centre -> amber rim -> ember forward flare (never a bead).
+        float gst = clamp(0.5 + 0.5 * vUV.y, 0.0, 1.0);
+        // Outer halo stays amber; only the small inner contact spot mixes toward warm white.
+        float heat = 1.0 - smoothstep(0.04, 0.34, length(vUV * vec2(1.32, 0.86)));
+        rgb = mix(vec3(1.35, 0.74, 0.24), rgb, clamp(heat * 0.88, 0.0, 1.0));
+        rgb = mix(rgb, vec3(1.45, 1.04, 0.52), 0.20 * heat * smoothstep(0.0, 0.45, gst + 0.22));
+        rgb = mix(rgb, vec3(1.35, 0.68, 0.22), smoothstep(0.55, 1.0, gst) * 0.42);
+        rgb = mix(rgb, vec3(1.35, 0.82, 0.36), clamp(edgeMask, 0.0, 1.0) * 0.45);
+        rgb = min(rgb, vec3(2.2));
+      } else {
+        // 23/24/25 heat gradient along length: hot root -> amber body -> orange-red ember tip,
+        // plus a lit warm edge; alpha tails fade out in shape/cov so the tip reads transparent,
+        // not a flat solid sheet. Root colours derive from each theme ramp to keep preset hues.
+        float gst = clamp(0.5 + 0.5 * vUV.y, 0.0, 1.0);
+        // R5: keep the hot root amber-gold instead of pale yellow so stacked peak wedges read
+        // as layered glowing material and never fuse into a white-yellow blob.
+        vec3 hotC = min(rgb * 1.10 + vec3(0.05, 0.020, 0.006), vec3(1.35, 0.76, 0.30));
+        vec3 emberC = rgb * vec3(0.78, 0.50, 0.38);
+        vec3 gcol = mix(hotC, rgb, smoothstep(0.0, 0.36, gst));
+        gcol = mix(gcol, emberC, smoothstep(0.46, 0.94, gst));
+        if (vKind > 22.5 && vKind < 23.5) {
+          cov *= mix(1.0, 0.42, smoothstep(0.52, 1.0, gst));
+          // R5 wedge edge bloom + inner spine: lift the rim and inner line toward warm
+          // amber-orange (capped <= 1.35) so the blade keeps material depth without a white blob.
+          float em = clamp(edgeMask, 0.0, 1.0);
+          gcol = mix(gcol, min(gcol * 1.16 + vec3(0.06, 0.025, 0.006), vec3(1.32)), em * 0.58);
+          gcol += vec3(0.020, 0.009, 0.003) * em;
+        } else if (vKind > 23.5 && vKind < 24.5) {
+          cov *= mix(1.0, 0.32, smoothstep(0.35, 1.0, gst));
+          gcol = mix(gcol, min(gcol * 1.18 + vec3(0.05, 0.020, 0.006), vec3(1.35)), clamp(edgeMask, 0.0, 1.0) * 0.55);
+        } else {
+          cov *= mix(1.0, 0.45, smoothstep(0.55, 1.0, gst));
+          gcol = mix(gcol, min(gcol * 1.22 + vec3(0.06, 0.030, 0.010), vec3(1.35)), clamp(edgeMask, 0.0, 1.0) * 0.60);
+        }
+        rgb = min(gcol, vec3(1.35));
+      }
+      // R6: fast tier has no HDR/bloom; keep the amber strike readable with a modest warm lift
+      // (still warm-coloured, never white-hot).
+      if (uFxTier < 0.5) rgb *= 1.3;
+    } else if (vFx2.w > 0.5) {
+      // Sharp neon magenta #FF007F eroded-edge / outer-rim tint, capped to role peak.
+      vec3 mag = vec3(peak, 0.0, peak * 0.5);
+      rgb = mix(rgb, mag, clamp(edgeMask, 0.0, 1.0));
+    }
+  } else if (hotCore > 0.001) rgb = mix(rgb, vec3(2.05, 2.15, 2.2), clamp(hotCore, 0.0, 0.9));
+  if (uFxTier > 0.5 && vKind < 15.5) {
     float ero = vFx.y;
     float dis = vFx.z;
     if (ero > 0.001 || dis > 0.001) {
@@ -9979,6 +10524,43 @@ function initRenderer(canvas) {
   resizeRenderer(canvas);
 }
 
+// Force GPU pipeline creation for the procedural particle/distortion programs at init,
+// so the first combat hit presents its t=0 peak frame instead of dropping the first ~2 frames.
+function warmParticlePipelines(gl) {
+  try {
+    const T = R.targets;
+    if (!T) return;
+    // Warm against the exact scene render target/state used by drawParticles so
+    // the first combat hit doesn't pay GPU pipeline creation on its t=0 frame.
+    const target = R.useMSAA ? T.msaa : T.scene;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target.fbo);
+    gl.viewport(0, 0, target.w, target.h);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    gl.bindVertexArray(PARTS.vao);
+    if (R.fxNoiseTex) {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, R.fxNoiseTex);
+    }
+    const pp = R.programs.particle;
+    gl.useProgram(pp.program);
+    u1i(pp, 'uFxNoise', 0);
+    u1f(pp, 'uFxTier', getQualityPreset().fxTier | 0);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, 1);
+    if (T.distort) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, T.distort.fbo);
+      gl.viewport(0, 0, T.distort.w, T.distort.h);
+      const dp = R.programs.distort;
+      gl.useProgram(dp.program);
+      u1i(dp, 'uFxNoise', 0);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, 1);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindVertexArray(null);
+    gl.depthMask(true); gl.disable(gl.BLEND);
+  } catch (e) { /* non-fatal */ }
+}
+
 function resizeRenderer(canvas) {
   canvas = canvas || R.canvas;
   const cw = Math.max(320, window.innerWidth), chh = Math.max(240, window.innerHeight);
@@ -9991,6 +10573,7 @@ function resizeRenderer(canvas) {
   if (canvas.width !== R.dw) canvas.width = R.dw;
   if (canvas.height !== R.dh) canvas.height = R.dh;
   buildRenderTargets();
+  if (R.programs.particle && PARTS.vao) warmParticlePipelines(R.gl);
 }
 
 function setRenderScale(s) {
@@ -10054,6 +10637,8 @@ const PARTS = {
   flow: new Float32Array(MAX_PARTS), p1: new Float32Array(MAX_PARTS), p2: new Float32Array(MAX_PARTS),
   p3: new Float32Array(MAX_PARTS), prio: new Float32Array(MAX_PARTS),
   jetX: new Float32Array(MAX_PARTS), jetY: new Float32Array(MAX_PARTS), jetZ: new Float32Array(MAX_PARTS),
+  windX: new Float32Array(MAX_PARTS), windY: new Float32Array(MAX_PARTS), windZ: new Float32Array(MAX_PARTS),
+  turb: new Float32Array(MAX_PARTS),
   owner: new Int16Array(MAX_PARTS),
   anch: new Int16Array(MAX_PARTS),
 };
@@ -10188,6 +10773,8 @@ function _pCopySlot(dst, src) {
   p.fresnel[dst] = p.fresnel[src]; p.distort[dst] = p.distort[src]; p.mode[dst] = p.mode[src];
   p.flow[dst] = p.flow[src]; p.p1[dst] = p.p1[src]; p.p2[dst] = p.p2[src]; p.p3[dst] = p.p3[src];
   p.jetX[dst] = p.jetX[src]; p.jetY[dst] = p.jetY[src]; p.jetZ[dst] = p.jetZ[src];
+  p.windX[dst] = p.windX[src]; p.windY[dst] = p.windY[src]; p.windZ[dst] = p.windZ[src];
+  p.turb[dst] = p.turb[src];
   p.prio[dst] = p.prio[src];
   if (p.owner) p.owner[dst] = p.owner[src];
   if (p.anch) p.anch[dst] = p.anch[src];
@@ -10227,6 +10814,7 @@ function _pSpawnRaw(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind, gravity
   PARTS.fresnel[idx] = 0; PARTS.distort[idx] = 0; PARTS.flow[idx] = 0;
   PARTS.p1[idx] = 0; PARTS.p2[idx] = 0; PARTS.p3[idx] = 0;
   PARTS.jetX[idx] = 0; PARTS.jetY[idx] = 0; PARTS.jetZ[idx] = 0;
+  PARTS.windX[idx] = 0; PARTS.windY[idx] = 0; PARTS.windZ[idx] = 0; PARTS.turb[idx] = 0;
   PARTS.baseA[idx] = a;
   PARTS.r0[idx] = r; PARTS.g0[idx] = g; PARTS.b0[idx] = b;
   PARTS.r1[idx] = r; PARTS.g1[idx] = g; PARTS.b1[idx] = b;
@@ -10254,6 +10842,7 @@ function _pSpawnFxRaw(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind, gravi
   PARTS.fresnel[idx] = fresnel; PARTS.distort[idx] = distort; PARTS.flow[idx] = flow;
   PARTS.p1[idx] = aEnd; PARTS.p2[idx] = iEnd; PARTS.p3[idx] = overshoot;
   PARTS.jetX[idx] = 0; PARTS.jetY[idx] = 0; PARTS.jetZ[idx] = 0;
+  PARTS.windX[idx] = 0; PARTS.windY[idx] = 0; PARTS.windZ[idx] = 0; PARTS.turb[idx] = 0;
   PARTS.baseA[idx] = a;
   PARTS.r0[idx] = r0; PARTS.g0[idx] = g0; PARTS.b0[idx] = b0;
   PARTS.r1[idx] = r1; PARTS.g1[idx] = g1; PARTS.b1[idx] = b1;
@@ -10273,12 +10862,17 @@ function pSpawn(x, y, z, vx, vy, vz, life, sx, sy, r, g, b, a, kind = 0, opts = 
     opts ? (opts.fadePow ?? 1.3) : 1.3,
     opts ? (opts.endScale ?? 1.0) : 1.0);
 }
+let _fxSimT = 0;
 function updateParticles(dt) {
   fxGroundSigilTick(dt);
   fxShieldAuraTick(dt);
   fxArcaneSigilTick(dt);
+  _fxSimT += dt;
+  const simT = _fxSimT;
   const anch = PARTS.anch, A = FX_ANCHORS;
   const jetXA = PARTS.jetX, jetYA = PARTS.jetY, jetZA = PARTS.jetZ;
+  const kindA = PARTS.kind, seedA = PARTS.seed;
+  const windXA = PARTS.windX, windYA = PARTS.windY, windZA = PARTS.windZ, turbA = PARTS.turb;
   for (let i = 0; i < PARTS.count; i++) {
     const life = PARTS.life[i] - dt;
     if (life <= 0) {
@@ -10288,7 +10882,35 @@ function updateParticles(dt) {
     }
     PARTS.life[i] = life;
     PARTS.vy[i] -= PARTS.grav[i] * dt;
-    let d = 1 - PARTS.drag[i] * dt; if (d < 0) d = 0;
+    const kd = kindA[i] | 0;
+    let d;
+    let analyticMul = 0;
+    let preVx = 0, preVy = 0, preVz = 0;
+    if (kd >= 16) {
+      // Cyber-impact particles: exponential air drag (sharp initial stretch, quick slow-down).
+      const dr = PARTS.drag[i];
+      d = Math.exp(-dr * dt);
+      // Slipstream wind vector (-z world travel direction) + per-particle turbulence.
+      const wX = windXA[i], wY = windYA[i], wZ = windZA[i], tb = turbA[i];
+      if (wX !== 0 || wY !== 0 || wZ !== 0 || tb !== 0) {
+        let ax = wX, ay = wY, az = wZ;
+        if (tb !== 0) {
+          const ph = seedA[i];
+          ax += tb * Math.sin(simT * 23.0 + ph * 5.1);
+          ay += tb * Math.sin(simT * 19.0 + ph * 7.3) * 0.7;
+          az += tb * Math.sin(simT * 17.0 + ph * 4.7);
+        }
+        PARTS.vx[i] += ax * dt; PARTS.vy[i] += ay * dt; PARTS.vz[i] += az * dt;
+      }
+      // KINETIC_STREAK analytic-drag displacement: v0*(1-exp(-drag*t))/drag, exact
+      // across substeps (sum of per-step geometric series equals the closed form).
+      if (kd === FX_SHAPE.KINETIC_STREAK && dr > 1e-6 && PARTS.grav[i] === 0 && wX === 0 && wY === 0 && wZ === 0 && tb === 0) {
+        analyticMul = (1 - d) / dr;
+        preVx = PARTS.vx[i]; preVy = PARTS.vy[i]; preVz = PARTS.vz[i];
+      }
+    } else {
+      d = 1 - PARTS.drag[i] * dt; if (d < 0) d = 0;
+    }
     PARTS.vx[i] *= d; PARTS.vy[i] *= d; PARTS.vz[i] *= d;
     const aid = anch ? (anch[i] | 0) : 0;
     if (aid > 0 && aid < FX_ANCHOR_MAX) {
@@ -10297,14 +10919,26 @@ function updateParticles(dt) {
       // the last strafe delta to residual particles after boost ends or AI leaves LOD.
       const liveAnchor = A.tick[aid] === A.step;
       const adx = liveAnchor ? A.dx[aid] : 0, ady = liveAnchor ? A.dy[aid] : 0, adz = liveAnchor ? A.dz[aid] : 0;
-      PARTS.px[i] += adx + PARTS.vx[i] * dt;
-      PARTS.py[i] += ady + PARTS.vy[i] * dt;
-      PARTS.pz[i] += adz + PARTS.vz[i] * dt;
+      if (analyticMul > 0) {
+        PARTS.px[i] += adx + preVx * analyticMul;
+        PARTS.py[i] += ady + preVy * analyticMul;
+        PARTS.pz[i] += adz + preVz * analyticMul;
+      } else {
+        PARTS.px[i] += adx + PARTS.vx[i] * dt;
+        PARTS.py[i] += ady + PARTS.vy[i] * dt;
+        PARTS.pz[i] += adz + PARTS.vz[i] * dt;
+      }
       if (liveAnchor && (A.dirX[aid] !== 0 || A.dirY[aid] !== 0 || A.dirZ[aid] !== 0)) {
         jetXA[i] = A.dirX[aid]; jetYA[i] = A.dirY[aid]; jetZA[i] = A.dirZ[aid];
       }
     } else {
-      PARTS.px[i] += PARTS.vx[i] * dt; PARTS.py[i] += PARTS.vy[i] * dt; PARTS.pz[i] += PARTS.vz[i] * dt;
+      if (analyticMul > 0) {
+        PARTS.px[i] += preVx * analyticMul;
+        PARTS.py[i] += preVy * analyticMul;
+        PARTS.pz[i] += preVz * analyticMul;
+      } else {
+        PARTS.px[i] += PARTS.vx[i] * dt; PARTS.py[i] += PARTS.vy[i] * dt; PARTS.pz[i] += PARTS.vz[i] * dt;
+      }
     }
     PARTS.sx[i] += PARTS.gx[i] * dt; PARTS.sy[i] += PARTS.gy[i] * dt;
     PARTS.rot[i] += PARTS.rvel[i] * dt;
@@ -10369,8 +11003,42 @@ function prepareParticles(gl) {
       alpha = aA[i] * fade;
     } else {
       // Three-phase scale/alpha + hot->theme->dark ramp, sampled via fx.js pure helpers.
-      const ph = fxPhaseScale(age, p1, p2, p3A[i]);
-      const pa = fxPhaseAlpha(age, p1, p2, 1.5);
+      // Negative overshoot encodes per-layer instant full-peak envelope (no anticipation):
+      // hold overshoot peak for `hold=iEnd` of life, then non-linear shrink + power fade.
+        const p3v = p3A[i];
+      const inst = p3v < 0;
+      const ov = inst ? -p3v : p3v;
+      let ph, pa;
+      if (inst) {
+        const hold = p2 > 0 && p2 < 1 ? p2 : 0.3;
+        if (age < hold) {
+          ph = ov; pa = 1;
+        } else {
+          const u = (age - hold) / Math.max(1e-4, 1 - hold);
+          ph = ov - (ov - 0.32) * fxEaseInOutSine(u);
+          // R4: ember debris honors its slow layer fade power (0.5) so the last chips stay
+          // readable at +200ms; broad neon layers keep the established 1.6 envelope fade.
+          const fadePow = (kindA[i] === FX_SHAPE.MICRO_DEBRIS && fpowA[i] > 0) ? fpowA[i] : 1.6;
+          pa = Math.pow(clamp(1 - u, 0, 1), fadePow);
+        }
+      } else {
+        ph = fxPhaseScale(age, p1, p2, ov);
+        pa = fxPhaseAlpha(age, p1, p2, fpowA[i] > 0 ? fpowA[i] : 1.5);
+        if (kindA[i] === FX_SHAPE.MICRO_DEBRIS) {
+          // R6/R7 early-life alpha ramp: chips are already readable by +35/+50ms (0.78x ->
+          // full by ~110ms) so light strikes never show a one-frame debris gap, while +80ms
+          // fill stays semi-transparent over the sky rather than a solid orange sheet.
+          const ageS = age * ml;
+          let eu = (ageS - 0.015) / 0.095;
+          eu = eu < 0 ? 0 : eu > 1 ? 1 : eu;
+          pa *= 0.78 + 0.22 * (eu * eu * (3 - 2 * eu));
+          // R6 late-life ember lift: the R5 analytical fade (alphaPow 0.5) keeps t80/t200
+          // redlines, while this lift keeps the last 3 chips readable dark-orange at +200ms.
+          let lu = (age - 0.62) / 0.28;
+          lu = lu < 0 ? 0 : lu > 1 ? 1 : lu;
+          pa *= 1.0 + 3.2 * (lu * lu * (3 - 2 * lu));
+        }
+      }
       sc = ph * (1.0 + (escaleA[i] - 1.0) * age);
       c0[0] = r0A[i]; c0[1] = g0A[i]; c0[2] = b0A[i];
       c1[0] = r1A[i]; c1[1] = g1A[i]; c1[2] = b1A[i];
@@ -10776,6 +11444,7 @@ function fxArcaneSigilTick(dt) {
 // Layered descriptor emitter (zero-GC: numeric opts only, preallocated scratch).
 // Role/tier particle count scaling shared by burst mode and heavy activations in continuous mode.
 function _fxScaleCount(count, role, L, tier, q, isAuraSpec) {
+  if (L && L.tierLocked) return count > 0 ? (count | 0) : 0;
   if (role === FX_ROLE.SECONDARY) {
     if (tier === FX_TIER.HIGH) {
       count = Math.round(count * (q.secondaryScale ?? 0.6));
@@ -10804,6 +11473,10 @@ function _fxScaleCount(count, role, L, tier, q, isAuraSpec) {
 }
 function fxEmitLayered(spec, wx, wy, wz, opts) {
   if (!spec || !spec.layers) return 0;
+  const materialType = (opts && typeof opts.materialType === 'string' && opts.materialType) ? opts.materialType
+    : (typeof spec.materialType === 'string' && spec.materialType ? spec.materialType : 'rider');
+  const materialProfile = fxResolveMaterial(materialType);
+  const matCustom = !!(materialProfile && materialProfile.custom && Array.isArray(materialProfile.sparkRamp) && materialProfile.sparkRamp.length >= 3);
   const q = getQualityPreset();
   const tier = q.fxTier | 0;
   const heavy = opts && Number.isFinite(opts.heavy) ? opts.heavy : 0;
@@ -10833,6 +11506,22 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
   // the spawn point by -carrierVel*dt so the carrier velocity does not teleport the
   // newborn past the exhaust (which previously pushed the plume onto/over the bike).
   const spawnShift = dt > 0 ? dt : 0;
+  // Kinetic Neon Impact contact-space correction: hitEnemy passes dirX in lat direction
+  // (+side = towards the victim), but world +x runs opposite to +lat (wx = centerX - lat).
+  // Flip the X force axis and nudge the anchor from lat+1.2 to lat+0.8 so the burst roots at
+  // the victim's near-side shoulder and fans attacker -> victim instead of back at the attacker.
+  if ((spec.kinetic || spec.template === 'kinetic-neon-impact') && Math.abs(dirX) > 1e-6) {
+    const sideSign = dirX > 0 ? 1 : -1;
+    // R7: only heavy/isolated/pilot (side>0) keep the left-shoulder root nudge; the light
+    // strike (side<0) already roots at the victim, so an extra +0.4 pushed its chips far
+    // past the 0.5-1.5 helmet-diameter right/up-right band.
+    if (sideSign > 0) wx += sideSign * 0.4;
+    // R7: unify the kinetic force axis for every side/tier to world -x + up (screen
+    // right / right-up ~30deg). Previously light strikes (side=-1) flipped to world +x and
+    // launched their blade/chips to the victim's upper-left; heavy/isolated/pilot already
+    // resolved to screen right-up, so light now matches the same attacker->victim fan.
+    dirX = -1; dirY = 0.25; dirZ = 0.10;
+  }
   const spawnX = wx - baseVx * spawnShift;
   const spawnY = wy - baseVy * spawnShift;
   const spawnZ = wz - baseVz * spawnShift;
@@ -10845,6 +11534,10 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
   const aEnd = phases && Number.isFinite(phases.a) ? phases.a : 0.09;
   const iEnd = phases && Number.isFinite(phases.i) ? phases.i : 0.31;
   const overshoot = phases && Number.isFinite(phases.overshoot) ? phases.overshoot : 1.22;
+  const wind = spec.wind;
+  const windX = wind && Number.isFinite(wind[0]) ? wind[0] : 0;
+  const windY = wind && Number.isFinite(wind[1]) ? wind[1] : 0;
+  const windZ = wind && Number.isFinite(wind[2]) ? wind[2] : 0;
   let emitted = 0;
   for (let li = 0; li < layers.length; li++) {
     const L = layers[li];
@@ -10910,33 +11603,165 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
     } else {
       r0 = 1; g0 = 1; b0 = 1; r1 = r0; g1 = g0; b1 = b0; r2 = r0; g2 = g0; b2 = b0;
     }
+    if (kind === FX_SHAPE.MATERIAL_SPARK && matCustom) {
+      const mr = materialProfile.sparkRamp;
+      r0 = mr[0][0]; g0 = mr[0][1]; b0 = mr[0][2];
+      r1 = mr[1][0]; g1 = mr[1][1]; b1 = mr[1][2];
+      r2 = mr[2][0]; g2 = mr[2][1]; b2 = mr[2][2];
+    }
+    const aEndL = L.phaseA !== undefined && Number.isFinite(L.phaseA) ? L.phaseA : aEnd;
+    const iEndL = L.phaseI !== undefined && Number.isFinite(L.phaseI) ? L.phaseI : iEnd;
+    const alphaPow = L.alphaPow !== undefined && L.alphaPow > 0 ? L.alphaPow : 0;
     const alpha = L.alpha !== undefined ? L.alpha : 1;
     const erosion = L.erosion || 0, disturb = L.disturb || 0, fresnel = L.fresnel || 0, distort = L.distort || 0;
     const mode = L.mode !== undefined ? (L.mode | 0) : 0;
     const flow = L.flow || 0;
     const gravity = L.gravity || 0, drag = L.drag || 0, growX = L.growX || 0, growY = L.growY || 0;
     const endScale = L.endScale !== undefined ? L.endScale : 1;
+    const instant = L.instant ? 1 : 0;
+    const spin = L.spin || 0;
+    const turb = L.turb || 0;
     const prio = L.priority !== undefined ? (L.priority | 0) : role;
     const spread = L.spread !== undefined ? L.spread : 0.35;
     const backAxis = !!(L.back || spec.slot === 'fxBoost' || spec.backAxis);
     const follow = !!(L.follow && anchorId > 0 && anchorId < FX_ANCHOR_MAX && hasDir && FX_ANCHORS.tick[anchorId] === FX_ANCHORS.step);
+    const kineticDir = kind === FX_SHAPE.IMPACT_WEDGE || kind === FX_SHAPE.KINETIC_STREAK || kind === FX_SHAPE.MATERIAL_SPARK || kind === FX_SHAPE.MICRO_DEBRIS;
+    const kdirX = hasDir ? dirX : 1, kdirY = hasDir ? dirY : 0, kdirZ = hasDir ? dirZ : 0;
+    let t1x = 0, t1y = 0, t1z = 0, t2x = 0, t2y = 0, t2z = 0;
+    if (kineticDir) {
+      if (Math.abs(kdirY) > 0.98) { t1x = 1; t1y = 0; t1z = 0; }
+      else {
+        const tx = -kdirZ, tz = kdirX;
+        const tl = Math.sqrt(tx * tx + tz * tz) || 1;
+        t1x = tx / tl; t1y = 0; t1z = tz / tl;
+      }
+      t2x = kdirY * t1z - kdirZ * t1y;
+      t2y = kdirZ * t1x - kdirX * t1z;
+      t2z = kdirX * t1y - kdirY * t1x;
+    }
+    const axisMix = (kind === FX_SHAPE.KINETIC_STREAK && L.axisMix) ? L.axisMix : null;
+    const axisMainW = axisMix && Number.isFinite(axisMix.main) ? axisMix.main : 0.6667;
+    const axisTanW = axisMix && Number.isFinite(axisMix.tangent) ? axisMix.tangent : 0.1667;
+    const axisSpread = axisMix && Number.isFinite(axisMix.spreadDeg) ? axisMix.spreadDeg : 25;
+    const mainCount = kind === FX_SHAPE.KINETIC_STREAK ? Math.max(1, Math.min(count, Math.round(count * axisMainW))) : 0;
+    const tanCount = kind === FX_SHAPE.KINETIC_STREAK ? Math.max(0, Math.min(count - mainCount, Math.round(count * axisTanW))) : 0;
     for (let i = 0; i < count; i++) {
       if (ownerTag > 0 && ownerRoom <= (role === FX_ROLE.CORE ? ownerReserve : 0)) break;
-      const tLife = lifeMin + Math.random() * (lifeMax - lifeMin);
-      const tSize = (sizeMin + Math.random() * (sizeMax - sizeMin)) * scale;
-      const tSizeY = (sizeYMin + Math.random() * (sizeYMax - sizeYMin)) * scale * scaleY;
-      const sp = speedMin + Math.random() * (speedMax - speedMin);
+      let tLife = lifeMin + Math.random() * (lifeMax - lifeMin);
+      let tSize = (sizeMin + Math.random() * (sizeMax - sizeMin)) * scale;
+      let tSizeY = (sizeYMin + Math.random() * (sizeYMax - sizeYMin)) * scale * scaleY;
+      let sp = speedMin + Math.random() * (speedMax - speedMin);
       const rx = Math.random() * 2 - 1, ry = Math.random() * 2 - 1, rz = Math.random() * 2 - 1;
-      let vx, vy, vz;
-      if (hasDir) {
-        if (follow) {
-          vx = dirX * sp + rx * sp * spread;
-          vy = dirY * sp + ry * sp * spread;
-          vz = dirZ * sp + rz * sp * spread;
+      let axX = dirX, axY = dirY, axZ = dirZ;
+      if (kineticDir) {
+        if (kind === FX_SHAPE.IMPACT_WEDGE) {
+          // One dominant main wedge along the force axis + 1-2 smaller offset wedges leave gaps.
+          // R5: wider fan angles (±1.28rad heavy / ±1.08rad light), smaller secondary footprint
+          // and lateral root separation so peak-frame wedges never fuse at the rider shoulder.
+          const fanA = count >= 3 ? (i === 0 ? 0.0 : (i === 1 ? 1.45 : -1.45)) : (i === 0 ? 0.0 : 1.15);
+          const ca = Math.cos(fanA), sa = Math.sin(fanA);
+          axX = kdirX * ca + t2x * sa; axY = kdirY * ca + t2y * sa; axZ = kdirZ * ca + t2z * sa;
+          if (i > 0) { tSize *= 0.28; tSizeY *= 0.30; }
+        } else if (kind === FX_SHAPE.KINETIC_STREAK) {
+          if (i < mainCount) {
+            const phi = (Math.random() * 1.6 - 0.8) * (axisSpread * Math.PI / 180);
+            const cP = Math.cos(phi), sP = Math.sin(phi);
+            const useV = Math.random() < 0.7;
+            const pxn = useV ? t2x : t1x, pyn = useV ? t2y : t1y, pzn = useV ? t2z : t1z;
+            const sideS = Math.random() < 0.5 ? -1 : 1;
+            axX = kdirX * cP + pxn * sP * sideS;
+            axY = kdirY * cP + pyn * sP * sideS;
+            axZ = kdirZ * cP + pzn * sP * sideS;
+          } else if (i < mainCount + tanCount) {
+            // Tangent-bucket streaks stay exactly perpendicular to the force axis (dot=0);
+            // bias most toward t1 (camera depth) and shorten them into short dashes so they
+            // never widen the +17ms fan or read as a radial star.
+            const tAng = Math.random() * TAU;
+            const cT = Math.cos(tAng), sT = Math.sin(tAng);
+            const tanDepthBias = Math.random() < 0.75;
+            const sgn = tanDepthBias ? (cT < 0 ? -1 : 1) : (sT < 0 ? -1 : 1);
+            axX = (tanDepthBias ? t1x : t2x) * sgn;
+            axY = (tanDepthBias ? t1y : t2y) * sgn;
+            axZ = (tanDepthBias ? t1z : t2z) * sgn;
+            sp *= 0.42; tSize *= 0.72; tSizeY *= 0.38;
+          } else {
+            axX = -kdirX; axY = -kdirY; axZ = -kdirZ;
+          }
         } else {
-          vx = baseVx + dirX * sp + rx * sp * spread;
-          vy = baseVy + dirY * sp + ry * sp * spread;
-          vz = baseVz + dirZ * sp + rz * sp * spread;
+          // Material sparks & micro debris: force-direction cone. R7: debris never launches
+          // a reverse chip; every chip stays in a tight +/-15deg right/up-right cone. One
+          // shorter trailing chip retires before +195ms so exactly 3 embers remain at +200ms.
+          const isTrail = kind === FX_SHAPE.MICRO_DEBRIS && i === count - 1;
+          const isShort = kind === FX_SHAPE.MICRO_DEBRIS && count >= 5 && i === count - 2;
+          const half = kind === FX_SHAPE.MATERIAL_SPARK ? Math.min(spread, 0.62)
+            : (kind === FX_SHAPE.MICRO_DEBRIS ? Math.min(spread, 0.26) : Math.min(spread, 0.55));
+          const phi = (Math.random() * 2 - 1) * half;
+          const cP = Math.cos(phi), sP = Math.sin(phi);
+          const useV = Math.random() < 0.68;
+          const pxn = useV ? t2x : t1x, pyn = useV ? t2y : t1y, pzn = useV ? t2z : t1z;
+          const sideS = Math.random() < 0.5 ? -1 : 1;
+          if (kind === FX_SHAPE.MICRO_DEBRIS) {
+            // R7b P2-2: steep right/up-right launch axis (world -X = screen right, +Y = up),
+            // ~67deg effective elevation with the same +/-15deg cone so +80ms chips sit above/right of
+            // the victim instead of drifting horizontally into the attacker helmet. Applies to
+            // the short/trailing heavy chips too (they were still on the flat force axis).
+            const ux = -0.423, uy = 0.902, uz = 0.08;
+            const tl2 = Math.sqrt(ux * ux + uz * uz) || 1;
+            const d1x = -uz / tl2, d1z = ux / tl2;
+            const d2x = uy * d1z, d2y = uz * d1x - ux * d1z, d2z = -uy * d1x;
+            const dx2 = useV ? d2x : d1x, dy2 = useV ? d2y : 0, dz2 = useV ? d2z : d1z;
+            axX = ux * cP + dx2 * sP * sideS;
+            axY = uy * cP + dy2 * sP * sideS;
+            axZ = uz * cP + dz2 * sP * sideS;
+          } else {
+            axX = kdirX * cP + pxn * sP * sideS;
+            axY = kdirY * cP + pyn * sP * sideS;
+            axZ = kdirZ * cP + pzn * sP * sideS;
+          }
+          if (isShort) {
+            // R5/R7b: heavy strike's short chip stays visible at +35/+50/+80ms (sp*0.82),
+            // then retires before +195ms so exactly 3 larger embers remain at +200ms.
+            sp *= 0.82; tSize *= 0.88; tSizeY *= 0.88; tLife *= 0.85;
+          } else if (isTrail) { sp *= 0.92; tSize *= 0.70; tSizeY *= 0.70; tLife *= 0.78; }
+        }
+        if (kind === FX_SHAPE.MICRO_DEBRIS) {
+          // R6/R7: keep chip trajectories clear of the victim torso/shoulder line — keep all
+          // vertical components non-negative and hold the upward launch bias.
+          if (axY < 0) axY *= 0.35;
+          axY += 0.10;
+        }
+        const al = Math.sqrt(axX * axX + axY * axY + axZ * axZ) || 1;
+        axX /= al; axY /= al; axZ /= al;
+      }
+      let vx, vy, vz;
+      if (kineticDir) {
+        if (kind === FX_SHAPE.IMPACT_WEDGE) { vx = 0; vy = 0; vz = 0; }
+        else {
+          const kspread = kind === FX_SHAPE.KINETIC_STREAK ? 0.08 : 0.12;
+          vx = axX * sp + rx * sp * kspread;
+          vy = axY * sp + ry * sp * kspread;
+          vz = axZ * sp + rz * sp * kspread;
+          // R6 gameplay camera carry: in real races the camera advances with the rider, so
+          // world-anchored ember chips fall behind the camera at highspeed (70) and the
+          // +200ms anchor goes empty. With L4 drag 12 the carry must match the camera travel
+          // at the +200ms anchor: c = drag*t/(1-exp(-drag*t)) ≈ 2.7 at t=0.21s (the R5 1.25
+          // factor was tuned for drag 2.2 and would let chips drop off-screen at drag 12).
+          // Isolated / pilot preview stages keep the pure world-space debris (carry=0).
+          if (kind === FX_SHAPE.MICRO_DEBRIS && !PREVIEW.enabled && typeof G !== 'undefined' && G && G.state === 'race' && G.player && G.player.alive) {
+            const carry = (G.player.speed || 0) * 2.7;
+            if (carry > 0) vz += carry;
+          }
+        }
+      } else if (hasDir) {
+        const spreadUse = (kind === FX_SHAPE.MATERIAL_SPARK && materialProfile && Number.isFinite(materialProfile.sparkScatter)) ? spread * materialProfile.sparkScatter : spread;
+        if (follow) {
+          vx = dirX * sp + rx * sp * spreadUse;
+          vy = dirY * sp + ry * sp * spreadUse;
+          vz = dirZ * sp + rz * sp * spreadUse;
+        } else {
+          vx = baseVx + dirX * sp + rx * sp * spreadUse;
+          vy = baseVy + dirY * sp + ry * sp * spreadUse;
+          vz = baseVz + dirZ * sp + rz * sp * spreadUse;
         }
       } else {
         const ang = Math.random() * TAU, el = (Math.random() - 0.35) * 1.3;
@@ -10951,7 +11776,9 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
       const alignBack = backAxis && (kind === 1 || kind === 13) && (!Number.isFinite(fixedRot) || fixedRot === 0);
       const rot = alignBack ? -1.0 + (Math.random() - 0.5) * 0.2
         : (Number.isFinite(fixedRot) ? fixedRot + (Math.random() - 0.5) * 0.2 : Math.random() * TAU);
-      const alignJet = hasDir && (kind === 15 || alignBack);
+      const alignJet = kineticDir || (hasDir && (kind === 15 || alignBack || kind === 18 || kind === 19));
+      const rotVel = kind >= 16 ? spin * (0.65 + Math.random() * 0.7) : 0;
+      const ovEnc = instant ? -Math.abs(overshoot || 1) : overshoot;
       // Compensate the particle's FULL first-frame velocity (carrier + launch + spread) so the
       // newborn head sits exactly at the exhaust mouth after updateParticles(dt), with no gap.
       let sx0, sy0, sz0;
@@ -10964,12 +11791,70 @@ function fxEmitLayered(spec, wx, wy, wz, opts) {
         sy0 = spawnShift > 0 ? wy - vy * spawnShift : spawnY;
         sz0 = spawnShift > 0 ? wz - vz * spawnShift : spawnZ;
       }
+      // Kinetic spray spread: seed streaks & chips on a small ring around the contact point
+      // so the burst fans outward as separate directional speed lines / chips instead of
+      // overlapping at a single point (which would read as a radial star).
+      if ((kind === FX_SHAPE.KINETIC_STREAK || kind === FX_SHAPE.MICRO_DEBRIS || kind === FX_SHAPE.MATERIAL_SPARK) && hasDir) {
+        let b1x, b1y, b1z, b2x, b2y, b2z;
+        if (kineticDir) {
+          b1x = t1x; b1y = t1y; b1z = t1z; b2x = t2x; b2y = t2y; b2z = t2z;
+        } else {
+          const bl1 = Math.sqrt(dirZ * dirZ + dirX * dirX) || 1;
+          b1x = -dirZ / bl1; b1y = 0; b1z = dirX / bl1;
+          b2x = dirY * b1z - dirZ * b1y; b2y = dirZ * b1x - dirX * b1z; b2z = dirX * b1y - dirY * b1x;
+          const bl2 = Math.sqrt(b2x * b2x + b2y * b2y + b2z * b2z) || 1;
+          b2x /= bl2; b2y /= bl2; b2z /= bl2;
+        }
+        const rad = (kind === FX_SHAPE.KINETIC_STREAK ? (0.06 + Math.random() * 0.32) : (kind === FX_SHAPE.MATERIAL_SPARK ? (0.04 + Math.random() * 0.16) : (0.05 + Math.random() * 0.18))) * scale;
+        const oa = Math.random() * TAU;
+        const oc = Math.cos(oa) * rad, os = Math.sin(oa) * rad;
+        sx0 += b1x * oc + b2x * os; sy0 += b1y * oc + b2y * os; sz0 += b1z * oc + b2z * os;
+        if (kind === FX_SHAPE.MICRO_DEBRIS && kineticDir) {
+          // R6/R7 outward root offset: start chips forward of the contact point and above the
+          // shoulder line so +35/+50/+80ms fragments clear the victim helmet/body silhouette.
+          sx0 += kdirX * 0.44 * scale;
+          sy0 += kdirY * 0.44 * scale + 0.12 * scale;
+          sz0 += kdirZ * 0.44 * scale;
+          // R7b P2-1: stagger chip roots sideways/outward (world -X = screen right) so
+          // +35/+50ms chips never fuse; vertical launch stays on the steep flight axis so
+          // isolated +200ms embers remain inside the frame.
+          const stag = (0.30 + Math.random() * 0.55) * scale;
+          sx0 += kdirX * stag;
+          sz0 += kdirZ * stag;
+        }
+      }
+      // R5 peak-frame hierarchy: secondary wedges lift to opposite sides of the contact root
+      // along t2 (-0.36*scale) and stagger FORWARD away from the victim shoulder (+0.14*scale
+      // along kdir), so the peak reads as one dominant amber blade + 1-2 smaller separated
+      // wedges with clear negative gaps and the rider silhouette stays uncovered.
+      if (kind === FX_SHAPE.IMPACT_WEDGE && kineticDir && L.sizeY && L.sizeY[1] > 0.33) {
+        // R7 P2-4: nudge the heavy fan root ~5-6px outward along the shoulder line so the
+        // bright wedge starts clear of the victim's right shoulder block (light stays put).
+        sx0 += kdirX * 0.09 * scale;
+        sy0 += kdirY * 0.09 * scale + 0.04 * scale;
+        sz0 += kdirZ * 0.09 * scale;
+      }
+      if (kind === FX_SHAPE.IMPACT_WEDGE && i > 0) {
+        const ws = (i === 1 ? 1 : -1) * 0.36 * scale;
+        sx0 += t2x * ws + kdirX * 0.14 * scale;
+        sy0 += t2y * ws + kdirY * 0.14 * scale;
+        sz0 += t2z * ws + kdirZ * 0.14 * scale;
+      }
+      const partAlpha = (kind === FX_SHAPE.IMPACT_WEDGE && i > 0) ? alpha * 0.52 : alpha;
       const idx = _pSpawnFxRaw(sx0, sy0, sz0, vx, vy, vz, tLife, tSize, tSizeY,
-        r0, g0, b0, alpha, kind, gravity, drag, growX, growY, rot, 0, endScale,
+        r0, g0, b0, partAlpha, kind, gravity, drag, growX, growY, rot, rotVel, endScale,
         prio, mode, erosion, disturb, seed, fresnel, distort, flow,
-        aEnd, iEnd, overshoot, r0, g0, b0, r1, g1, b1, r2, g2, b2, ownerTag);
+        aEndL, iEndL, ovEnc, r0, g0, b0, r1, g1, b1, r2, g2, b2, ownerTag);
       if (idx >= 0) {
-        if (alignJet) { PARTS.jetX[idx] = dirX; PARTS.jetY[idx] = dirY; PARTS.jetZ[idx] = dirZ; }
+        if (alphaPow > 0) PARTS.fpow[idx] = alphaPow;
+        if (alignJet) {
+          if (kineticDir) { PARTS.jetX[idx] = axX; PARTS.jetY[idx] = axY; PARTS.jetZ[idx] = axZ; }
+          else { PARTS.jetX[idx] = dirX; PARTS.jetY[idx] = dirY; PARTS.jetZ[idx] = dirZ; }
+        }
+        if (kind === 21 && (windX !== 0 || windY !== 0 || windZ !== 0)) {
+          PARTS.windX[idx] = windX; PARTS.windY[idx] = windY; PARTS.windZ[idx] = windZ;
+        }
+        if (turb > 0) PARTS.turb[idx] = turb;
         if (follow) PARTS.anch[idx] = anchorId;
         emitted++; if (ownerTag > 0) ownerRoom--;
       }
@@ -11091,7 +11976,13 @@ function setSceneGlobals(p, cam, fx) {
         const L = lights ? lights[i] : null;
         if (!L || !(L.life > 0) || !(L.radius > 0)) continue;
         const k = n * 3;
-        const fade = L.maxLife > 0 ? Math.max(0, Math.min(1, L.life / L.maxLife)) : 1;
+        let fade;
+        if (L.env > 0.5) {
+          // Strict exponential combat-hit envelope: full at 0ms, ~0.34 at 30ms, 0 by maxLife (90ms).
+          fade = fxLightEnvFade(L.age || 0, L.maxLife);
+        } else {
+          fade = L.maxLife > 0 ? Math.max(0, Math.min(1, L.life / L.maxLife)) : 1;
+        }
         _fxLightPos[k] = L.x; _fxLightPos[k + 1] = L.y; _fxLightPos[k + 2] = L.z;
         _fxLightCol[k] = L.r * fade; _fxLightCol[k + 1] = L.g * fade; _fxLightCol[k + 2] = L.b * fade;
         _fxLightRad[n] = L.radius;
@@ -11693,6 +12584,11 @@ function fxResetFrameStats() {
   R.stats.postPasses = 0;
 }
 
+function fxLightEnvFade(age, maxLife) {
+  const u = Math.max(0, Math.min(1, age / Math.max(1e-4, maxLife)));
+  return Math.max(0, (Math.exp(-3.2 * u) - 0.040762) / (1 - 0.040762));
+}
+
 function fxGetStats() {
   const q = getQualityPreset();
   let core = 0, secondary = 0, ambient = 0;
@@ -11710,10 +12606,11 @@ function fxGetStats() {
   for (let i = 0; i < lim; i++) {
     const L = srcLights[i];
     if (!L) {
-      lights.push({ x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, radius: 0, life: 0, maxLife: 0 });
+      lights.push({ x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, radius: 0, life: 0, maxLife: 0, age: 0, env: 0, fade: 0 });
       continue;
     }
-    lights.push({ x: L.x, y: L.y, z: L.z, r: L.r, g: L.g, b: L.b, radius: L.radius, life: L.life, maxLife: L.maxLife });
+    const envFade = L.env > 0.5 ? fxLightEnvFade(L.age || 0, L.maxLife) : (L.maxLife > 0 ? Math.max(0, Math.min(1, L.life / L.maxLife)) : 1);
+    lights.push({ x: L.x, y: L.y, z: L.z, r: L.r, g: L.g, b: L.b, radius: L.radius, life: L.life, maxLife: L.maxLife, age: L.age || 0, env: L.env > 0.5 ? 1 : 0, fade: envFade });
     if (i < maxL && L.life > 0 && L.radius > 0) activeLights++;
   }
   const bloomLevels = R.targets ? (R.targets.bloom ? R.targets.bloom.length : 0) : (q.bloomLevels | 0);
@@ -11724,6 +12621,7 @@ function fxGetStats() {
   }
   return {
     quality: getQualityId(),
+    simTime: _fxSimT,
     fxTier: q.fxTier | 0,
     fxDistortCap: q.fxDistortCap | 0,
     fxDistortEnabled: !!(q.fxTier > 0 && R.targets && R.targets.distort),
@@ -11747,6 +12645,12 @@ function fxGetStats() {
     arcaneSigils,
   };
 }
+
+// Debug/contract hooks exposed on render state (read-only helpers for tests; no hot-path cost).
+R.fxResolveMaterial = fxResolveMaterial;
+R.fxRegisterMaterial = fxRegisterMaterial;
+R.fxDragDisplacement = fxDragDisplacement;
+R.fxEmitLayered = fxEmitLayered;
 // ==================== entities.js ====================
 // ============================================================================
 // entities.js — procedural bikes, riders, scarves, traffic, obstacles, wrecks
@@ -13202,10 +14106,10 @@ const G = {
     lightning: 0, lightningNext: 5, lightningPhase: 0, lightningTimer: 0, lightningSeed: 0, edgeScrapeT: 0, boostVis: 0, overdriveFlash: 0, fireworkT: 0, camKick: 0,
     shakeDx: 0, shakeDy: 0, shakeVx: 0, shakeVy: 0,
     lights: [
-      { x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, radius: 0, life: 0, maxLife: 0 },
-      { x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, radius: 0, life: 0, maxLife: 0 },
-      { x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, radius: 0, life: 0, maxLife: 0 },
-      { x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, radius: 0, life: 0, maxLife: 0 },
+      { x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, radius: 0, life: 0, maxLife: 0, age: 0, env: 0 },
+      { x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, radius: 0, life: 0, maxLife: 0, age: 0, env: 0 },
+      { x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, radius: 0, life: 0, maxLife: 0, age: 0, env: 0 },
+      { x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, radius: 0, life: 0, maxLife: 0, age: 0, env: 0 },
     ],
   },
   titleT: 0, pausedFrom: null, rank: 13, autoPilot: false,
@@ -13572,7 +14476,7 @@ function fxRiderOwnerRoom(tag) {
   const alive = (typeof fxOwnerAlive === 'function') ? fxOwnerAlive(tag) : 0;
   return Math.max(0, fxRiderOwnerCap() - alive);
 }
-function fxLight(x, y, z, lightArr, colorArr) {
+function fxLight(x, y, z, lightArr, colorArr, lightExp) {
   if (!lightArr || !(lightArr[0] > 0) || !(lightArr[1] > 0)) return;
   const f = G.fx;
   if (!f || !f.lights) return;
@@ -13590,8 +14494,10 @@ function fxLight(x, y, z, lightArr, colorArr) {
   slot.x = x; slot.y = y; slot.z = z;
   slot.r = c[0] * intensity; slot.g = c[1] * intensity; slot.b = c[2] * intensity;
   slot.radius = radius; slot.life = life; slot.maxLife = life;
+  // Combat-impact lights: 1 = exponential decay envelope (full at 0ms, cuts to zero by life ~90ms).
+  slot.env = lightExp ? 1 : 0; slot.age = 0;
 }
-function fxApplyFeedback(fb, wx, wy, wz, personal) {
+function fxApplyFeedback(fb, wx, wy, wz, personal, lightExp, emit) {
   if (!fb) return;
   if (personal !== 0) {
     if (fb.hitstop > 0) fxHitStop(fb.hitstop);
@@ -13601,12 +14507,14 @@ function fxApplyFeedback(fb, wx, wy, wz, personal) {
     if (fb.flash > 0) fxHitFlash(fb.flash);
     if (fb.chroma > 0) fxChroma(fb.chroma);
   }
-  if (fb.light && fb.light[0] > 0 && fb.light[1] > 0) fxLight(wx, wy, wz, fb.light, fb.lightColor);
+  // Only the emitting call lights the scene; personal-only follow-up (emit=0) keeps hitstop/shake/flash/chroma.
+  if (emit !== 0 && fb.light && fb.light[0] > 0 && fb.light[1] > 0) fxLight(wx, wy, wz, fb.light, fb.lightColor, lightExp);
 }
 function fxImpactEvent(spec, wx, wy, wz, opts) {
   if (!spec) return 0;
   const personal = opts && Number.isFinite(opts.personal) ? opts.personal : 1;
-  fxApplyFeedback(spec.feedback, wx, wy, wz, personal);
+  const emit = opts && opts.emit === 0 ? 0 : 1;
+  fxApplyFeedback(spec.feedback, wx, wy, wz, personal, spec.lightExp ? 1 : 0, emit);
   if (opts && opts.emit === 0) return 0;
   return fxEmitLayered(spec, wx, wy, wz, opts);
 }
@@ -13809,7 +14717,7 @@ function resetFX() {
   f.shake = 0; f.hitStop = 0; f.slowMo = 0; f.flash = 0; f.hitFlash = 0; f.glitch = 0; f.chroma = 0; f.letterbox = 0; f.fade = 0;
   f.damageFlash = 0; f.lightning = 0; f.lightningNext = 4; f.lightningPhase = 0; f.lightningTimer = 0; f.lightningSeed = 0; f.edgeScrapeT = 0; f.boostVis = 0; f.overdriveFlash = 0; f.fireworkT = 0; f.camKick = 0;
   f.shakeDx = 0; f.shakeDy = 0; f.shakeVx = 0; f.shakeVy = 0;
-  if (f.lights) for (let i = 0; i < f.lights.length; i++) { const L = f.lights[i]; L.x = 0; L.y = 0; L.z = 0; L.r = 0; L.g = 0; L.b = 0; L.radius = 0; L.life = 0; L.maxLife = 0; }
+  if (f.lights) for (let i = 0; i < f.lights.length; i++) { const L = f.lights[i]; L.x = 0; L.y = 0; L.z = 0; L.r = 0; L.g = 0; L.b = 0; L.radius = 0; L.life = 0; L.maxLife = 0; L.age = 0; L.env = 0; }
   if (typeof fxResetRateAcc === 'function') fxResetRateAcc();
   if (typeof fxGroundSigilReset === 'function') fxGroundSigilReset();
   if (typeof fxShieldAuraReset === 'function') fxShieldAuraReset();
@@ -16768,10 +17676,18 @@ function previewRiderFx(kind) {
     _overdriveBurstFx(p.z, p.lat, p);
     if (typeof SFX !== 'undefined' && SFX && typeof SFX.overdrive === 'function') SFX.overdrive();
   } else if (kind === 'combat') {
-    const lightOnly = typeof PREVIEW !== 'undefined' && PREVIEW.enabled && PREVIEW.target === 'fx.combat.hit';
+    const tgt = (typeof PREVIEW !== 'undefined' && PREVIEW.enabled && PREVIEW.target) ? String(PREVIEW.target) : '';
+    const lightOnly = tgt === 'fx.combat.hit';
+    const heavyOnly = tgt === 'fx.combat.heavy';
+    const presetOnly = /^(cos\.fxCombat|cos\.combat)\.combat_(?!default$)/.test(tgt);
     if (lightOnly) {
       combatHitFxAt(1, 'punch', false, p.z + 0.6, p.lat + 0.7, 25, false, p);
       if (typeof SFX !== 'undefined' && SFX && typeof SFX.hit === 'function') SFX.hit('punch', false);
+    } else if (heavyOnly || presetOnly) {
+      // Isolated combat-hit evidence: heavy uses FX_HIT_HEAVY_SPEC (kick maps to heavy),
+      // presets pick up the rider's equipped fxCombat via _customCombatFx(p) without wreck clutter.
+      combatHitFxAt(1, 'kick', false, p.z + 0.6, p.lat + 0.7, 25, false, p);
+      if (typeof SFX !== 'undefined' && SFX && typeof SFX.hit === 'function') SFX.hit('kick', false);
     } else {
       combatHitFxAt(1, 'kick', false, p.z + 0.6, p.lat + 0.7, 25, false, p);
       wreckFxAt(3, false, p.z + 1.1, p.lat + 1.2, p);
@@ -20605,8 +21521,15 @@ function _decayFxLights(dtVisual) {
   for (let i = 0; i < lights.length; i++) {
     const L = lights[i];
     if (L.life > 0) {
-      L.life *= k;
-      if (L.life < 0.0005) L.life = 0;
+      if (L.env > 0.5) {
+        // Combat hit: exponential envelope with hard zero at maxLife (~90ms).
+        L.age = (L.age || 0) + dtVisual;
+        L.life = L.maxLife - L.age;
+        if (L.life <= 0.0005) { L.life = 0; L.age = 0; L.env = 0; }
+      } else {
+        L.life *= k;
+        if (L.life < 0.0005) L.life = 0;
+      }
     }
   }
 }
@@ -21748,7 +22671,7 @@ function previewResetEffect(opts) {
     f.shake = 0; f.hitFlash = 0; f.flash = 0; f.glitch = 0; f.chroma = 0; f.camKick = 0;
     f.damageFlash = 0; f.slowMo = 0; f.hitStop = 0; f.lightning = 0; f.lightningPhase = 0; f.lightningTimer = 0; f.boostVis = 0; f.overdriveFlash = 0;
     f.shakeDx = 0; f.shakeDy = 0; f.shakeVx = 0; f.shakeVy = 0;
-    if (f.lights) for (let i = 0; i < f.lights.length; i++) { const L = f.lights[i]; L.x = 0; L.y = 0; L.z = 0; L.r = 0; L.g = 0; L.b = 0; L.radius = 0; L.life = 0; L.maxLife = 0; }
+    if (f.lights) for (let i = 0; i < f.lights.length; i++) { const L = f.lights[i]; L.x = 0; L.y = 0; L.z = 0; L.r = 0; L.g = 0; L.b = 0; L.radius = 0; L.life = 0; L.maxLife = 0; L.age = 0; L.env = 0; }
     if (G.state !== 'finish' && G.state !== 'results') f.letterbox = 0;
   }
   const p = G.player;
@@ -22184,6 +23107,9 @@ function previewUpdateFlow(dt) {
     PREVIEW._holdAdv = adv + dt;
   }
   if (!(PREVIEW.simFrozen && PREVIEW.layer === 'fx' && PREVIEW_FX_FREEZE_TIME.test(tgt0))) G.time += dt;
+  // Visual clock: mirrors hitstop/slow-mo so particle decay and the combat point-light
+  // envelope share one timescale and hitstop never stretches the impact animation.
+  const visDt = dt * (f.hitStop > 0 ? 0.15 : (f.slowMo > 0 ? 0.36 : 1));
   if (PREVIEW.layer === 'post' && PREVIEW.postMode !== 'compare') {
     const loop = Math.max(300, PREVIEW.pulseLoopMs || 2000);
     PREVIEW.pulseT = (PREVIEW.pulseT + dt * 1000 / loop) % 1;
@@ -22192,7 +23118,7 @@ function previewUpdateFlow(dt) {
   f.shake *= Math.exp(-dt * 3.0);
   f.shakeDx = (f.shakeDx || 0) * Math.exp(-dt * 3.0);
   f.shakeDy = (f.shakeDy || 0) * Math.exp(-dt * 3.0);
-  _decayFxLights(dt);
+  _decayFxLights(visDt);
   f.hitFlash *= Math.exp(-dt * 4.2);
   f.flash *= Math.exp(-dt * 5.0);
   f.glitch *= Math.exp(-dt * 4.2);
@@ -22277,7 +23203,7 @@ function previewUpdateFlow(dt) {
       if (PREVIEW._keepT >= 0.26) { PREVIEW._keepT = 0; previewTrigger(tgt); }
     }
   }
-  updateParticles(dt);
+  updateParticles(visDt);
 }
 
 function previewPostParams() {
@@ -22666,7 +23592,20 @@ function exposeDebug() {
     __fxShieldAuras: () => (typeof _fxShieldAuras !== 'undefined' ? _fxShieldAuras : []),
     __fxArcaneSigils: () => (typeof _fxArcaneSigils !== 'undefined' ? _fxArcaneSigils : []),
     __fxArcaneRays: () => (typeof _fxArcaneRays !== 'undefined' ? Array.from(_fxArcaneRays) : []),
-    __fxSpecs: (typeof FX_SPECS !== 'undefined' ? FX_SPECS : null),
+    __fxSpecs: (() => {
+      if (typeof FX_SPECS === 'undefined') return null;
+      const out = Object.assign({}, FX_SPECS);
+      const combatIds = ['combat_thunder', 'combat_crimson_lotus', 'combat_golden_stamp', 'combat_abyss_tide', 'combat_hell_shatter'];
+      for (const cid of combatIds) {
+        const c = (typeof COSMETICS !== 'undefined' && COSMETICS) ? COSMETICS[cid] : null;
+        if (c && c.fx) {
+          out['cos.combat.' + cid] = c.fx;
+          out['cos.fxCombat.' + cid] = c.fx;
+          out['fx.combat.' + cid.replace(/^combat_/, '')] = c.fx;
+        }
+      }
+      return out;
+    })(),
     weaponFxState: (r) => (typeof debugWeaponFxState === 'function' ? debugWeaponFxState(r || G.player) : null),
     __fxWeaponSlash: (side, kind, r) => { if (typeof fxWeaponSlash === 'function') fxWeaponSlash(r || G.player, side ?? 1, kind || 'bat'); return true; },
     __fxWeaponAirSwing: (side, kind, r) => { if (typeof emitPlayerSlashFx === 'function') emitPlayerSlashFx(side ?? 1, kind || 'bat', r || G.player, null); return true; },

@@ -9,13 +9,20 @@ const FX_ROLE = { CORE: 0, SECONDARY: 1, AMBIENT: 2 };
 const FX_SHAPE = {
   ROUND: 0, STREAK: 1, RING: 2, STAR: 3, SHARD: 4, FLAME: 5,
   RIBBON: 6, BLADE: 7, PETAL: 8, BOLT: 9, SMOKE: 10, BUBBLE: 11,
-  SIGIL: 12, ARC: 13, GROUND_SIGIL: 14, STREAM: 15, MAGIC_CIRCLE: 16, TAIL_RIBBON: 17,
+  SIGIL: 12, ARC: 13, GROUND_SIGIL: 14, STREAM: 15,
+  STAR_SPIKE: 16, FLASH_HEX: 17, ERODED_RING: 18, CRESCENT: 19,
+  FACET_SHARD: 20, WIND_SPARK: 21,
+  CONTACT_FLASH: 22, IMPACT_WEDGE: 23, KINETIC_STREAK: 24, MATERIAL_SPARK: 25, MICRO_DEBRIS: 26,
+  MAGIC_CIRCLE: 27, TAIL_RIBBON: 28,
 };
 const FX_TIER = { FAST: 0, HIGH: 1, ULTRA: 2 };
 const FX_SHAPE_FAMILY = [
   'round', 'sharp', 'round', 'sharp', 'broken', 'fluid',
   'fluid', 'sharp', 'fluid', 'sharp', 'broken', 'round',
-  'round', 'sharp', 'broken', 'fluid', 'round', 'sharp',
+  'round', 'sharp', 'broken', 'fluid',
+  'sharp', 'sharp', 'broken', 'sharp', 'broken', 'sharp',
+  'sharp', 'sharp', 'sharp', 'broken', 'broken',
+  'round', 'sharp',
 ];
 
 // HDR ceilings per layer role (Core <= 2.2; ordinary strikes target <= 1.9, high-energy/heavy may reach 2.2).
@@ -128,47 +135,129 @@ function fxMakeNoiseData() {
 // ---------------------------------------------------------------------------
 // Pilot descriptors (§4 of docs/VFX_UPGRADE.md)
 // ---------------------------------------------------------------------------
-const FX_HIT_LIGHT_RAMP_CORE_STAR = [[1.9, 1.9, 1.9], [1.0, 0.78, 0.5], [0.35, 0.12, 0.08]];
-const FX_HIT_RAMP_SECONDARY = [[1.3, 0.75, 0.3], [1.0, 0.45, 0.18], [0.2, 0.08, 0.06]];
-const FX_HIT_RAMP_SHARD = [[0.42, 0.28, 0.55], [0.24, 0.16, 0.32], [0.06, 0.05, 0.08]];
-const FX_HIT_RAMP_SMOKE = [[0.35, 0.28, 0.32], [0.18, 0.15, 0.18], [0.06, 0.05, 0.08]];
-// High-pressure jet gradient: white-hot nozzle -> saturated electric blue -> dark exhaust.
+// Cyber-impact combat ramps: white-hot core (capped at Core 2.2) -> neon yellow #FFE600 ->
+// electric orange-red #FF3D00; magenta edge is added procedurally in FS_PARTICLE for flow>0.5.
 const FX_NITRO_RAMP_CORE = [[2.1, 2.2, 2.2], [0.02, 0.6, 2.15], [0.01, 0.08, 0.35]];
 const FX_NITRO_RAMP_SECONDARY = [[0.35, 1.0, 1.35], [0.02, 0.42, 1.35], [0.01, 0.06, 0.28]];
 const FX_NITRO_RAMP_STREAK = [[1.4, 1.9, 2.1], [0.05, 0.55, 1.9], [0.02, 0.1, 0.4]];
 const FX_NITRO_RAMP_SPARK = [[0.52, 0.6, 0.6], [0.3, 0.48, 0.56], [0.08, 0.12, 0.16]];
 const FX_NITRO_RAMP_SMOKE = [[0.3, 0.34, 0.36], [0.15, 0.17, 0.18], [0.04, 0.05, 0.06]];
+const FX_HIT_LIGHT_RAMP_CORE_STAR = [[1.9, 1.9, 1.9], [1.0, 0.78, 0.5], [0.35, 0.12, 0.08]];
+const FX_HIT_RAMP_SECONDARY = [[1.3, 0.75, 0.3], [1.0, 0.45, 0.18], [0.2, 0.08, 0.06]];
+const FX_HIT_RAMP_SHARD = [[0.42, 0.28, 0.55], [0.24, 0.16, 0.32], [0.06, 0.05, 0.08]];
+const FX_HIT_RAMP_SMOKE = [[0.35, 0.28, 0.32], [0.18, 0.15, 0.18], [0.06, 0.05, 0.08]];
 const FX_OVER_RAMP_CORE = [[1.35, 1.3, 1.25], [1.0, 0.45, 0.1], [0.35, 0.08, 0.05]];
 const FX_OVER_RAMP_SECONDARY = [[1.15, 1.08, 0.95], [1.0, 0.42, 0.1], [0.2, 0.08, 0.05]];
 const FX_OVER_RAMP_EMBER = [[0.45, 0.3, 0.15], [0.26, 0.16, 0.08], [0.1, 0.05, 0.03]];
 const FX_OVER_RAMP_SMOKE = [[0.25, 0.2, 0.2], [0.12, 0.1, 0.1], [0.04, 0.03, 0.04]];
+const FX_CYBER_RAMP_CORE = [[2.2, 2.2, 2.2], [1.9, 1.72, 0.02], [1.9, 0.44, 0.0]];
+const FX_CYBER_RAMP_SEC = [[1.35, 1.05, 0.02], [1.35, 0.62, 0.01], [1.2, 0.18, 0.01]];
+const FX_CYBER_RAMP_AMB = [[0.6, 0.42, 0.02], [0.6, 0.25, 0.01], [0.55, 0.06, 0.14]];
+const FX_CYBER_RAMP_SMOKE = [[0.34, 0.24, 0.30], [0.2, 0.13, 0.18], [0.07, 0.05, 0.07]];
+const FX_CYBER_RAMP_DARK = [[0.6, 0.16, 0.30], [0.5, 0.14, 0.04], [0.42, 0.05, 0.02]];
 
-const FX_HIT_LIGHT_SPEC = {
-  shape: 'sharp',
-  phases: { a: 0.09375, i: 0.3125, overshoot: 1.22 },
-  layers: [
-    { role: 0, kind: 3, count: 1, life: [0.06, 0.10], size: [0.65, 1.15], speed: [0, 1.5], ramp: FX_HIT_LIGHT_RAMP_CORE_STAR, alpha: 1, erosion: 0, disturb: 0, fresnel: 0, distort: 0.35, mode: 0, flow: 0.3, gravity: 0, drag: 0.8, endScale: 1.0 },
-    { role: 0, kind: 2, count: 1, life: [0.06, 0.10], size: [0.45, 0.65], sizeY: [0.45, 0.65], speed: [0, 0], growX: 13, growY: 13, ramp: FX_HIT_LIGHT_RAMP_CORE_STAR, alpha: 0.95, erosion: 0, disturb: 0, fresnel: 0, distort: 0.25, mode: 0, flow: 0, gravity: 0, drag: 0, endScale: 1.0 },
-    { role: 1, kind: 1, count: 10, life: [0.14, 0.32], size: [0.045, 0.06], sizeY: [0.8, 1.4], speed: [9, 15], ramp: FX_HIT_RAMP_SECONDARY, alpha: 1, erosion: 0.35, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.4, gravity: 8, drag: 1.2, endScale: 1.0 },
-    { role: 2, kind: 4, count: 3, life: [0.35, 0.65], size: [0.09, 0.14], sizeY: [0.09, 0.14], speed: [2.5, 5.5], ramp: FX_HIT_RAMP_SHARD, alpha: 0.75, erosion: 0.55, disturb: 0.1, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 10, drag: 1.1, endScale: 0.95 },
-    { role: 2, kind: 10, count: 2, life: [0.35, 0.65], size: [0.35, 0.9], sizeY: [0.35, 0.9], speed: [0.6, 1.6], ramp: FX_HIT_RAMP_SMOKE, alpha: 0.22, erosion: 0.55, disturb: 0.2, fresnel: 0, distort: 0, mode: 1, flow: 0.15, gravity: -0.2, drag: 1.4, endScale: 1.1, minTier: 1 },
-  ],
-  feedback: { hitstop: 0.05, slowMo: 0, shake: 0.38, camKick: 0.22, flash: 0.16, chroma: 0.28, light: [5.5, 1.8, 0.10], lightColor: [1.0, 0.78, 0.50] },
+// Kinetic Neon Impact — warm amber default palette, organic physical shapes,
+// per-layer lifetimes tuned to the frozen +50/+80/+120/+200/+240/+320/+500ms anchors.
+const FX_KINETIC_HELMET_DIAMETER = 0.48;
+const FX_KINETIC_PALETTE = {
+  hot: '#FFF9E8', light: '#FFE4A3', amber: '#FFB437', orange: '#FF741A', ember: '#C94316',
+  debrisA: '#67251A', debrisB: '#322626',
+};
+// HDR ceilings preserved: Core <= 2.2, Secondary <= 1.35, Ambient <= 0.6.
+const FX_KINETIC_RAMP_CORE = [[1.70, 1.66, 1.55], [1.35, 1.21, 0.86], [1.00, 0.706, 0.216]];
+const FX_KINETIC_RAMP_CORE_HEAVY = [[1.88, 1.82, 1.68], [1.44, 1.27, 0.88], [1.03, 0.72, 0.22]];
+// R5 heat ramps: amber-white hot root -> amber/orange body -> ember tip (all inside ceilings).
+// Light/heavy tiers split the ramps slightly (heavy <= 1.35 secondary) so a heavy strike
+// reads warmer/brighter than a light one while keeping the same amber palette.
+const FX_KINETIC_RAMP_WEDGE_LIGHT = [[1.20, 0.715, 0.26], [0.97, 0.425, 0.103], [0.65, 0.217, 0.072]];
+const FX_KINETIC_RAMP_WEDGE_HEAVY = [[1.34, 0.81, 0.30], [1.12, 0.50, 0.118], [0.75, 0.24, 0.088]];
+const FX_KINETIC_RAMP_STREAK_LIGHT = [[1.02, 0.65, 0.228], [0.87, 0.395, 0.093], [0.62, 0.197, 0.062]];
+const FX_KINETIC_RAMP_STREAK_HEAVY = [[1.22, 0.81, 0.305], [1.04, 0.48, 0.116], [0.74, 0.232, 0.068]];
+const FX_KINETIC_RAMP_SPARK_LIGHT = [[1.18, 0.775, 0.33], [0.99, 0.65, 0.186], [0.765, 0.258, 0.072]];
+const FX_KINETIC_RAMP_SPARK_HEAVY = [[1.34, 0.94, 0.44], [1.18, 0.80, 0.235], [0.90, 0.315, 0.088]];
+const FX_KINETIC_RAMP_SPARK = FX_KINETIC_RAMP_SPARK_LIGHT;
+const FX_KINETIC_RAMP_DEBRIS = [[0.404, 0.145, 0.102], [0.32, 0.12, 0.08], [0.26, 0.115, 0.075]];
+// Reserved material interface (default rider, generic fallback, extensible by registration).
+// Six full material variants are intentionally out of scope for this round.
+const FX_MATERIAL_PROFILES = {
+  rider: { id: 'rider', label: 'Rider armor', sparkRamp: FX_KINETIC_RAMP_SPARK, sparkScatter: 1.0, custom: false },
+  generic: { id: 'generic', label: 'Generic surface', sparkRamp: FX_KINETIC_RAMP_SPARK, sparkScatter: 1.0, custom: false },
+};
+function fxResolveMaterial(type) {
+  const t = (typeof type === 'string' && type) ? type : 'rider';
+  return FX_MATERIAL_PROFILES[t] || FX_MATERIAL_PROFILES.rider;
+}
+function fxRegisterMaterial(type, profile) {
+  if (typeof type !== 'string' || !type || !profile || typeof profile !== 'object') return false;
+  const sparkRamp = profile.sparkRamp !== undefined ? profile.sparkRamp : FX_KINETIC_RAMP_SPARK;
+  if (!Array.isArray(sparkRamp) || sparkRamp.length < 3) return false;
+  const scatter = profile.sparkScatter !== undefined ? profile.sparkScatter : 1.0;
+  if (!Number.isFinite(scatter) || scatter < 0) return false;
+  FX_MATERIAL_PROFILES[type] = Object.assign({ id: type, label: type, sparkRamp, sparkScatter: scatter }, profile, { id: type, sparkRamp, sparkScatter: scatter, custom: true });
+  return true;
+}
+// Closed-form air-drag displacement: v0 * (1 - exp(-drag * age)) / drag.
+function fxDragDisplacement(speed, drag, age) {
+  const a = age > 0 ? age : 0;
+  if (!(drag > 1e-6)) return speed * a;
+  return speed * (1 - Math.exp(-drag * a)) / drag;
+}
+function fxMakeKineticLayers(heavy, ramps) {
+  const r = ramps || {};
+  const coreRamp = r.core || (heavy ? FX_KINETIC_RAMP_CORE_HEAVY : FX_KINETIC_RAMP_CORE);
+  const wedgeRamp = r.wedge || (heavy ? FX_KINETIC_RAMP_WEDGE_HEAVY : FX_KINETIC_RAMP_WEDGE_LIGHT);
+  const streakRamp = r.streak || (heavy ? FX_KINETIC_RAMP_STREAK_HEAVY : FX_KINETIC_RAMP_STREAK_LIGHT);
+  const sparkRamp = r.spark || (heavy ? FX_KINETIC_RAMP_SPARK_HEAVY : FX_KINETIC_RAMP_SPARK_LIGHT);
+  const debrisRamp = r.debris || FX_KINETIC_RAMP_DEBRIS;
+  const heavyN = heavy ? 1 : 0;
+  // 9 streaks: 7 main inside the +/-30deg force sector (77.8%), 2 shortened tangent (22.2%),
+  // 0 reverse, so every streak reads along attacker -> victim in a single frame.
+  const streakMix = { main: 0.7778, tangent: 0.2222, reverse: 0, spreadDeg: 30 };
+  return [
+    // L0 Contact Flash: 1 compact asymmetric warm core, 28-44ms, 0.37-0.45 helmet diameter.
+    { layer: 'L0', name: 'contact-flash', role: FX_ROLE.CORE, kind: FX_SHAPE.CONTACT_FLASH, count: 1, life: heavyN ? [0.032, 0.044] : [0.028, 0.040], size: heavyN ? [0.098, 0.108] : [0.092, 0.104], sizeY: heavyN ? [0.098, 0.108] : [0.092, 0.104], speed: [0, 0], ramp: coreRamp, alpha: heavyN ? 1.0 : 0.94, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.86, spin: 0, alphaPow: 1.6, phaseI: 0.38, tierLocked: true, kineticLayer: 'L0' },
+    // L1 Impact Wedge: 2-3 wedges with clear hierarchy — 1 main wedge along the force axis + 1-2
+    // smaller secondary wedges lifted to opposite sides at wider angle, leaving negative gaps; 42-64ms.
+    { layer: 'L1', name: 'impact-wedge', role: FX_ROLE.SECONDARY, kind: FX_SHAPE.IMPACT_WEDGE, count: heavyN ? 3 : 2, life: heavyN ? [0.048, 0.064] : [0.042, 0.060], size: heavyN ? [0.228, 0.256] : [0.19, 0.205], sizeY: heavyN ? [0.348, 0.360] : [0.255, 0.315], speed: [0, 0], ramp: wedgeRamp, alpha: heavyN ? 1.0 : 0.86, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 0, drag: 0, growX: 0, growY: 0, endScale: 0.88, spin: 0, alphaPow: 1.8, phaseI: 0.32, tierLocked: true, kineticLayer: 'L1' },
+    // L2 Kinetic Streaks: 9 thin conical trails with exact analytic drag displacement; 55-115ms.
+    // 7 main lines sit inside +/-30deg of the force axis, 2 tangent lines are shortened to dashes.
+    { layer: 'L2', name: 'kinetic-streaks', role: FX_ROLE.SECONDARY, kind: FX_SHAPE.KINETIC_STREAK, count: 9, life: heavyN ? [0.100, 0.115] : [0.095, 0.115], size: heavyN ? [0.018, 0.026] : [0.016, 0.024], sizeY: heavyN ? [0.36, 0.56] : [0.32, 0.50], speed: heavyN ? [26, 46] : [22, 40], ramp: streakRamp, alpha: heavyN ? 1.0 : 0.80, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 0, drag: 5.0, growX: 0, growY: 0, endScale: 0.62, spin: 0, alphaPow: 2.5, phaseI: 0.10, tierLocked: true, kineticLayer: 'L2', axisMix: streakMix, dragModel: 'analytic', dragFormula: 'v0*(1-exp(-drag*age))/drag' },
+    // L3 Material Sparks: 5/6 bright self-lit amber sparks with gravity-arcing velocity tails,
+    // 80-150ms, launched inside the +/-35deg force cone, default rider material + reserved interface.
+    // R4: larger head + ~30% longer tail + brighter hot-head ramp for readable motion at +35/+50/+80ms.
+    { layer: 'L3', name: 'material-sparks', role: FX_ROLE.SECONDARY, kind: FX_SHAPE.MATERIAL_SPARK, count: heavyN ? 6 : 5, life: heavyN ? [0.085, 0.130] : [0.080, 0.118], size: heavyN ? [0.060, 0.082] : [0.050, 0.060], sizeY: heavyN ? [0.34, 0.50] : [0.28, 0.40], speed: heavyN ? [24, 38] : [20, 32], ramp: sparkRamp, alpha: 1.0, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 14, drag: 1.8, growX: 0, growY: 0, endScale: 0.50, spin: 9, alphaPow: 4.5, phaseI: 0.10, tierLocked: true, kineticLayer: 'L3', material: 'spark', spread: heavyN ? 0.48 : 0.44 },
+    // L4 Micro Debris: 4/5 dark non-emissive tumbling chip shards, 215-220ms, launched along
+    // the force cone with gravity/drag/spin; one short reverse chip keeps the +17ms silhouette
+    // asymmetric. R6: higher early speed + drag (clears the victim torso/shoulder by +50ms while
+    // holding the same ~1.6-2.3m screen-space drift at +200ms), plus render.js early-life alpha
+    // ramp (never solid orange over the rider at +50/+80ms) and late-life ember lift (readable
+    // dark-orange embers at +200ms, 3 chips remain) while keeping the R5 analytical redlines.
+    { layer: 'L4', name: 'micro-debris', role: FX_ROLE.AMBIENT, kind: FX_SHAPE.MICRO_DEBRIS, count: heavyN ? 5 : 4, life: [0.215, 0.220], size: heavyN ? [0.27, 0.35] : [0.22, 0.29], sizeY: heavyN ? [0.22, 0.29] : [0.17, 0.23], speed: heavyN ? [36, 44] : [32, 40], ramp: debrisRamp, alpha: heavyN ? 0.66 : 0.60, erosion: 0, disturb: 0, fresnel: 0, distort: 0, mode: 1, flow: 0, gravity: 88, drag: 12.0, growX: 0, growY: 0, endScale: 0.92, spin: 24, alphaPow: 0.5, phaseI: 0.02, tierLocked: true, kineticLayer: 'L4', nonEmissive: true, material: 'debris', spread: heavyN ? 0.50 : 0.46 },
+  ];
+}
+const FX_KINETIC_META = {
+  kinetic: true, template: 'kinetic-neon-impact', shape: 'sharp',
+  materialType: 'rider', helmetDiameter: FX_KINETIC_HELMET_DIAMETER,
+  palette: FX_KINETIC_PALETTE,
+  materialInterface: { defaultType: 'rider', types: ['rider', 'generic'], extensible: true, resolver: 'fxResolveMaterial', register: 'fxRegisterMaterial' },
+  budget: { layers: 'L0-L5', l5Optional: true, visibleElementsMin: 14, visibleElementsMax: 26, drawCallsAddedMin: 1, drawCallsAddedMax: 4, lightsMin: 0, lightsMax: 1, fullscreenPasses: 0, totalDurationMs: [200, 240], recycleMs: 500 },
+  timingAnchors: { t50MaxPeakPct: 35, t80MaxPct: 12, t120CoreVisible: false, t200ResidualPct: 5, t240NearEndMs: 240, t320NoResidual: true, t500Recycled: true },
 };
 
-const FX_HIT_HEAVY_SPEC = {
-  shape: 'sharp',
-  phases: { a: 0.095238, i: 0.309524, overshoot: 1.32 },
-  layers: [
-    { role: 0, kind: 3, count: 2, life: [0.07, 0.11], size: [0.8, 1.35], speed: [0, 2], ramp: FX_HIT_LIGHT_RAMP_CORE_STAR, alpha: 1, erosion: 0, disturb: 0, fresnel: 0, distort: 0.4, mode: 0, flow: 0.35, gravity: 0, drag: 0.8, endScale: 1.0 },
-    { role: 0, kind: 2, count: 2, life: [0.07, 0.11], size: [0.55, 0.8], sizeY: [0.55, 0.8], speed: [0, 0], growX: 19, growY: 19, ramp: FX_HIT_LIGHT_RAMP_CORE_STAR, alpha: 0.95, erosion: 0, disturb: 0, fresnel: 0, distort: 0.3, mode: 0, flow: 0, gravity: 0, drag: 0, endScale: 1.0 },
-    { role: 1, kind: 1, count: 16, life: [0.14, 0.34], size: [0.05, 0.07], sizeY: [0.9, 1.5], speed: [10, 16], ramp: FX_HIT_RAMP_SECONDARY, alpha: 1, erosion: 0.35, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0.45, gravity: 8, drag: 1.2, endScale: 1.0 },
-    { role: 1, kind: 1, count: 4, life: [0.16, 0.36], size: [0.055, 0.08], sizeY: [1.0, 1.6], speed: [12, 18], ramp: FX_HIT_RAMP_SECONDARY, alpha: 1, erosion: 0.4, disturb: 0.15, fresnel: 0, distort: 0, mode: 0, flow: 0.45, gravity: 7, drag: 1.1, endScale: 1.0 },
-    { role: 2, kind: 4, count: 5, life: [0.38, 0.7], size: [0.1, 0.16], sizeY: [0.1, 0.16], speed: [3, 6.5], ramp: FX_HIT_RAMP_SHARD, alpha: 0.78, erosion: 0.58, disturb: 0.12, fresnel: 0, distort: 0, mode: 0, flow: 0, gravity: 10, drag: 1.1, endScale: 0.95 },
-    { role: 2, kind: 10, count: 4, life: [0.4, 0.75], size: [0.4, 1.0], sizeY: [0.4, 1.0], speed: [0.7, 1.9], ramp: FX_HIT_RAMP_SMOKE, alpha: 0.24, erosion: 0.58, disturb: 0.22, fresnel: 0, distort: 0, mode: 1, flow: 0.18, gravity: -0.2, drag: 1.4, endScale: 1.12, minTier: 1 },
-  ],
-  feedback: { hitstop: 0.075, slowMo: 0, shake: 0.55, camKick: 0.35, flash: 0.24, chroma: 0.42, light: [7.5, 2.8, 0.14], lightColor: [1.0, 0.52, 0.22] },
-};
+// Kinetic Neon Impact — light strike (5 active layers L0-L4, L5 optional/omitted).
+const FX_HIT_LIGHT_SPEC = Object.assign({}, FX_KINETIC_META, {
+  lightExp: true, wind: [0, 0, 0],
+  phases: { a: 0.001, i: 0.055, overshoot: 1.20 },
+  layers: fxMakeKineticLayers(0, null),
+  feedback: { hitstop: 0.05, slowMo: 0, shake: 0.38, camKick: 0.22, flash: 0.16, chroma: 0.28, light: [5.5, 1.8, 0.09], lightColor: [1.0, 0.78, 0.50] },
+});
+
+const FX_HIT_HEAVY_SPEC = Object.assign({}, FX_KINETIC_META, {
+  lightExp: true, wind: [0, 0, 0],
+  phases: { a: 0.001, i: 0.055, overshoot: 1.24 },
+  layers: fxMakeKineticLayers(1, null),
+  feedback: { hitstop: 0.075, slowMo: 0, shake: 0.55, camKick: 0.35, flash: 0.24, chroma: 0.42, light: [7.5, 2.8, 0.09], lightColor: [1.0, 0.52, 0.22] },
+});
 
 // Dual-layer high-pressure nitro jet:
 //   Inner nozzle cone  : short-lived STREAM cones hugging each exhaust (white-hot filament ->

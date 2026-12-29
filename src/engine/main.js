@@ -321,8 +321,15 @@ function _decayFxLights(dtVisual) {
   for (let i = 0; i < lights.length; i++) {
     const L = lights[i];
     if (L.life > 0) {
-      L.life *= k;
-      if (L.life < 0.0005) L.life = 0;
+      if (L.env > 0.5) {
+        // Combat hit: exponential envelope with hard zero at maxLife (~90ms).
+        L.age = (L.age || 0) + dtVisual;
+        L.life = L.maxLife - L.age;
+        if (L.life <= 0.0005) { L.life = 0; L.age = 0; L.env = 0; }
+      } else {
+        L.life *= k;
+        if (L.life < 0.0005) L.life = 0;
+      }
     }
   }
 }
@@ -1464,7 +1471,7 @@ function previewResetEffect(opts) {
     f.shake = 0; f.hitFlash = 0; f.flash = 0; f.glitch = 0; f.chroma = 0; f.camKick = 0;
     f.damageFlash = 0; f.slowMo = 0; f.hitStop = 0; f.lightning = 0; f.lightningPhase = 0; f.lightningTimer = 0; f.boostVis = 0; f.overdriveFlash = 0;
     f.shakeDx = 0; f.shakeDy = 0; f.shakeVx = 0; f.shakeVy = 0;
-    if (f.lights) for (let i = 0; i < f.lights.length; i++) { const L = f.lights[i]; L.x = 0; L.y = 0; L.z = 0; L.r = 0; L.g = 0; L.b = 0; L.radius = 0; L.life = 0; L.maxLife = 0; }
+    if (f.lights) for (let i = 0; i < f.lights.length; i++) { const L = f.lights[i]; L.x = 0; L.y = 0; L.z = 0; L.r = 0; L.g = 0; L.b = 0; L.radius = 0; L.life = 0; L.maxLife = 0; L.age = 0; L.env = 0; }
     if (G.state !== 'finish' && G.state !== 'results') f.letterbox = 0;
   }
   const p = G.player;
@@ -1900,6 +1907,9 @@ function previewUpdateFlow(dt) {
     PREVIEW._holdAdv = adv + dt;
   }
   if (!(PREVIEW.simFrozen && PREVIEW.layer === 'fx' && PREVIEW_FX_FREEZE_TIME.test(tgt0))) G.time += dt;
+  // Visual clock: mirrors hitstop/slow-mo so particle decay and the combat point-light
+  // envelope share one timescale and hitstop never stretches the impact animation.
+  const visDt = dt * (f.hitStop > 0 ? 0.15 : (f.slowMo > 0 ? 0.36 : 1));
   if (PREVIEW.layer === 'post' && PREVIEW.postMode !== 'compare') {
     const loop = Math.max(300, PREVIEW.pulseLoopMs || 2000);
     PREVIEW.pulseT = (PREVIEW.pulseT + dt * 1000 / loop) % 1;
@@ -1908,7 +1918,7 @@ function previewUpdateFlow(dt) {
   f.shake *= Math.exp(-dt * 3.0);
   f.shakeDx = (f.shakeDx || 0) * Math.exp(-dt * 3.0);
   f.shakeDy = (f.shakeDy || 0) * Math.exp(-dt * 3.0);
-  _decayFxLights(dt);
+  _decayFxLights(visDt);
   f.hitFlash *= Math.exp(-dt * 4.2);
   f.flash *= Math.exp(-dt * 5.0);
   f.glitch *= Math.exp(-dt * 4.2);
@@ -1993,7 +2003,7 @@ function previewUpdateFlow(dt) {
       if (PREVIEW._keepT >= 0.26) { PREVIEW._keepT = 0; previewTrigger(tgt); }
     }
   }
-  updateParticles(dt);
+  updateParticles(visDt);
 }
 
 function previewPostParams() {
@@ -2382,7 +2392,20 @@ function exposeDebug() {
     __fxShieldAuras: () => (typeof _fxShieldAuras !== 'undefined' ? _fxShieldAuras : []),
     __fxArcaneSigils: () => (typeof _fxArcaneSigils !== 'undefined' ? _fxArcaneSigils : []),
     __fxArcaneRays: () => (typeof _fxArcaneRays !== 'undefined' ? Array.from(_fxArcaneRays) : []),
-    __fxSpecs: (typeof FX_SPECS !== 'undefined' ? FX_SPECS : null),
+    __fxSpecs: (() => {
+      if (typeof FX_SPECS === 'undefined') return null;
+      const out = Object.assign({}, FX_SPECS);
+      const combatIds = ['combat_thunder', 'combat_crimson_lotus', 'combat_golden_stamp', 'combat_abyss_tide', 'combat_hell_shatter'];
+      for (const cid of combatIds) {
+        const c = (typeof COSMETICS !== 'undefined' && COSMETICS) ? COSMETICS[cid] : null;
+        if (c && c.fx) {
+          out['cos.combat.' + cid] = c.fx;
+          out['cos.fxCombat.' + cid] = c.fx;
+          out['fx.combat.' + cid.replace(/^combat_/, '')] = c.fx;
+        }
+      }
+      return out;
+    })(),
     weaponFxState: (r) => (typeof debugWeaponFxState === 'function' ? debugWeaponFxState(r || G.player) : null),
     __fxWeaponSlash: (side, kind, r) => { if (typeof fxWeaponSlash === 'function') fxWeaponSlash(r || G.player, side ?? 1, kind || 'bat'); return true; },
     __fxWeaponAirSwing: (side, kind, r) => { if (typeof emitPlayerSlashFx === 'function') emitPlayerSlashFx(side ?? 1, kind || 'bat', r || G.player, null); return true; },

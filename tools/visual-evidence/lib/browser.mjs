@@ -3,6 +3,7 @@
 
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -159,9 +160,20 @@ function launchChrome(chrome, port, userDir) {
   ], { stdio: 'ignore' });
 }
 
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.once('error', reject);
+    srv.listen(0, '127.0.0.1', () => {
+      const p = srv.address().port;
+      srv.close(() => resolve(p));
+    });
+  });
+}
+
 export async function openBrowser({ chrome = DEFAULT_CHROME } = {}) {
-  if (!fs.existsSync(chrome)) throw new Error('Chrome not found at ' + chrome + ' (set CHROME_PATH)');
-  const port = 9500 + Math.floor(Math.random() * 400);
+  if (!fs.existsSync(chrome)) throw new Error('Chrome not found at ' + chrome + ' (set CHROME_PATH default)');
+  const port = await freePort();
   const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rr-visual-evidence-'));
   const proc = launchChrome(chrome, port, userDir);
   try {

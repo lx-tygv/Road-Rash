@@ -317,7 +317,7 @@ try {
       assert(e.preview?.plate === undefined, 'snapshot image-only entry must not have preview.plate: ' + id);
     }
   }
-  assert.equal(snapPlatedLive, 190, 'snapshot live plated count 190: ' + snapPlatedLive);
+  assert.equal(snapPlatedLive, 191, 'snapshot live plated count 191: ' + snapPlatedLive);
   evidence.builds.snapshotPlatedLive = snapPlatedLive;
 
   // 2) Repeat default build does not rewrite snapshot (content + mtime stable).
@@ -390,8 +390,8 @@ try {
   // Fixture strict check: plates manifest/assets must validate with the catalog and snapshot.
   const fixtureCheck = spawnSync(process.execPath, [path.join(fixtureRoot, 'tools', 'workbench', 'lib', 'check.mjs')], { cwd: fixtureRoot, encoding: 'utf8', timeout: 120000 });
   assert.equal(fixtureCheck.status, 0, 'fixture workbench:check failed (' + fixtureCheck.status + '): ' + (fixtureCheck.stdout || '') + '\n' + (fixtureCheck.stderr || ''));
-  assert(/plates:\s*190\/190 live plated/.test(fixtureCheck.stdout), 'check summary missing "plates: 190/190 live plated": ' + fixtureCheck.stdout);
-  assert(/stages:\s*190\/190 live staged/.test(fixtureCheck.stdout), 'check summary missing "stages: 190/190 live staged": ' + fixtureCheck.stdout);
+  assert(/plates:\s*191\/191 live plated/.test(fixtureCheck.stdout), 'check summary missing "plates: 191/191 live plated": ' + fixtureCheck.stdout);
+  assert(/stages:\s*191\/191 live staged/.test(fixtureCheck.stdout), 'check summary missing "stages: 191/191 live staged": ' + fixtureCheck.stdout);
   evidence.builds.check = fixtureCheck.stdout.trim().split('\n').filter(l => /^(plates|stages|snapshot|result):/.test(l));
   evidence.builds.checkExit = fixtureCheck.status;
 
@@ -712,9 +712,9 @@ try {
   }
   const liveCount = catalogPayload.entries.filter(e => e.preview.mode === 'live').length;
   const imageOnlyCount = catalogPayload.entries.filter(e => e.preview.mode === 'image-only').length;
-  assert.equal(liveCount, 190, 'live entries count 190: ' + liveCount);
+  assert.equal(liveCount, 191, 'live entries count 191: ' + liveCount);
   assert.equal(imageOnlyCount, 0, 'image-only entries count 0: ' + imageOnlyCount);
-  assert.deepEqual(stageCounts, { post: 15, fx: 42, cosmetic: 26, env: 61, ui: 46 }, 'stage coverage by layer');
+  assert.deepEqual(stageCounts, { post: 15, fx: 43, cosmetic: 26, env: 61, ui: 46 }, 'stage coverage by layer');
   const LIVE_REQUIRED_IDS = [
     'fx.ai.exhaust-glow', 'fx.combat.parry', 'fx.combat.block', 'fx.combat.hurt',
     'fx.crash.player-wreck', 'fx.emitter.flare', 'fx.particle.streamline-ribbon',

@@ -21,8 +21,8 @@ const BASE_STAGE_SPECS = [
   {
     id: 'pilot-a__fx.combat.hit', group: 'Pilot A / 批次 1 战斗打击', layer: 'fx', target: 'fx.combat.hit',
     carrier: 'rider', equip: { slot: 'fxCombat', id: 'combat_default' },
-    trigger: `dbg.previewRiderFx('combat');`, waitMs: 42,
-    note: '工作台独立舞台（rider / 无背景板 / muted）。当前构建按评审修复后 fx.combat.hit 仅演示轻击分层爆发；基线为旧版 kick+wreck。',
+    trigger: `dbg.previewRiderFx('combat');`, waitMs: 24,
+    note: '工作台独立舞台（rider / 无背景板 / muted）。在瞬爆首帧峰值窗口（~24ms）捕获 fx.combat.hit 轻击：Kinetic Neon Impact L0 暖琥珀接触闪光 + L1 非对称冲击楔片 + L2 锥形动能拖尾（无圆环/星芒）。',
   },
   {
     id: 'batch1__fx.weapon.slash', group: '批次 1 战斗打击', layer: 'fx', target: 'fx.weapon.slash',
@@ -133,13 +133,18 @@ const STAGE_SPECS = [...BASE_STAGE_SPECS, ...buildCosmeticStageSpecs()];
 const RACE_SCENARIOS = [
   {
     id: 'batch1_pilotA_combat_kick_neon', group: 'Pilot A / 批次 1 战斗打击', map: 'neon', z: 360, lat: 1.1, speed: 24,
-    kind: 'combat', side: 0, waitAfterHitMs: 140,
-    note: '实机重击 kick 命中 AI（真实 attack→hitEnemy→fxImpactEvent 路径）；baseline 旧粒子 vs 当前分层能量/星芒/环/碎晶 + 点光。',
+    kind: 'combat', side: 1, waitAfterHitMs: 20,
+    note: '实机重击 kick 命中 AI（真实 attack→hitEnemy→fxImpactEvent 路径，正常速度 24）捕获 Kinetic Neon Impact 峰值：L0 暖琥珀接触闪光 + L1 冲击楔片 + L2 动能拖尾，无圆环/星芒。',
   },
   {
     id: 'batch1_combat_light_punch_neon', group: 'Pilot A / 批次 1 战斗打击', map: 'neon', z: 360, lat: 1.1, speed: 24,
-    kind: 'combat', side: -1, waitAfterHitMs: 120,
-    note: '实机轻击 punch 命中 AI；当前走 FX_HIT_LIGHT_SPEC（core star+ring, secondary sparks, ambient shards）。',
+    kind: 'combat', side: -1, waitAfterHitMs: 16,
+    note: '实机轻击 punch 命中 AI（真实 attack→hitEnemy→fxImpactEvent 路径，正常速度 24）捕获 Kinetic Neon Impact 峰值：FX_HIT_LIGHT_SPEC L0-L4 暖琥珀层。',
+  },
+  {
+    id: 'batch1_kinetic_heavy_highspeed_neon', group: 'Pilot A / 批次 1 战斗打击', map: 'neon', z: 360, lat: 1.1, speed: 70,
+    kind: 'combat', side: 1, waitAfterHitMs: 20,
+    note: '高速实机重击 kick 命中 AI（neon speed=70，真实 attack→hitEnemy→fxImpactEvent 路径）捕获 Kinetic Neon Impact 峰值。',
   },
   {
     id: 'batch1_weapon_bat_chixiu', group: '批次 1 武器/闪电', map: 'chixiu', z: 3600, lat: 0.5, speed: 26,
@@ -224,7 +229,7 @@ function raceSetupScript(sc) {
     if (!card) throw new Error('missing map card ' + mapId);
     card.click();
     await sleep(140);
-    dbg.setQuality('high');
+    dbg.setQuality(${JSON.stringify(sc.quality || 'high')});
     dbg.start(0);
     if (G.state === 'countdown') dbg.skipCountdown();
     dbg.auto(false);
@@ -277,9 +282,17 @@ function raceTriggerScript(sc) {
       const hits0 = (G.stats && G.stats.hits) || 0;
       dbg.attack(${side});
       const t0 = performance.now();
-      while (performance.now() - t0 < 900 && (((G.stats && G.stats.hits) || 0) <= hits0)) { await sleep(4); }
+      while (performance.now() - t0 < 15000 && (((G.stats && G.stats.hits) || 0) <= hits0)) {
+        // Keep the target in strike range through the attack windup (at high speed the AI pace
+        // can lag the player); this only positions the target, the real attack/hit path runs.
+        if (ai.alive) { ai.z = p.z + 1.55; ai.lat = p.lat + ${side < 0 ? '-1.05' : '1.05'}; ai.speed = p.speed; ai.latVel = 0; ai.invuln = 0; ai.blockChance = 0; }
+        // Slow/headless frames can delay the hit frame past a short wall-clock poll; re-issue the
+        // attack only if it never started (cooldown clear, no swing anim, no hitstop).
+        if (!p.attackAnim && !(p.attackCooldown > 0.02) && !(G.fx.hitStop > 0)) dbg.attack(${side});
+        await sleep(4);
+      }
       const hit = (((G.stats && G.stats.hits) || 0) > hits0);
-      if (!hit) throw new Error('combat attack did not hit (stats.hits unchanged)');
+      if (!hit) throw new Error('combat attack did not hit (stats.hits unchanged; state=' + G.state + ' alive=' + p.alive + ' frozen=' + !!G.frozen + ' anim=' + !!p.attackAnim + ' cooldown=' + p.attackCooldown + ' hitstop=' + G.fx.hitStop + ')');
       await sleep(${sc.waitAfterHitMs ?? 120});
     `;
   }
@@ -357,20 +370,86 @@ function raceTriggerScript(sc) {
 }
 
 
+const COMBAT_SEQ_TARGETS = [-50, 0, 17, 35, 50, 80, 120, 200, 240, 320, 500];
+const COMBAT_CONTACT_TARGETS = [-50, 0, 17, 50, 80, 120, 200, 320, 500];
+const COMBAT_PHASE_NOTE = 'Kinetic Neon Impact（L0–L5，L5 可选省略）：L0 暖琥珀接触闪光（28–44ms，0.37–0.45 头盔直径）→ L1 主楔 + 小副楔（42–64ms，主楔沿力轴、副楔 ±26°，留负形缝）→ L2 细长动能拖尾（55–115ms，解析风阻位移，7 主轴 ±30° 力锥 + 2 条缩短切向短线）→ L3 材质火花（80–150ms，亮琥珀自发光 + 重力弧线短拖尾，力向锥内发射，默认骑手材质 + 预留接口）→ L4 暗色三角微碎屑（105–220ms，非自发光，力向锥内旋转/重力抛洒 + 1 片短反向碎屑，慢衰减余烬可读至 +200ms）；总时长约 200–240ms，≤500ms 回收；单次命中仅点亮 1 盏灯；无完整圆环/星芒/机械放射。';
+const KINETIC_PHASE_NOTE = COMBAT_PHASE_NOTE + ' 全序列真实 rAF 连续单次命中，0/+17/+35ms 为峰值/楔片窗口，+120ms 核心不可见，+200ms 残留 ≤5%，+320ms 无残留，+500ms 已回收。';
+const COMBAT_PRESET_SEQS = [
+  { slug: 'thunder', title: '雷暴崩碎', note: '主题保留电光青蓝/雷蓝主色与紫蓝边缘，几何使用 Kinetic Neon Impact L0-L4 暖色主题坡（无星芒/圆环）。' },
+  { slug: 'crimson_lotus', title: '赤焰莲爆', note: '主题保留绯红/金橙主色与洋红边缘，几何使用 Kinetic Neon Impact L0-L4 主题坡（无星芒/圆环）。' },
+  { slug: 'golden_stamp', title: '碎金星爆', note: '主题保留黄金/琥珀主色与暖橙边缘，几何使用 Kinetic Neon Impact L0-L4 主题坡（无星芒/圆环）。' },
+  { slug: 'abyss_tide', title: '幽潮漩涡', note: '主题保留幽潮青碧/深海蓝主色与青蓝边缘，几何使用 Kinetic Neon Impact L0-L4 主题坡（无星芒/圆环）。' },
+  { slug: 'hell_shatter', title: '天崩狱灭', note: '地狱限定主题保留黑红/熔金主色与暗色描边，几何使用 Kinetic Neon Impact L0-L4 主题坡（无星芒/圆环）。' },
+];
 const SEQ_SPECS = [
   {
-    id: 'pilot-a-combat', title: 'Pilot A — 战斗打击三段节奏（fx.combat.hit）', buildKeyTargets: ['baseline', 'current'],
+    id: 'pilot-a-combat', title: 'Pilot A — 战斗打击 Kinetic Neon Impact 节奏（fx.combat.hit）', buildKeyTargets: ['baseline', 'current'],
     layer: 'fx', target: 'fx.combat.hit', carrier: 'rider', equip: { slot: 'fxCombat', id: 'combat_default' },
-    trigger: `dbg.previewRiderFx('combat');`, durationMs: 760,
-    phaseNote: '预备收缩（0–80ms）→ 命中过冲（~100–220ms 星芒/环/火花峰值）→ 侵蚀消散（~240–700ms 衰减/拖尾）。',
-    targets: [-45, 8, 35, 60, 80, 110, 150, 210, 340],
+    trigger: `dbg.previewRiderFx('combat');`, durationMs: 520,
+    phaseNote: KINETIC_PHASE_NOTE,
+    targets: COMBAT_SEQ_TARGETS, contactTargets: COMBAT_CONTACT_TARGETS,
   },
   {
-    id: 'pilot-a-heavy', title: 'Pilot A — 重击+撞毁三段节奏（cos.combat.combat_default）', buildKeyTargets: ['baseline', 'current'],
-    layer: 'cosmetic', target: 'cos.combat.combat_default', carrier: 'rider', equip: { slot: 'fxCombat', id: 'combat_default' },
-    trigger: `dbg.previewRiderFx('combat');`, durationMs: 760,
-    phaseNote: '重击 kick + wreck 合并演示（420ms 节奏：前摇 40 / 爆发 90 / 消散 290）：环扩散、星芒过冲与侵蚀碎晶/烟雾。',
-    targets: [-45, 8, 35, 70, 105, 145, 200, 300, 520],
+    id: 'pilot-a-heavy', title: 'Pilot A — 重击 Kinetic Neon Impact 节奏（fx.combat.heavy）', buildKeyTargets: ['baseline', 'current'],
+    layer: 'fx', target: 'fx.combat.heavy', carrier: 'rider', equip: { slot: 'fxCombat', id: 'combat_default' },
+    trigger: `dbg.previewRiderFx('combat');`, durationMs: 520,
+    phaseNote: KINETIC_PHASE_NOTE + ' 重击档：L1 3 楔片、L3 6 火花、L4 5 碎屑，点光峰值 7.5 且在 90ms 内指数归零。',
+    targets: COMBAT_SEQ_TARGETS, contactTargets: COMBAT_CONTACT_TARGETS,
+  },
+  ...COMBAT_PRESET_SEQS.map(p => ({
+    id: `preset-combat-${p.slug}`, title: `战斗预设 · ${p.title}（cos.combat.combat_${p.slug}）`, buildKeyTargets: ['baseline', 'current'],
+    layer: 'cosmetic', target: `cos.combat.combat_${p.slug}`, carrier: 'rider', equip: { slot: 'fxCombat', id: `combat_${p.slug}` },
+    trigger: `dbg.previewRiderFx('combat');`, durationMs: 520,
+    phaseNote: KINETIC_PHASE_NOTE + ' ' + p.note,
+    targets: COMBAT_SEQ_TARGETS, contactTargets: COMBAT_CONTACT_TARGETS,
+  })),
+  {
+    id: 'kinetic-isolated-high', title: 'Kinetic Neon Impact — 孤立接触表（fx.combat.hit / high）', buildKeyTargets: ['current'],
+    layer: 'fx', target: 'fx.combat.hit', carrier: 'rider', equip: { slot: 'fxCombat', id: 'combat_default' },
+    trigger: `dbg.previewRiderFx('combat');`, durationMs: 520, quality: 'high',
+    phaseNote: KINETIC_PHASE_NOTE,
+    targets: COMBAT_SEQ_TARGETS, contactTargets: COMBAT_CONTACT_TARGETS,
+  },
+  {
+    id: 'kinetic-isolated-ultra', title: 'Kinetic Neon Impact — 孤立接触表（fx.combat.hit / ultra）', buildKeyTargets: ['current'],
+    layer: 'fx', target: 'fx.combat.hit', carrier: 'rider', equip: { slot: 'fxCombat', id: 'combat_default' },
+    trigger: `dbg.previewRiderFx('combat');`, durationMs: 520, quality: 'ultra',
+    phaseNote: KINETIC_PHASE_NOTE,
+    targets: COMBAT_SEQ_TARGETS, contactTargets: COMBAT_CONTACT_TARGETS,
+  },
+  {
+    id: 'kinetic-isolated-fast', title: 'Kinetic Neon Impact — 孤立降级接触表（fx.combat.hit / fast）', buildKeyTargets: ['current'],
+    layer: 'fx', target: 'fx.combat.hit', carrier: 'rider', equip: { slot: 'fxCombat', id: 'combat_default' },
+    trigger: `dbg.previewRiderFx('combat');`, durationMs: 520, quality: 'fast',
+    phaseNote: KINETIC_PHASE_NOTE + ' fast 档降级验证：保留 L0–L4 形状（tierLocked），无 distort/point light/smoke。',
+    targets: COMBAT_SEQ_TARGETS, contactTargets: COMBAT_CONTACT_TARGETS,
+  },
+  {
+    id: 'kinetic-gameplay-light-neon', title: '实机正常速度 — 轻击 punch（fx.combat.hit / neon / speed 24）', buildKeyTargets: ['current'],
+    layer: 'fx', target: 'fx.combat.hit', carrier: 'rider', equip: { slot: 'fxCombat', id: 'combat_default' },
+    gameplay: true, map: 'neon', z: 360, lat: 1.1, speed: 24, side: -1, quality: 'high',
+    trigger: `dbg.attack(-1);`, durationMs: 520,
+    phaseNote: KINETIC_PHASE_NOTE + ' 真实游戏内赛道霓虹（speed 24 正常速度），真实 attack→hitEnemy→fxImpactEvent，连续单次命中。',
+    targets: COMBAT_SEQ_TARGETS, contactTargets: COMBAT_CONTACT_TARGETS,
+    captionNote: '真实游戏内场景（neon / race / high / speed 24 / punch 轻击） · 3×3 接触表（全 11 帧见 player.html 与 meta.json）',
+  },
+  {
+    id: 'kinetic-gameplay-heavy-neon', title: '实机正常速度 — 重击 kick（fx.combat.heavy / neon / speed 24）', buildKeyTargets: ['current'],
+    layer: 'fx', target: 'fx.combat.heavy', carrier: 'rider', equip: { slot: 'fxCombat', id: 'combat_default' },
+    gameplay: true, map: 'neon', z: 360, lat: 1.1, speed: 24, side: 1, quality: 'high',
+    trigger: `dbg.attack(1);`, durationMs: 520,
+    phaseNote: KINETIC_PHASE_NOTE + ' 真实游戏内赛道霓虹（speed 24 正常速度），真实 attack→hitEnemy→fxImpactEvent，连续单次命中（heavy kick）。',
+    targets: COMBAT_SEQ_TARGETS, contactTargets: COMBAT_CONTACT_TARGETS,
+    captionNote: '真实游戏内场景（neon / race / high / speed 24 / kick 重击） · 3×3 接触表（全 11 帧见 player.html 与 meta.json）',
+  },
+  {
+    id: 'kinetic-gameplay-heavy-highspeed', title: '实机高速 — 重击 kick（fx.combat.heavy / neon / speed 70）', buildKeyTargets: ['current'],
+    layer: 'fx', target: 'fx.combat.heavy', carrier: 'rider', equip: { slot: 'fxCombat', id: 'combat_default' },
+    gameplay: true, map: 'neon', z: 360, lat: 1.1, speed: 70, side: 1, quality: 'high',
+    trigger: `dbg.attack(1);`, durationMs: 520,
+    phaseNote: KINETIC_PHASE_NOTE + ' 最严苛高速实机场景（neon speed 70），真实 attack→hitEnemy→fxImpactEvent，连续单次命中（heavy kick）。',
+    targets: COMBAT_SEQ_TARGETS, contactTargets: COMBAT_CONTACT_TARGETS,
+    captionNote: '真实游戏内高速场景（neon / race / high / speed 70 / kick 重击） · 3×3 接触表（全 11 帧见 player.html 与 meta.json）',
   },
   {
     id: 'pilot-b-nitro', title: 'Pilot B — 氮气烈焰三段节奏（fx.nitro.flame-plume）', buildKeyTargets: ['baseline', 'current'],
@@ -408,9 +487,14 @@ function pickNearestFrames(frames, targets) {
 
 function buildContactHTML(title, subtitle, phaseNote, selected, samples, build, spec, labelText) {
   const cells = selected.map(f => {
-    const nearest = build !== 'baseline' && samples && samples.length ? samples.reduce((a, s) => Math.abs((s.rel ?? 1e9) - f.relMs) < Math.abs((a.rel ?? 1e9) - f.relMs) ? s : a, samples[0]) : null;
+    const frameAge = f.simAgeMs != null ? f.simAgeMs : f.relMs;
+    const nearest = build !== 'baseline' && samples && samples.length ? samples.reduce((a, s) => {
+      const sa = s.simAgeMs != null && f.simAgeMs != null ? s.simAgeMs : (s.rel ?? s.relMs ?? 1e9);
+      return Math.abs(sa - frameAge) < Math.abs(((a.simAgeMs != null && f.simAgeMs != null ? a.simAgeMs : (a.rel ?? a.relMs ?? 1e9))) - frameAge) ? s : a;
+    }, samples[0]) : null;
     const metaBits = [];
-    if (nearest && nearest.rel != null) {
+    if (f.simAgeMs != null) metaBits.push('sim ' + Math.round(f.simAgeMs) + ' ms');
+    if (nearest && (nearest.rel != null || nearest.relMs != null)) {
       if (nearest.parts != null) metaBits.push('parts ' + nearest.parts);
       if (nearest.core != null) metaBits.push('core ' + nearest.core);
       if (nearest.sec != null) metaBits.push('sec ' + nearest.sec);
@@ -437,7 +521,7 @@ function buildContactHTML(title, subtitle, phaseNote, selected, samples, build, 
 </style>
 <div class="wrap">
   <h1>${title}</h1>
-  <div class="sub">${labelText || (build === 'baseline' ? 'BEFORE · baseline 2839d85' : 'AFTER · current ' + (subtitle || ''))} · 工作台独立舞台（previewStage: layer=${spec.layer}, target=${spec.target}, carrier=${spec.carrier}, background=false, muted=true） · 3×3 接触表（中心 1.55× 放大，便于查看短促前摇/爆发/侵蚀）</div>
+  <div class="sub">${labelText || (build === 'baseline' ? 'BEFORE · baseline 2839d85' : 'AFTER · current ' + (subtitle || ''))} · ${spec.captionNote || ('工作台独立舞台（previewStage: layer=' + spec.layer + ', target=' + spec.target + ', carrier=' + spec.carrier + ', background=false, muted=true）')} · 3×3 接触表（中心 1.55× 放大，便于查看短促前摇/爆发/侵蚀）</div>
   <div class="note">${phaseNote}</div>
   <div class="grid">${cells}</div>
 </div></html>`;
@@ -446,9 +530,10 @@ function buildContactHTML(title, subtitle, phaseNote, selected, samples, build, 
 function buildPlayerHTML(title, subtitle, phaseNote, frames, samples, build, spec, triggerInfo, labelText) {
   const data = {
     title, build, buildLabel: labelText || '', target: spec.target, phaseNote,
-    frames: frames.map(f => ({ file: f.file, relMs: Math.round(f.relMs) })),
-    samples: (samples || []).filter(s => s.rel != null).map(s => ({
-      rel: Math.round(s.rel), parts: s.parts, core: s.core, sec: s.sec, amb: s.amb, lights: s.lights,
+    frames: frames.map(f => ({ file: f.file, relMs: Math.round(f.relMs), simAgeMs: f.simAgeMs != null ? Math.round(f.simAgeMs) : null })),
+    samples: (samples || []).filter(s => (s.rel != null || s.relMs != null)).map(s => ({
+      rel: Math.round(s.rel ?? s.relMs), simAgeMs: s.simAgeMs != null ? Math.round(s.simAgeMs) : null,
+      parts: s.parts, core: s.core, sec: s.sec, amb: s.amb, lights: s.lights,
       distort: s.distort, hitstop: s.hitstop, slowMo: s.slowMo, boostT: s.boostT, auraT: s.auraT,
     })),
     triggerInfo: triggerInfo || null,
@@ -468,7 +553,7 @@ function buildPlayerHTML(title, subtitle, phaseNote, frames, samples, build, spe
   .meta{font:11px Consolas,monospace;color:#6f879e;margin-top:6px;width:960px}
 </style>
 <h1>${title}</h1>
-<div class="sub">${labelText || (build === 'baseline' ? 'BEFORE · baseline 2839d85' : 'AFTER · current ' + (subtitle || ''))} · 多帧录制播放器（原始 JPEG 帧序列，时间戳相对触发时刻）</div>
+<div class="sub">${labelText || (build === 'baseline' ? 'BEFORE · baseline 2839d85' : 'AFTER · current ' + (subtitle || ''))} · ${spec.captionNote || '多帧录制播放器'} · 多帧录制播放器（原始 JPEG 帧序列，时间戳相对触发时刻）</div>
 <div class="note">${phaseNote}</div>
 <div class="stage"><img id="frame"><div class="badge" id="badge">—</div></div>
 <div class="controls">
@@ -497,8 +582,8 @@ function show(i, keepPlaying) {
   const f = D.frames[idx];
   img.src = f.file;
   scrub.value = idx;
-  badge.textContent = (f.relMs >= 0 ? '+' : '') + f.relMs + ' ms';
-  const s = sampleAt(f.relMs);
+  badge.textContent = (f.relMs >= 0 ? '+' : '') + f.relMs + ' ms' + (f.simAgeMs != null ? ' · sim ' + f.simAgeMs + ' ms' : '');
+  const s = sampleAt(f.simAgeMs != null ? f.simAgeMs : f.relMs);
   if (s) {
     stats.textContent = 'parts ' + (s.parts ?? '-') + ' · core ' + (s.core ?? '-') + ' · sec ' + (s.sec ?? '-') + ' · amb ' + (s.amb ?? '-') + ' · lights ' + (s.lights ?? '-') + (s.hitstop ? ' · hitstop ' + s.hitstop : '') + (s.slowMo ? ' · slowMo ' + s.slowMo : '');
   } else stats.textContent = '';
@@ -534,6 +619,7 @@ show(0);
 const RACE_COVERS = {
   batch1_pilotA_combat_kick_neon: { exact: ['fx.combat.hit'], prefixes: ['fx.combat.'] },
   batch1_combat_light_punch_neon: { exact: ['fx.combat.hit'], prefixes: ['fx.combat.'] },
+  batch1_kinetic_heavy_highspeed_neon: { exact: ['fx.combat.hit'], prefixes: ['fx.combat.'] },
   batch1_weapon_bat_chixiu: { exact: ['fx.weapon.slash'], prefixes: ['fx.weapon.'] },
   batch1_lightning_strike_yunque: { exact: ['fx.lightning.purple-strike'], prefixes: ['fx.lightning.'] },
   pilotB_batch2_boost_yunque: { exact: ['fx.nitro.flame-plume'], prefixes: ['fx.nitro.', 'fx.emitter.', 'fx.particle.'] },

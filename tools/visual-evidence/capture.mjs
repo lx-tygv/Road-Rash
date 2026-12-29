@@ -196,7 +196,8 @@ async function recordUpdate(opts) {
   const dateLabel = new Date().toISOString().slice(0, 10);
   const releaseLabel = opts.label || ((plan.all ? 'VFX 全量巡检 ' : 'VFX 更新 ') + dateLabel);
   const from = buildFromMeta(prev, opts.from || null);
-  const to = { commit: head.commit, label: releaseLabel, dirty: head.dirty };
+  const to = { commit: head.commit, label: releaseLabel, dirty: head.dirty, branch: head.branch, sourceTreeHash: head.sourceTreeHash };
+  const gitInfo = { commit: head.commit, dirty: head.dirty, branch: head.branch, sourceTreeHash: head.sourceTreeHash };
 
   if (opts.dryRun) {
     console.log(`[dry-run] would create ${id} (${releaseLabel}) from ${from.commit} → ${to.commit}${to.dirty ? ' (dirty)' : ''}, assets in ${releaseDirRel}/`);
@@ -230,7 +231,7 @@ async function recordUpdate(opts) {
       if (plan.stageSpecs.length) {
         const res = await captureStages({
           page, outRoot, releaseDirRel, currentHtml: CURRENT_HTML, specs: plan.stageSpecs,
-          previousAfter, commit: head.commit, toLabel: to.label,
+          previousAfter, commit: head.commit, toLabel: to.label, gitInfo,
         });
         stageOut.generatedAt = res.generatedAt;
         stageOut.specs.push(...res.specs);
@@ -246,12 +247,24 @@ async function recordUpdate(opts) {
         Object.assign(pairOut.pairs, res.pairs);
       }
       if (plan.seqSpecs.length) {
-        const res = await captureSequences({
-          page, outRoot, releaseDirRel, currentHtml: CURRENT_HTML, specs: plan.seqSpecs,
-          previousAfter, commit: head.commit, toLabel: to.label,
-        });
-        seqOut.generatedAt = res.generatedAt;
-        Object.assign(seqOut.items, res.items);
+        for (const spec of plan.seqSpecs) {
+          let res = null;
+          for (let attempt = 1; attempt <= 3; attempt++) {
+            try {
+              res = await captureSequences({
+                page, outRoot, releaseDirRel, currentHtml: CURRENT_HTML, specs: [spec],
+                previousAfter, commit: head.commit, toLabel: to.label, gitInfo,
+              });
+              break;
+            } catch (err) {
+              const msg = String(err && err.message || err);
+              if (!/sequence timing outside tolerance/.test(msg) || attempt === 3) throw err;
+              console.log(`[seq] retry ${spec.id} after rAF hitch (attempt ${attempt + 1}): ${msg}`);
+            }
+          }
+          seqOut.generatedAt = res.generatedAt;
+          Object.assign(seqOut.items, res.items);
+        }
       }
       if (plan.genericEntries.length) {
         const { startServer } = await import('../workbench/server.mjs');

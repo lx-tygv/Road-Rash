@@ -83,7 +83,7 @@ node tools/visual-evidence/capture.mjs update --all --dry-run
 | 工作台独立舞台 | 34 组预置 `STAGE_SPECS`：8 组基础条目（三条试点 + 批次 1–5 代表条目）+ **26 组 cosmetic 预设专属卡** | 直接打开当前/上一版构建，`previewStage` 配置与原画廊一致（`background=false`、`muted=true`）；每个 cosmetic 预设（fxBoost 8 / weapon 7 / fxCombat 6 / fxAura 5）有独立 spec，`equip:{slot,id}` 真正装备该 preset 后捕获，卡片标题带「中文名 · preset id」，覆盖仅记该精确 ID |
 | 通用工作台舞台 | 任意 `preview.mode === 'live' && preview.stage` 的 catalog 条目 | 启动 `tools/workbench/server.mjs`，通过 `preview.html?id=…&capture=1&bg=0&loop=0&sound=0` 的 `__previewSession.retriggerTarget()` 触发后按层等待并冻结；`--all` 时对未预置的 live 条目自动收录；`--no-generic` 可关闭 |
 | 实机/对应地图 | 17 组 `RACE_SCENARIOS`（四/五张地图环境、氮气、超频、护盾、武器、紫雷、结算页等） | 真实游戏流程触发（`attack`/命中/boost/overdrive/shield/`triggerPurpleLightning`/`finishNow→results`），high 档采样 |
-| 试点三段节奏 | `pilot-a-combat`、`pilot-a-heavy`、`pilot-b-nitro`、`pilot-c-overdrive` | ultra 档 screencast 原始 JPEG 帧 + 3×3 `contact.png` + `contact.html` + 逐帧 `player.html` + `meta.json` |
+| 三段节奏序列 | `pilot-a-combat`、`pilot-a-heavy`、`pilot-b-nitro`、`pilot-c-overdrive` 及 5 个 combat 预设 | ultra 档单次连续命中、真实 rAF 推进，在目标仿真龄同帧 canvas 读帧（JPEG）生成 3×3 `contact.png` + `contact.html` + 逐帧 `player.html` + `meta.json`（记录 `relMs`/`simAgeMs`、commit/dirty/sourceTreeHash 与容差校验） |
 | 评审原文 | `reviews/round1-needs-fix.md` / `round2-needs-fix.md` / `round3-pass.md` | 初始迁移时保留；后续随工具不重写 |
 
 所有捕获记录 `__game.__fxStats()`（core/secondary/ambient、lights、distortion、draw calls、
@@ -145,7 +145,7 @@ tools/visual-evidence/
 ```
 
 测试：`node tests/features/visual-evidence-tool.mjs`（零浏览器快速单元测试：v1→v2 迁移、
-版本追加、面板版本面板/链接、verify 缺文件报错、自动检测函数；并覆盖：190 条 catalog 全量
+版本追加、面板版本面板/链接、verify 缺文件报错、自动检测函数；并覆盖：191 条 catalog 全量
 渲染/搜索/分组/占位原因、snapshot 与 catalog 的 26 个 cosmetic preset 必须有唯一独立
 `STAGE_SPEC`（含新增 preset 缺 spec 的夹具模拟）、`RACE_COVERS` 禁止 cosmetic 前缀映射、
 verify 的 fresh 完整夹具通过 / stale commit 与 dirty 失败 / 缺 live 覆盖失败 / image-only

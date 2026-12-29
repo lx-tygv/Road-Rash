@@ -243,8 +243,8 @@ try {
   assert.deepEqual(planNoGeneric.genericEntries, []);
   assert.equal(planNoGeneric.stageSpecs.some(s => s.target === 'fx.combat.hit'), true);
 
-  // 6. Full catalog view embeds all 190 entries, grouped by real kind, searchable by ID/name/etc.
-  assert.equal(realCatalog.entries.length, 190, 'catalog should have 190 entries');
+  // 6. Full catalog view embeds all 191 entries, grouped by real kind, searchable by ID/name/etc.
+  assert.equal(realCatalog.entries.length, 191, 'catalog should have 191 entries');
   const catalogOut = path.join(tmp, 'catalog-view');
   fs.mkdirSync(catalogOut, { recursive: true });
   const emptyManifest = {
@@ -275,7 +275,7 @@ try {
     assert.ok(!itemChunks.has(id), 'catalog item duplicated: ' + id);
     itemChunks.set(id, catalogHtml.slice(start, end < 0 ? start + 4000 : end));
   }
-  assert.equal(itemChunks.size, 190, 'rendered page must embed all 190 catalog items');
+  assert.equal(itemChunks.size, 191, 'rendered page must embed all 191 catalog items');
   for (const entry of realCatalog.entries) {
     const chunk = itemChunks.get(entry.id);
     assert.ok(chunk, 'missing catalog item in HTML: ' + entry.id);
@@ -299,7 +299,7 @@ try {
     const key = entry.layer === 'cosmetic' ? (m ? m[1] : 'cosmetic') : entry.layer;
     categoryCounts[key] = (categoryCounts[key] || 0) + 1;
   }
-  assert.deepEqual(categoryCounts, { boost: 8, weapon: 7, combat: 6, aura: 5, fx: 42, post: 15, env: 61, ui: 46 });
+  assert.deepEqual(categoryCounts, { boost: 8, weapon: 7, combat: 6, aura: 5, fx: 43, post: 15, env: 61, ui: 46 });
   for (const [key, count] of Object.entries(categoryCounts)) {
     assert.ok(catalogHtml.includes(`data-catalog-group="${key}"`), 'missing catalog group: ' + key);
     assert.equal((catalogHtml.match(new RegExp(`data-catalog-category="${key}"`, 'g')) || []).length, count, 'wrong count for category ' + key);
