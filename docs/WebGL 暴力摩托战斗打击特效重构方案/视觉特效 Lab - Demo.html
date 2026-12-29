@@ -1,0 +1,3212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>KINETIC / Impact VFX Laboratory</title>
+
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#080b10;
+  --panel:#10151d;
+  --line:#242e3c;
+  --muted:#8291a7;
+  --white:#e6edf7;
+  --accent:#8af5e8;
+  --orange:#ffb437;
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--white);
+  font-family:Inter,"Microsoft YaHei",Arial,sans-serif;
+  font-size:13px;
+}
+
+button,input,select{font:inherit}
+
+button{
+  cursor:pointer;
+  color:var(--white);
+  background:#171f2a;
+  border:1px solid #2a3748;
+  padding:10px 13px;
+  border-radius:5px;
+  transition:.15s;
+}
+
+button:hover{
+  background:#233244;
+  border-color:#548397;
+}
+
+button.active{
+  color:var(--accent);
+  background:#132c2d;
+  border-color:#36736e;
+}
+
+button.primary{
+  background:var(--accent);
+  border-color:var(--accent);
+  color:#071715;
+  font-weight:800;
+}
+
+button.primary:hover{background:#b7fff6}
+
+header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  min-height:76px;
+  padding:18px 26px;
+  border-bottom:1px solid var(--line);
+}
+
+.brand{
+  font-size:21px;
+  font-weight:900;
+  letter-spacing:2px;
+}
+
+.brand i{
+  color:var(--accent);
+  font-style:normal;
+}
+
+.subtitle{
+  margin-top:6px;
+  color:var(--muted);
+  font-size:11px;
+  letter-spacing:1px;
+}
+
+.status{
+  color:var(--accent);
+  font:11px monospace;
+}
+
+main{
+  max-width:1800px;
+  margin:auto;
+  padding:22px;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 304px;
+  gap:18px;
+}
+
+.viewport{
+  position:relative;
+  overflow:hidden;
+  border:1px solid #2b3747;
+  border-radius:8px;
+  background:#05070b;
+}
+
+#view{
+  display:block;
+  width:100%;
+  aspect-ratio:16/9;
+  cursor:crosshair;
+}
+
+.hud{
+  position:absolute;
+  left:18px;
+  top:16px;
+  pointer-events:none;
+}
+
+.hud .title{
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:2px;
+  color:#a9b9c9;
+}
+
+.hud .variant{
+  font-size:20px;
+  font-weight:900;
+  margin-top:6px;
+}
+
+.hud .desc{
+  color:#8199ad;
+  font-size:11px;
+  margin-top:5px;
+}
+
+.corner{
+  position:absolute;
+  bottom:16px;
+  left:18px;
+  right:18px;
+  display:flex;
+  justify-content:space-between;
+  pointer-events:none;
+  font:11px monospace;
+  color:#9daec1;
+}
+
+.corner b{color:var(--accent)}
+
+.toolbar{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:12px;
+}
+
+.panel{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:16px;
+  margin-bottom:14px;
+}
+
+h3{
+  font-size:11px;
+  color:#aab9cd;
+  letter-spacing:1.5px;
+  margin:0 0 15px;
+  text-transform:uppercase;
+}
+
+.row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  margin:12px 0;
+}
+
+.row small{
+  color:#8594aa;
+}
+
+.value{
+  font:12px monospace;
+  color:var(--accent);
+}
+
+input[type=range]{
+  width:100%;
+  accent-color:var(--accent);
+  cursor:pointer;
+}
+
+input[type=checkbox]{
+  width:15px;
+  height:15px;
+  accent-color:var(--accent);
+  cursor:pointer;
+}
+
+.check{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin:11px 0;
+  color:#c3cddd;
+}
+
+.check span{
+  display:flex;
+  align-items:center;
+  gap:7px;
+}
+
+.dot{
+  width:7px;
+  height:7px;
+  background:var(--orange);
+  display:inline-block;
+  border-radius:2px;
+}
+
+.variantButton{
+  display:block;
+  width:100%;
+  text-align:left;
+  margin-bottom:8px;
+  padding:12px;
+}
+
+.variantButton strong{
+  display:block;
+  letter-spacing:.5px;
+  font-size:13px;
+}
+
+.variantButton small{
+  display:block;
+  opacity:.65;
+  font-size:11px;
+  margin-top:5px;
+}
+
+.timeline{
+  margin-top:14px;
+}
+
+.timelinehead{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  margin-bottom:12px;
+}
+
+.timelinehead b{
+  color:var(--orange);
+  font:700 24px monospace;
+}
+
+.ticks{
+  display:flex;
+  justify-content:space-between;
+  color:#687d94;
+  font:10px monospace;
+}
+
+.tracks{
+  margin-top:20px;
+}
+
+.track{
+  display:grid;
+  grid-template-columns:110px 1fr;
+  align-items:center;
+  gap:10px;
+  font:10px monospace;
+  color:#8c9cb2;
+  margin:8px 0;
+}
+
+.trackbg{
+  position:relative;
+  background:#1a2330;
+  height:7px;
+  border-radius:2px;
+}
+
+.trackfill{
+  height:100%;
+  position:absolute;
+  border-radius:2px;
+}
+
+.cursor{
+  position:absolute;
+  width:1px;
+  top:-3px;
+  bottom:-3px;
+  background:#fff;
+  z-index:2;
+}
+
+.keybuttons{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-top:15px;
+}
+
+.keybuttons button{
+  padding:6px 10px;
+  font:11px monospace;
+}
+
+.metrics{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:9px;
+}
+
+.metric{
+  border:1px solid #26303f;
+  padding:11px;
+  border-radius:5px;
+  background:#0c1119;
+}
+
+.metric span{
+  display:block;
+  font:10px monospace;
+  color:#7d8ca2;
+  margin-bottom:7px;
+}
+
+.metric strong{
+  font:700 19px monospace;
+  color:#dce8fa;
+}
+
+.note{
+  font-size:11px;
+  color:#8191a7;
+  line-height:1.8;
+  margin-top:12px;
+}
+
+.swatches{
+  display:flex;
+  height:28px;
+  overflow:hidden;
+  border-radius:4px;
+}
+
+.swatches div{flex:1}
+
+#sheet{
+  display:none;
+  width:100%;
+  margin-top:15px;
+  border:1px solid var(--line);
+  border-radius:6px;
+}
+
+.line{
+  height:1px;
+  background:var(--line);
+  margin:16px 0;
+}
+
+@media(max-width:950px){
+  main{
+    grid-template-columns:1fr;
+    padding:12px;
+  }
+
+  header{padding:14px}
+
+  .brand{font-size:17px}
+
+  .hud .variant{font-size:15px}
+
+  .hud .desc{display:none}
+
+  .corner{font-size:9px}
+
+  .status{font-size:10px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div>
+    <div class="brand">KINETIC<i>.</i> / VFX LAB</div>
+    <div class="subtitle">
+      COMBAT IMPACT · TECHNICAL ART WORKBENCH
+    </div>
+  </div>
+
+  <div class="status" id="rendererStatus">
+    INITIALIZING
+  </div>
+</header>
+
+<main>
+
+<section>
+
+  <div class="viewport">
+
+    <canvas id="view" width="1280" height="720"></canvas>
+
+    <div class="hud">
+      <div class="title">FX / COMBAT / HIT</div>
+      <div class="variant" id="variantTitle">01 — KINETIC SLASH</div>
+      <div class="desc" id="variantDesc">
+        Directional · Sharp · Fast Decay
+      </div>
+    </div>
+
+    <div class="corner">
+      <span id="stageLabel">READY / SPACE TO HIT</span>
+      <span id="liveTime">EVENT <b>—</b></span>
+    </div>
+
+  </div>
+
+  <div class="toolbar">
+    <button class="primary" id="hit">▶ 触发打击 SPACE</button>
+    <button id="auto">自动循环 A</button>
+    <button id="direction">方向：→ D</button>
+    <button id="sceneToggle">赛道背景</button>
+    <button id="slow">0.25× 慢动作</button>
+    <button id="sheetBtn">九宫格检查</button>
+    <button id="save">导出 PNG</button>
+  </div>
+
+  <div class="panel timeline">
+
+    <div class="timelinehead">
+      <div>
+        <h3 style="margin:0">TEMPORAL INSPECTOR / 时间分析</h3>
+      </div>
+      <b id="timeValue">+16 ms</b>
+    </div>
+
+    <input type="range" id="time"
+      min="-60" max="360" step="1" value="16">
+
+    <div class="ticks">
+      <span>-60</span><span>0</span><span>60</span>
+      <span>120</span><span>180</span><span>240</span>
+      <span>300</span><span>360ms</span>
+    </div>
+
+    <div class="tracks" id="tracks"></div>
+
+    <div id="keybuttons" class="keybuttons"></div>
+
+    <div class="note">
+      拖动时间轴进入确定性逐帧检查。重新触发打击恢复实时播放。
+      时间条表示配置的视觉生命周期，并非 GPU 实测能量曲线。
+    </div>
+
+    <canvas id="sheet"></canvas>
+
+  </div>
+
+  <div class="panel">
+
+    <h3>ART DIRECTION / 视觉设计</h3>
+
+    <div class="swatches">
+      <div style="background:#fff9e8"></div>
+      <div style="background:#ffe4a3"></div>
+      <div style="background:#ffb437"></div>
+      <div style="background:#ff741a"></div>
+      <div style="background:#c94316"></div>
+      <div style="background:#67251a"></div>
+      <div style="background:#322626"></div>
+    </div>
+
+    <div class="note">
+      暖白色局部接触点 / 琥珀色主冲击轮廓 / 橙色速度火星 /
+      暗色材质碎片。以不对称动能传递代替传统的圆形能量爆炸。
+    </div>
+
+  </div>
+
+</section>
+
+<aside>
+
+  <div class="panel">
+
+    <h3>01 / VISUAL VARIANTS</h3>
+
+    <button class="variantButton active" data-variant="0">
+      <strong>A — Kinetic Slash</strong>
+      <small>锐利 · 定向 · 高速斩击</small>
+    </button>
+
+    <button class="variantButton" data-variant="1">
+      <strong>B — Heavy Impact</strong>
+      <small>压缩 · 重量 · 硬质碎裂</small>
+    </button>
+
+    <button class="variantButton" data-variant="2">
+      <strong>C — Graphic Punch</strong>
+      <small>图形化 · 强对比 · 负空间</small>
+    </button>
+
+  </div>
+
+  <div class="panel">
+
+    <h3>02 / LIVE METRICS</h3>
+
+    <div class="metrics">
+      <div class="metric">
+        <span>DISPLAY FPS</span>
+        <strong id="fps">—</strong>
+      </div>
+      <div class="metric">
+        <span>FX ELEMENTS</span>
+        <strong id="particles">0</strong>
+      </div>
+      <div class="metric">
+        <span>CORE ALPHA</span>
+        <strong id="coreAlpha">0%</strong>
+      </div>
+      <div class="metric">
+        <span>SEED</span>
+        <strong id="seedValue">4271</strong>
+      </div>
+    </div>
+
+    <div class="note">
+      FX Elements 为当前活动的程序化视觉元素数量。
+      FPS 为浏览器呈现频率估计，不是 GPU 时间。
+    </div>
+
+  </div>
+
+  <div class="panel">
+
+    <h3>03 / IMPACT PARAMETERS</h3>
+
+    <div class="row">
+      <span>打击强度</span>
+      <span id="powerValue" class="value">1.00</span>
+    </div>
+    <input id="power" type="range"
+      min=".50" max="1.50" value="1" step=".05">
+
+    <div class="row">
+      <span>局部辉光</span>
+      <span id="glowValue" class="value">0.45</span>
+    </div>
+    <input id="glow" type="range"
+      min="0" max="1.20" value=".45" step=".05">
+
+    <div class="row">
+      <span>运动速度</span>
+      <span id="speedValue" class="value">1.00</span>
+    </div>
+    <input id="speed" type="range"
+      min="0" max="2" value="1" step=".05">
+
+    <div class="line"></div>
+
+    <button id="newSeed" style="width:100%">
+      更换随机种子
+    </button>
+
+  </div>
+
+  <div class="panel">
+
+    <h3>04 / VFX LAYER ISOLATION</h3>
+
+    <div id="layerControls"></div>
+
+    <div class="line"></div>
+
+    <button id="allLayers" style="width:100%">
+      恢复全部图层
+    </button>
+
+  </div>
+
+  <div class="panel">
+
+    <h3>05 / COMBAT FEEDBACK</h3>
+
+    <label class="check">
+      <span>Local Hit Stop</span>
+      <input type="checkbox" id="hitstop" checked>
+    </label>
+
+    <label class="check">
+      <span>Rider Reaction</span>
+      <input type="checkbox" id="reaction" checked>
+    </label>
+
+    <label class="check">
+      <span>Camera Impulse</span>
+      <input type="checkbox" id="camera" checked>
+    </label>
+
+    <label class="check">
+      <span>接触点与方向调试</span>
+      <input type="checkbox" id="debug">
+    </label>
+
+    <label class="check">
+      <span>固定种子</span>
+      <input type="checkbox" id="lockSeed" checked>
+    </label>
+
+    <div class="note">
+      局部停顿仅控制模拟的攻击武器动作，
+      道路与粒子继续运动，不冻结整个世界。
+    </div>
+
+  </div>
+
+</aside>
+
+</main>
+
+<script>
+"use strict";
+
+/* =========================================================
+   01 / 基础工具
+========================================================= */
+
+const $ = id => document.getElementById(id);
+
+const W = 1280;
+const H = 720;
+
+const view = $("view");
+
+function surface(){
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  return canvas;
+}
+
+const worldCanvas = surface();
+const shapeCanvas = surface();
+const lightCanvas = surface();
+
+const world = worldCanvas.getContext("2d");
+const shape = shapeCanvas.getContext("2d");
+const light = lightCanvas.getContext("2d");
+
+const PI = Math.PI;
+
+const clamp = (x,a=0,b=1) => Math.max(a,Math.min(b,x));
+
+const lerp = (a,b,t) => a+(b-a)*t;
+
+const rad = d => d*PI/180;
+
+const easeOut = t => 1-Math.pow(1-clamp(t),3);
+
+function seededRandom(seed){
+  let a=seed>>>0;
+
+  return function(){
+    a+=0x6D2B79F5;
+    let t=a;
+
+    t=Math.imul(t^(t>>>15),t|1);
+    t^=t+Math.imul(t^(t>>>7),t|61);
+
+    return ((t^(t>>>14))>>>0)/4294967296;
+  };
+}
+
+function poly(c,points,color,alpha=1){
+  if(alpha<=0)return;
+
+  c.save();
+  c.globalAlpha=clamp(alpha);
+  c.fillStyle=color;
+  c.beginPath();
+
+  c.moveTo(points[0],points[1]);
+
+  for(let i=2;i<points.length;i+=2){
+    c.lineTo(points[i],points[i+1]);
+  }
+
+  c.closePath();
+  c.fill();
+  c.restore();
+}
+
+function line(c,x1,y1,x2,y2,width,color,alpha=1){
+  if(alpha<=0)return;
+
+  c.save();
+  c.strokeStyle=color;
+  c.lineWidth=width;
+  c.globalAlpha=clamp(alpha);
+  c.beginPath();
+  c.moveTo(x1,y1);
+  c.lineTo(x2,y2);
+  c.stroke();
+  c.restore();
+}
+
+function circle(c,x,y,r,color,alpha=1){
+  if(r<=0||alpha<=0)return;
+
+  c.save();
+  c.globalAlpha=clamp(alpha);
+  c.fillStyle=color;
+  c.beginPath();
+  c.arc(x,y,r,0,PI*2);
+  c.fill();
+  c.restore();
+}
+
+function ellipse(c,x,y,rx,ry,color,alpha=1){
+  c.save();
+  c.globalAlpha=clamp(alpha);
+  c.fillStyle=color;
+  c.beginPath();
+  c.ellipse(x,y,rx,ry,0,0,PI*2);
+  c.fill();
+  c.restore();
+}
+
+function neonLine(c,x1,y1,x2,y2,width,color){
+  c.save();
+  c.shadowColor=color;
+  c.shadowBlur=9;
+  line(c,x1,y1,x2,y2,width,color);
+  c.restore();
+}
+
+/* =========================================================
+   02 / WebGL GPU 合成管线
+
+   Texture 0 : World
+   Texture 1 : Alpha shapes
+   Texture 2 : Emission
+
+   仅对Emission图层执行局部辉光。
+========================================================= */
+
+let gl = view.getContext("webgl",{
+  alpha:false,
+  antialias:false,
+  preserveDrawingBuffer:true,
+  premultipliedAlpha:false
+});
+
+let fallback=null;
+let gpu=null;
+
+function initGL(){
+
+  const vs=`
+    attribute vec2 aPosition;
+    varying vec2 vUV;
+
+    void main(){
+      vUV=aPosition*0.5+0.5;
+      gl_Position=vec4(aPosition,0.0,1.0);
+    }
+  `;
+
+  const fs=`
+    precision mediump float;
+
+    varying vec2 vUV;
+
+    uniform sampler2D uWorld;
+    uniform sampler2D uShape;
+    uniform sampler2D uLight;
+
+    uniform vec2 uPixel;
+    uniform float uGlow;
+
+    vec3 readLight(vec2 uv){
+      return texture2D(uLight,uv).rgb;
+    }
+
+    void main(){
+
+      vec3 base=texture2D(uWorld,vUV).rgb;
+
+      vec4 shape=texture2D(uShape,vUV);
+
+      vec3 emission=readLight(vUV);
+
+      // 所有Canvas上传为预乘透明。
+      vec3 color=shape.rgb+base*(1.0-shape.a);
+
+      // 局部辉光，仅提取打击发光层。
+      vec3 nearGlow=vec3(0.0);
+      vec3 farGlow=vec3(0.0);
+
+      vec2 x=vec2(uPixel.x,0.0);
+      vec2 y=vec2(0.0,uPixel.y);
+
+      nearGlow+=readLight(vUV+x*2.0);
+      nearGlow+=readLight(vUV-x*2.0);
+      nearGlow+=readLight(vUV+y*2.0);
+      nearGlow+=readLight(vUV-y*2.0);
+
+      nearGlow+=readLight(vUV+(x+y)*2.0);
+      nearGlow+=readLight(vUV-(x+y)*2.0);
+      nearGlow+=readLight(vUV+(x-y)*2.0);
+      nearGlow+=readLight(vUV-(x-y)*2.0);
+
+      nearGlow*=0.125;
+
+      farGlow+=readLight(vUV+x*5.0);
+      farGlow+=readLight(vUV-x*5.0);
+      farGlow+=readLight(vUV+y*5.0);
+      farGlow+=readLight(vUV-y*5.0);
+
+      farGlow+=readLight(vUV+(x+y)*4.0);
+      farGlow+=readLight(vUV-(x+y)*4.0);
+      farGlow+=readLight(vUV+(x-y)*4.0);
+      farGlow+=readLight(vUV-(x-y)*4.0);
+
+      farGlow*=0.125;
+
+      vec3 bloom=(nearGlow*0.70+farGlow*0.35)*uGlow;
+
+      // 受控Screen合成，避免多层直接加色导致大面积过曝。
+      vec3 combined=clamp(emission+bloom,0.0,1.0);
+
+      color=1.0-(1.0-color)*(1.0-combined);
+
+      gl_FragColor=vec4(color,1.0);
+    }
+  `;
+
+  function shader(type,src){
+    const s=gl.createShader(type);
+    gl.shaderSource(s,src);
+    gl.compileShader(s);
+
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){
+      throw new Error(gl.getShaderInfoLog(s));
+    }
+
+    return s;
+  }
+
+  const program=gl.createProgram();
+
+  gl.attachShader(program,shader(gl.VERTEX_SHADER,vs));
+  gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fs));
+
+  gl.linkProgram(program);
+
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
+    throw new Error(gl.getProgramInfoLog(program));
+  }
+
+  gl.useProgram(program);
+
+  const buffer=gl.createBuffer();
+
+  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+
+  gl.bufferData(
+    gl.ARRAY_BUFFER,
+    new Float32Array([
+      -1,-1,1,-1,-1,1,
+      -1,1,1,-1,1,1
+    ]),
+    gl.STATIC_DRAW
+  );
+
+  const pos=gl.getAttribLocation(program,"aPosition");
+
+  gl.enableVertexAttribArray(pos);
+  gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+
+  const textures=[];
+
+  for(let i=0;i<3;i++){
+
+    const texture=gl.createTexture();
+
+    gl.activeTexture(gl.TEXTURE0+i);
+    gl.bindTexture(gl.TEXTURE_2D,texture);
+
+    gl.texParameteri(
+      gl.TEXTURE_2D,
+      gl.TEXTURE_MIN_FILTER,
+      gl.LINEAR
+    );
+
+    gl.texParameteri(
+      gl.TEXTURE_2D,
+      gl.TEXTURE_MAG_FILTER,
+      gl.LINEAR
+    );
+
+    gl.texParameteri(
+      gl.TEXTURE_2D,
+      gl.TEXTURE_WRAP_S,
+      gl.CLAMP_TO_EDGE
+    );
+
+    gl.texParameteri(
+      gl.TEXTURE_2D,
+      gl.TEXTURE_WRAP_T,
+      gl.CLAMP_TO_EDGE
+    );
+
+    gl.texImage2D(
+      gl.TEXTURE_2D,0,
+      gl.RGBA,W,H,0,
+      gl.RGBA,gl.UNSIGNED_BYTE,null
+    );
+
+    textures.push(texture);
+  }
+
+  ["uWorld","uShape","uLight"].forEach((name,i)=>{
+    gl.uniform1i(gl.getUniformLocation(program,name),i);
+  });
+
+  gl.uniform2f(
+    gl.getUniformLocation(program,"uPixel"),
+    1/W,1/H
+  );
+
+  gpu={
+    program,
+    textures,
+    glow:gl.getUniformLocation(program,"uGlow")
+  };
+
+  gl.viewport(0,0,W,H);
+
+  $("rendererStatus").textContent="● WEBGL / GPU COMPOSITE";
+}
+
+if(gl){
+
+  try{
+    initGL();
+  }catch(error){
+
+    console.error(error);
+
+    const replacement=view.cloneNode(false);
+    view.replaceWith(replacement);
+
+    fallback=replacement.getContext("2d");
+    gl=null;
+
+    $("rendererStatus").textContent="CANVAS FALLBACK";
+  }
+
+}else{
+
+  fallback=view.getContext("2d");
+  $("rendererStatus").textContent="CANVAS FALLBACK";
+}
+
+function composite(){
+
+  if(!gl){
+
+    fallback.globalCompositeOperation="source-over";
+
+    fallback.drawImage(worldCanvas,0,0);
+    fallback.drawImage(shapeCanvas,0,0);
+
+    fallback.globalCompositeOperation="screen";
+    fallback.drawImage(lightCanvas,0,0);
+
+    fallback.globalCompositeOperation="source-over";
+
+    return;
+  }
+
+  const layers=[worldCanvas,shapeCanvas,lightCanvas];
+
+  gl.useProgram(gpu.program);
+
+  for(let i=0;i<3;i++){
+
+    gl.activeTexture(gl.TEXTURE0+i);
+
+    gl.bindTexture(
+      gl.TEXTURE_2D,
+      gpu.textures[i]
+    );
+
+    gl.texSubImage2D(
+      gl.TEXTURE_2D,0,0,0,
+      gl.RGBA,gl.UNSIGNED_BYTE,
+      layers[i]
+    );
+  }
+
+  gl.uniform1f(gpu.glow,+$("glow").value);
+
+  gl.drawArrays(gl.TRIANGLES,0,6);
+}
+
+/* =========================================================
+   03 / 视觉方案
+========================================================= */
+
+const variants=[
+
+  {
+    name:"01 — KINETIC SLASH",
+    desc:"Directional · Sharp · Fast Decay",
+
+    core:13,
+    coreLife:36,
+
+    wedgeLife:58,
+
+    wedges:[
+      [0,138,16],
+      [-19,86,9],
+      [23,65,7]
+    ],
+
+    streakCount:7,
+    streakLife:105,
+
+    sparks:5,
+    sparkLife:165,
+
+    debris:4,
+    debrisLife:215,
+
+    stop:32,
+    recoil:1,
+    shake:1,
+
+    scatter:1,
+    graphic:false
+  },
+
+  {
+    name:"02 — HEAVY IMPACT",
+    desc:"Compression · Weight · Fracture",
+
+    core:16,
+    coreLife:42,
+
+    wedgeLife:65,
+
+    wedges:[
+      [0,96,25],
+      [-29,62,15],
+      [31,54,12]
+    ],
+
+    streakCount:5,
+    streakLife:96,
+
+    sparks:4,
+    sparkLife:155,
+
+    debris:7,
+    debrisLife:235,
+
+    stop:49,
+    recoil:1.45,
+    shake:1.35,
+
+    scatter:1.3,
+    graphic:false
+  },
+
+  {
+    name:"03 — GRAPHIC PUNCH",
+    desc:"Graphic · Hard Edge · Negative Space",
+
+    core:11,
+    coreLife:31,
+
+    wedgeLife:52,
+
+    wedges:[
+      [-5,125,22],
+      [31,70,12],
+      [-32,56,8]
+    ],
+
+    streakCount:6,
+    streakLife:97,
+
+    sparks:4,
+    sparkLife:145,
+
+    debris:3,
+    debrisLife:190,
+
+    stop:27,
+    recoil:.9,
+    shake:.8,
+
+    scatter:.85,
+    graphic:true
+  }
+
+];
+
+let variant=0;
+let seed=4271;
+let direction=1;
+
+let showRoad=true;
+
+let autoplay=false;
+let slowMotion=false;
+
+let playing=false;
+let age=16;
+let roadTime=0;
+
+let lastFrame=performance.now();
+let lastHit=0;
+
+let firstPresented=false;
+let contactSheetVisible=false;
+
+let activeCount=0;
+let coreOpacity=0;
+
+const layerNames=[
+
+  ["core","L0 / 接触闪光","#fff9e8"],
+
+  ["wedge","L1 / 主冲击楔形","#ffe4a3"],
+
+  ["streak","L2 / 定向速度线","#ffb437"],
+
+  ["spark","L3 / 材质火星","#ff741a"],
+
+  ["debris","L4 / 微型碎屑","#a65537"],
+
+  ["pressure","L5 / 压力切片","#7bded2"]
+
+];
+
+const enabled={
+  core:true,
+  wedge:true,
+  streak:true,
+  spark:true,
+  debris:true,
+  pressure:false
+};
+
+for(const [key,name,color] of layerNames){
+
+  const label=document.createElement("label");
+
+  label.className="check";
+
+  label.innerHTML=`
+    <span>
+      <i class="dot" style="background:${color}"></i>
+      ${name}
+    </span>
+
+    <input
+      type="checkbox"
+      id="layer-${key}"
+      ${enabled[key]?"checked":""}
+    >
+  `;
+
+  $("layerControls").appendChild(label);
+
+  $("layer-"+key).onchange=e=>{
+    enabled[key]=e.target.checked;
+    render(age);
+  };
+}
+
+/* =========================================================
+   04 / 确定性粒子配置
+
+   每次播放采用同一批初始条件。
+   不依赖逐帧累加，因此可直接seek到任意毫秒。
+========================================================= */
+
+let particles=[];
+
+function buildParticles(){
+
+  particles=[];
+
+  const v=variants[variant];
+
+  const rng=seededRandom(seed);
+
+  function random(a,b){
+    return lerp(a,b,rng());
+  }
+
+  for(let i=0;i<v.streakCount;i++){
+
+    let angle;
+
+    if(i===v.streakCount-1){
+
+      angle=PI+rad(random(-30,30));
+
+    }else if(i===v.streakCount-2){
+
+      angle=rad(random(35,60))*(rng()>.5?1:-1);
+
+    }else{
+
+      angle=rad(random(-25,25));
+    }
+
+    particles.push({
+
+      type:"streak",
+
+      angle:angle*v.scatter,
+
+      speed:random(1000,1950),
+
+      drag:random(9,16),
+
+      gravity:random(50,260),
+
+      life:random(v.streakLife*.68,v.streakLife),
+
+      delay:random(0,7),
+
+      width:random(1.1,3.1),
+
+      exposure:random(.016,.036),
+
+      spin:0,
+
+      size:0
+
+    });
+
+    // 大角度反弹分支不随散射倍率偏离反向轴。
+    if(i===v.streakCount-1){
+      particles[particles.length-1].angle=angle;
+    }
+  }
+
+  for(let i=0;i<v.sparks;i++){
+
+    const a=i===0
+      ?PI+rad(random(-40,40))
+      :rad(random(-56,49));
+
+    particles.push({
+
+      type:"spark",
+
+      angle:a,
+
+      speed:random(660,1500),
+
+      drag:random(5,10),
+
+      gravity:random(470,1150),
+
+      life:random(v.sparkLife*.68,v.sparkLife),
+
+      delay:random(3,12),
+
+      width:random(.8,2.1),
+
+      exposure:random(.009,.023),
+
+      spin:0,
+
+      size:0
+    });
+  }
+
+  for(let i=0;i<v.debris;i++){
+
+    particles.push({
+
+      type:"debris",
+
+      angle:rad(random(-90,78)),
+
+      speed:random(300,790),
+
+      drag:random(4,8),
+
+      gravity:random(680,1550),
+
+      life:random(v.debrisLife*.72,v.debrisLife),
+
+      delay:random(3,12),
+
+      width:1,
+
+      exposure:0,
+
+      spin:random(-11,11),
+
+      size:random(2.7,6.9)*(variant===1?1.2:1),
+
+      rotation:random(0,PI*2),
+
+      tint:rng()
+    });
+  }
+
+  $("seedValue").textContent=seed;
+}
+
+buildParticles();
+
+/* =========================================================
+   05 / 程序化赛道
+========================================================= */
+
+const buildings=[];
+
+{
+  const random=seededRandom(901);
+
+  for(let i=0;i<28;i++){
+
+    buildings.push({
+      x:i*92,
+      w:55+random()*72,
+      h:50+random()*200,
+      tint:random()
+    });
+  }
+}
+
+function drawBackground(c,t){
+
+  const sky=c.createLinearGradient(0,0,0,H);
+
+  if(showRoad){
+
+    sky.addColorStop(0,"#080c16");
+    sky.addColorStop(.55,"#182639");
+    sky.addColorStop(1,"#0a101a");
+
+  }else{
+
+    sky.addColorStop(0,"#05070b");
+    sky.addColorStop(1,"#090d14");
+  }
+
+  c.fillStyle=sky;
+  c.fillRect(-50,-50,W+100,H+100);
+
+  if(!showRoad){
+
+    line(c,0,600,W,600,1,"#14202c");
+
+    return;
+  }
+
+  const scroll=t*.001;
+
+  // 远处城市。
+  for(const b of buildings){
+
+    const x=((b.x-scroll*32)%2576+2576)%2576-200;
+    const y=434-b.h;
+
+    c.fillStyle=b.tint>.5?"#111c2b":"#0d1725";
+    c.fillRect(x,y,b.w,b.h);
+
+    for(let j=0;j<4;j++){
+
+      const wx=x+10+j*15;
+
+      if(wx>x+b.w-5)break;
+
+      c.fillStyle=j%2
+        ?"rgba(84,157,178,.09)"
+        :"rgba(161,101,196,.07)";
+
+      c.fillRect(wx,y+20,5,b.h*.65);
+    }
+
+    if(b.tint>.65){
+
+      line(c,x,y+4,x+b.w*.7,y+4,2,"#6c5da2",.38);
+    }
+  }
+
+  // 远处天际雾。
+  const haze=c.createLinearGradient(0,320,0,500);
+
+  haze.addColorStop(0,"rgba(41,79,111,0)");
+  haze.addColorStop(1,"rgba(51,90,116,.25)");
+
+  c.fillStyle=haze;
+  c.fillRect(0,320,W,180);
+
+  // 护栏。
+  c.fillStyle="#101b29";
+  c.fillRect(-40,423,W+80,22);
+
+  c.fillStyle="#243749";
+  c.fillRect(-40,423,W+80,4);
+
+  for(let i=-1;i<14;i++){
+
+    const x=i*132-(scroll*470)%132;
+
+    c.fillStyle="#192b3b";
+    c.fillRect(x,425,12,58);
+
+    line(c,x,428,x+34,428,3,"#85b7c0",.45);
+  }
+
+  // 路面。
+  const road=c.createLinearGradient(0,460,0,H);
+
+  road.addColorStop(0,"#17212d");
+  road.addColorStop(.6,"#111a25");
+  road.addColorStop(1,"#0b111b");
+
+  c.fillStyle=road;
+  c.fillRect(-40,468,W+80,H-410);
+
+  line(c,0,479,W,479,2,"#374b5b",.7);
+
+  for(let i=-2;i<7;i++){
+
+    const x=i*330-(scroll*1250)%330;
+
+    poly(c,[
+      x,646,
+      x+155,646,
+      x+145,652,
+      x-17,652
+    ],"#435368",.55);
+  }
+
+  for(let i=0;i<35;i++){
+
+    const x=((i*187-scroll*890)%1520+1520)%1520-150;
+    const y=490+(i*47)%224;
+
+    line(c,x,y,x+55+(i%3)*80,y,.8,"#405169",.23);
+  }
+}
+
+/* =========================================================
+   06 / 原创低多边形摩托
+========================================================= */
+
+function wheel(c,x,y,r,t){
+
+  c.save();
+  c.translate(x,y);
+
+  circle(c,0,0,r,"#060911");
+  circle(c,0,0,r-7,"#151e2a");
+  circle(c,0,0,r-12,"#050a12");
+
+  c.save();
+  c.rotate(t*.012);
+
+  for(let i=0;i<9;i++){
+
+    c.rotate(PI*2/9);
+
+    poly(c,[
+      3,-6,
+      r-17,-3,
+      r-20,2,
+      4,6
+    ],i%2?"#243444":"#354559");
+  }
+
+  c.restore();
+
+  c.beginPath();
+
+  c.arc(0,0,r-14,0,PI*2);
+
+  c.strokeStyle="#207c91";
+  c.lineWidth=3;
+  c.stroke();
+
+  c.beginPath();
+
+  c.arc(0,0,r-15,PI*.7,PI*1.6);
+
+  c.strokeStyle="#52c9d3";
+  c.lineWidth=2;
+  c.stroke();
+
+  circle(c,0,0,20,"#2a394c");
+  circle(c,0,0,13,"#0c1521");
+  circle(c,0,0,5,"#a9dae3");
+
+  c.restore();
+}
+
+function bike(c,t){
+
+  ellipse(c,616,604,355,24,"#02060b",.74);
+
+  wheel(c,419,524,85,t);
+  wheel(c,825,524,85,t);
+
+  // 后摇臂。
+  line(c,419,524,596,494,19,"#182536");
+  line(c,419,520,596,489,5,"#436a7e");
+
+  // 前叉。
+  line(c,749,354,825,524,14,"#263a52");
+  line(c,758,356,833,524,5,"#6bacc0");
+
+  // 车架。
+  line(c,439,445,585,538,16,"#263443");
+  line(c,585,538,700,402,17,"#354e61");
+  line(c,508,409,583,528,13,"#324a5e");
+
+  // 尾部。
+  poly(c,[
+    342,382,492,367,571,404,
+    507,443,396,420
+  ],"#253654");
+
+  poly(c,[
+    342,382,492,367,546,392,
+    416,401
+  ],"#3c5b80");
+
+  poly(c,[
+    342,382,416,401,396,420
+  ],"#172439");
+
+  poly(c,[
+    416,401,547,392,507,443
+  ],"#314478");
+
+  neonLine(c,353,389,402,398,5,"#ff557e");
+
+  // 发动机。
+  poly(c,[
+    499,420,603,401,701,433,676,520,
+    622,558,528,528
+  ],"#142332");
+
+  poly(c,[
+    524,439,603,425,662,449,
+    632,518,569,510
+  ],"#243b4a");
+
+  for(let i=0;i<5;i++){
+
+    line(c,547,447+i*10,640-i*3,447+i*10,
+      3,"#526678",.8);
+  }
+
+  // 整流罩。
+  poly(c,[
+    618,386,717,348,799,374,
+    827,410,744,468,682,515,
+    620,452
+  ],"#1c4960");
+
+  poly(c,[
+    618,386,717,348,799,374,
+    710,412
+  ],"#376386");
+
+  poly(c,[
+    710,412,799,374,827,410,744,468
+  ],"#3350a2");
+
+  poly(c,[
+    710,412,744,468,682,515,665,462
+  ],"#252e60");
+
+  poly(c,[
+    618,386,710,412,665,462
+  ],"#203457");
+
+  // 油箱。
+  poly(c,[
+    522,382,570,341,662,337,
+    708,365,678,410,566,424
+  ],"#2c5465");
+
+  poly(c,[
+    522,382,570,341,662,337,631,377
+  ],"#4587a0");
+
+  poly(c,[
+    631,377,662,337,708,365,678,410
+  ],"#304e7a");
+
+  poly(c,[
+    522,382,631,377,678,410,566,424
+  ],"#263c64");
+
+  // 座椅。
+  poly(c,[
+    404,358,510,351,573,380,546,396,
+    440,383
+  ],"#101925");
+
+  // 排气管。
+  poly(c,[
+    365,491,475,495,551,522,
+    512,542,389,520
+  ],"#2c4354");
+
+  poly(c,[
+    365,491,475,495,551,522,
+    441,514
+  ],"#537183");
+
+  // 霓虹轮廓。
+  neonLine(c,694,431,767,414,4,"#42d4d5");
+  neonLine(c,767,414,807,396,3,"#71f4e5");
+
+  line(c,548,394,614,391,3,"#5f8cff");
+
+  neonLine(c,431,414,500,429,3,"#308dca");
+
+  // 车把。
+  line(c,708,358,727,311,8,"#2c485a");
+  line(c,711,313,759,309,8,"#455d6c");
+
+  line(c,741,310,765,303,4,"#76c3d3");
+
+  // 前灯。
+  poly(c,[
+    774,370,804,377,816,393,
+    782,390
+  ],"#b5fff3");
+
+  neonLine(c,780,387,811,390,3,"#90f5ec");
+}
+
+/* =========================================================
+   07 / 骑手与受击姿态
+========================================================= */
+
+function reactionAt(ms){
+
+  if(ms<0||!$("reaction").checked){
+    return 0;
+  }
+
+  const v=variants[variant];
+
+  const t=ms*.001;
+
+  const attack=1-Math.exp(-t*27);
+
+  const release=Math.exp(-Math.max(0,t-.055)*18);
+
+  const spring=Math.cos(Math.max(0,t-.065)*17);
+
+  return attack*release*spring*
+    v.recoil*(+$("power").value);
+}
+
+function rider(c,ms){
+
+  const react=reactionAt(ms);
+
+  // 下半身保持与车辆正常连接。
+  poly(c,[
+    493,342,558,341,607,383,
+    556,442,488,412,466,378
+  ],"#243054");
+
+  poly(c,[
+    493,342,558,341,607,383,
+    537,387
+  ],"#385182");
+
+  poly(c,[
+    537,387,607,383,556,442,
+    488,412
+  ],"#17274b");
+
+  // 膝盖。
+  poly(c,[
+    555,401,607,396,627,439,
+    584,465,547,440
+  ],"#2e4674");
+
+  poly(c,[
+    555,401,607,396,584,438,547,440
+  ],"#447692");
+
+  // 小腿。
+  poly(c,[
+    547,436,584,451,551,512,
+    511,501
+  ],"#1d3150");
+
+  poly(c,[
+    511,491,552,501,573,517,
+    562,528,499,514
+  ],"#142336");
+
+  line(c,519,507,557,517,3,"#3f9da7");
+
+  c.save();
+
+  c.translate(501,358);
+
+  c.rotate(direction*react*.105);
+
+  c.translate(-501,-358);
+
+  c.translate(direction*react*12,-react*4);
+
+  // 背部。
+  poly(c,[
+    469,337,470,275,499,228,
+    556,216,606,248,
+    612,314,562,357,
+    511,366
+  ],"#223550");
+
+  poly(c,[
+    470,275,499,228,556,216,
+    534,284
+  ],"#355e7c");
+
+  poly(c,[
+    534,284,556,216,606,248,
+    578,302
+  ],"#2f5180");
+
+  poly(c,[
+    470,275,534,284,511,366,
+    469,337
+  ],"#233258");
+
+  poly(c,[
+    534,284,578,302,562,357,511,366
+  ],"#182646");
+
+  poly(c,[
+    578,302,606,248,612,314,562,357
+  ],"#344e76");
+
+  poly(c,[
+    474,284,493,278,492,315,
+    473,326
+  ],"#5f39a0");
+
+  // 肩甲。
+  poly(c,[
+    499,228,533,213,564,228,
+    570,250,534,267,497,251
+  ],"#3e7290");
+
+  poly(c,[
+    499,228,533,213,564,228,530,234
+  ],"#6bb3bd");
+
+  poly(c,[
+    530,234,564,228,570,250,534,267
+  ],"#3e4b8b");
+
+  line(c,475,273,496,233,3,"#5fd4d5");
+  line(c,496,233,528,219,3,"#53a2bd");
+
+  // 手臂。
+  const handX=732;
+  const handY=309;
+
+  const elbowX=636-direction*react*7;
+  const elbowY=292+react*9;
+
+  poly(c,[
+    554,244,581,237,
+    elbowX+13,elbowY-13,
+    elbowX-7,elbowY+14,
+    584,278
+  ],"#2a4361");
+
+  poly(c,[
+    554,244,581,237,
+    elbowX+13,elbowY-13,
+    elbowX-4,elbowY-5
+  ],"#45718e");
+
+  poly(c,[
+    elbowX-7,elbowY-10,
+    handX-10,handY-12,
+    handX+3,handY+8,
+    elbowX,elbowY+14
+  ],"#263758");
+
+  poly(c,[
+    elbowX-7,elbowY-10,
+    handX-10,handY-12,
+    handX-7,handY-3,
+    elbowX,elbowY+4
+  ],"#405e8e");
+
+  line(c,elbowX+15,elbowY-5,
+    handX-21,handY-7,3,"#579cb0");
+
+  poly(c,[
+    713,295,738,296,746,311,
+    733,322,713,312
+  ],"#2b5061");
+
+  // 颈部。
+  poly(c,[
+    539,218,575,208,601,232,
+    577,251,551,243
+  ],"#182a41");
+
+  // 头部受击叠加。
+  c.save();
+
+  c.translate(572,211);
+
+  c.rotate(direction*react*.165);
+
+  c.translate(direction*react*9,-react*4);
+
+  c.translate(-572,-211);
+
+  // 头盔主体。
+  poly(c,[
+    524,166,537,135,568,119,
+    607,124,635,149,646,177,
+    632,209,607,226,
+    564,226,535,207,521,187
+  ],"#28405e");
+
+  poly(c,[
+    524,166,537,135,568,119,
+    573,153
+  ],"#417493");
+
+  poly(c,[
+    537,135,568,119,607,124,
+    573,153
+  ],"#5a9eaa");
+
+  poly(c,[
+    573,153,607,124,635,149,
+    620,163
+  ],"#385a83");
+
+  poly(c,[
+    524,166,573,153,561,193,
+    521,187
+  ],"#303b75");
+
+  poly(c,[
+    521,187,561,193,564,226,
+    535,207
+  ],"#263154");
+
+  poly(c,[
+    561,193,604,184,632,209,
+    607,226,564,226
+  ],"#345071");
+
+  // 护目镜。
+  poly(c,[
+    565,157,620,150,641,163,
+    644,181,608,192,563,181
+  ],"#071523");
+
+  poly(c,[
+    565,157,620,150,641,163,
+    596,167,563,175
+  ],"#16364e");
+
+  poly(c,[
+    591,159,620,154,637,162,
+    604,166
+  ],"#508d9b");
+
+  // 下巴。
+  poly(c,[
+    604,191,642,181,632,209,
+    608,219,592,211
+  ],"#2c4570");
+
+  poly(c,[
+    607,197,637,190,631,202,
+    612,209
+  ],"#172b42");
+
+  // 头盔冷色轮廓。
+  neonLine(c,526,166,540,136,3,"#47c9d8");
+
+  neonLine(c,540,136,568,122,3,"#76e4d7");
+
+  line(c,568,122,607,126,3,"#6eafbd");
+
+  line(c,569,157,619,151,2,"#83e7df");
+
+  line(c,586,220,608,219,2,"#3795b3");
+
+  // 侧边护甲。
+  poly(c,[
+    530,173,550,164,560,179,
+    552,196,532,193
+  ],"#302f61");
+
+  poly(c,[
+    532,173,548,169,553,178,
+    536,184
+  ],"#6c53a5");
+
+  c.restore();
+  c.restore();
+}
+
+/* =========================================================
+   08 / 攻击接触位置与局部Hit Stop
+========================================================= */
+
+function contact(){
+
+  return direction===1
+    ?{x:524,y:174}
+    :{x:641,y:173};
+}
+
+function axis(){
+
+  return direction===1
+    ?rad(-11)
+    :PI+rad(11);
+}
+
+function weapon(c,ms){
+
+  if(ms<-60||ms>185)return;
+
+  const p=contact();
+  const a=axis();
+
+  const v=variants[variant];
+
+  const hold=$("hitstop").checked?v.stop:0;
+
+  let distance=0;
+  let fade=1;
+
+  if(ms<0){
+
+    distance=190*Math.pow(-ms/60,1.4);
+
+  }else{
+
+    const r=clamp((ms-hold)/130);
+
+    distance=170*easeOut(r);
+    fade=1-r;
+  }
+
+  if(fade<=0)return;
+
+  c.save();
+
+  c.translate(
+    p.x-Math.cos(a)*distance,
+    p.y-Math.sin(a)*distance
+  );
+
+  c.rotate(a);
+
+  c.globalAlpha=fade;
+
+  // 压低武器亮度，避免与打击特效争夺视觉中心。
+  c.fillStyle="#222d3b";
+
+  c.beginPath();
+  c.moveTo(-270,-6);
+  c.lineTo(-8,-9);
+  c.lineTo(3,-5);
+  c.lineTo(3,6);
+  c.lineTo(-10,9);
+  c.lineTo(-270,6);
+  c.fill();
+
+  c.fillStyle="#4d6476";
+
+  c.beginPath();
+  c.moveTo(-265,-6);
+  c.lineTo(-9,-9);
+  c.lineTo(-4,-5);
+  c.lineTo(-270,-2);
+  c.fill();
+
+  c.fillStyle="#7694a5";
+  c.fillRect(-17,-8,6,15);
+
+  c.restore();
+}
+
+/* =========================================================
+   09 / 核心VFX几何函数
+========================================================= */
+
+// 非规则渐缩打击楔形。
+// 不使用完整星芒或对称复制。
+function wedge(c,x,y,a,length,width,color,alpha,skew=.12){
+
+  if(length<=0||width<=0||alpha<=0)return;
+
+  c.save();
+
+  c.translate(x,y);
+  c.rotate(a);
+
+  poly(c,[
+    -width*.35,0,
+
+    length*.12,-width*.45,
+
+    length*.39,-width*.37,
+
+    length,-width*skew,
+
+    length*.36,width*.21,
+
+    length*.18,width*.53,
+
+    0,width*.19
+  ],color,alpha);
+
+  c.restore();
+}
+
+// 速度对齐的渐缩拖尾。
+function taperedStreak(c,x,y,vx,vy,length,width,color,alpha){
+
+  const speed=Math.hypot(vx,vy);
+
+  if(speed<.01||length<.1||alpha<=0)return;
+
+  const ux=vx/speed;
+  const uy=vy/speed;
+
+  const nx=-uy;
+  const ny=ux;
+
+  const tx=x-ux*length;
+  const ty=y-uy*length;
+
+  const mx=x-ux*length*.22;
+  const my=y-uy*length*.22;
+
+  poly(c,[
+
+    x,y,
+
+    mx+nx*width*.52,
+    my+ny*width*.52,
+
+    tx,ty,
+
+    mx-nx*width*.48,
+    my-ny*width*.48
+
+  ],color,alpha);
+}
+
+/* =========================================================
+   10 / L0 Contact Flash
+========================================================= */
+
+function contactFlash(ms,p,a,v,power){
+
+  if(!enabled.core||ms<0||ms>=v.coreLife)return;
+
+  const t=ms/v.coreLife;
+
+  const alpha=Math.exp(-3.1*t)*(1-t*.55);
+
+  const r=v.core*power*(1-.43*t);
+
+  coreOpacity=alpha;
+
+  activeCount++;
+
+  light.save();
+
+  light.translate(p.x,p.y);
+  light.rotate(a);
+
+  // 非对称压缩菱形核心。
+  poly(light,[
+
+    -r*.75,-r*.08,
+
+    -r*.21,-r*.79,
+
+    r*.40,-r*.51,
+
+    r*1.40,-r*.06,
+
+    r*.35,r*.63,
+
+    -r*.08,r*.83
+
+  ],"#fff9e8",alpha);
+
+  // 短促反向压缩片。
+  poly(light,[
+
+    -r*1.66,-r*.14,
+
+    -r*.26,-r*.25,
+
+    r*.06,0,
+
+    -r*.49,r*.22
+
+  ],"#ffe8af",alpha*.77);
+
+  light.restore();
+}
+
+/* =========================================================
+   11 / L1 Impact Wedge
+========================================================= */
+
+function impactWedges(ms,p,a,v,power){
+
+  if(!enabled.wedge||ms<0||ms>=v.wedgeLife)return;
+
+  const t=ms/v.wedgeLife;
+
+  const envelope=Math.pow(1-t,1.45);
+
+  const expansion=.63+.37*easeOut(ms/24);
+
+  const shift=12*easeOut(t);
+
+  for(let i=0;i<v.wedges.length;i++){
+
+    const item=v.wedges[i];
+
+    const angle=a+rad(item[0]);
+
+    const length=item[1]*
+      expansion*power*(1-.14*t);
+
+    const width=item[2]*
+      power*(1-t*.66);
+
+    const x=p.x+Math.cos(angle)*shift;
+    const y=p.y+Math.sin(angle)*shift;
+
+    const alpha=envelope*(i===0?.94:.79);
+
+    activeCount++;
+
+    // 深色底衬，仅Graphic方案使用。
+    if(v.graphic){
+
+      wedge(
+        shape,
+        x+2,y+4,
+        angle,
+        length*1.025,
+        width*1.34,
+        "#321d1c",
+        alpha*.91
+      );
+    }
+
+    // 主轮廓采用透明形态，不直接无限叠加发光。
+    wedge(
+      shape,
+      x,y,
+      angle,
+      length,
+      width,
+      i===0?"#ffc151":"#ed7622",
+      alpha,
+      i===1?-.18:.12
+    );
+
+    // 细锐的内芯。
+    wedge(
+      light,
+      x,y,
+      angle-.012,
+      length*(i===0?.69:.48),
+      width*.35,
+      i===0?"#ffe7a2":"#ffb331",
+      alpha*.78
+    );
+
+    // 主形态内部的非对称负空间切口。
+    if(v.graphic&&i===0){
+
+      shape.save();
+
+      shape.translate(x,y);
+      shape.rotate(angle);
+
+      poly(shape,[
+
+        length*.28,width*.09,
+
+        length*.66,-width*.035,
+
+        length*.35,width*.28
+
+      ],"#462417",alpha*.8);
+
+      shape.restore();
+    }
+  }
+
+  // 单侧短促反向反作用力，不形成星芒。
+  wedge(
+    shape,
+    p.x,p.y,
+    a+PI+.40,
+    31*power*expansion,
+    6*power,
+    "#cb6728",
+    envelope*.75
+  );
+
+  activeCount++;
+}
+
+/* =========================================================
+   12 / L2 L3 L4
+   解析弹道运动，可直接seek任意时刻
+========================================================= */
+
+function renderParticle(q,ms,p,a,power){
+
+  if(!enabled[q.type])return;
+
+  const local=ms-q.delay;
+
+  if(local<0||local>=q.life)return;
+
+  const t=local*.001;
+  const u=local/q.life;
+
+  const ang=a+q.angle;
+
+  const multiplier=Math.sqrt(power);
+
+  const speed0=q.speed*multiplier;
+
+  const decay=Math.exp(-q.drag*t);
+
+  const displacement=
+    speed0*(1-decay)/q.drag;
+
+  const initialSpeed=speed0*decay;
+
+  const gravity=q.gravity;
+
+  // 摄像机跟随目标时的相对空气漂移。
+  const airflow=+$("speed").value;
+
+  const drift=
+    -airflow*460*
+    (t-(1-Math.exp(-7*t))/7);
+
+  const driftVelocity=
+    -airflow*460*(1-Math.exp(-7*t));
+
+  const x=p.x+
+    Math.cos(ang)*displacement+
+    drift;
+
+  const y=p.y+
+    Math.sin(ang)*displacement+
+    .5*gravity*t*t;
+
+  const vx=Math.cos(ang)*initialSpeed+
+    driftVelocity;
+
+  const vy=Math.sin(ang)*initialSpeed+
+    gravity*t;
+
+  const speed=Math.hypot(vx,vy);
+
+  activeCount++;
+
+  if(q.type==="streak"){
+
+    const alpha=Math.pow(1-u,1.05);
+
+    const length=Math.min(
+      66*power,
+      speed*q.exposure
+    );
+
+    const width=q.width*
+      (1-u*.56)*
+      multiplier;
+
+    taperedStreak(
+      light,x,y,vx,vy,
+      length,width,
+      u<.35?"#ffcd68":"#ff902b",
+      alpha*.87
+    );
+
+    // 极细的头部亮片。
+    if(u<.47){
+
+      taperedStreak(
+        light,x,y,vx,vy,
+        length*.20,
+        width*.72,
+        "#fff1b9",
+        alpha*.74
+      );
+    }
+
+  }else if(q.type==="spark"){
+
+    const alpha=Math.pow(1-u,1.22);
+
+    const length=Math.min(
+      30,
+      speed*q.exposure
+    );
+
+    const color=u<.20
+      ?"#ffe2a0"
+      :u<.58
+        ?"#ff9a36"
+        :"#db501b";
+
+    taperedStreak(
+      light,x,y,vx,vy,
+      length,
+      q.width*(1-u*.52),
+      color,
+      alpha*.88
+    );
+
+  }else if(q.type==="debris"){
+
+    // 暗色低多边形碎片。
+    // 避免大块白色矩形长时间停留。
+
+    const alpha=
+      u<.5
+        ?.94
+        :.94*Math.pow((1-u)*2,1.35);
+
+    const size=q.size*
+      (1-u*.23)*
+      multiplier;
+
+    const angle=q.rotation+q.spin*t;
+
+    shape.save();
+
+    shape.translate(x,y);
+    shape.rotate(angle);
+
+    const color=q.tint>.6
+      ?"#804126"
+      :q.tint>.30
+        ?"#453544"
+        :"#392a2a";
+
+    poly(shape,[
+
+      -size*.83,-size*.26,
+
+      size*.37,-size*.71,
+
+      size*.95,size*.15,
+
+      -size*.27,size*.76
+
+    ],color,alpha);
+
+    poly(shape,[
+
+      -size*.83,-size*.26,
+
+      size*.37,-size*.71,
+
+      size*.06,size*.04
+
+    ],"#c37644",alpha*.56);
+
+    shape.restore();
+  }
+}
+
+/* =========================================================
+   13 / L5 可选压力切片
+========================================================= */
+
+function pressureAccent(ms,p,a,power){
+
+  if(!enabled.pressure||ms<0||ms>49)return;
+
+  const u=ms/49;
+
+  const alpha=Math.pow(1-u,1.6);
+
+  const distance=16+47*easeOut(u);
+
+  shape.save();
+
+  shape.translate(p.x,p.y);
+  shape.rotate(a);
+
+  // 非闭合、非完整圆弧的稀薄压力切片。
+  poly(shape,[
+
+    distance-13,-28*power,
+
+    distance+3,-12*power,
+
+    distance+8,3,
+
+    distance+3,16*power,
+
+    distance-5,20*power,
+
+    distance+1,3,
+
+    distance-2,-12*power
+
+  ],"#ffcb89",alpha*.42);
+
+  shape.restore();
+
+  activeCount++;
+}
+
+/* =========================================================
+   14 / Camera Impulse
+========================================================= */
+
+function cameraImpulse(ms){
+
+  if(!$("camera").checked||ms<0||ms>180){
+    return {x:0,y:0,roll:0};
+  }
+
+  const v=variants[variant];
+
+  const t=ms*.001;
+
+  const power=+$("power").value;
+
+  const damping=Math.exp(-25*t);
+
+  const amplitude=v.shake*power;
+
+  return {
+
+    x:-direction*amplitude*4.1*
+      damping*Math.cos(73*t),
+
+    y:amplitude*1.9*
+      damping*Math.sin(90*t+.35),
+
+    roll:-direction*amplitude*.0038*
+      damping*Math.cos(69*t)
+  };
+}
+
+function applyCamera(c,cam){
+
+  c.translate(
+    W*.5+cam.x,
+    H*.5+cam.y
+  );
+
+  c.rotate(cam.roll);
+
+  c.translate(-W*.5,-H*.5);
+}
+
+/* =========================================================
+   15 / 主渲染
+========================================================= */
+
+function render(ms,customRoadTime=roadTime,updateUI=true){
+
+  const v=variants[variant];
+
+  const p=contact();
+  const a=axis();
+
+  const power=+$("power").value;
+
+  activeCount=0;
+  coreOpacity=0;
+
+  const cam=cameraImpulse(ms);
+
+  for(const c of [world,shape,light]){
+
+    c.setTransform(1,0,0,1,0,0);
+
+    c.globalAlpha=1;
+
+    c.globalCompositeOperation="source-over";
+
+    c.clearRect(0,0,W,H);
+
+    c.save();
+
+    applyCamera(c,cam);
+  }
+
+  drawBackground(world,customRoadTime);
+
+  bike(world,customRoadTime);
+
+  rider(world,ms);
+
+  weapon(world,ms);
+
+  if(ms>=0){
+
+    // 暗色碎片先画。
+    for(const q of particles){
+
+      if(q.type==="debris"){
+        renderParticle(q,ms,p,a,power);
+      }
+    }
+
+    pressureAccent(ms,p,a,power);
+
+    impactWedges(ms,p,a,v,power);
+
+    // 射线和火星。
+    for(const q of particles){
+
+      if(q.type!=="debris"){
+        renderParticle(q,ms,p,a,power);
+      }
+    }
+
+    contactFlash(ms,p,a,v,power);
+  }
+
+  if($("debug").checked){
+
+    line(shape,p.x-12,p.y,p.x+12,p.y,1.5,"#77ffbc");
+
+    line(shape,p.x,p.y-12,p.x,p.y+12,1.5,"#77ffbc");
+
+    line(
+      shape,
+      p.x,p.y,
+      p.x+Math.cos(a)*180,
+      p.y+Math.sin(a)*180,
+      1.5,"#72f7d7",.8
+    );
+
+    shape.fillStyle="#72f7d7";
+
+    shape.font="12px monospace";
+
+    shape.fillText(
+      "CONTACT / IMPULSE",
+      p.x-55,p.y-42
+    );
+  }
+
+  for(const c of [world,shape,light]){
+    c.restore();
+  }
+
+  composite();
+
+  if(updateUI){
+    updateMetrics(ms);
+  }
+}
+
+/* =========================================================
+   16 / 预览工作台
+========================================================= */
+
+function stageName(ms){
+
+  if(ms<0)return "ANTICIPATION / 接触前";
+
+  if(ms<25)return "01 / CONTACT IMPULSE";
+
+  if(ms<65)return "02 / KINETIC RELEASE";
+
+  if(ms<120)return "03 / SPARK DISPERSION";
+
+  if(ms<240)return "04 / MATERIAL RESIDUAL";
+
+  return "SETTLED / READY";
+}
+
+function updateMetrics(ms){
+
+  const m=Math.round(ms);
+
+  $("timeValue").textContent=
+    (m>=0?"+":"")+m+" ms";
+
+  $("time").value=clamp(m,-60,360);
+
+  $("liveTime").innerHTML=
+    `EVENT <b>${m>=0?"+":""}${m} ms</b>`;
+
+  $("stageLabel").textContent=stageName(ms);
+
+  $("particles").textContent=activeCount;
+
+  $("coreAlpha").textContent=
+    Math.round(coreOpacity*100)+"%";
+
+  const ratio=clamp((ms+60)/420);
+
+  document.querySelectorAll(".cursor").forEach(c=>{
+    c.style.left=(ratio*100)+"%";
+  });
+}
+
+function rebuildTracks(){
+
+  const v=variants[variant];
+
+  const tracks=[
+
+    ["CONTACT",0,v.coreLife,"#fff3d0"],
+
+    ["IMPACT",0,v.wedgeLife,"#ffbf51"],
+
+    ["STREAKS",0,v.streakLife+7,"#ff982f"],
+
+    ["SPARKS",3,v.sparkLife+12,"#ea6623"],
+
+    ["DEBRIS",3,v.debrisLife+12,"#8d5840"],
+
+    ["HIT STOP",0,v.stop,"#62ddcc"],
+
+    ["REACTION",0,280,"#5381ad"]
+
+  ];
+
+  $("tracks").innerHTML="";
+
+  for(const [name,start,end,color] of tracks){
+
+    const row=document.createElement("div");
+
+    row.className="track";
+
+    row.innerHTML=`
+
+      <span>${name}</span>
+
+      <div class="trackbg">
+
+        <div class="trackfill"
+          style="
+            left:${(start+60)/420*100}%;
+            width:${(end-start)/420*100}%;
+            background:linear-gradient(
+              90deg,${color},${color}44
+            );
+          ">
+        </div>
+
+        <div class="cursor"></div>
+
+      </div>
+    `;
+
+    $("tracks").appendChild(row);
+  }
+}
+
+const keys=[-56,0,8,16,33,50,67,83,100,123,150,200,240,320];
+
+for(const ms of keys){
+
+  const b=document.createElement("button");
+
+  b.textContent=(ms>=0?"+":"")+ms;
+
+  b.onclick=()=>seek(ms);
+
+  $("keybuttons").appendChild(b);
+}
+
+function seek(ms){
+
+  playing=false;
+
+  autoplay=false;
+
+  $("auto").classList.remove("active");
+
+  age=ms;
+
+  render(age);
+}
+
+function trigger(){
+
+  age=0;
+  playing=true;
+  firstPresented=false;
+
+  lastHit=performance.now();
+
+  if(!$("lockSeed").checked){
+
+    seed=1000+Math.floor(Math.random()*9000);
+
+    buildParticles();
+  }
+
+  // 可靠呈现首次峰值。
+  render(0);
+}
+
+function setVariant(index){
+
+  variant=index;
+
+  const v=variants[index];
+
+  $("variantTitle").textContent=v.name;
+  $("variantDesc").textContent=v.desc;
+
+  document.querySelectorAll("[data-variant]").forEach(b=>{
+
+    b.classList.toggle(
+      "active",
+      +b.dataset.variant===index
+    );
+  });
+
+  buildParticles();
+  rebuildTracks();
+
+  trigger();
+}
+
+function flipDirection(){
+
+  direction*=-1;
+
+  $("direction").textContent=
+    "方向："+(direction===1?"→":"←")+" D";
+
+  trigger();
+}
+
+function toggleAuto(){
+
+  autoplay=!autoplay;
+
+  $("auto").classList.toggle("active",autoplay);
+
+  if(autoplay)trigger();
+}
+
+/* =========================================================
+   17 / 九宫格接触表
+========================================================= */
+
+function createContactSheet(){
+
+  const sheet=$("sheet");
+
+  const c=sheet.getContext("2d");
+
+  const tw=480;
+  const th=270;
+
+  const gap=9;
+  const label=28;
+
+  sheet.width=tw*3+gap*4;
+
+  sheet.height=(th+label)*3+gap*4;
+
+  c.fillStyle="#0a0f17";
+  c.fillRect(0,0,sheet.width,sheet.height);
+
+  const samples=[
+    -56,18,36,
+    53,70,123,
+    158,245,352
+  ];
+
+  const fixedRoad=1800;
+
+  for(let i=0;i<samples.length;i++){
+
+    const ms=samples[i];
+
+    render(ms,fixedRoad,false);
+
+    const x=gap+(i%3)*(tw+gap);
+
+    const y=gap+Math.floor(i/3)*(th+label+gap);
+
+    // 局部放大，固定为同一裁切参数。
+    const sw=900;
+    const sh=506.25;
+
+    c.drawImage(
+      $("view"),
+      150,48,sw,sh,
+      x,y,tw,th
+    );
+
+    c.fillStyle="#131d29";
+    c.fillRect(x,y+th,tw,label);
+
+    c.fillStyle="#8af5e8";
+    c.font="bold 13px monospace";
+
+    c.fillText(
+      (ms>=0?"+":"")+ms+" ms",
+      x+10,y+th+19
+    );
+
+    c.fillStyle="#8297ac";
+    c.font="11px monospace";
+
+    c.fillText(
+      "FX "+activeCount+
+      "  CORE "+Math.round(coreOpacity*100)+
+      "%  SEED "+seed,
+      x+125,y+th+19
+    );
+  }
+
+  sheet.style.display="block";
+
+  contactSheetVisible=true;
+
+  $("sheetBtn").classList.add("active");
+
+  $("sheetBtn").textContent="关闭九宫格";
+
+  render(age);
+}
+
+$("sheetBtn").onclick=()=>{
+
+  if(contactSheetVisible){
+
+    $("sheet").style.display="none";
+
+    contactSheetVisible=false;
+
+    $("sheetBtn").classList.remove("active");
+
+    $("sheetBtn").textContent="九宫格检查";
+
+  }else{
+
+    createContactSheet();
+  }
+};
+
+/* =========================================================
+   18 / UI事件
+========================================================= */
+
+$("view").addEventListener("click",trigger);
+
+$("hit").onclick=trigger;
+
+$("auto").onclick=toggleAuto;
+
+$("direction").onclick=flipDirection;
+
+$("time").oninput=e=>seek(+e.target.value);
+
+$("sceneToggle").onclick=()=>{
+
+  showRoad=!showRoad;
+
+  $("sceneToggle").textContent=
+    showRoad?"赛道背景":"纯黑工作台";
+
+  $("sceneToggle").classList.toggle("active",!showRoad);
+
+  render(age);
+};
+
+$("slow").onclick=()=>{
+
+  slowMotion=!slowMotion;
+
+  $("slow").classList.toggle("active",slowMotion);
+
+  trigger();
+};
+
+$("newSeed").onclick=()=>{
+
+  seed=1000+Math.floor(Math.random()*9000);
+
+  buildParticles();
+
+  trigger();
+};
+
+$("allLayers").onclick=()=>{
+
+  for(const [key] of layerNames){
+
+    enabled[key]=true;
+
+    $("layer-"+key).checked=true;
+  }
+
+  render(age);
+};
+
+document.querySelectorAll("[data-variant]").forEach(b=>{
+
+  b.onclick=()=>setVariant(+b.dataset.variant);
+});
+
+for(const id of ["power","glow","speed"]){
+
+  $(id).oninput=e=>{
+
+    $(id+"Value").textContent=
+      (+e.target.value).toFixed(2);
+
+    render(age);
+  };
+}
+
+for(const id of ["hitstop","reaction","camera","debug"]){
+
+  $(id).onchange=()=>render(age);
+}
+
+$("save").onclick=()=>{
+
+  const link=document.createElement("a");
+
+  const target=contactSheetVisible
+    ?$("sheet")
+    :$("view");
+
+  link.download=
+    "kinetic-impact-"+
+    ["A","B","C"][variant]+
+    "-"+seed+
+    (contactSheetVisible?"-sheet":"-frame")+
+    ".png";
+
+  link.href=target.toDataURL("image/png");
+
+  link.click();
+};
+
+window.addEventListener("keydown",e=>{
+
+  if(e.target.tagName==="INPUT"||
+     e.target.tagName==="BUTTON")return;
+
+  if(e.code==="Space"){
+
+    e.preventDefault();
+
+    if(!e.repeat)trigger();
+  }
+
+  if(e.key==="1")setVariant(0);
+
+  if(e.key==="2")setVariant(1);
+
+  if(e.key==="3")setVariant(2);
+
+  if(e.key.toLowerCase()==="a")toggleAuto();
+
+  if(e.key.toLowerCase()==="d")flipDirection();
+});
+
+/* =========================================================
+   19 / 对外调试接口
+========================================================= */
+
+window.FXLab={
+
+  trigger,
+
+  seek,
+
+  setVariant,
+
+  setSeed(n){
+
+    seed=n>>>0;
+
+    buildParticles();
+
+    render(age);
+  },
+
+  setLayer(name,value){
+
+    if(!(name in enabled))return;
+
+    enabled[name]=!!value;
+
+    $("layer-"+name).checked=!!value;
+
+    render(age);
+  },
+
+  setDirection(value){
+
+    direction=value<0?-1:1;
+
+    $("direction").textContent=
+      "方向："+(direction===1?"→":"←")+" D";
+
+    render(age);
+  },
+
+  setRoad(value){
+
+    showRoad=!!value;
+
+    render(age);
+  },
+
+  captureSheet:createContactSheet,
+
+  getConfig(){
+
+    return JSON.parse(JSON.stringify({
+
+      variant,
+
+      seed,
+
+      direction,
+
+      parameters:variants[variant],
+
+      layers:enabled
+
+    }));
+  },
+
+  getMetrics(){
+
+    return {
+
+      age,
+
+      activeCount,
+
+      coreOpacity,
+
+      seed,
+
+      renderer:gl?"WebGL":"Canvas2D"
+
+    };
+  }
+};
+
+/* =========================================================
+   20 / 帧循环
+
+   视觉特效使用独立时间。
+   道路运动不受命中停顿影响。
+========================================================= */
+
+let frames=0;
+
+let fpsTime=performance.now();
+
+function loop(now){
+
+  const delta=Math.min(100,now-lastFrame);
+
+  lastFrame=now;
+
+  frames++;
+
+  if(now-fpsTime>=500){
+
+    $("fps").textContent=
+      Math.round(frames*1000/(now-fpsTime));
+
+    fpsTime=now;
+    frames=0;
+  }
+
+  if(playing){
+
+    // 道路在慢动作模式下同步减速，
+    // 但不受局部Hit Stop影响。
+    const timeScale=slowMotion?.25:1;
+
+    roadTime+=delta*
+      (+$("speed").value)*
+      timeScale;
+
+    if(firstPresented){
+
+      age+=delta*timeScale;
+
+    }else{
+
+      // 至少在一次RAF提交中可靠展示峰值。
+      firstPresented=true;
+    }
+
+    if(age>=360){
+
+      age=360;
+      playing=false;
+    }
+
+    render(age);
+
+  }else if(autoplay){
+
+    roadTime+=delta*
+      (+$("speed").value)*
+      (slowMotion?.25:1);
+
+    render(age);
+  }
+
+  const interval=slowMotion?1850:920;
+
+  if(autoplay&&now-lastHit>interval){
+
+    trigger();
+  }
+
+  requestAnimationFrame(loop);
+}
+
+rebuildTracks();
+
+render(age);
+
+requestAnimationFrame(loop);
+
+</script>
+
+</body>
+</html>
